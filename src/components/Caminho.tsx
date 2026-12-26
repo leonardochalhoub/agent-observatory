@@ -5,7 +5,8 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useBusca, useLiveCalmo } from "./data";
 import { useIdioma } from "./Idioma";
 import { datas, t, traduz, type Chave } from "@/lib/idioma";
-import type { Caminho as CaminhoDoServidor, Passo as PassoDoServidor } from "@/server/recorte";
+import { canonico } from "@/lib/endereco";
+import type { Caminho as CaminhoDoServidor,Passo as PassoDoServidor } from "@/server/recorte";
 
 /** A resposta de `/api/caminho`. Alvo que o banco não conhece vem com `passos` vazio e `abas` nulo. */
 type Resposta = { passos: PassoDoServidor[]; abas: CaminhoDoServidor["abas"] | null };
@@ -104,7 +105,7 @@ function Ritmo({ aoMudar }: { aoMudar: (n: number) => void }) {
 }
 
 export function CaminhoProvider({ children }: { children: ReactNode }) {
-  const rota = usePathname();
+  const rota = canonico(usePathname());
   const params = useSearchParams();
   const { alvo, lista } = alvoDoEndereco(rota, params);
   const [versao, setVersao] = useState(0);
@@ -187,7 +188,7 @@ export function useAcima(): string | null {
 export function Caminho() {
   useIdioma();
   const { alvo, lista, caminho: caminhoRecebido, falhou, span } = useCaminho();
-  const rota = usePathname();
+  const rota = canonico(usePathname());
   const fac = useSearchParams().get("factory");
   // na página de uma tarefa com ?factory=, o passo da factory repete o seletor da faixa: sai (só esse passo)
   const caminho = caminhoRecebido && /^\/tarefas\/[^/]+$/.test(rota) && fac !== null ? { ...caminhoRecebido, passos: caminhoRecebido.passos.filter((p) => !(p.tipo === "factory" && p.href === `/factories/${fac}`)) } : caminhoRecebido;
@@ -242,7 +243,7 @@ const RECORTE: Record<string, { quem: Chave; antes: Chave; depois: Chave }> = {
 export function RecorteDaLista() {
   useIdioma();
   const { alvo, lista, caminho, falhou } = useCaminho();
-  const rota = usePathname();
+  const rota = canonico(usePathname());
   const [tipo = "", valor = ""] = alvo?.split("=") ?? [];
   const f = RECORTE[tipo];
   if (alvo === null || lista === null || !f) return null;

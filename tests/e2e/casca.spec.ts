@@ -40,7 +40,7 @@ test("C2: só a aba da tela atual leva aria-current=page e sublinhado de 2 px (a
     const page = await abrir(browser, app, "light", 1440, path);
     const marcadas = await page.locator("header.top nav a[aria-current]").evaluateAll((as) => as.map((a) => [a.textContent, a.getAttribute("aria-current")]));
     expect(marcadas, path).toEqual([[atual, "page"]]);
-    const linha = (nome: string) => css(page, `header.top nav a:text-is("${nome}")`, ["border-bottom-width", "border-bottom-color"]);
+    const linha = (nome: string) => css(page, `header.top nav a:has-text("${nome}")`, ["border-bottom-width", "border-bottom-color"]);
     const on = await linha(atual);
     expect(on["border-bottom-width"]).toBe("2px");
     expect(on["border-bottom-color"]).toBe(TEMAS.light.strong);

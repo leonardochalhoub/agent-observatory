@@ -45,7 +45,8 @@
 @media (min-width: 701px) { .agile-cab > .ao-vivo { order: 1; } }
 @media (max-width: 700px) {
   .agile-cab { display: flex; }
-  .agile-cab h1 { flex: 1 1 0; margin: 0; }
+  /* o título é só para o leitor de tela: a pílula vai sozinha para a direita, na linha flex ou na coluna da grade */
+  .agile-cab > .ao-vivo { margin-left: auto; grid-column: -2; }
   .agile-cab > .agile-busca { flex: 1 1 100%; order: 3; }
   .agile-cab > .agile-medida { flex: 1 1 0; order: 4; }
   .agile-cab > .agile-todos { flex: none; order: 4; margin: 0; }

@@ -9,9 +9,9 @@
 .dashboard-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; min-height: 36px; }
 .dashboard-cab h1 { margin: 0; }
 .dashboard-periodo-texto { margin: 0; flex: 1 1 auto; min-width: 0; font-size: 12px; line-height: 16px; color: var(--color-muted); }
-/* de 1100 px a linha tem 40 px e uma linha só: o texto do período cede com reticências (o grupo e o escopo não quebram, periodo.css) */
+/* de 1100 px a linha tem 40 px: o texto do período ocupa até duas linhas de 16 px (32 px) e só corta com reticências depois da segunda (o grupo e o escopo não quebram, periodo.css) */
 @media (min-width: 1100px) {
-  .dashboard-periodo-texto { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dashboard-periodo-texto { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 }
 
 /* seletor de período: 36 px; 44 px até 1024 px (a janela de 984 px pede o alvo de toque) */

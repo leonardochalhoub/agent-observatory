@@ -19,11 +19,10 @@
 .faixa-todas { flex: none; font-size: 14px; font-weight: 600; color: var(--color-ink); }
 .faixa-nota { min-width: 0; margin-left: 12px; font-size: 12px; line-height: 16px; color: var(--color-muted); }
 
-/* com título: o h1 ocupa a linha inteira (começa onde o conteúdo começa) e o texto dele fica na coluna depois da pílula */
+/* com título: a aba em negrito já diz o nome, então o h1 fica só para o leitor de tela */
 .faixa[data-titulo] { display: grid; grid-template-columns: auto minmax(0, 1fr); }
 .faixa[data-titulo] > .faixa-pilula { grid-area: 1 / 1; }
-.faixa-titulo { grid-area: 1 / 1 / 2 / 3; display: grid; grid-template-columns: subgrid; margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--color-ink); white-space: nowrap; pointer-events: none; }
-.faixa-titulo span { grid-column: 2; padding-left: 12px; }
+.faixa-titulo { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* a lista, ancorada na faixa: uma rolagem só, a da própria lista */
 .faixa-caixa { position: absolute; z-index: 30; top: 36px; left: 0; display: flex; flex-direction: column; width: min(368px, 100%); max-height: min(100dvh - 120px, 440px); background: var(--color-subtle); border-radius: 12px; box-shadow: 0 0 0 1px light-dark(#d4d4d8, var(--color-border)), 0 8px 24px light-dark(rgb(0 0 0 / .15), rgb(0 0 0 / .35)); }
@@ -79,8 +78,6 @@
   .faixa-nota { flex: 1 1 0; }
   .faixa-caixa { top: 46px; }
   .faixa-lista li { min-height: 48px; }
-  /* o título fica para o leitor de tela */
-  .faixa-titulo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 
 /* a pílula ao vivo da página da tarefa: na faixa, logo depois do nome da factory, com a borda e a altura do seletor (28 px no desktop) */

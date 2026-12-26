@@ -131,6 +131,11 @@ export function intervaloDeMarcos(de: string, ate: string): string {
   return h > 0 ? `${int(h)}\u00a0h ${int(min % 60)}\u00a0min` : `${int(min)}\u00a0min`;
 }
 
+/** "dd/mm/aaaa hh:mm": a `dataCurta` com o ano. */
+export function dataComAno(iso: string): string {
+  const completa = formatDateTime(new Date(iso));
+  return datas(`${completa.slice(0, 10)} ${completa.slice(11, 16)}`);
+}
 export const duration = (ms: number | null) => (ms === null ? t(NO_DATA) : formatDuration(ms, localAtual()));
 /** Tempo de trabalho em minutos: "38 min"; a partir de 60, horas com uma casa ("1,0 h"). */
 export function duracaoTarefa(min: number | null): string {

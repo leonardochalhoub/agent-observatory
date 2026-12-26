@@ -51,7 +51,14 @@ h1 { font-size: 20px; font-weight: 600; } h2, h3 { font-size: 14px; font-weight:
 header.top { display: flex; flex-wrap: nowrap; gap: 16px; align-items: center; height: 48px; padding: 0 16px; background: var(--color-subtle); border-bottom: 1px solid var(--color-border); white-space: nowrap; }
 header.top nav { display: flex; gap: 4px; }
 header.top nav a { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; color: var(--color-body); text-decoration: none; border-bottom: 2px solid transparent; border-radius: var(--radius-sm); }
-header.top nav a[aria-current="page"] { border-bottom-color: var(--color-strong); }
+header.top nav a[aria-current="page"] { border-bottom-color: var(--color-strong); font-weight: 700; color: var(--color-ink); }
+/* a cópia invisível do nome em negrito, sem altura, guarda a largura dele em toda aba */
+.aba-nome { display: inline-grid; justify-items: center; }
+.aba-nome::after { content: attr(data-nome); font-weight: 700; height: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
+/* onde a barra não tem folga (521 a 600 px e até 374 px), a reserva sai */
+@media (min-width: 521px) and (max-width: 600px), (max-width: 374px) {
+  .aba-nome::after { content: none; }
+}
 header.top button { margin-left: auto; height: 32px; }
 /* o nome do site leva ao Dashboard: mesma letra e cor do texto, 32 px de altura */
 header.top .marca { display: inline-flex; align-items: center; height: 32px; color: inherit; text-decoration: none; }
@@ -59,6 +66,10 @@ header.top .marca { display: inline-flex; align-items: center; height: 32px; col
 header.top button.tema { margin-left: 0; }
 @media (max-width: 1320px) {
   header.top nav a { padding: 0 8px; }
+}
+/* com os números do recorte e a largura do negrito guardada, a barra passa de 1200 px: as abas apertam até 1320 */
+@media (min-width: 1200px) and (max-width: 1320px) {
+  header.top nav:has(.aba-n) a { padding: 0 5px; }
 }
 @media (max-width: 1199px) {
   header.top { gap: 12px; }

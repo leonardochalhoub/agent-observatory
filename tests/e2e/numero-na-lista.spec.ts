@@ -298,19 +298,17 @@ test("NL-12 (A3): a 390 e 360, o nome comprido da factory cabe na faixa em até 
   }
 });
 
-// NL-13 (A4): a 390, o nome da aba fica à vista na linha do "Ao vivo", à esquerda, escondido do leitor de tela (o h1 é o da faixa).
-test("NL-13 (A4): a 390, a lista mostra o nome da aba ao lado do Ao vivo, sem ser um título para o leitor de tela", async ({ page, start }) => {
+// NL-13 (r1-abas, R-2): a 390, o nome da aba não se repete ao lado do "Ao vivo"; o título segue na faixa, para o leitor de tela.
+test("NL-13 (R-2): a 390, a lista não repete o nome da aba, e o leitor de tela ainda ouve um h1", async ({ page, start }) => {
   const app = await start({ env: { OBS_FACTORIES: fabricas() } });
   await page.setViewportSize({ width: 390, height: 800 });
   await tarefasNaRota(page);
   await page.goto(app.url("/tarefas?factory=horta"));
-  const nomeDaAba = page.locator(".cab-lista-nome");
-  await expect(nomeDaAba).toBeVisible();
-  await expect(nomeDaAba).toHaveText("Tarefas");
-  await expect(nomeDaAba).toHaveAttribute("aria-hidden", "true");
-  await expect(nomeDaAba).toHaveCSS("font-size", "20px");
-  // conta: um h1 só na página, o da faixa; o nome ao lado do Ao vivo não é título
+  await expect(cartoes(page).first()).toBeVisible();
+  await expect(page.locator(".cab-lista-nome")).toBeHidden();
+  // conta: um h1 só na página, o da faixa
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tarefas");
 });
 
 // NL-14 (CM-5, o passo de cima a 390 e 360): o "Voltar" da faixa leva ao passo de cima, a execução (/?run=2).

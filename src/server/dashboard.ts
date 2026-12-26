@@ -13,7 +13,9 @@ export const PERIODOS = ["dia", "semana", "mes", "6meses"] as const satisfies re
 export type Periodo = (typeof PERIODOS)[number];
 
 /** Uma folha (com as repetições reunidas), na hora da primeira linha dela no registro. */
-interface Folha {
+export interface Folha {
+  /** o nome da folha no registro, sem as repetições (T-1, por exemplo) */
+  nome: string;
   /** execução da primeira linha de gate: a factory dela é a da folha */
   runId: number;
   at: number;
@@ -24,7 +26,7 @@ interface Folha {
 const REPETICOES = /(-(c2|v2|d|r))+$/;
 
 /** Uma folha por nome e pasta (cwd): a primeira linha de gate do supervisor, com `accepted`. Linha sem hora não entra. */
-function primeiraTentativa(db: Db): Folha[] {
+export function primeiraTentativa(db: Db): Folha[] {
   // começa pelo run (filtro pequeno) e entra em event pelo índice de run_id; `event` é grande e não tem índice por tipo
   const linhas = db.raw
     .prepare(
@@ -37,15 +39,16 @@ function primeiraTentativa(db: Db): Folha[] {
   for (const l of linhas) {
     const at = Date.parse(l.ts);
     if (!l.tarefa || Number.isNaN(at)) continue;
-    const chave = `${l.pasta ?? ""}\n${l.tarefa.replace(REPETICOES, "")}`;
+    const nome = l.tarefa.replace(REPETICOES, "");
+    const chave = `${l.pasta ?? ""}\n${nome}`;
     const visto = primeira.get(chave);
-    if (!visto || at < visto.at) primeira.set(chave, { runId: l.runId, at, aceita: l.aceita === 1 });
+    if (!visto || at < visto.at) primeira.set(chave, { nome, runId: l.runId, at, aceita: l.aceita === 1 });
   }
   return [...primeira.values()];
 }
 
 /** Folhas cuja primeira tentativa cai no trecho (`to` exclusivo): quantas, e quantas foram aceitas de primeira. */
-function contaDe(folhas: Folha[], trecho: { from: Date; to: Date }): { aceitas: number; total: number } {
+export function contaDe(folhas: Folha[], trecho: { from: Date; to: Date }): { aceitas: number; total: number } {
   let aceitas = 0;
   let total = 0;
   for (const f of folhas) {

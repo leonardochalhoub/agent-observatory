@@ -1,4 +1,4 @@
-/* aba Factories (F17 aba-factories): só tokens do tema; sem animação. Desenho da direção do Designer (22/12). */
+/* aba Factories (F17 aba-factories): só tokens do tema; só o brilho do que está em andamento anima. Desenho da direção do Designer (22/12). */
 
 .factories { display: block; }
 .factories h1 { margin: 8px 0 0; }
@@ -25,42 +25,65 @@
 .factory-selo[data-cor="concluido"] { color: var(--ok-t); }
 .factory-selo[data-cor="sem-resultado"] { color: var(--semres-t); }
 
-/* cartões: a grade põe quantas colunas couberem (3 a 1248 px, 2 a 984 px, 1 a 390 px); cada linha tem a mesma altura */
-.factory-cartoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 12px; list-style: none; margin: 0; padding: 0; }
+/* cartões: em colunas, até 3 (3 a 1248 px, 2 a 984 px, 1 a 390 px); cada um tem a altura do que tem dentro */
+.factory-cartoes { display: block; columns: 3 340px; column-gap: 16px; list-style: none; margin: 0; padding: 0; }
 .factory-cartao {
-  position: relative; display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 14px 16px;
-  background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-lg);
+  display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 20px; break-inside: avoid; margin-bottom: 16px;
+  background: color-mix(in srgb, var(--color-ink) 3%, transparent); border: 1px solid color-mix(in srgb, var(--color-ink) 14%, transparent); border-radius: 14px;
 }
-.factory-cartao[data-estado="trabalhando"] { border-left: 4px solid var(--run-t); }
-.factory-cartao[data-estado="esperando-voce"] { border-left: 4px solid var(--espera); }
 
-/* o nome é o link; o ::after dele cobre o cartão inteiro, e o foco aparece nele */
-.factory-nome { margin: 0; font-size: 15px; line-height: 22px; font-weight: 600; color: var(--color-strong); overflow-wrap: anywhere; }
-.factory-nome a { color: var(--color-strong); text-decoration: none; outline: none; }
-.factory-nome a::after { content: ""; position: absolute; inset: 0; }
-.factory-nome a:focus-visible::after { outline: 2px solid var(--accent); outline-offset: 2px; }
+.factory-nome { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; color: var(--color-strong); overflow-wrap: anywhere; }
+.factory-nome a, .factory-fora a[data-testid="factory-link"] { display: inline-flex; align-items: center; min-height: 24px; color: var(--color-strong); text-decoration: none; }
+.factory-fora a[data-testid="factory-link"] { text-decoration: underline; text-underline-offset: 3px; }
 
-.factory-resumo { margin: 0; font-size: 13px; line-height: 18px; color: var(--color-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.factory-agora { margin: 0; font-size: 13px; line-height: 18px; color: var(--color-body); overflow-wrap: anywhere; }
-.factory-cartao .factory-agora { min-height: 36px; }
-/* o link da tarefa fica por cima do ::after: clicar nele abre a tarefa, não a factory */
-.factory-tarefa-link { position: relative; z-index: 1; color: var(--color-strong); text-decoration: underline; text-underline-offset: 3px; }
+.factory-descricao { display: flex; flex-direction: column; align-items: flex-start; }
+.factory-resumo { margin: 0; font-size: 14px; line-height: 20px; color: var(--color-muted); overflow-wrap: anywhere; }
+/* 3 linhas de 20 px; o resto abre no botão */
+.factory-resumo-curto { max-height: 60px; overflow: hidden; }
+.factory-mostrar { min-height: 24px; padding: 0; background: none; border: 0; color: var(--accent); font-size: 12px; font-weight: 500; }
 
-/* três números em fila; a fila quebra entre eles (não dentro deles), e cada número fica numa linha só */
-.factory-numeros { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 6px 0 0; }
-.factory-numeros > div { min-width: 0; }
-.factory-numeros dt { font-size: 12px; line-height: 16px; color: var(--color-muted); overflow-wrap: anywhere; }
-.factory-numeros dd { margin: 0; font-size: 16px; line-height: 22px; font-weight: 600; text-align: left; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.factory-agora { margin: 0; font-size: 13px; line-height: 18px; color: var(--color-body); overflow-wrap: anywhere; text-wrap: pretty; }
+.factory-tarefa-link { color: var(--color-strong); text-decoration: underline; text-underline-offset: 3px; }
+/* link na frase: a área de toque vem do padding, que não muda a altura da linha */
+.factory-cartao .factory-tarefa-link { display: inline; padding: 4px 0; }
+
+/* o exemplo de execução: borda na cor do estado; o brilho fica no ::after e só a opacidade dele anda */
+.fac-exec { position: relative; padding: 10px 12px; border: 1.5px solid var(--brilho-cor); border-radius: var(--radius-lg); }
+.fac-exec[data-estado="andamento"] { --brilho-cor: var(--run-t); }
+.fac-exec[data-estado="esperando"] { --brilho-cor: var(--espera-t); }
+.fac-exec::after { content: ""; position: absolute; inset: -1.5px; border-radius: inherit; pointer-events: none; box-shadow: 0 0 10px 0 color-mix(in srgb, var(--brilho-cor) 35%, transparent); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .fac-exec::after { box-shadow: 0 0 16px 2px color-mix(in srgb, var(--brilho-cor) 60%, transparent); }
+}
+:root[data-theme="dark"] .fac-exec::after { box-shadow: 0 0 16px 2px color-mix(in srgb, var(--brilho-cor) 60%, transparent); }
+.fac-exec[data-estado="andamento"]::after { animation: fac-brilho var(--brilho-t) ease-in-out infinite; }
+@keyframes fac-brilho { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .fac-exec[data-estado]::after { animation: none; opacity: 0.7; }
+}
+:root[data-pausado] .fac-exec[data-estado]::after { animation: none; opacity: 0.7; }
+
+/* três números na mesma linha, também a 390 px; o rótulo pode quebrar, e os números ficam alinhados pelo pé */
+.factory-numeros { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 0 16px; margin: 0; }
+.factory-numeros > div { display: flex; flex-direction: column; justify-content: space-between; }
+.factory-numeros dt { font-size: 12px; line-height: 16px; color: var(--color-muted); }
+.factory-numeros dd { margin: 0; font-size: 20px; line-height: 26px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.factory-quando { font-size: 12px; line-height: 1; font-weight: 400; color: var(--color-muted); }
 .factory-custo { margin: 0; font-size: 13px; line-height: 18px; color: var(--color-muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 
-/* atalhos do cartão: pílulas no pé, por cima do ::after do nome (o cartão inteiro abre a factory); 32 px, 44 abaixo de 900 px */
-.factory-atalhos { display: flex; flex-wrap: wrap; gap: 6px; margin: auto 0 0; padding: 6px 0 0; list-style: none; }
+/* atalhos: pílulas no pé; 32 px, 44 abaixo de 1200 px */
+.factory-atalhos { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .factory-atalhos a {
-  position: relative; z-index: 1; display: inline-flex; align-items: center; min-height: 32px; padding: 0 10px;
+  display: inline-flex; align-items: center; min-height: 32px; padding: 0 10px;
   background: var(--color-canvas); border: 1px solid var(--color-border); border-radius: 999px;
   color: var(--color-body); font-size: 13px; line-height: 18px; text-decoration: none; font-variant-numeric: tabular-nums;
 }
 .factory-atalhos a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* fora de factories: rodapé sem cartão nem borda */
+.factory-fora { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 8px; font-size: 13px; line-height: 18px; color: var(--color-muted); }
+.factory-fora .factory-custo { font-weight: 500; }
+.factory-fora .factory-numeros dd { font-size: 13px; line-height: 18px; font-weight: 400; }
 
 /* página da factory */
 .factory-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
@@ -81,8 +104,13 @@
 .factory-todas { margin-top: 8px; }
 
 @media (max-width: 899px) {
-  .factory-todas, .factories > .ghost, .factory-atalhos a { min-height: 44px; }
+  .factory-todas, .factories > .ghost { min-height: 44px; }
   .factory-tarefa-titulo { min-height: 44px; display: flex; align-items: center; }
+}
+@media (max-width: 1199px) {
+  .factory-atalhos a, .factory-nome a, .factory-fora a[data-testid="factory-link"], .factory-mostrar { min-height: 44px; }
+  .factory-nome a { margin: -10px 0; }
+  .factory-cartao .factory-tarefa-link { padding: 14px 0; }
 }
 @media (max-width: 599px) {
   .factory-tarefa { grid-template-columns: minmax(0, 1fr) auto; }

@@ -1,5 +1,5 @@
 "use client";
-// F297 vigia-olho: o olho do Vigia na linha do título do quadro, com o selo, o custo, o modelo e o cartão. Lê e grava só por /api/vigia.
+// F297 vigia-olho: o olho do Vigia na linha do título do quadro, o custo, o modelo e o cartão. Lê e grava só por /api/vigia.
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import type { Leitura } from "@/server/vigia";
@@ -8,68 +8,46 @@ import { formatDateTime } from "@/lib/period";
 import { custoDoVigia, estadoDoOlho, type Estado } from "@/lib/vigia";
 import { dolar, int, modeloCurto, NO_DATA } from "./format";
 import { useIdioma } from "./Idioma";
-import "./ao-vivo.css";
 import "./vigia.css";
 
 const INTERVALO = 15_000;
 const PALAVRA: Record<Estado, Chave> = { olhando: "olhando", agindo: "agindo", desligado: "desligado", "sem-sinal": "sem sinal", ligando: "ligando" };
 
-/** `claude-haiku-5-5` vira `haiku` na etiqueta; outro nome segue como veio. */
-const modeloDaEtiqueta = (modelo: string) => /^claude-([a-z]+)/.exec(modelo)?.[1] ?? modelo;
+// o "temperatura" da tela é o effort registrado (`--effort`), com o nome que o dono pediu
+const TEMPERATURA: Record<string, Chave> = { low: "temperatura baixa", medium: "temperatura média", high: "temperatura alta", xhigh: "temperatura muito alta", max: "temperatura máxima" };
+const temperatura = (nivel: string) => {
+  const chave = TEMPERATURA[nivel];
+  return chave ? t(chave) : t("temperatura {nivel}", { nivel });
+};
+/** `claude-haiku-5-5` vira "Claude Haiku 5.5"; nome que `modeloCurto` não encurta segue como veio. */
+const nomeCompleto = (modelo: string) => {
+  const curto = modeloCurto(modelo);
+  // nome de produto, não se traduz
+  return curto === modelo ? modelo : ["Claude", curto].join(" ");
+};
 
-/** O olho egípcio. A barra do desligado tem por baixo um traço na cor do fundo, que abre o corte no desenho. */
+/** O olho egípcio: aberto é ligado, fechado (sem íris) é desligado. */
 function Olho({ estado }: { estado: Estado | null }) {
   const ponto = estado === "sem-sinal" ? "pont" : undefined;
-  const cheia = estado === "olhando" || estado === "agindo";
   return (
     <svg width="36" height="28" viewBox="0 0 36 28" aria-hidden="true" focusable="false">
       <path className={ponto} d="M3 7Q17 0 33 7" />
-      <path className={ponto} d="M3 13Q16 4 29 13Q16 22 3 13ZM29 13H34" />
-      <path className={ponto} d="M12 18V25M17 18Q20 26 27 25Q32 24 30 21" />
-      {estado && <circle className={cheia ? "iris cheia" : "iris"} cx="16" cy="13" r="3.6" />}
-      {estado === "sem-sinal" && <path className="meia" d="M3 13Q16 4 29 13Q16 10 3 13Z" />}
-      {estado === "desligado" && (
+      {estado === "desligado" ? (
         <>
-          <path className="vigia-corte" d="M6 26 30 2" />
-          <path d="M6 26 30 2" />
+          <path d="M3 13Q16 19 29 13H34M7 15.1 5.5 18M22 15.6 23.5 18.6M26 14.4 28.2 16.8" />
+          <path d="M12 18V25M17 18Q20 26 27 25Q32 24 30 21" />
+        </>
+      ) : (
+        <>
+          <path className={ponto} d="M3 13Q16 4 29 13Q16 22 3 13ZM29 13H34" />
+          <path className={ponto} d="M12 18V25M17 18Q20 26 27 25Q32 24 30 21" />
+          {estado && <circle className={estado === "olhando" || estado === "agindo" ? "iris cheia" : estado === "ligando" ? "iris pulsa" : "iris"} cx="16" cy="13" r="3.6" />}
+          {estado === "sem-sinal" && <path className="meia" d="M3 13Q16 4 29 13Q16 10 3 13Z" />}
+          {/* ligando: a pálpebra de cima caída até a metade */}
+          {estado === "ligando" && <path className="meia" d="M3 13Q16 4 29 13Z" />}
         </>
       )}
     </svg>
-  );
-}
-
-/** O selo do estado: ícone e palavra; abaixo de 1200 px só o ícone (o nome continua falado). Desligado não tem ícone. */
-function Selo({ estado }: { estado: Estado }) {
-  if (estado === "desligado") return <span className="vg-off">{t("desligado")}</span>;
-  const falha = estado === "sem-sinal";
-  const palavra = estado === "ligando" ? t("ligando") : falha ? t("sem sinal") : t("ao vivo");
-  return (
-    <span className={falha ? "vg-selo vg-falha" : "vg-selo"} role="img" aria-label={palavra}>
-      <span className="ao-sinal" aria-hidden="true">
-        {falha && (
-          <svg className="tri" viewBox="0 0 14 14">
-            <path d="M7 1.8 13 12H1zM7 5.5v3M7 10.4v.1" />
-          </svg>
-        )}
-        {estado === "ligando" && (
-          <>
-            <i className="anel-v busca" />
-            <i className="ponto busca" />
-            <svg className="arco" viewBox="0 0 14 14">
-              <path d="M12 7a5 5 0 1 1-5-5" />
-            </svg>
-          </>
-        )}
-        {(estado === "olhando" || estado === "agindo") && (
-          <>
-            <i className="anel-v" />
-            <i className="anel-v" />
-            <i className="ponto" />
-          </>
-        )}
-      </span>
-      <b>{palavra}</b>
-    </span>
   );
 }
 
@@ -85,8 +63,8 @@ function linhasDoCartao(l: Leitura, estado: Estado): [Chave, ReactNode][] {
     : estado === "ligando" && l.desde ? t("ligando há {n} s", { n: segundos(l.desde) })
     : l.batida ? t("sinal há {n} s", { n: segundos(l.batida) })
     : null;
-  const modelo = l.modelo === null ? t(NO_DATA) : modeloCurto(l.modelo);
-  const esforco = l.esforco === null ? "" : ` · ${t("esforço {nivel}", { nivel: l.esforco })}`;
+  const modelo = l.modelo ? nomeCompleto(l.modelo) : t(NO_DATA);
+  const esforco = l.esforco ? ` · ${temperatura(l.esforco)}` : "";
   const conta = (total: number | null, parte: number | null, frase: Chave) =>
     total === null || parte === null ? t(NO_DATA) : `${int(total)} · ${t(frase, { n: int(parte) })}`;
   return [
@@ -224,7 +202,7 @@ export function Vigia() {
 
   const estado = leitura ? estadoDoOlho(leitura) : null;
   const custo = leitura ? custoDoVigia(leitura) : null;
-  const modelo = leitura?.modelo ? modeloDaEtiqueta(leitura.modelo) : null;
+  const modelo = leitura?.modelo ? nomeCompleto(leitura.modelo) : null;
 
   return (
     <span
@@ -294,7 +272,6 @@ export function Vigia() {
           </span>
         )}
       </span>
-      {estado && <Selo estado={estado} />}
       <button
         ref={dados}
         type="button"
@@ -317,13 +294,23 @@ export function Vigia() {
             <>
               {dinheiro(custo.hoje)}
               <span className="vg-hora">{` ${t("hoje")}`}</span>
-              {custo.hora !== null && <span className="vg-hora">{` · ≈ ${dolar(custo.hora)}/h`}</span>}
+              {estado === "ligando" && leitura?.desde ? (
+                <span className="vg-hora">{` · ${t("ligando há {n} s", { n: segundos(leitura.desde) })}`}</span>
+              ) : (
+                custo.hora !== null && <span className="vg-hora">{` · ≈ ${dolar(custo.hora)}/h`}</span>
+              )}
             </>
           )}
         </span>
         {leitura && (
           <span className="vg-modelo" data-testid="vigia-modelo">
-            {modelo ? <b>{modelo}</b> : t("modelo sem dado")}
+            {modelo ? <span>{modelo}</span> : t("modelo sem dado")}
+            {modelo && leitura.esforco && (
+              <>
+                <span className="vg-ponto">{" · "}</span>
+                <span>{temperatura(leitura.esforco)}</span>
+              </>
+            )}
           </span>
         )}
       </button>
