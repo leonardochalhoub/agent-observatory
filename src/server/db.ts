@@ -59,14 +59,41 @@ CREATE TABLE IF NOT EXISTS item_evento (
   dados TEXT NOT NULL, -- o conteúdo em JSON, já sem segredos; pode ter dado pessoal, por isso nunca sai do computador
   PRIMARY KEY (item, evento)
 );
+CREATE TABLE IF NOT EXISTS mudanca_situacao (
+  -- Cada mudança de situação de uma tarefa do Orca, para auditoria. Cópia derivada de item_evento, sem nenhum texto do evento.
+  item TEXT NOT NULL, -- uid da tarefa no Orca; é o que a identifica, junto com o evento
+  numero INTEGER NOT NULL, -- número da tarefa, o mesmo que o dono vê (249)
+  evento TEXT NOT NULL, -- identificador do acontecimento no Orca (e3263) de onde a linha veio
+  anterior TEXT, -- situação antes da mudança; nula na criação da tarefa
+  nova TEXT NOT NULL, -- situação depois da mudança, como o Orca escreve
+  em TEXT NOT NULL, -- quando mudou, em UTC, no formato ISO 8601
+  origem TEXT NOT NULL, -- quem mudou: owner (o dono), orca (o sistema) ou o id do bot
+  PRIMARY KEY (item, evento)
+);
 `;
+
+// as linhas de item_evento (alias `e`) que mudam a situação: a criação e a troca; `from` igual a `to` não muda nada
+const mudancas = (e: string): string => `INSERT OR IGNORE INTO mudanca_situacao (item, numero, evento, anterior, nova, em, origem)
+SELECT ${e}.item, ${e}.numero, ${e}.evento,
+  CASE ${e}.tipo WHEN 'status' THEN json_extract(${e}.dados, '$.from') END,
+  json_extract(${e}.dados, CASE ${e}.tipo WHEN 'made' THEN '$.status' ELSE '$.to' END),
+  ${e}.em, ${e}.quem`;
+const MUDA = (e: string): string => `((${e}.tipo = 'made' AND json_extract(${e}.dados, '$.status') IS NOT NULL)
+  OR (${e}.tipo = 'status' AND json_extract(${e}.dados, '$.to') IS NOT NULL AND json_extract(${e}.dados, '$.from') IS NOT json_extract(${e}.dados, '$.to')))`;
+// cada evento novo entra junto, na mesma transação de quem o grava
+const GATILHO = `CREATE TRIGGER IF NOT EXISTS item_evento_mudanca AFTER INSERT ON item_evento WHEN ${MUDA("NEW")}
+BEGIN
+${mudancas("NEW")} WHERE ${MUDA("NEW")};
+END`;
+// banco anterior à versão 9: preenche com o histórico que já tem; repetir não duplica
+const PREENCHE = `${mudancas("item_evento")} FROM item_evento WHERE ${MUDA("item_evento")}`;
 
 // banco anterior à versão 7 (v1: julgamento e início; v6: hora do fim que faltava, ended_at): o cursor da Fábrica deixa de valer e o registro é relido
 const FABRICA_RELIDA = "UPDATE cursor SET size = -1, tail = '' WHERE path LIKE '%factory%runs.jsonl'";
 // banco da versão 3: papel e especialista (src/server/papel.ts); só as colunas que faltam, sem tocar nas linhas
 const PAPEL_COLUMNS = ["papel TEXT", "especialista TEXT", "catalogo TEXT", "fontes TEXT", "declarado TEXT", "agente_aberto TEXT", "aberto_por TEXT"];
-// a versão 8 é a tabela item_evento (conversa das tarefas do Orca); nada do que já existe muda
-const VERSION = 8;
+// a versão 8 é a tabela item_evento (conversa das tarefas do Orca) e a 9, a mudanca_situacao; nada do que já existe muda
+const VERSION = 9;
 
 // banco da versão 2: só acrescenta as colunas que faltam em usage (o registro model-calls)
 const FROM_V2 = [
@@ -96,6 +123,8 @@ export function openDb(path: string, { readOnly = false } = {}): Db {
     raw.exec("PRAGMA journal_mode = WAL");
     const { user_version } = raw.prepare("PRAGMA user_version").get() as { user_version: number };
     raw.exec(SCHEMA);
+    raw.exec(GATILHO);
+    if (user_version < 9) raw.exec(PREENCHE);
     if (user_version < 7) raw.exec(FABRICA_RELIDA);
     // colunas por existência: um banco chega aqui com a versão 2 ou 3, conforme a branch que o gravou
     if (user_version < VERSION) {

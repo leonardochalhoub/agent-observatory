@@ -229,6 +229,13 @@ OBS_FACTORIES=~/factories.yaml npm run start
 - Sin el archivo, la pantalla avisa `Não encontrei o arquivo factories.yaml.` y todo queda en «Sin factory».
 - Encima de las tarjetas, el flujo de la Factory muestra qué hay en cada etapa ahora; al hacer clic en una etapa se abre su lista. Una etapa sin fuente dice «sin datos».
 
+## Puestos de la cola 🎟️
+
+El tablero Kanban dice cuántos puestos de la cola están ocupados y, por cada puesto libre, desde cuándo y por qué. El motivo viene del registro de texto que escribe el programa que mueve la cola (no forma parte de este proyecto); el panel solo lo lee.
+
+- `OBS_FILA`: ruta del registro de la cola. Predeterminado: `~/.local/state/professor/log/vaga-cheia.log`. Sin el archivo, el motivo aparece como no registrado.
+- `OBS_VAGAS`: número de puestos, un entero mayor que cero. Predeterminado: `7`.
+
 ## Privacidad 🔒
 
 - 👀 **Solo lectura.** Los archivos de las fuentes se abren para leer, nunca para modificarlos.
@@ -373,13 +380,17 @@ Cuando falta algo, el panel lo dice en vez de mostrar cero. Estos textos salen e
 
 ## Cómo funciona por dentro 🧩
 
-```mermaid
-flowchart TB
-  F["Fuentes<br>Claude Code, Codex,<br>factory, Orca"] --> L["Lectura<br>y limpieza"]
-  L --> B[("Base local<br>data/obs.db")]
-  B --> S["Servidor<br>127.0.0.1"]
-  S --> T["Pantallas<br>en el navegador"]
-```
+El panel lo construye una factory, que sigue este flujo:
+
+![Diagrama del flujo: 1. Humano: pedido. 2. Agentes: spec; la puerta humana 1 aprueba. 3. Agentes: plan, implementación, verificación. 4. Puerta: evidencia (pruebas, juez, riesgo del PR); la puerta humana 2 decide el PR. 5. Release; lo que falló y lo que costó vuelve como ajuste de skill y de pipeline.](docs/img/arquitetura-fluxo-es.svg)
+
+1. Humano: pedido.
+2. Agentes: spec; la puerta humana 1 aprueba.
+3. Agentes: plan, implementación, verificación.
+4. Puerta: evidencia (pruebas, juez, riesgo del PR); la puerta humana 2 decide el PR.
+5. Release; lo que falló y lo que costó vuelve como ajuste de skill y de pipeline.
+
+_Basado en el material de Luan Moreno._
 
 | Carpeta | Qué contiene |
 |---|---|

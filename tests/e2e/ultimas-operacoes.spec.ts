@@ -44,8 +44,9 @@ const abrir = async (page: Page, app: App) => {
 
 test("UO-1: com o servidor de verdade, abre com as 10 mais recentes, na conta do período, e cada uma leva à sua execução", async ({ page, start }) => {
   const app = await start();
-  const { rows } = await app.json("/api/finops?period=mes&more=operacoes");
-  const { total } = await app.json("/api/finops?period=mes");
+  // a página abre em Semana (padrão desde 886e40e7): a conta é da mesma semana
+  const { rows } = await app.json("/api/finops?period=semana&more=operacoes");
+  const { total } = await app.json("/api/finops?period=semana");
   expect(rows.length).toBeGreaterThan(10);
   const pedidos: string[] = [];
   page.on("request", (r) => r.url().includes("more=operacoes") && pedidos.push(r.url()));
@@ -92,6 +93,7 @@ test("UO-3: filtro com uma opção só não aparece; falta de custo é dita na l
   const ops = [op(1), op(2, { nanoUsd: null, missing: 3 }), op(3, { missing: 1 })];
   await cena(page, { mes: ops, semana: [op(1), op(2)] });
   await abrir(page, app);
+  await page.getByTestId("periodo-mes").click(); // os dados do teste são do Mês; a página abre em Semana
   await expect(card(page).getByRole("combobox")).toHaveCount(1);
   await expect(linhas(page).nth(1).locator("td").last()).toHaveText("custo não calculado");
   await expect(linhas(page).nth(1).locator("td").last().locator("[title]")).toHaveAttribute("title", "falta o custo de 3 chamadas");
@@ -163,6 +165,7 @@ test("UO-6: as escolhas seguem de um período para o outro; a que não existe no
   const mes = Array.from({ length: 30 }, (_, i) => op(i + 1, i % 2 ? { projeto: "agenda" } : {}));
   await cena(page, { mes, semana: [op(1), op(2, { projeto: "outro" })] });
   await abrir(page, app);
+  await page.getByTestId("periodo-mes").click(); // os dados do teste são do Mês; a página abre em Semana
   await botao(page, "25").click();
   await lista(page, "Ordem").selectOption("caras");
   await lista(page, "Projeto").selectOption("agenda");
@@ -185,6 +188,7 @@ test("UO-7: período vazio diz isso; lista que não carrega diz isso, com Tentar
   await expect(page.getByTestId("finops-total")).toBeVisible();
   falha.ligada = false;
   await botao(page, "Tentar de novo").click();
+  await page.getByTestId("periodo-mes").click(); // os dados do teste são do Mês; a página abre em Semana
   await expect(linhas(page)).toHaveCount(2);
   await page.getByTestId("periodo-semana").click();
   await expect(card(page)).toContainText("Nenhuma execução neste período.");

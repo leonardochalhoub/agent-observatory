@@ -229,6 +229,13 @@ OBS_FACTORIES=~/factories.yaml npm run start
 - Without the file, the screen warns `Não encontrei o arquivo factories.yaml.` and everything goes under "No factory".
 - Above the cards, the Factory flow shows what is at each stage right now; click a stage to open its list. A stage with no source says "no data".
 
+## Queue slots 🎟️
+
+The Kanban board says how many queue slots are taken and, for each free one, since when and why. The reason comes from the text log written by the program that runs the queue (not part of this project); the dashboard only reads it.
+
+- `OBS_FILA`: path of the queue log. Default: `~/.local/state/professor/log/vaga-cheia.log`. Without the file, the reason shows as not recorded.
+- `OBS_VAGAS`: number of slots, a whole number above zero. Default: `7`.
+
 ## Privacy 🔒
 
 - 👀 **Read only.** The source files are opened to read, never to change.
@@ -373,13 +380,17 @@ When something is missing, the dashboard says so instead of showing zero. These 
 
 ## How it works inside 🧩
 
-```mermaid
-flowchart TB
-  F["Sources<br>Claude Code, Codex,<br>factory, Orca"] --> L["Reading<br>and cleanup"]
-  L --> B[("Local database<br>data/obs.db")]
-  B --> S["Server<br>127.0.0.1"]
-  S --> T["Screens<br>in the browser"]
-```
+The dashboard is built by a factory, which follows this flow:
+
+![Flow diagram: 1. Human: request. 2. Agents: spec; human gate 1 approves it. 3. Agents: plan, implementation, verification. 4. Gate: evidence (tests, judge, PR risk); human gate 2 decides the PR. 5. Release; what failed and what it cost goes back as skill and pipeline fixes.](docs/img/arquitetura-fluxo-en.svg)
+
+1. Human: request.
+2. Agents: spec; human gate 1 approves it.
+3. Agents: plan, implementation, verification.
+4. Gate: evidence (tests, judge, PR risk); human gate 2 decides the PR.
+5. Release; what failed and what it cost goes back as skill and pipeline fixes.
+
+_Based on material by Luan Moreno._
 
 | Folder | What is in it |
 |---|---|

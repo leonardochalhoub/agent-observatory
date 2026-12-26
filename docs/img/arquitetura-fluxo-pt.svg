@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="812" viewBox="0 0 1200 812" role="img" aria-labelledby="t d" font-family="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif">
+<title id="t">Humano nas pontas. Agentes no meio.</title>
+<desc id="d">O pedido do humano vira spec; o humano aprova a spec (gate humano 1); agentes fazem o plano, a implementação e a verificação; a evidência passa pelos gates e chega ao pull request (gate humano 2), que leva ao release. Tudo roda sobre o harness: ambiente, acesso, pipeline e medidores. O que falhou e o que custou volta como ajuste de skill e de pipeline.</desc>
+<style>
+:root{--bg:#fff;--ink:#16161d;--mut:#4b4b57;--card:#f1f1f6;--line:#6f6f80;--h:#a3208f;--a:#4a3bc4;--g:#16733a;--k:#8a5a00}
+@media (prefers-color-scheme:dark){:root{--bg:#101016;--ink:#f3f3f7;--mut:#b8b8c6;--card:#1c1c26;--line:#9a9aac;--h:#e66ad8;--a:#9d90ff;--g:#4cd38a;--k:#f0b232}}
+text{fill:var(--ink)}
+.t{font-size:18px;font-weight:700} .s{font-size:14px;fill:var(--mut)}
+.lab{font-size:18px;font-weight:700} .lsub{font-size:14px;fill:var(--mut)}
+.bd{font-size:14px;font-weight:700;letter-spacing:.5px;fill:var(--bg)}
+.lane{fill:var(--card);opacity:.6}
+.n{fill:var(--card);stroke-width:2} .hn{stroke:var(--h)} .an{stroke:var(--a)} .gn{stroke:var(--g)} .kn{stroke:var(--k)}
+.l{fill:none;stroke:var(--line);stroke-width:2} .ld{stroke-dasharray:5 5}
+.loop{fill:none;stroke:var(--h);stroke-width:2.5}
+.ar{fill:var(--line)}
+.roda{font-size:14px;font-weight:700;letter-spacing:.5px;fill:var(--k)}
+.bt{font-size:16px;font-weight:700} .bs{font-size:14px;fill:var(--mut)}
+.fl{font-size:14px;font-weight:700;fill:var(--h)}
+.bn{font-size:20px;font-weight:700} .bn2{font-size:16px}
+.loopt{font-size:16px;font-weight:600}
+.cred{font-size:14px;fill:var(--mut)}
+</style>
+<rect x="0" y="0" width="1200" height="812" rx="0" style="fill:var(--bg)"/>
+<text x="24" y="40" data-l="24" data-r="1176" style="font-size:24px;font-weight:700">Humano nas pontas. Agentes no meio.</text>
+<rect x="12" y="60" width="1176" height="110" rx="12" class="lane"/>
+<rect x="12" y="180" width="1176" height="110" rx="12" class="lane"/>
+<rect x="12" y="300" width="1176" height="110" rx="12" class="lane"/>
+<rect x="12" y="420" width="1176" height="170" rx="12" class="lane"/>
+<text x="32" y="112" data-l="24" data-r="216" class="lab" style="fill:var(--h)">Humano</text>
+<text x="32" y="132" data-l="24" data-r="216" class="lsub">nas pontas</text>
+<text x="32" y="232" data-l="24" data-r="216" class="lab" style="fill:var(--a)">Agentes</text>
+<text x="32" y="252" data-l="24" data-r="216" class="lsub">no meio</text>
+<text x="32" y="352" data-l="24" data-r="216" class="lab" style="fill:var(--g)">Gates</text>
+<text x="32" y="372" data-l="24" data-r="216" class="lsub">antes do merge</text>
+<text x="32" y="472" data-l="24" data-r="216" class="lab" style="fill:var(--k)">Harness</text>
+<text x="32" y="492" data-l="24" data-r="216" class="lsub">setup compartilhado</text>
+<path class="l" d="M320 150V199"/>
+<path class="l" d="M430 235H500V159"/>
+<path class="l" d="M690 115H705V199"/>
+<path class="l" d="M720 235H740"/>
+<path class="l" d="M950 235H970"/>
+<path class="l" d="M1054 270V319"/>
+<path class="l" d="M1100 355H1154V159"/>
+<path class="l" d="M1170 150V478"/>
+<path class="l ld" d="M325 270V436M625 270V436M790 270V436"/>
+<path d="M1068 539V630H970" fill="none" stroke="var(--g)" stroke-width="2"/>
+<path class="loop" d="M230 630H205V115H230"/>
+<path class="ar" d="M320 200L315 191L325 191Z"/><path class="ar" d="M500 150L495 159L505 159Z"/><path class="ar" d="M710 200L705 191L715 191Z"/><path class="ar" d="M740 235L731 230L731 240Z"/><path class="ar" d="M970 235L961 230L961 240Z"/><path class="ar" d="M1054 320L1049 311L1059 311Z"/><path class="ar" d="M1154 150L1149 159L1159 159Z"/><path class="ar" d="M1170 479L1165 470L1175 470Z"/><path class="ar" d="M230 115L221 110L221 120Z"/>
+<rect x="230" y="80" width="180" height="70" rx="10" style="fill:var(--h);stroke:none"/><text x="246" y="110" data-l="238" data-r="398" class="t" style="fill:var(--bg)">Pedido</text><text x="246" y="132" data-l="238" data-r="398" class="s" style="fill:var(--bg)">o quê e por quê</text>
+<rect x="440" y="80" width="250" height="70" rx="10" class="n hn"/><text x="456" y="110" data-l="448" data-r="678" class="t">Aprova a spec</text><text x="456" y="132" data-l="448" data-r="678" class="s">humano decide</text>
+<rect x="450" y="66" width="210" height="24" rx="12" style="fill:var(--h)"/><text x="555.0" y="83" data-l="458" data-r="652" class="bd" text-anchor="middle">GATE HUMANO 1</text>
+<rect x="880" y="80" width="300" height="70" rx="10" class="n hn"/><text x="896" y="110" data-l="888" data-r="1168" class="t">Pull request</text><text x="896" y="132" data-l="888" data-r="1168" class="s">decide com a evidência</text>
+<rect x="890" y="66" width="210" height="24" rx="12" style="fill:var(--h)"/><text x="995.0" y="83" data-l="898" data-r="1092" class="bd" text-anchor="middle">GATE HUMANO 2</text>
+<rect x="230" y="200" width="200" height="70" rx="10" class="n an"/><text x="246" y="230" data-l="238" data-r="418" class="t">Spec</text><text x="246" y="252" data-l="238" data-r="418" class="s">rascunha e pergunta</text>
+<rect x="530" y="200" width="190" height="70" rx="10" class="n an"/><text x="546" y="230" data-l="538" data-r="708" class="t">Plano</text><text x="546" y="252" data-l="538" data-r="708" class="s">em passos</text>
+<rect x="740" y="200" width="210" height="70" rx="10" class="n an"/><text x="756" y="230" data-l="748" data-r="938" class="t">Implementa</text><text x="756" y="252" data-l="748" data-r="938" class="s">com o acesso dado</text>
+<rect x="970" y="200" width="168" height="70" rx="10" class="n an"/><text x="986" y="230" data-l="978" data-r="1126" class="t">Verifica</text><text x="986" y="252" data-l="978" data-r="1126" class="s">ponta a ponta</text>
+<rect x="840" y="320" width="260" height="70" rx="10" class="n gn"/><text x="856" y="350" data-l="848" data-r="1088" class="t">Evidência</text><text x="856" y="372" data-l="848" data-r="1088" class="s">testes · juiz · risco do PR</text>
+<rect x="900" y="378" width="165" height="24" rx="12" style="fill:var(--g)"/><text x="982.5" y="395" data-l="908" data-r="1057" class="bd" text-anchor="middle">risco: baixo</text>
+<path d="M1044 390l3 3 6-6" fill="none" stroke="var(--bg)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="230" y="436" width="612" height="146" rx="10" style="fill:none;stroke:var(--k);stroke-width:2;stroke-dasharray:6 4"/>
+<text x="242" y="514" data-l="242" data-r="356" class="roda">RODA EM</text>
+<rect x="362" y="448" width="240" height="56" rx="8" class="n kn"/>
+<text x="374" y="470" data-l="368" data-r="592" class="bt">Ambiente</text>
+<text x="374" y="490" data-l="368" data-r="592" class="bs">nuvem ou compute próprio</text>
+<rect x="614" y="448" width="216" height="56" rx="8" class="n kn"/>
+<text x="626" y="470" data-l="620" data-r="820" class="bt">Acesso</text>
+<text x="626" y="490" data-l="620" data-r="820" class="bs">secrets · MCPs · skills</text>
+<rect x="362" y="514" width="240" height="56" rx="8" class="n kn"/>
+<text x="374" y="536" data-l="368" data-r="592" class="bt">Pipeline</text>
+<text x="374" y="556" data-l="368" data-r="592" class="bs">as etapas, em código</text>
+<rect x="614" y="514" width="216" height="56" rx="8" class="n kn"/>
+<text x="626" y="536" data-l="620" data-r="820" class="bt">Medidores</text>
+<text x="626" y="556" data-l="620" data-r="820" class="bs">custo e nota</text>
+<rect x="960" y="479" width="220" height="60" rx="10" style="fill:var(--g);stroke:none"/>
+<text x="976" y="505" data-l="968" data-r="1172" class="t" style="fill:var(--bg)">Release</text>
+<text x="976" y="525" data-l="968" data-r="1172" class="s" style="fill:var(--bg)">fim do cycle time</text>
+<rect x="230" y="612" width="740" height="36" rx="18" style="fill:var(--card);stroke:var(--h);stroke-width:2"/>
+<text x="600" y="635" data-l="246" data-r="954" class="loopt" text-anchor="middle">O que falhou e o que custou volta como ajuste de skill e de pipeline</text>
+<rect x="12" y="672" width="1176" height="100" rx="12" style="fill:var(--card)"/>
+<rect x="12" y="672" width="5" height="100" rx="0" style="fill:var(--h)"/>
+<text x="40" y="712" data-l="36" data-r="590" class="bn">Sem o retorno, é só um pipeline.</text>
+<text x="40" y="746" data-l="36" data-r="590" class="bn" style="fill:var(--h)">Com ele, é uma fábrica.</text>
+<path d="M610 690V752" stroke="var(--line)" stroke-width="1"/>
+<text x="630" y="706" data-l="622" data-r="1166" class="fl">O FLUXO · SPEC → PLANO → EXECUÇÃO → GATE → EVIDÊNCIA</text>
+<text x="630" y="732" data-l="622" data-r="1166" class="bn2">Vários pedidos rodam em paralelo.</text>
+<text x="630" y="756" data-l="622" data-r="1166" class="bn2">Nenhum chega no merge sem evidência.</text>
+<text x="12" y="800" data-l="12" data-r="600" class="cred">baseado no material de Luan Moreno</text>
+</svg>

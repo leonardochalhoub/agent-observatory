@@ -13,6 +13,8 @@ test("LI-1 (B-9, A-6): o número grande e a quantidade abrem a lista; do maior p
   const app = await start();
   await comBloco(page);
   await openFinops(page, app);
+  await page.getByTestId("periodo-mes").click(); // os dados do bloco são do Mês; a página abre em Semana
+  await expect(page.getByTestId("periodo-mes")).toHaveAttribute("aria-pressed", "true");
   for (const [w, h] of [[1272, 649], [984, 662]] as const) {
     await page.setViewportSize({ width: w, height: h });
     await grande(page, "tempo").click();
@@ -41,6 +43,8 @@ test("LI-2 (B-9, A-6, a 390 px): só o número grande abre, com 44 px ou mais; F
   const app = await start();
   await comBloco(page);
   await openFinops(page, app);
+  await page.getByTestId("periodo-mes").click(); // os dados do bloco são do Mês; a página abre em Semana
+  await expect(page.getByTestId("periodo-mes")).toHaveAttribute("aria-pressed", "true");
   await page.setViewportSize({ width: 390, height: 844 });
   // a quantidade é texto a 390 px, não botão
   expect(await conta(page, "tempo").evaluate((e) => e.tagName), "a quantidade não é botão").not.toBe("BUTTON");
@@ -61,5 +65,5 @@ test("LI-2 (B-9, A-6, a 390 px): só o número grande abre, com 44 px ou mais; F
   await expect(lista(page), "a lista abre depois da busca").toBeVisible();
   await page.mouse.click(10, 10);
   await expect(lista(page)).toBeHidden();
-  await expect(page.getByTestId("period-mes")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("periodo-mes")).toHaveAttribute("aria-pressed", "true");
 });

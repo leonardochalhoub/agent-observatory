@@ -60,7 +60,8 @@ test("KA-3: o título do cartão de custo é só Equivalente em API e (estimativ
 test("KA-4: entrada, saída, escrita e leitura de cache saem do cartão e ficam numa linha abaixo da grade, com os mesmos números", async ({ page, start }) => {
   const app = await start();
   await openFinops(page, app);
-  const api = await app.json("/api/finops?period=mes");
+  // a página abre em Semana (padrão desde 886e40e7): a conta é da mesma semana
+  const api = await app.json("/api/finops?period=semana");
   const detalhe = page.getByTestId("finops-tokens-detalhe");
   await expect(detalhe).toBeVisible();
   await expect(page.getByTestId("kpi-tokens").locator("dl")).toHaveCount(0);
@@ -86,7 +87,7 @@ test("KA-6: sem execução no recorte nem o cartão de tokens nem o detalhe de t
   const app = await start();
   await openFinops(page, app);
   await setProject(page, "f-tree");
-  await page.getByTestId("period-dia").click();
+  await page.getByTestId("periodo-dia").click();
   await expect(page.getByTestId("kpi-custo").getByTestId("finops-total")).toHaveText("nenhuma execução · US$ 0,00");
   await expect(page.getByTestId("finops-tokens-detalhe")).toHaveCount(0);
 });

@@ -50,17 +50,13 @@
 }
 /* a linha de dados do papel fica dentro da terceira linha do cartão (a do bot e de há quanto); quebra só se não couber */
 .quadro-cartao .qe-linha { flex-wrap: wrap; row-gap: 2px; }
-.quadro-cartao .sq-dias,
 .quadro-cartao .sq-seu,
-.quadro-cartao .sq-custo,
 .quadro-cartao .sq-depois {
   font-size: 12px;
   line-height: 16px;
   color: var(--color-muted);
   font-variant-numeric: tabular-nums;
 }
-/* a marca "parada" é texto em tom forte, não só cor: o vermelho do tema não passa de 4,5:1 sobre o fundo claro */
-.quadro-cartao .sq-dias { color: var(--color-ink); font-weight: 600; }
 .quadro-cartao .sq-depois { font-style: italic; }
 /* até 700 px os três papéis numa linha só */
 @media (max-width: 700px) {

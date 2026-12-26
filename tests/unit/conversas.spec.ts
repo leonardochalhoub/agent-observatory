@@ -228,7 +228,7 @@ describe("CV banco", () => {
     antes.raw.exec("DROP TABLE IF EXISTS item_evento; PRAGMA user_version = 7");
     antes.close();
     const agora = openDb(path);
-    expect(agora.raw.prepare("PRAGMA user_version").get()).toEqual({ user_version: 8 });
+    expect(agora.raw.prepare("PRAGMA user_version").get()).toEqual({ user_version: 9 });
     expect(agora.raw.prepare("SELECT external_id FROM run").all()).toEqual([{ external_id: "sintetica" }]);
     expect(agora.raw.prepare("SELECT size, tail FROM cursor").all(), "nenhuma fonte é relida").toEqual([{ size: 9, tail: "fim" }]);
     const { sql } = agora.raw.prepare("SELECT sql FROM sqlite_schema WHERE name = 'item_evento'").get() as { sql: string };
