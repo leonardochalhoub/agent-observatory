@@ -968,6 +968,29 @@ function ColunaQuadro({ c: viva, factory, passa, semNada, periodo, agora, escolh
     altura,
   });
 
+  // até 900 px a faixa que rola de lado anula o `sticky`: com a coluna aberta, o cabeçalho desce junto com a página.
+  // Sem lista de dependências: filtro e dado novo mudam a altura da coluna sem rolar a página.
+  useLayoutEffect(() => {
+    const coluna = secao.current;
+    const cab = coluna?.querySelector<HTMLElement>(".quadro-coluna-cab");
+    if (!aberta || !coluna || !cab) return;
+    const acompanha = () => {
+      cab.style.transform = "";
+      if (!window.matchMedia("(max-width: 900px)").matches) return;
+      const r = cab.getBoundingClientRect();
+      const desce = Math.min(-r.top, coluna.getBoundingClientRect().bottom - r.bottom);
+      if (desce > 0) cab.style.transform = `translateY(${desce}px)`;
+    };
+    acompanha();
+    window.addEventListener("scroll", acompanha, { passive: true });
+    window.addEventListener("resize", acompanha);
+    return () => {
+      window.removeEventListener("scroll", acompanha);
+      window.removeEventListener("resize", acompanha);
+      cab.style.transform = "";
+    };
+  });
+
   // recolher volta ao alto da página e devolve o foco à setinha; o efeito roda depois que a lista encolhe
   const devolve = useRef(false);
   useEffect(() => {
