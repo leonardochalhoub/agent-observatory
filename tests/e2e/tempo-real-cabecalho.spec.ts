@@ -1,5 +1,5 @@
 import { test, expect } from "./app";
-import { abreExecucao, arvore, caminho, ESTADOS } from "./imagem";
+import { abreExecucao, abreFolha, arvore, baixa, caminho, dados, espia, ESTADOS, lePng } from "./imagem";
 
 test("TR-1 execução usa primeiro início do grupo e fim coerente", async ({ page, start }) => {
   await page.setViewportSize({ width: 1272, height: 649 });
@@ -24,12 +24,17 @@ test("TR-1 execução usa primeiro início do grupo e fim coerente", async ({ pa
   expect(texto).toContain("Decorrido: 13 h 54 min");
 });
 
-test("TR-3 resumo detalha pausas, motivo, reinícios e comparação via teclado e ponteiro", async ({ page, start }) => {
+test("TR-3 resumo detalha pausas, motivo, reinícios e comparação via teclado e ponteiro", async ({ page, start }, info) => {
   await page.setViewportSize({ width: 1272, height: 649 });
+  await espia(page);
   await caminho(page);
   await arvore(page, 2, {
     chefe: ESTADOS[0]!,
     muda: (tree) => {
+      tree.nodes.forEach((n: any, i: number) => {
+        n.startedAt = i === 0 ? "2026-12-26T12:00:00.000Z" : "2026-12-26T12:10:00.000Z";
+        n.endedAt = i === 0 ? "2026-12-26T12:30:00.000Z" : "2026-12-26T12:20:00.000Z";
+      });
       tree.tempo = {
         inicio: "2026-12-25T22:00:00.000Z", fim: "2026-12-26T17:30:20.876Z", decorridoMs: 70_220_876,
         trabalhoMs: 600_000, esperaMs: 69_620_876, agenteHorasMs: 87_667_000,
@@ -44,14 +49,14 @@ test("TR-3 resumo detalha pausas, motivo, reinícios e comparação via teclado 
   await expect(page.getByText("Trabalho: 10 min 00 s")).toBeVisible();
   await expect(page.getByText("Espera: 19 h 20 min")).toBeVisible();
   await expect(page.getByText("2 pausas")).toBeVisible();
-  const info = page.getByRole("button", { name: /detalhes das pausas/i });
-  await info.hover();
+  const ajuda = page.getByRole("button", { name: /detalhes das pausas/i });
+  await ajuda.hover();
   const cartao = page.getByRole("tooltip");
   await expect(cartao).toContainText("pergunta aberta do dono");
   await expect(cartao).toContainText("sem registro");
-  await info.focus();
+  await ajuda.focus();
   await expect(cartao).toBeVisible();
-  await info.click();
+  await ajuda.click();
   await page.keyboard.press("Escape");
   await expect(cartao).toBeHidden();
   await expect(page.getByRole("link", { name: /desempenho/i })).toHaveAttribute("href", /desempenho\?/);
@@ -59,6 +64,20 @@ test("TR-3 resumo detalha pausas, motivo, reinícios e comparação via teclado 
   await expect(page.getByText("Último reinício: 26/12/2026 10:15:00")).toBeVisible();
   await expect(cartao).toContainText("26/12/2026 10:15:00");
   await expect(cartao).toContainText("25/12/2026 23:00:00");
+  const cab = page.getByTestId("cab-tempo");
+  await expect.soft(cab).toContainText("Início real: 25/12/2026 19:00:00");
+  await expect.soft(cab).toContainText("Fim: 26/12/2026 14:30:20");
+  await expect.soft(cab).toContainText("Decorrido: 19 h 30 min");
+  const arquivo = await baixa(page, page.getByTestId("baixar-imagem"));
+  const folha = await abreFolha(page, arquivo, info);
+  const linhas = await dados(folha);
+  expect.soft(linhas).toContainEqual(["Início", "25/12/2026 19:00:00"]);
+  expect.soft(linhas).toContainEqual(["Fim", "26/12/2026 14:30:20"]);
+  expect.soft(linhas).toContainEqual(["Decorrido", "19 h 30 min"]);
+  const nota = lePng(arquivo.png).campo("exif:UserComment")!;
+  expect.soft(nota).toContain("Início: 25/12/2026 19:00:00");
+  expect.soft(nota).toContain("Fim: 26/12/2026 14:30:20");
+  expect.soft(nota).toContain("Decorrido: 19 h 30 min");
 });
 
 test("TR-4 comparação aplica os cortes 7, 8, 19 e 20 com uma fixture mutável", async ({ page, start }) => {
@@ -92,4 +111,29 @@ test("TR-4 comparação aplica os cortes 7, 8, 19 e 20 com uma fixture mutável"
     }
   }
   await expect(painel.getByRole("link", { name: /desempenho/i })).toHaveAttribute("href", "/desempenho?tarefa=359&periodo=6meses");
+});
+
+test("TR-4 usa extremos dos nós somente como fallback sem resumo temporal", async ({ page, start }, info) => {
+  await page.setViewportSize({ width: 1272, height: 649 });
+  await espia(page);
+  await caminho(page);
+  await arvore(page, 1, {
+    chefe: ESTADOS[0]!,
+    muda: (tree) => {
+      delete tree.tempo;
+      tree.nodes.forEach((n: any, i: number) => {
+        n.startedAt = i === 0 ? "2026-12-26T15:00:00.000Z" : "2026-12-26T15:05:00.000Z";
+        n.endedAt = i === 0 ? "2026-12-26T15:20:00.000Z" : "2026-12-26T15:10:00.000Z";
+      });
+    },
+  });
+  const app = await start();
+  await abreExecucao(page, app, "tree-main");
+  await expect(page.getByTestId("cab-tempo")).toContainText("Início real: 26/12/2026 12:00:00");
+  await expect(page.getByTestId("cab-tempo")).toContainText("Decorrido: 20 min 00 s");
+  const imagem = await baixa(page, page.getByTestId("baixar-imagem"));
+  const folha = await abreFolha(page, imagem, info);
+  const linhas = await dados(folha);
+  expect(linhas).toContainEqual(["Início", "26/12/2026 12:00:00"]);
+  expect(linhas).toContainEqual(["Duração", "20 min 00 s"]);
 });
