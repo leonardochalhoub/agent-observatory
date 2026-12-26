@@ -1,12 +1,12 @@
 ---
-id: T-20261222-linhagem
+id: T-20261222-linhagem-c2
 title: "Linhagem: de onde vem cada tabela e coluna do painel"
 titulo: "Linhagem: tabelas, colunas e parecer"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -26,9 +26,6 @@ creates_paths:
   - src/components/Linhagem.tsx
   - src/components/linhagem.css
   - src/i18n/linhagem.json
-  - tests/unit/linhagem.spec.ts
-  - tests/e2e/linhagem.spec.ts
-  - tests/fixtures/idioma/linhagem.arquivos
 source_note: "F18a linhagem"
 created: 2026-12-26T14:52:56Z
 tags: []
@@ -48,13 +45,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/linhagem.spec.ts
-    - tests/e2e/linhagem.spec.ts
-signed_off: true
-signed_off_by: supervisor:Dora
-signed_off_at: 2026-12-26T14:58:26Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:ce3b930a210196857befd1fc44aa67816831eee7113e8100662a4c7ab466c824
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Iris | especialista-telas; leia a definição dela e atue como tal.
 
@@ -91,6 +85,12 @@ Ordem do coordenador (26/12, depois da nota 9,0 do Designer): coluna sem prova m
 - **Endereços.** Cada idioma tem o seu: `/linhagem`, `/linaje` e `/lineage`, por `src/lib/endereco.ts` (`PAGINAS`: `["linhagem", "linaje", "lineage"]`), como as outras abas. Decidido pelo coordenador (26/12): o arquivo entra na lista de escrita e a rota `/api/linhagem` sai, para ficar em doze arquivos.
 - **Fora.** Coluna "Usada em" (não há prova por código de em quais telas uma coluna é usada): fica fora. Comentário no banco: fora (mudaria o esquema). Chamada ao vivo a modelo: fora (D1). Migração: fora (D2).
 - **Dados.** Repositório público: só dado inventado. O mapa tem nomes de tabelas e colunas (schema) e textos; nenhuma linha de tabela, nenhum nome de projeto, nenhum caminho pessoal.
+
+## Ciclo anterior
+
+- causa: três testes errados (endereço sem linha, seletor ambíguo, radio em popover)
+- correcao: testes corrigidos e código do c1 reaproveitado
+- skill: factory-licoes
 
 ## Goal
 B-1 a B-8 passam. `eval_1` (tipos e unidade) e `eval_2` (telas) verdes. Na base, os testes novos ficam vermelhos pelo motivo previsto: módulo `src/server/linhagem` ausente (unidade) e menu sem Linhagem / página `/linhagem` inexistente (tela).
