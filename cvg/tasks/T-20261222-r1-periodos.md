@@ -36,13 +36,16 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: false
+signed_off: true
 evidence_refs: []
 
 tests:
   paths:
     - tests/unit/periodos-nove.spec.ts
     - tests/unit/periodos-nove-rotas.spec.ts
+signed_off_by: supervisor:Caio
+signed_off_at: 2026-12-26T04:30:18Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:2d6e8619b6423a320b57d57e5968c5f074a229fcc229262d8448d63de409d234
 ---
 
 # Os períodos novos no calendário e nas rotas
