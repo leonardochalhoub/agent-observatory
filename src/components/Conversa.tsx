@@ -712,7 +712,7 @@ function Rascunhos({ numero, lista, recarrega }: { numero: number; lista: Rascun
         const aguarda = r.estado === "aguardando";
         return (
           <div key={r.id} className="comentario-dono rascunho-item" data-estado={r.estado}>
-            <span className="comentario-rotulo">{aguarda ? t("Aguardando seu ok") : t("Em espera (não publicado)")}</span>
+            <span className="comentario-rotulo">{aguarda ? t("Esperando seu ok") : t("Em espera (não publicado)")}</span>
             <div className="texto-item aberto"><Rascunhado texto={r.texto} /></div>
             {aguarda && (
               <div className="comentario-linha">

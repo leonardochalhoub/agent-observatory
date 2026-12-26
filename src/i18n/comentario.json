@@ -15,7 +15,7 @@
   "Não guardado: passou de 16 KB.": ["No guardado: se pasó de 16 KB.", "Not saved: over 16 KB."],
   "Não guardado: o painel recusou o pedido.": ["No guardado: el panel rechazó la solicitud.", "Not saved: the panel refused the request."],
   "Não guardado: não foi possível gravar.": ["No guardado: no fue posible grabar.", "Not saved: it could not be saved."],
-  "Aguardando seu ok": ["Esperando tu ok", "Waiting for your OK"],
+  "Esperando seu ok": ["Esperando tu ok", "Waiting for your OK"],
   "Publicar": ["Publicar", "Publish"],
   "Não publicar": ["No publicar", "Don't publish"],
   "Em espera (não publicado)": ["En espera (no publicado)", "On hold (not published)"],
