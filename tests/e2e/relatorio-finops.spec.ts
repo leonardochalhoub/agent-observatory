@@ -196,3 +196,11 @@ test("RF-4: acabamento: a barra à direita na tela; no papel, blocos inteiros, s
   const amostra = await page.locator(".serie-legenda button:nth-of-type(2) i").evaluate((e) => getComputedStyle(e).backgroundImage);
   expect(amostra).toContain("repeating-linear-gradient");
 });
+
+test("RF-5: no papel, os cartões de modelo, projeto e factory não se partem entre páginas", async ({ page, start }) => {
+  const app = await start();
+  await abre(page, app);
+  await imprime(page, 688);
+  for (const id of ["finops-tabela-model", "finops-tabela-project", "finops-tabela-factory"])
+    await expect(page.getByTestId(id), id).toHaveCSS("break-inside", "avoid");
+});
