@@ -16,11 +16,14 @@ touches_paths:
   - src/server/
   - tests/
 creates_paths: []
-signed_off: false
+signed_off: true
 accepted: false
 tests:
   paths:
     - tests/unit/supervisor-codex-nascimento.spec.ts
+signed_off_by: supervisor:Ada
+signed_off_at: 2026-12-26T17:44:11Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:e88930e72d7932bdb21cd677759ca3ce8867d011db0c68b61bf2f079535b5b02
 ---
 
 # Especialidade do executor Codex no Painel
