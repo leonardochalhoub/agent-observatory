@@ -15,11 +15,14 @@ created: 2026-12-26T17:51:00Z
 touches_paths:
   - src/server/adapters/orca-worker-show.ts
 creates_paths: []
-signed_off: false
+signed_off: true
 accepted: false
 tests:
   paths:
     - tests/unit/orca-worker-show.spec.ts
+signed_off_by: supervisor:Ada
+signed_off_at: 2026-12-26T18:30:31Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:3dcc779129a75c038a70ff4dd9cc4b95e0c91faab994357ec6af07108fc3cbb1
 ---
 
 # Consulta Orca com execFile
