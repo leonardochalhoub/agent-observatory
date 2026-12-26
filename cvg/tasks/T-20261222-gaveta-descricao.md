@@ -30,9 +30,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Heloísa
+signed_off_at: 2026-12-26T05:35:26Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
@@ -40,6 +40,7 @@ evidence_refs: []
 
 tests:
   na: "teste do supervisor (caso HG-12 em tests/e2e/historia-na-gaveta.spec.ts), commitado antes do bind"
+signed_off_sig: hmac-sha256-v3:705d1b9b:dcdbf865a9678d5c04ce94e8c9346c52463d534672993e9bf2c1d0259d74234c
 ---
 
 Papel: worker Rui | especialista-telas.
