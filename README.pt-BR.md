@@ -382,7 +382,13 @@ Quando falta algo, o painel diz, em vez de mostrar zero. Esses textos saem no id
 
 O painel é construído por uma factory, que segue este fluxo:
 
-![Desenho do fluxo: o humano faz o pedido e aprova a spec e o pull request; agentes rascunham a spec, planejam, implementam e verificam; a evidência (testes, juiz, risco do PR) passa pelos gates antes do release; o harness compartilhado (ambiente, acesso, pipeline, medidores) roda tudo; o que falhou e o que custou volta como ajuste de skill e de pipeline.](docs/img/arquitetura-fluxo-pt.svg)
+![Desenho do fluxo: 1. Humano: pedido. 2. Agentes: spec; o gate humano 1 aprova. 3. Agentes: plano, implementação, verificação. 4. Gate: evidência (testes, juiz, risco do PR); o gate humano 2 decide o PR. 5. Release; o que falhou e o que custou volta como ajuste de skill e de pipeline.](docs/img/arquitetura-fluxo-pt.svg)
+
+1. Humano: pedido.
+2. Agentes: spec; o gate humano 1 aprova.
+3. Agentes: plano, implementação, verificação.
+4. Gate: evidência (testes, juiz, risco do PR); o gate humano 2 decide o PR.
+5. Release; o que falhou e o que custou volta como ajuste de skill e de pipeline.
 
 _Baseado no material de Luan Moreno._
 

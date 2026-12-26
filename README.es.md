@@ -382,7 +382,13 @@ Cuando falta algo, el panel lo dice en vez de mostrar cero. Estos textos salen e
 
 El panel lo construye una factory, que sigue este flujo:
 
-![Diagrama del flujo: la persona hace el pedido y aprueba la spec y el pull request; los agentes redactan la spec, planifican, implementan y verifican; la evidencia (pruebas, juez, riesgo del PR) pasa por las puertas antes del release; el harness compartido (entorno, acceso, pipeline, medidores) lo ejecuta todo; lo que falló y lo que costó vuelve como ajuste de skill y de pipeline.](docs/img/arquitetura-fluxo-es.svg)
+![Diagrama del flujo: 1. Humano: pedido. 2. Agentes: spec; la puerta humana 1 aprueba. 3. Agentes: plan, implementación, verificación. 4. Puerta: evidencia (pruebas, juez, riesgo del PR); la puerta humana 2 decide el PR. 5. Release; lo que falló y lo que costó vuelve como ajuste de skill y de pipeline.](docs/img/arquitetura-fluxo-es.svg)
+
+1. Humano: pedido.
+2. Agentes: spec; la puerta humana 1 aprueba.
+3. Agentes: plan, implementación, verificación.
+4. Puerta: evidencia (pruebas, juez, riesgo del PR); la puerta humana 2 decide el PR.
+5. Release; lo que falló y lo que costó vuelve como ajuste de skill y de pipeline.
 
 _Basado en el material de Luan Moreno._
 

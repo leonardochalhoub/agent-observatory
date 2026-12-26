@@ -382,7 +382,13 @@ When something is missing, the dashboard says so instead of showing zero. These 
 
 The dashboard is built by a factory, which follows this flow:
 
-![Flow diagram: the human makes the request and approves the spec and the pull request; agents draft the spec, plan, implement and verify; the evidence (tests, judge, PR risk) passes the gates before the release; the shared harness (environment, access, pipeline, meters) runs it all; what failed and what it cost goes back as skill and pipeline fixes.](docs/img/arquitetura-fluxo-en.svg)
+![Flow diagram: 1. Human: request. 2. Agents: spec; human gate 1 approves it. 3. Agents: plan, implementation, verification. 4. Gate: evidence (tests, judge, PR risk); human gate 2 decides the PR. 5. Release; what failed and what it cost goes back as skill and pipeline fixes.](docs/img/arquitetura-fluxo-en.svg)
+
+1. Human: request.
+2. Agents: spec; human gate 1 approves it.
+3. Agents: plan, implementation, verification.
+4. Gate: evidence (tests, judge, PR risk); human gate 2 decides the PR.
+5. Release; what failed and what it cost goes back as skill and pipeline fixes.
 
 _Based on material by Luan Moreno._
 
