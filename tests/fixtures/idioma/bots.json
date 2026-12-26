@@ -31,5 +31,6 @@
   "ver problemas": ["ver problemas", "view issues"],
   "enviar mensagem": ["enviar mensaje", "send message"],
   "buscar na documentação": ["buscar en la documentación", "search docs"],
-  "ver documento": ["ver documento", "view document"]
+  "ver documento": ["ver documento", "view document"],
+  "menos de 1%": ["menos de 1%", "less than 1%"]
 }
