@@ -1,12 +1,12 @@
 ---
-id: T-20261222-ingestao-titulo-sem-js
+id: T-20261222-ingestao-titulo-sem-js-c2
 title: "Mostrar título de Ingestão sem JavaScript"
 titulo: "Mostrar título de Ingestão sem JavaScript"
 status: ready
 format_version: 3
 profile: standard
 effort: XS
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -15,8 +15,6 @@ supersedes: (none)
 touches_paths:
   - src/components/Fontes.tsx
   - src/app/ingestao/page.tsx
-  - tests/e2e/menu-da-barra.spec.ts
-  - tests/e2e/faixa-da-factory.spec.ts
 creates_paths: []
 source_note: "F18a ingestao-titulo-sem-js"
 created: 2026-12-26T19:45:05Z
@@ -37,13 +35,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/e2e/menu-da-barra.spec.ts
-    - tests/e2e/faixa-da-factory.spec.ts
-signed_off: true
-signed_off_by: supervisor:Amélia
-signed_off_at: 2026-12-26T19:50:45Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:4a0b94b31e5b85512f0d63dfa8d640a7a9a97109b3cabc2b35be9e17fddaa7fa
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Lia | especialista-telas.
 
@@ -52,6 +47,12 @@ Papel: worker Lia | especialista-telas.
 
 ## Context
 Conferência da primeira entrega do painel. A prova direcionada registra uma falha na base da conferência.
+
+## Ciclo anterior
+
+- causa: FD-3 incluía controles do portal Ao Vivo aprovado após a prova original
+- correcao: Restringir a asserção aos controles da factory e do período e manter a pílula; reaproveitar a correção SSR guardada
+- skill: especialista-telas
 
 ## Goal
 Os comportamentos abaixo passam nas provas direcionadas, com o resultado verificável na prévia.
@@ -105,7 +106,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 180
 retry_policy:
-  max_iterations: 5
+  max_iterations: 3
   circuit_breaker_no_progress: 2
   on_terminal_failure: park_with_context
 agent_contract:
