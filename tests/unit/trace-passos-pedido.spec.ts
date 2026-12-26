@@ -105,3 +105,21 @@ describe("R-25: o pedido de verdade", () => {
     }
   });
 });
+
+test("TJ-1: o download integral inclui pedido e entrega de uma sessão sem passos", async () => {
+  const db = novoBanco();
+  run(db, 1, "Worker Aurora", "codex", em(0), em(100));
+  const entrega = "Vitrine pronta.";
+  ev(db, 1, 1, em(1), "message", "user", null, PEDIDO);
+  ev(db, 2, 1, em(2), "message", "assistant", null, entrega);
+
+  const tela = await passos(db);
+  expect(tela.passos).toEqual([]);
+  expect(tela.recebeu).toMatchObject({ role: "user", text: PEDIDO });
+  expect(tela.entregou).toMatchObject({ role: "assistant", text: entrega });
+  expect(await arquivo(db)).toMatchObject({
+    passos: [],
+    recebeu: tela.recebeu,
+    entregou: tela.entregou,
+  });
+});
