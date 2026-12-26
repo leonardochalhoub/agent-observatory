@@ -98,3 +98,28 @@ test("B-2/B-3 (tela): texto maior que 2.000 letras não se perde: a frase de rec
   await expect(campo(page)).toHaveValue(grande);
   expect(orca.pedidos()).toHaveLength(0);
 });
+
+test("CD-P0: a resposta de um comentário preserva a edição posterior", async ({ page, start }) => {
+  await abre(page, start);
+  let libera!: () => void;
+  const resposta = new Promise<void>((resolve) => { libera = resolve; });
+  await page.route("**/api/tarefas/77/comentarios", async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    await resposta;
+    await route.fulfill({ json: { versao: 1, avisado: false, motivo: null } });
+  });
+  const enviado = "Comentário inicial fictício.";
+  const rascunho = "Nova edição feita durante o envio.";
+  await caixa(page).uncheck();
+  await campo(page).fill(enviado);
+  const pedido = page.waitForRequest((req) => req.method() === "POST" && req.url().endsWith("/77/comentarios"));
+  await page.getByRole("button", { name: "Comentar" }).click();
+  expect((await pedido).postDataJSON()).toEqual({ texto: enviado, avisar: false });
+  try {
+    await campo(page).fill(rascunho);
+  } finally {
+    libera();
+  }
+  await expect(page.getByText("Guardado.", { exact: true })).toBeVisible();
+  await expect(campo(page)).toHaveValue(rascunho);
+});
