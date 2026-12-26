@@ -17,7 +17,7 @@ touches_paths:
   - tests/
 creates_paths: []
 signed_off: true
-accepted: false
+accepted: true
 tests:
   paths:
     - tests/unit/supervisor-codex-nascimento.spec.ts
@@ -26,6 +26,12 @@ tests:
 signed_off_by: supervisor:Ada
 signed_off_at: 2026-12-26T16:54:29Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:2dd4d223be32bf84ee40a8975c2ce33cf2ea4d902ebc2454758eaa6f9dc44022
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T17:27:47Z
+accepted_tier: 1
+accepted_attempt_id: 9bceee68-1cba-4f62-9423-07036ccb3a12
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:2dd4d223be32bf84ee40a8975c2ce33cf2ea4d902ebc2454758eaa6f9dc44022
+acceptance_record_digest: sha256:cba5e4a01a13352c04bb27886dd99e22c171e2a934b1937c0c16819caa54f4e9
 ---
 
 # Cartão do supervisor Codex
