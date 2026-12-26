@@ -30,15 +30,19 @@ execution_backend: any
 signed_off: true
 signed_off_by: supervisor:Teo
 signed_off_at: 2026-12-26T10:40:30Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T10:57:59Z
 evidence_refs: []
 
 titulo: "Baixar imagem e apresentação funcionam com factory escolhida"
 tests: 
   na: "teste do supervisor, commitado antes do bind"
 signed_off_sig: hmac-sha256-v3:705d1b9b:b1fb03f286de0bdbf45f36a7d47b156da47d22ced5ee06045874cdf90ce08741
+accepted_tier: 1
+accepted_attempt_id: d560c0e2-3713-4aba-acab-06eb9fc9fd6d
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:b1fb03f286de0bdbf45f36a7d47b156da47d22ced5ee06045874cdf90ce08741
+acceptance_record_digest: sha256:cca592fc51aba98fc04efe87c6872e9e84a482bce5db2b321917a7bc4ad42463
 ---
 
 Papel: worker Nina | especialista-telas.
