@@ -4,6 +4,7 @@
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { dataCurta, duration, int } from "./format";
 import { NovoEpico } from "./NovoEpico";
+import { Sigla } from "./Sigla";
 import { textoDosPontos } from "@/lib/conversa";
 import { ESCALAS, VALORES, type Classe, type Comparacao, type Escala, type Faixas } from "@/lib/escala-pontos";
 import { t, type Chave } from "@/lib/idioma";
@@ -273,8 +274,10 @@ export function CampoPontos({ numero, dados, item, reler }: Comum) {
                     <span className="refere">{t(PRAZO[v - 1]!)}</span>
                   ) : (
                     <>
-                      <span className="refere">{outra ? outra.titulo : t("nenhuma pronta ainda")}</span>
-                      {outra && <span className="agile-chave">{outra.chave}</span>}
+                      <span className="sg-nome">
+                        {outra && <Sigla numero={outra.numero} chave={outra.chave} />}
+                        <span className="refere">{outra ? outra.titulo : t("nenhuma pronta ainda")}</span>
+                      </span>
                     </>
                   )}
                 </button>
@@ -340,7 +343,10 @@ export function CampoEpico({ numero, dados, item, reler }: Comum) {
         valor={
           <>
             {epico && <span className="agile-marca" aria-hidden="true" />}
-            <span>{epico ? epico.nome : t("Ainda sem épico")}</span>
+            <span className="sg-nome">
+              <Sigla chave={epico?.chave} />
+              <span>{epico ? epico.nome : t("Ainda sem épico")}</span>
+            </span>
           </>
         }
       >
@@ -360,7 +366,10 @@ export function CampoEpico({ numero, dados, item, reler }: Comum) {
                   }}
                 >
                   <span className="agile-marca" aria-hidden="true" />
-                  <span>{e.nome}</span>
+                  <span className="sg-nome">
+                    <Sigla chave={e.chave} />
+                    <span>{e.nome}</span>
+                  </span>
                   {e.chave === atual && <Desenho d={VISTO} />}
                 </button>
               ))}

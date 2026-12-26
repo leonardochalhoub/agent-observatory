@@ -10,7 +10,7 @@
 .bl-cab span:last-child { margin-left: auto; font-size: 12px; line-height: 16px; white-space: nowrap; color: var(--fraco); }
 .bl .bl-lista { gap: 0; }
 .bl-lista .quadro-item + .quadro-item, .bl-lista .quadro-vao { border-top: 1px solid var(--linha); }
-.bl-linha { display: grid; grid-template-columns: 20px 76px minmax(0, 1fr) 40px 24px 132px; gap: 4px 12px; align-items: center; box-sizing: border-box; min-height: 52px; padding: 8px 48px 8px 16px; color: inherit; text-decoration: none; background: var(--color-subtle); }
+.bl-linha { display: grid; grid-template-columns: 20px minmax(0, 1fr) 40px 24px 132px; gap: 4px 12px; align-items: center; box-sizing: border-box; min-height: 52px; padding: 8px 48px 8px 16px; color: inherit; text-decoration: none; background: var(--color-subtle); }
 .bl-linha:hover { background: var(--realce); }
 .bl-linha:focus-visible { outline: 2px solid var(--color-strong); outline-offset: -2px; }
 .bl-lugar { font-size: 12px; line-height: 16px; text-align: right; color: var(--fraco); }
@@ -34,12 +34,12 @@
 @media (max-width: 700px) {
   .agile .bl-nota { flex: 1 1 100%; order: 5; }
   .bl-cab { flex-wrap: wrap; gap: 4px 10px; }
-  .bl-cab b { flex: 1; min-width: 0; }
+  .bl-cab .sg-nome { flex: 1; min-width: 0; }
   .bl-cab span:last-child { width: 100%; margin-left: 24px; }
-  .bl-linha { flex: 1; min-width: 0; grid-template-columns: auto auto minmax(0, 1fr) auto auto; gap: 4px 8px; padding: 10px 4px 10px 16px; }
-  .bl-linha > .bl-titulo { grid-column: 1 / -1; grid-row: 2; }
-  .bl-linha > .agile-pontos { grid-column: 4; grid-row: 1; }
-  .bl-linha > .agile-bot { grid-column: 5; grid-row: 1; }
+  .bl-linha { flex: 1; min-width: 0; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 4px 8px; padding: 10px 4px 10px 16px; }
+  .bl-linha > .sg-nome { grid-column: 1 / -1; grid-row: 2; }
+  .bl-linha > .agile-pontos { grid-column: 3; grid-row: 1; }
+  .bl-linha > .agile-bot { grid-column: 4; grid-row: 1; }
   .bl-quando { grid-column: 1 / -1; justify-self: start; }
   .bl .quadro-posicao { right: auto; top: auto; translate: none; align-self: center; margin-right: 8px; }
 }
