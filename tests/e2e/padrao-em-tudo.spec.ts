@@ -73,6 +73,7 @@ async function telas(browser: Browser, app: App, i: Estrangeiro, rotas: string[]
     await expect(page.locator("html"), `${i} ${rota}: idioma`).toHaveAttribute("lang", LANG[i]);
     await expect(page.locator("main").first(), `${i} ${rota}: a tela abriu`).toBeVisible();
     // sem isto a varredura lê o esqueleto, ou o "Carregando…" do trace, e não acusa nada
+    await expect(page.locator("main .carregando"), `${i} ${rota}: saiu o carregamento`).toHaveCount(0, { timeout: 15_000 });
     await expect(page.locator("main").getByText(/^(Cargando|Loading)\b.*…$/), `${i} ${rota}: os dados chegaram`).toHaveCount(0, { timeout: 15_000 });
     await expect(page.locator('main [class*="esqueleto"], main [aria-busy="true"]'), `${i} ${rota}: a tela carregou`).toHaveCount(0, { timeout: 15_000 });
     saida[rota] = await varre(page, i, rota);
