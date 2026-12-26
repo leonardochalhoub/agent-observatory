@@ -41,6 +41,13 @@ signed_off: true
 signed_off_by: dono:item-320:e4863
 signed_off_at: 2026-12-26T15:18:39Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:5e196e0e20ade87653c24ffbf32d89e0d1584a665467416a7f493f87ba98e807
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T15:26:36Z
+accepted_tier: 1
+accepted_attempt_id: b29ea5b6-3fb8-4cdf-bb7e-40b748d18aa9
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:5e196e0e20ade87653c24ffbf32d89e0d1584a665467416a7f493f87ba98e807
+acceptance_record_digest: sha256:58a362c9dee7a21b449231c0c7952df6a837ebd88b4fd38a80834c6fac2d64ef
 ---
 
 # Rascunho diz "Esperando seu ok", como o quadro
