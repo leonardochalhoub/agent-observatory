@@ -15,7 +15,6 @@ supersedes: (none)
 touches_paths:
   - src/server/agile/sprints.ts
   - src/server/agile/rituais.ts
-  - tests/unit/agile-registros-legados.spec.ts
 creates_paths: []
 source_note: "F18a agile-registros-legados"
 created: 2026-12-26T20:57:52Z
@@ -36,8 +35,7 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/agile-registros-legados.spec.ts
+  na: "provas do supervisor já commitadas antes da assinatura"
 signed_off: false
 signed_off_by: (none)
 signed_off_at: (none)
@@ -46,6 +44,9 @@ Papel: worker Hugo | especialista-dados-ts.
 
 ## Pedido do dono
 > os defeitos confirmados foram corrigidos
+
+## Context
+A prova focal reproduziu o defeito no SHA da suíte com uma fixture temporária.
 
 ## Goal
 Preservar registros válidos de sprint e ritual ao acrescentar um evento a arquivos legados.
