@@ -35,6 +35,7 @@ test("DS-1 (B-1): a faixa sob o ponteiro deixa de ser cinza; a coluna sob o pont
   const app = await start();
   await page.setViewportSize({ width: 1248, height: 790 });
   await comDias(page, app);
+  await grade(page, "finops-grafico-usd").scrollIntoViewIfNeeded();
   const a = (await grade(page, "finops-grafico-usd").boundingBox())!;
   await page.mouse.move(a.x + a.width * 0.5, a.y + a.height / 2);
   const faixa = page.getByTestId("finops-grafico-usd").locator(".recharts-tooltip-cursor");
@@ -86,6 +87,7 @@ test("DS-5 (B-5): valor acima das barras de US$ e chamadas com 12 baldes, o mesm
   const app = await start();
   await page.setViewportSize({ width: 1248, height: 790 });
   await comDias(page, app);
+  await grade(page, "finops-grafico-usd").scrollIntoViewIfNeeded();
   const a = (await grade(page, "finops-grafico-usd").boundingBox())!;
   await page.mouse.move(a.x + a.width * 0.5, a.y + a.height / 2);
   const dicaUsd = (await page.locator(".chart-tip li[data-campo='usd'] b").first().textContent())!.trim();
@@ -119,6 +121,7 @@ test("DS-7 (guarda): clicar numa coluna continua trocando o período para aquele
   const app = await start();
   await page.setViewportSize({ width: 1248, height: 790 });
   await comDias(page, app);
+  await grade(page, "finops-grafico-usd").scrollIntoViewIfNeeded();
   const a = (await grade(page, "finops-grafico-usd").boundingBox())!;
   await page.mouse.click(a.x + a.width * 0.5, a.y + a.height / 2);
   await expect.poll(() => new URL(page.url()).searchParams.get("period")).toBe("intervalo");
