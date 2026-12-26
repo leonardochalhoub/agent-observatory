@@ -4,7 +4,7 @@
 
 - **Spec (canonical):** `cvg/tasks/T-20261222-r1-traces.md`
 - **Contract:** `cvg/execution/T-20261222-r1-traces/execution-profile.yaml`
-- **Epoch:** `T-20261222-r1-traces@85fa097f079d`
+- **Epoch:** `T-20261222-r1-traces@cc12b418c5bc`
 - **Project conventions:** `CLAUDE.md` (read it once; it is the router)
 
 ## Goal

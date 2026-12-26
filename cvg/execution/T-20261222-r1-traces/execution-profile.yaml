@@ -11,7 +11,7 @@
         "epoch_change"
       ]
     },
-    "epoch": "T-20261222-r1-traces@85fa097f079d",
+    "epoch": "T-20261222-r1-traces@cc12b418c5bc",
     "grants": [
       {
         "capability": "fs.read",
@@ -319,7 +319,7 @@
     "id": "T-20261222-r1-traces",
     "spec_ref": {
       "path": "cvg/tasks/T-20261222-r1-traces.md",
-      "sha256": "85fa097f079d2de2a09e7b50675f1a66ff76244bffe1cbdbb147ea2c90b05483"
+      "sha256": "cc12b418c5bcfd7a6c6b01807f705367b5f9fe80fb7782c0692139fe4e31beb4"
     }
   },
   "topology": {
