@@ -8,7 +8,7 @@ import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type Foc
 import { Icone, Sinal, iniciais } from "./Agile";
 import { useBusca, useLiveCalmo } from "./data";
 import { Estado } from "./Estado";
-import { dataCurta, dateTime, duration, int } from "./format";
+import { dataCurta, dataDoPasso, dateTime, duration, int, intervaloDeMarcos } from "./format";
 import { CampoEpico, CampoPontos } from "./MudaHistoria";
 import { PainelPontos } from "./PainelPontos";
 import { AUTOR } from "./Rodape";
@@ -444,26 +444,42 @@ function DoAgile({ h, agile, item }: { h: HistoriaDaConversa; agile: BuscaDaArvo
   );
 }
 
+/** Os passos que aconteceram, em ordem de hora, cada um com a data de Brasília e o tempo desde o passo anterior (folha datas-dos-passos, B-14). */
 function Datas({ h }: { h: HistoriaDaConversa }) {
-  const [pedida, comecou, esperandoDesde, atualizada] = partes("Pedida · Começou · Esperando desde · Atualizada");
   const [doPedido, abertaHa] = partes("Do pedido ao fim · Aberta há");
-  const esperando = h.estado === "waiting" || h.estado === "needs_you" ? h.espera?.instante : null;
+  const agora = Date.now();
+  const marcos = (Object.keys(h.marcos) as (keyof HistoriaDaConversa["marcos"])[])
+    .flatMap((passo) => {
+      const em = h.marcos[passo];
+      return em === null ? [] : [{ passo, em }];
+    })
+    .sort((a, b) => Date.parse(a.em) - Date.parse(b.em));
+  const { comecou, concluida } = h.marcos;
   return (
-    <dl>
-      {h.criadaEm && <Linha rotulo={pedida!}><Hora em={h.criadaEm} /></Linha>}
-      {h.comecouEm && <Linha rotulo={comecou!}><Hora em={h.comecouEm} /></Linha>}
-      {esperando && <Linha rotulo={esperandoDesde!}><Hora em={esperando} /></Linha>}
-      {h.terminadaEm ? (
-        <Linha rotulo={h.estado === "canceled" ? t("Cancelada") : t("Concluída")}><Hora em={h.terminadaEm} /></Linha>
-      ) : (
-        h.atualizadaEm && <Linha rotulo={atualizada!}><Hora em={h.atualizadaEm} /></Linha>
-      )}
+    <>
+      <ul data-testid="datas-marco">
+        {marcos.map((m, i) => {
+          const p = dataDoPasso(m.em, m.passo, agora);
+          const anterior = marcos[i - 1];
+          const depois = anterior ? t("{tempo} depois", { tempo: intervaloDeMarcos(anterior.em, m.em) }) : null;
+          const levou = m.passo === "concluida" && comecou && concluida ? t("levou {tempo} do começo ao fim", { tempo: intervaloDeMarcos(comecou, concluida) }) : null;
+          return (
+            <li key={m.passo} data-passo={m.passo.replace(/[A-Z]/g, (letra) => `-${letra.toLowerCase()}`)} title={p.dica}>
+              {p.rotulo} {p.texto}
+              {depois && ` · ${depois}`}
+              {levou && ` · ${levou}`}
+            </li>
+          );
+        })}
+      </ul>
       {h.criadaEm && (
-        <Linha rotulo={(h.terminadaEm ? doPedido : abertaHa)!}>
-          {duration((h.terminadaEm ? Date.parse(h.terminadaEm) : Date.now()) - Date.parse(h.criadaEm)).replace(/ \d+ s$/, "")}
-        </Linha>
+        <dl>
+          <Linha rotulo={(h.terminadaEm ? doPedido : abertaHa)!}>
+            {duration((h.terminadaEm ? Date.parse(h.terminadaEm) : Date.now()) - Date.parse(h.criadaEm)).replace(/ \d+ s$/, "")}
+          </Linha>
+        </dl>
       )}
-    </dl>
+    </>
   );
 }
 

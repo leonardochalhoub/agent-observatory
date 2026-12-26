@@ -195,7 +195,7 @@ test("TQ-7: a tag Revisão aparece na lista de Tarefas (filtrada por ?tag=revisa
   const titulo = "Tarefa inventada da Loja Aurora";
   const metrica = { tokens: 1000, custo: 1, tempoMs: 60_000 };
   let fora: string | null = new Date(AGORA).toISOString();
-  const tarefa = () => ({ numero: 77, titulo, resumo: "Resumo inventado", estado: "done", bot: "bot-a", criadaEm: new Date(AGORA).toISOString(), atualizadaEm: new Date(AGORA).toISOString(), despachos: [], execucoes: [], total: metrica, revisao: fora });
+  const tarefa = () => ({ marcos: { pedida: null, comecou: null, esperandoVoce: null, esperando: null, ultimoSinal: null, concluida: null, cancelada: null }, numero: 77, titulo, resumo: "Resumo inventado", estado: "done", bot: "bot-a", criadaEm: new Date(AGORA).toISOString(), atualizadaEm: new Date(AGORA).toISOString(), despachos: [], execucoes: [], total: metrica, revisao: fora });
   await page.route("**/api/tarefas", (r) => r.fulfill({ json: { tarefas: [tarefa()] } }));
   await page.route("**/api/tarefas/77", (r) => r.fulfill({ json: { tarefa: tarefa(), despachos: [] } }));
   const pedidos: unknown[] = [];
