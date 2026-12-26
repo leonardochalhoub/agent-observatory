@@ -40,5 +40,15 @@
   "estimado · estimado: {porque}": ["estimado · estimado: {porque}", "estimated · estimated: {porque}"],
   "Pedida · Começou · Esperando desde · Atualizada": ["Pedida · Empezó · En espera desde · Actualizada", "Requested · Started · Waiting since · Updated"],
   "Do pedido ao fim · Aberta há": ["Del pedido al final · Abierta hace", "From request to done · Open for"],
-  "Mostrar os {n}": ["Mostrar los {n}", "Show all {n}"]
+  "Mostrar os {n}": ["Mostrar los {n}", "Show all {n}"],
+  "Pedida": ["Pedida", "Requested"],
+  "Começou": ["Empezó", "Started"],
+  "Esperando você desde": ["Esperando tu respuesta desde", "Waiting for you since"],
+  "Esperando desde": ["En espera desde", "Waiting since"],
+  "Último sinal": ["Última señal", "Last sign"],
+  "Ociosa desde": ["Ociosa desde", "Idle since"],
+  "projeto não identificado": ["proyecto no identificado", "project not identified"],
+  "{tempo} depois": ["{tempo} después", "{tempo} later"],
+  "levou {tempo} do começo ao fim": ["tardó {tempo} desde el inicio hasta el final", "took {tempo} from start to finish"],
+  "{rotulo} {quando}, UTC−3": ["{rotulo} {quando}, UTC−3", "{rotulo} {quando}, UTC−3"]
 }

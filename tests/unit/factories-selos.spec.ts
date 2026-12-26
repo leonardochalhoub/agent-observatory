@@ -18,7 +18,7 @@ const factory = (id: string, nome: string, over: object = {}) => ({
   id, nome, resumo: "Cuida da horta.", repos: [], estado: "sem-registro", agentesAgora: 0, ultimaAtividade: null, concluidas: 0,
   execucoes: 0, nanoUsd: null, semPreco: 0, tokens: null, tarefas: [], partes: [], listas: { execucoes: 0, traces: 0 }, ...over,
 });
-const tarefas = ESTADOS.map((estado, i) => ({ numero: i + 1, titulo: `Canteiro ${i + 1}`, estado, atualizadaEm: null, execucoes: 0, agora: false }));
+const tarefas = ESTADOS.map((estado, i) => ({ numero: i + 1, titulo: `Canteiro ${i + 1}`, estado, atualizadaEm: null, execucoes: 0, agora: false, marcos: { pedida: null, comecou: null, esperandoVoce: null, esperando: null, ultimoSinal: null, concluida: null, cancelada: null } }));
 const parte = (nome: string) => ({ nome, execucoes: 1, nanoUsd: null, semPreco: 0, tokens: null });
 const RESPOSTA = {
   periodo: { chave: "mes", rotulo: "01/11/2026 a 30/11/2026" },
