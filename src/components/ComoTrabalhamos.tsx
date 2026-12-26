@@ -7,8 +7,9 @@ import { Fragment } from "react";
 import { useSearchParams } from "next/navigation";
 import { AoVivo } from "./AoVivo";
 import { useBatida, useBusca } from "./data";
-import { dataCurta, diaCurto, int, usd } from "./format";
+import { dataCurta, dateTime, diaCurto, int, tk, usd } from "./format";
 import { useIdioma } from "./Idioma";
+import { PdfBotao } from "./tokenomics/pdf";
 import { selos, type Medida, type Numero, type RespostaComo, type Selo } from "@/lib/como";
 import { datas, localAtual, t, type Chave } from "@/lib/idioma";
 import manifesto from "@/lib/manifesto.json";
@@ -41,7 +42,7 @@ function SinalDoSelo({ selo, lado }: { selo: Selo; lado: number }) {
       {selo === "sim" ? (
         <>
           <circle cx="7" cy="7" r="6" fill="currentColor" />
-          <path d="M4.3 7.2 6.2 9.1 9.7 5.2" fill="none" stroke="var(--tk-paper)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M4.3 7.2 6.2 9.1 9.7 5.2" fill="none" stroke="var(--color-subtle)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
         </>
       ) : (
         <circle cx="7" cy="7" r="5.25" fill="none" stroke="currentColor" strokeWidth="1.5" strokeDasharray={selo === "nao" ? "2.3 1.824" : undefined} />
@@ -522,12 +523,22 @@ export function ComoTrabalhamos() {
   useIdioma();
   const { data, falhou, tentar, certo } = useBusca<RespostaComo>("/api/agile/como", useBatida(60_000));
   const medida = data?.estado === "ok" ? data.medida : null;
+  const hoje = dateTime(new Date().toISOString()).slice(0, 10);
   return (
     <div className="agile">
       <div className="agile-cab">
         <h1 className="sr-only">{t("Agile")}</h1>
         <AoVivo dados={certo} />
         <VisoesDaAgile />
+      </div>
+      {/* o PDF (cabeçalho e aviso do pé, só no papel) e o botão ficam fora do artigo, que é o texto da página */}
+      <style>{`@page { @bottom-left { content: ${JSON.stringify(tk("Cópia da tela em {data}", { data: hoje }))}; } }`}</style>
+      <div className="pdf-cabecalho ct-cabecalho-pdf">
+        <p>{t("Como trabalhamos")}</p>
+        <p>{hoje}</p>
+      </div>
+      <div className="ct-barra">
+        <PdfBotao />
       </div>
       <article className="ct">
         <h2 className="ct-titulo">{t("Seguimos o Manifesto Ágil? Veja as provas.")}</h2>
