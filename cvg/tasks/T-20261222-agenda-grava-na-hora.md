@@ -39,6 +39,13 @@ signed_off: true
 signed_off_by: supervisor:Helena
 signed_off_at: 2026-12-26T12:55:10Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:c6aa3c35551cfb976f09bc1d28d1400b6998485bcbc1c76d93eef380b0c193e3
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T13:06:56Z
+accepted_tier: 1
+accepted_attempt_id: 31ce3e4b-7bfe-481d-937c-0a24d4a3d0c5
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:c6aa3c35551cfb976f09bc1d28d1400b6998485bcbc1c76d93eef380b0c193e3
+acceptance_record_digest: sha256:154014d3d957c8450a7eb6d9fb23266cbae30a829c16a833f9235bee92372b80
 ---
 
 # Agenda grava na hora: ritual e entrar/sair leem a guardada
