@@ -32,13 +32,14 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: false
+signed_off: true
 evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off_by: supervisor:Marta
+signed_off_at: 2026-12-26T00:13:38Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:6d452055b36db80cd3b58b9279417870158889b8f8316405586f25f2756b39a5
 ---
 
 # Cartões das Factories mais leves e claros
