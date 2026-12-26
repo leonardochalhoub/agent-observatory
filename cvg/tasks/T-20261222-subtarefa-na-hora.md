@@ -37,10 +37,6 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/pessoas-e-subtarefas.spec.ts
-signed_off: true
-signed_off_by: supervisor:Helena
-signed_off_at: 2026-12-26T12:53:59Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:535461e10629ea2885d42c438389c75666d556365692973cc530ae7ba113640c
 ---
 
 # Criar subtarefa responde na hora, sem travar o site
@@ -77,6 +73,17 @@ Tradeoff aceito: a guardada pode estar um pouco velha. Uma história cancelada h
 
 - **B-1** — GIVEN a resposta guardada de `/api/agile` traz a história e a conta nova demora mais que `ESPERA_MS` WHEN a aba Agile cria uma subtarefa THEN a subtarefa é criada com a resposta guardada, sem esperar a conta nova e sem montar a árvore nesta linha [pedido: "Salvar na aba Agile responde na hora, sem travar o site"]
 - **B-2** — GIVEN a resposta guardada não traz a história, ou traz a história com coluna nula WHEN a aba Agile cria uma subtarefa THEN sem a história a árvore é refeita uma vez e a criação segue só se a história estiver no quadro; com coluna nula a resposta é 404 `historia-desconhecida` e nada é gravado nem avisado [pedido: "História presente com coluna nula continua recusada"]
+
+---
+
+## Bordas
+
+- entrada: história na guardada, ausente dela ou com coluna nula (eval_1)
+- legado: sem resposta guardada a árvore é montada uma vez, como antes (eval_1)
+- colisao: n/a — a criação não muda como o número da subtarefa é dado
+- tempo: conta nova mais lenta que ESPERA_MS (eval_1)
+- falha: resposta guardada que não sai cai na árvore montada no pedido (eval_1)
+- real: n/a — o coordenador mede com uma cópia do banco depois da entrega
 
 ---
 
@@ -168,7 +175,6 @@ Arquivos que o executor NÃO modifica:
 - `src/server/prontas.ts` e `src/server/runtime.ts` (a espera e a guardada não mudam)
 - `src/app/api/agile/rituais/route.ts` e `src/app/api/agile/sprints/route.ts`
 - `src/server/agile/arvore.ts`
-- `tests/unit/pessoas-e-subtarefas.spec.ts` (fechado pela supervisão; nenhum teste antigo exige o comportamento velho)
 - `cvg/`, `tasks/`, `factory/`
 
 ---
