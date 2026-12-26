@@ -394,8 +394,8 @@ function proveByLoop(judge: Run, verdict: string, indice: Indice, byId: Map<numb
   }
 }
 
-/** Executor do `cvg loop`: sessão Claude na `cvg-wt-*`, nem subagente. */
-const isLoopExecutor = (r: Run) => r.source === "claude-code" && r.kind !== "subagent" && /\/cvg-wt-[^/]+/.test(r.cwd ?? "");
+/** Candidato a executor do `cvg loop`: Claude ou Codex na `cvg-wt-*`, nem subagente. */
+const isLoopExecutor = (r: Run) => (r.source === "claude-code" || r.source === "codex") && r.kind !== "subagent" && /\/cvg-wt-[^/]+/.test(r.cwd ?? "");
 
 /**
  * Liga o executor do loop ao supervisor: aresta `loop`, e o `project` do executor passa a ser o repositório do
@@ -523,10 +523,43 @@ function lerExecutores(repos: string[]): ExecutorDeclarado[] {
   });
 }
 
+/** Linhas de nascimento aplicáveis a uma sessão Codex: id explícito vence; pasta só vale se há sessão única nela. */
+function linhasCodexAplicaveis(byId: Map<number, Run>, linhas: Nascimento[]): Map<number, Nascimento[]> {
+  const pastaDe = (run: Run) => run.cwd?.match(/^(.*\/cvg-wt-[^/]+)/)?.[1];
+  const porPasta = new Map<string, Run[]>();
+  const porSessao = new Map<string, Nascimento[]>();
+  const linhasPorPasta = new Map<string, Nascimento[]>();
+  for (const run of byId.values()) {
+    const pasta = pastaDe(run);
+    if (run.source === "codex" && run.kind !== "subagent" && pasta)
+      porPasta.set(pasta, [...(porPasta.get(pasta) ?? []), run]);
+  }
+  for (const linha of linhas) {
+    if (linha.papel !== "executor") continue;
+    if (linha.sessao) porSessao.set(linha.sessao, [...(porSessao.get(linha.sessao) ?? []), linha]);
+    else linhasPorPasta.set(linha.pasta, [...(linhasPorPasta.get(linha.pasta) ?? []), linha]);
+  }
+  const aplicaveis = new Map<number, Nascimento[]>();
+  for (const run of byId.values()) {
+    if (run.source !== "codex" || run.kind === "subagent") continue;
+    const exatas = porSessao.get(run.external_id);
+    if (exatas?.length) {
+      aplicaveis.set(run.id, exatas);
+      continue;
+    }
+    const pasta = pastaDe(run);
+    if (pasta && porPasta.get(pasta)?.length === 1) {
+      const encontradas = linhasPorPasta.get(pasta);
+      if (encontradas?.length) aplicaveis.set(run.id, encontradas);
+    }
+  }
+  return aplicaveis;
+}
+
 /**
- * Especialista que o registro declara para cada execução (fonte 5), só para executor `cvg-wt-*`: a linha de papel
- * `executor` do nascimento, pela pasta; e o `executores` do runs.jsonl, pela sessão ou, sem ela, pela pasta única de
- * executor. Dois valores diferentes para a mesma execução não escolhem: ela fica sem especialista.
+ * Especialista que o registro declara para cada execução (fonte 5), só para executor `cvg-wt-*`: Claude mantém a linha de
+ * nascimento pela pasta; Codex usa só as linhas aplicáveis à sessão (id explícito ou pasta com uma sessão única). O
+ * `executores` do runs.jsonl continua ligado pela sessão ou, sem ela, pela pasta única. Valores conflitantes não escolhem.
  */
 function especialistasRegistrados(byId: Map<number, Run>, nascimentos: Nascimento[], executores: ExecutorDeclarado[]): Map<number, string> {
   const execucoes = [...byId.values()].filter(isLoopExecutor);
@@ -538,9 +571,15 @@ function especialistasRegistrados(byId: Map<number, Run>, nascimentos: Nasciment
     if (l.papel !== "executor" || l.especialista === null || l.especialista.trim() === "") continue;
     nascidos.set(l.pasta, (nascidos.get(l.pasta) ?? new Set<string>()).add(l.especialista));
   }
+  const codexLinhas = linhasCodexAplicaveis(byId, nascimentos);
   for (const run of execucoes) {
     const pasta = pastaDe(run.cwd);
-    if (pasta) for (const v of nascidos.get(pasta) ?? []) declara(run, v);
+    if (pasta && run.source === "claude-code") for (const v of nascidos.get(pasta) ?? []) declara(run, v);
+    if (run.source === "codex") {
+      const linhas = codexLinhas.get(run.id) ?? [];
+      if (new Set(linhas.map((l) => l.pai)).size === 1)
+        for (const l of linhas) if (l.especialista?.trim()) declara(run, l.especialista);
+    }
   }
   for (const ex of executores) {
     const alvos = ex.sessao !== null
@@ -592,12 +631,31 @@ function deriveNascimentos(db: Db, byId: Map<number, Run>, byExt: Map<string, Ru
   const fillEffort = db.raw.prepare("UPDATE usage SET effort = ? WHERE run_id = ? AND effort IS NULL");
   const claimed = new Set<number>();
   const motivos = new Map<number, string>();
-  const codexPais = new Set([...supervisoresDoRegistro(byExt, linhas).supervisores]
-    .map((id) => byId.get(id)?.external_id).filter((id): id is string => typeof id === "string"));
+  const { supervisores } = supervisoresDoRegistro(byExt, linhas);
+  const codexPais = new Set([...supervisores].map((id) => byId.get(id)?.external_id).filter((id): id is string => typeof id === "string"));
+  const codexLinhas = linhasCodexAplicaveis(byId, linhas);
+  const paiRegistrado = (pai: string): Run | undefined => {
+    const candidatos = new Map<number, Run>();
+    const direto = byExt.get(pai);
+    if (direto && (direto.source === "claude-code" || (direto.source === "codex" && direto.kind === "main" && codexPais.has(direto.external_id))))
+      candidatos.set(direto.id, direto);
+    for (const linha of linhas) {
+      if (linha.papel !== "supervisor" || linha.motor !== "codex" || linha.orca !== pai || !linha.sessao) continue;
+      const supervisor = byExt.get(linha.sessao);
+      if (supervisor?.source === "codex" && supervisor.kind === "main" && codexPais.has(supervisor.external_id)) candidatos.set(supervisor.id, supervisor);
+    }
+    return candidatos.size === 1 ? [...candidatos.values()][0] : undefined;
+  };
   for (const run of byId.values()) {
     const pasta = run.cwd?.match(/^(.*\/cvg-wt-[^/]+)/)?.[1];
-    const ps = pasta && isLoopExecutor(run) ? pais.get(pasta) : undefined;
+    let ps = pasta && isLoopExecutor(run) ? pais.get(pasta) : undefined;
     if (!pasta || !ps || dispatchClaimed.has(run.id)) continue;
+    if (run.source === "codex") {
+      const linhasAplicaveis = codexLinhas.get(run.id) ?? [];
+      const paisAplicaveis = new Set(linhasAplicaveis.map((l) => l.pai));
+      if (!linhasAplicaveis.length || paisAplicaveis.size !== 1) continue;
+      ps = paisAplicaveis;
+    }
     claimed.add(run.id);
     const es = esforcos.get(pasta);
     if (es?.size === 1) fillEffort.run([...es][0]!, run.id);
@@ -605,9 +663,8 @@ function deriveNascimentos(db: Db, byId: Map<number, Run>, byExt: Map<string, Ru
       motivos.set(run.id, "dois candidatos");
       continue;
     }
-    const sup = byExt.get([...ps][0]!);
-    const paiCodexComProva = sup?.source === "codex" && sup.kind === "main" && codexPais.has([...ps][0]!);
-    if (!sup || sup.kind === "subagent" || (sup.source !== "claude-code" && !paiCodexComProva)) {
+    const sup = paiRegistrado([...ps][0]!);
+    if (!sup || sup.kind === "subagent") {
       motivos.set(run.id, PAI_DESCONHECIDO);
       continue;
     }
@@ -752,7 +809,8 @@ function deriveExecutors(db: Db, byId: Map<number, Run>, edge: Link, claimed: Se
   const folhas = folhasDaFabrica(byId);
   const supervisoresDe = supervisoresPorRepositorio(byId);
   for (const run of byId.values()) {
-    if (isJudge(run) || run.kind === "subagent" || claimed.has(run.id)) continue;
+    // Codex só recebe vínculo do registro de nascimento. As provas temporais do loop pertencem às sessões Claude.
+    if (run.source !== "claude-code" || isJudge(run) || run.kind === "subagent" || claimed.has(run.id)) continue;
     // a última `cvg-wt-*` do caminho: worktree aninhada é a do executor
     const [, path, dir] = run.cwd?.match(/^(.*\/(cvg-wt-[^/]+))/) ?? [];
     if (!path || !dir) continue;
