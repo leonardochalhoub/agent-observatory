@@ -5,7 +5,7 @@ titulo: "Igualar contagem de Execuções na aba e na lista"
 status: ready
 format_version: 3
 profile: standard
-effort: XS
+effort: S
 budget_iterations: 5
 agent: any
 parent: (none)
@@ -45,6 +45,10 @@ Papel: worker Hugo | especialista-dados-ts.
 
 ## Pedido do dono
 > número que não bate entre duas telas é defeito à vista
+
+## Context
+
+A navegação conta todas as execuções da factory. A lista usa também a janela temporal. A prova de unidade na base registrou três na aba e duas na lista para Dia, com nove casos preservados.
 
 ## Goal
 
@@ -114,6 +118,12 @@ agent_contract:
   mcp_dependencies: []
   emit: [pass, fail, retry_with_reason, parked_with_context]
   backend_metadata: {}
+```
+
+## Exit Check
+
+```bash
+eval_1 && eval_2
 ```
 
 ## Papéis
