@@ -39,9 +39,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/bots.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Bruno
+signed_off_at: 2026-12-26T07:36:53Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:f434cebd4161c444d3dd213f5aff48d71e7110aa1c3a4ef9b113c5d3db04db3a
 ---
 Papel: worker Caio | especialista-dados-ts; leia a definição dele e atue como tal.
 
