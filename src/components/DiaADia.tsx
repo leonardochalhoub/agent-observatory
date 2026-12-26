@@ -77,12 +77,12 @@ type Painel = {
   nota?: ReactNode;
 };
 
-/** O valor escrito acima de uma barra: o texto que o balão do mesmo dia usa; sem valor, nada. */
-function RotuloDaBarra({ x, y, index, linhas, texto }: { x?: number | string; y?: number | string; index?: number; linhas: Linha[]; texto: (m: Metric) => string | null }) {
+/** O valor escrito acima de uma barra, no meio dela: o texto que o balão do mesmo dia usa; sem valor, nada. */
+function RotuloDaBarra({ x, y, width, index, linhas, texto }: { x?: number | string; y?: number | string; width?: number | string; index?: number; linhas: Linha[]; texto: (m: Metric) => string | null }) {
   const linha = linhas[Number(index)];
   const rotulo = linha ? texto(linha.metric) : null;
   return rotulo ? (
-    <Text x={x} y={y} textAnchor="middle" verticalAnchor="end" className="rotulo-valor">
+    <Text x={Number(x) + Number(width) / 2} y={y} textAnchor="middle" verticalAnchor="end" className="rotulo-valor">
       {rotulo}
     </Text>
   ) : null;
