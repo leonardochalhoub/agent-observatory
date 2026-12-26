@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-26T05:42:18Z
-graph_revision_digest: sha256:b1a46a6c351da0f246459a7a4e26284eca78699949b2231b221052552070dfab
+graph_revision_digest: sha256:098aee069edf05959052336e3ccbee1c56c8eabd5aab6810e3468404baec3704
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -2429,6 +2429,12 @@ tasks:
   effort: XS
   last_validated: 2026-12-26T05:42:18Z
   validator_version: 2
+- id: T-20261222-r1-botoes-c2
+  path: cvg/tasks/T-20261222-r1-botoes-c2.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-26T05:42:18Z
+  validator_version: 2
 - id: T-20261222-r1-fluxo-dados
   path: cvg/tasks/T-20261222-r1-fluxo-dados.md
   status: ready
@@ -3584,6 +3590,7 @@ ready_queue:
   - T-20261222-quem-chamou-c2
   - T-20261222-r1-abas-c2
   - T-20261222-r1-abas-vao
+  - T-20261222-r1-botoes-c2
   - T-20261222-r1-fluxo-dados
   - T-20261222-r1-fluxo-tela-d
   - T-20261222-r1-fluxo-textos
@@ -3687,8 +3694,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 529
-  ready: 500
+  total: 530
+  ready: 501
   in_progress: 0
   blocked: 0
   done: 0

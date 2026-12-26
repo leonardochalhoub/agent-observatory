@@ -57,7 +57,7 @@ test("PI-3: o período começa em Semana, fica no endereço e vale para os dois 
   const c = await cena(page);
   await page.goto(app.url("/"));
   const botao = (p: string) => page.getByTestId(`periodo-${p}`);
-  await expect(page.getByRole("group", { name: "Período" }).getByRole("button")).toHaveText(["Hoje", "Semana", "Mês", "6 meses", "Personalizado"]);
+  await expect(page.getByRole("group", { name: "Período" }).getByRole("button")).toHaveText(["24 h", "Hoje", "Ontem", "Semana", "Mês", "6 meses", "12 meses", "Geral", "Personalizado"]);
   await expect(botao("semana")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTestId("dashboard-periodo")).toContainText("21/12/2026 a 27/12/2026");
   expect([c.pedidos.dashboard.at(-1), c.pedidos.quadro.at(-1)]).toEqual(["semana", "semana"]);

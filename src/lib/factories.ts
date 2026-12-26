@@ -1,6 +1,6 @@
 // F17 aba-factories: o que a tela diz sobre a resposta de /api/factories. Funções puras; os textos saem da tabela de idioma.
 import { localAtual, t, type Chave } from "./idioma";
-import type { Periodo } from "./period";
+import type { PeriodoDeCalendario } from "./anterior";
 import type { Marcos } from "@/server/tarefas";
 
 export type TarefaDaFactory = { numero: number; titulo: string; estado: string | null; atualizadaEm: string | null; execucoes: number; agora: boolean; marcos: Marcos };
@@ -83,10 +83,18 @@ export function contagem(tarefas: { estado: string | null }[]): { andamento: num
 }
 
 /** O que vem depois do número de um período (neste mês, nesta semana...). Da tabela de idioma. */
-export function noPeriodo(periodo: Periodo): string {
+export function noPeriodo(periodo: PeriodoDeCalendario): string {
   switch (periodo) {
+    case "24h":
+      return t("nas últimas 24 horas");
     case "dia":
       return t("hoje");
+    case "ontem":
+      return t("ontem");
+    case "12meses":
+      return t("em 12 meses");
+    case "geral":
+      return t("desde o começo");
     case "semana":
       return t("nesta semana");
     case "mes":

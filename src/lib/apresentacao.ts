@@ -15,7 +15,7 @@ export const tr = (chave: ChaveApr, valores?: Record<string, string | number>): 
 export type Orientacao = "deitado" | "em-pe";
 /** Os tokens de cor da aba (`--tk-*`), lidos no navegador. `card` é opcional: sem ele, vale o `paper`. */
 export type Tokens = { paper: string; card?: string; ink: string; muted: string; team: string; fact: string; me: string; line: string; fora: string };
-export type Periodo = "dia" | "semana" | "mes" | "6meses" | "intervalo";
+export type Periodo = "24h" | "dia" | "ontem" | "semana" | "mes" | "6meses" | "12meses" | "geral" | "intervalo";
 /** O que a aba mostra no momento do clique. Ausência é `null`: nunca zero. */
 export type EntradaApresentacao = {
   geradoEm: string;
@@ -41,7 +41,7 @@ const TAG: Record<Idioma, string> = { pt: "pt-BR", en: "en", es: "es" };
 const IDIOMAS_DO_ARQUIVO: Idioma[] = ["pt", "en", "es"];
 /** Os textos de interface do arquivo (botões e dicas), na ordem em que a tela os pede. */
 const UI_ARQUIVO = ["Grade", "Tela cheia", "Mais", "Baixar", "Guardar como PDF pelo diálogo de impressão", "Escuro", "Claro", "Anterior", "Próximo", "Ir para", "Grade de slides", "Fechar", "Idioma"];
-const ROTULO_PERIODO: Record<Exclude<Periodo, "intervalo">, ChaveTk> = { dia: "Hoje", semana: "Semana", mes: "Mês", "6meses": "6 meses" };
+const ROTULO_PERIODO: Record<Exclude<Periodo, "intervalo">, ChaveTk> = { "24h": "Últimas 24 horas", dia: "Hoje", ontem: "Ontem", semana: "Semana", mes: "Mês", "6meses": "6 meses", "12meses": "12 meses", geral: "Geral" };
 
 export function escapa(texto: string): string {
   return texto.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
