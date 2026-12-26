@@ -74,7 +74,7 @@ Completar o resumo temporal de execução e despacho com trabalho unido, espera,
 - **B-3** [pedido: "interligando isso com a questão da Perfomance"] Linkar para `/desempenho` no recorte de mesmo grupo; para 7 casos omitir comparação, em 8 e 19 mostrar razão/mediana e contagem, em 20 mostrar mediana, p90, p99 e contagem usando as medidas existentes.
 - **B-4** [pedido: "data do último reinício, com outro i pequenininho ao lado, com as datas e horários utc-3 dos reinícios"] Exibir reinícios em UTC−3 do mais recente para o mais antigo, incluindo mudança de dia, com instante mais recente destacado.
 - **B-5** [pedido: "com um i pequeniniho ao lado, que quando o mouse passa por cima, mostra um card com motivos"] Controles de ajuda abrem em hover e foco, fixam no clique, fecham com Escape e devolvem foco; alvo e nome acessíveis.
-- **B-6** [pedido: "página da execução e imagem exportada"] Tela e PNG exportam os mesmos valores e motivos, com notas legíveis; na cena 1272 × 649 não há corte nem sobreposição.
+- **B-6** [pedido: "página da execução e imagem exportada"] Tela e PNG exportam os mesmos valores e motivos, com notas legíveis; TR-5 lê os valores do grupo na renderização e nos metadados. Na cena 1272 × 649 não há corte nem sobreposição.
 
 ## Bordas
 - entrada: paralelo, hiatos com pergunta aberta e causa desconhecida (eval_1)
@@ -90,16 +90,16 @@ eval_1() {
   npx vitest run tests/unit/tempo-real-dados359.spec.ts --maxWorkers=2
 }
 ```
-O teste rápido inclui a expectativa vermelha `agenteHorasMs` no resumo real de `runTree`.
+O teste rápido inclui a expectativa vermelha `agenteHorasMs` no resumo real de `runTree`; TR-3 mantém pausas/reinícios dentro do intervalo 25/12 22:00Z–26/12 17:30:20.876Z, com 10 min de trabalho e 19 h 20 min de espera.
 
 ## eval_2
 ```bash
 eval_2() {
   export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib"
-  npm run build && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tempo-real-cabecalho.spec.ts tests/e2e/tempo-real-png.spec.ts --grep "TR-3|TR-4" --workers=1
+  npm run build && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tempo-real-cabecalho.spec.ts tests/e2e/tempo-real-png.spec.ts --grep "TR-3|TR-4|TR-5" --workers=1
 }
 ```
-Executar tela a 1272 × 649; cobrir valores, link/limiares, hover/foco/clique/Escape e notas/metadados PNG.
+Executar tela a 1272 × 649; TR-4 usa um fixture mutável sem `route.fetch` e testa 7/8/19/20 com mediana 5 min, p90 7 min e p99 9 min 30 s; TR-5 cobre valores visíveis e metadados do PNG. TR-3 cobre link, motivos, hover/foco/clique/Escape e reinícios em ordem UTC−3 através da virada de dia.
 
 ## Papéis
 - supervisor: Leo | agentspec:architect:genai-architect
@@ -114,7 +114,7 @@ eval_1() {
 }
 eval_2() {
   export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib"
-  npm run build && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tempo-real-cabecalho.spec.ts tests/e2e/tempo-real-png.spec.ts --grep "TR-3|TR-4" --workers=1
+  npm run build && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tempo-real-cabecalho.spec.ts tests/e2e/tempo-real-png.spec.ts --grep "TR-3|TR-4|TR-5" --workers=1
 }
 ```
 
@@ -163,7 +163,7 @@ Reverter os arquivos da folha; estacionar com contexto.
 
 ## Anti-Patterns
 - Não duplicar cálculos de atividade, união ou medidas de Desempenho.
-- Não alterar código de produto nesta folha.
+- O laço aplica o contrato em código de produto após os testes vermelhos.
 
 ## Do-Not-Touch
 - `src/lib/*`, `src/server/label.ts`, `src/server/derive.ts`.
