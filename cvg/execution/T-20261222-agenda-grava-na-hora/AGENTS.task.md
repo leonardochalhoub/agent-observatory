@@ -4,7 +4,7 @@
 
 - **Spec (canonical):** `cvg/tasks/T-20261222-agenda-grava-na-hora.md`
 - **Contract:** `cvg/execution/T-20261222-agenda-grava-na-hora/execution-profile.yaml`
-- **Epoch:** `T-20261222-agenda-grava-na-hora@91d04fec3e2c`
+- **Epoch:** `T-20261222-agenda-grava-na-hora@235d6d153d5d`
 - **Project conventions:** `CLAUDE.md` (read it once; it is the router)
 
 ## Goal
@@ -15,13 +15,13 @@ Salvar um ritual, e entrar ou sair de história da sprint, respondem com a respo
 
 - `src/app/api/agile/rituais/route.ts`
 - `src/app/api/agile/sprints/route.ts`
+- `tests/unit/agenda-na-hora.spec.ts`
 
 **Never touch:**
 
 - `cvg/`
 - `src/server/prontas.ts`
 - `src/server/runtime.ts`
-- `tests/unit/agenda-na-hora.spec.ts`
 
 ## Done means
 

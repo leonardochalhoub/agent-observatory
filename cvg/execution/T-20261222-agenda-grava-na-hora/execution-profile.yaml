@@ -11,7 +11,7 @@
         "epoch_change"
       ]
     },
-    "epoch": "T-20261222-agenda-grava-na-hora@91d04fec3e2c",
+    "epoch": "T-20261222-agenda-grava-na-hora@235d6d153d5d",
     "grants": [
       {
         "capability": "fs.read",
@@ -26,14 +26,14 @@
         "deny_scope": [
           "cvg/",
           "src/server/prontas.ts",
-          "src/server/runtime.ts",
-          "tests/unit/agenda-na-hora.spec.ts"
+          "src/server/runtime.ts"
         ],
         "granted": true,
         "phase": "implement",
         "scope": [
           "src/app/api/agile/rituais/route.ts",
-          "src/app/api/agile/sprints/route.ts"
+          "src/app/api/agile/sprints/route.ts",
+          "tests/unit/agenda-na-hora.spec.ts"
         ]
       },
       {
@@ -56,7 +56,8 @@
         "phase": "settle",
         "scope": [
           "src/app/api/agile/rituais/route.ts",
-          "src/app/api/agile/sprints/route.ts"
+          "src/app/api/agile/sprints/route.ts",
+          "tests/unit/agenda-na-hora.spec.ts"
         ]
       },
       {
@@ -298,7 +299,7 @@
     "id": "T-20261222-agenda-grava-na-hora",
     "spec_ref": {
       "path": "cvg/tasks/T-20261222-agenda-grava-na-hora.md",
-      "sha256": "91d04fec3e2c58cce165da2e2a35d2d653ecce7694fdf088132747b433e01515"
+      "sha256": "235d6d153d5df56488e3681e7d5d3f1446fc74315f929215ec62a4266bcf36be"
     }
   },
   "topology": {
