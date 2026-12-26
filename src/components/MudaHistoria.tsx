@@ -11,6 +11,8 @@ import type { Medida } from "@/lib/medidas";
 import type { Agile, Historia } from "@/server/agile/arvore";
 
 const PRAZO_MS = 30_000;
+/** Avisa a aba Agile de que pontos ou épico foram gravados, para a árvore de trás pedir de novo. */
+export const MUDOU_HISTORIA = "agile:mudou-historia";
 const LAPIS = "M10.8 2.7l2.5 2.5-7.8 7.8-3.2.7.7-3.2z";
 const MAIS = "M8 3.5v9M3.5 8h9";
 const XIS = "M4 4l8 8M12 4l-8 8";
@@ -55,6 +57,7 @@ export function useEscolha<V>(numero: number, lida: number, reler: () => void) {
       if (minha !== vez.current) return;
       setPedido({ valor, corpo, versao, falhou: false });
       reler();
+      window.dispatchEvent(new Event(MUDOU_HISTORIA));
     } catch {
       if (minha === vez.current) setPedido({ valor, corpo, versao: null, falhou: true });
     }
@@ -389,7 +392,9 @@ export function CampoEpico({ numero, dados, item, reler }: Comum) {
             aoFechar={(novo) => {
               setCriando(false);
               voltaAoCampo();
-              if (novo) reler();
+              if (!novo) return;
+              reler();
+              window.dispatchEvent(new Event(MUDOU_HISTORIA));
             }}
           />
         </div>
