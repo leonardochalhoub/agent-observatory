@@ -300,8 +300,11 @@ test.describe("ao vivo base: a pílula nas sete telas", () => {
         await page.context().addCookies([{ name: "obs-idioma-escolhido", value: idioma, url: app.origin }]);
         await page.goto(app.url("/factories"));
         await expect(page.locator(".ao-rotulo")).toHaveText({ pt: "Ao vivo", es: "En vivo", en: "Live" }[idioma]);
-        const caixa = await pilula(page).boundingBox();
-        expect(caixa!.height, idioma).toBeLessThanOrEqual(32);
+        // tarefa 327: a pílula é a da faixa (espera ela chegar lá) e tem 28 px
+        const naFaixa = page.locator("[data-testid=faixa] .ao-pilula");
+        await expect(naFaixa, idioma).toBeVisible();
+        const caixa = await naFaixa.boundingBox();
+        expect(caixa!.height, idioma).toBeLessThanOrEqual(28);
         await abrePainel(page);
         const pan = await painel(page).boundingBox();
         expect(pan!.x, idioma).toBeGreaterThanOrEqual(8);
