@@ -56,6 +56,8 @@
 .bots-modelo { grid-template-columns: minmax(0, 1fr) 7.5rem 6.5rem 6rem; }
 .bots-sessao > [data-col="duracao"], .bots-sessao > [data-col="custo"], .bots-modelo > [data-col="tokens"], .bots-modelo > [data-col="custo"], .bots-modelo > [data-col="parte"] { text-align: right; }
 .bots-sessao > [data-col], .bots-modelo > [data-col] { min-width: 0; overflow-wrap: anywhere; }
+/* data, custo e Tokens numa linha só: seletor mais específico que o de cima, que quebraria a data */
+.bots-sessao > [data-col="inicio"], .bots-sessao > [data-col="custo"], .bots-modelo > [data-col="tokens"], .bots-modelo > [data-col="custo"] { white-space: nowrap; overflow-wrap: normal; }
 .bots-modelo > .bots-barra { grid-column: 1 / -1; }
 .bots-cabecalho { padding: 6px 0; font-size: 12px; color: var(--color-muted); }
 .bots-cabecalho > span:nth-child(2), .bots-cabecalho > span:nth-child(4) { text-align: right; }
@@ -68,7 +70,13 @@
   .bots-longo { display: none; }
   .bots-curto { display: inline; }
   /* a 390 px as colunas encolhem; o modelo ocupa a linha de cima das por modelo */
-  .bots-sessao { grid-template-columns: 7.5rem 4.5rem minmax(0, 1fr) 5.5rem; column-gap: 6px; }
+  /* as sessões a 390: início, duração e custo na linha de cima; o modelo na de baixo, porque sobra pouco para ele ao lado;
+     o cabeçalho segue a mesma grade, sem o "Modelo" (que a linha de baixo já diz) */
+  .bots-sessao { grid-template-columns: 8.5rem minmax(0, 1fr) 7rem; column-gap: 6px; }
+  .bots-sessao > [data-col="custo"] { grid-column: 3; grid-row: 1; }
+  .bots-sessao > [data-col="modelo"] { grid-column: 1 / -1; grid-row: 2; }
+  .bots-cabecalho > span:nth-child(3) { display: none; }
+  .bots-cabecalho > span:nth-child(4) { grid-column: 3; grid-row: 1; }
   .bots-modelo { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 6px; }
   .bots-modelo > [data-col="modelo"] { grid-column: 1 / -1; }
 }
