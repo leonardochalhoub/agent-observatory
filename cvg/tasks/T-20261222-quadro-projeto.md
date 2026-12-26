@@ -41,7 +41,7 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: false
+signed_off: true
 evidence_refs: []
 
 tests:
@@ -50,6 +50,9 @@ tests:
     - tests/e2e/quadro-projeto.spec.ts
     - tests/e2e/agile-quadro.spec.ts
     - tests/integration/agile-trabalho.spec.ts
+signed_off_by: supervisor:Clarice
+signed_off_at: 2026-12-26T11:10:24Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:6bd36d4c954e1d1e30c0b3ccb8887b6e7220c98ce977c055426fc5a28a394ee9
 ---
 
 # O quadro da aba Agile mostra o projeto e liga com o quadro das tarefas
