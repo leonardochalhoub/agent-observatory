@@ -40,9 +40,10 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Leo
+signed_off_at: 2026-12-26T18:08:20Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:38459ab38dd7046f469181cffe676bb8db9816116b0dbcc2b8a56e43c0e042cd
 ---
 Papel: worker dados | task-architect.
 
