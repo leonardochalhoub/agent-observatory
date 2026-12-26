@@ -1,12 +1,12 @@
 ---
-id: T-20261222-finops-graficos
+id: T-20261222-finops-graficos-c2
 title: "FinOps: gráficos mais limpos, com os mesmos números"
 titulo: "Gráficos do FinOps mais limpos, com os mesmos números"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -17,10 +17,7 @@ touches_paths:
   - src/components/Barras.tsx
   - src/components/barras.css
   - src/app/globals.css
-  - tests/e2e/finops-dias.spec.ts
-  - tests/e2e/finops-barras.spec.ts
-creates_paths:
-  - tests/e2e/finops-desenho.spec.ts
+creates_paths: []
 source_note: "F18a finops-graficos"
 created: 2026-12-26T06:12:10Z
 tags: []
@@ -40,14 +37,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/e2e/finops-desenho.spec.ts
-    - tests/e2e/finops-dias.spec.ts
-    - tests/e2e/finops-barras.spec.ts
-signed_off: true
-signed_off_by: supervisor:Lia
-signed_off_at: 2026-12-26T06:18:23Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:55e38077f2c1f7b42f41bdfc8a638bd3b8a88626f5ef07280e3aa475767f762a
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Bia | especialista-telas; leia a definição dela e atue como tal.
 
@@ -70,6 +63,12 @@ Papel: worker Bia | especialista-telas; leia a definição dela e atue como tal.
 - `src/app/globals.css`: tokens `--serie-*` (claro e escuro), `.dias .chart-tip`, `.dias .recharts-cartesian-grid`.
 - Tokens novos nas duas temas, feitos com `color-mix` a partir de `--color-ink` (78 %, 52 %, 75 %, 6 %). Nenhuma cor fixa em `.ts` ou `.tsx`.
 - Não há texto novo: o rótulo acima da barra usa o formatador já existente. Se surgir texto, vai para `src/i18n/finops.json` nos três idiomas.
+
+## Ciclo anterior
+
+- causa: o teste apontava o mouse fora da janela e lia o parâmetro errado
+- correcao: rola o painel, confere de e ate, tolera pedido tardio
+- skill: factory-licoes: rodar o teste contra um código antes de assinar
 
 ## Goal
 Os gráficos do FinOps ficam legíveis em uma olhada: uma coluna em destaque, cores neutras, valor escrito quando cabe, e as barras de modelo, projeto e factory mais finas. Os números, os preços, os dados do clique e o comportamento do clique não mudam.
@@ -119,7 +118,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 240
 retry_policy:
-  max_iterations: 5
+  max_iterations: 3
   circuit_breaker_no_progress: 2
   on_terminal_failure: park_with_context
 agent_contract:
