@@ -76,7 +76,7 @@ eval_1() {
   npx tsc --noEmit 2>&1 | tail -40
 }
 eval_2() {
-  export LD_LIBRARY_PATH=042$HOME/miniconda3/envs/dev-env/lib042
+  export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib"
   set -o pipefail
   npm run build 2>&1 | tail -40 &&
   flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/agile-muda-arvore.spec.ts -g 'AM-10 \(A-4, gravação|AM-6b' --workers=1 2>&1 | tail -40
