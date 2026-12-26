@@ -45,9 +45,10 @@ tests:
   paths:
     - tests/e2e/vigia-quadro-contrato.spec.ts
     - tests/e2e/quadro-tela.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:vigia-guia
+signed_off_at: 2026-12-26T17:11:49Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:ed2782d2d7ff7ed7bb5066587bc6305929065037802a3c46a57bb80ca3577509
 ---
 Papel: worker vigia-quadro | especialista-telas.
 
