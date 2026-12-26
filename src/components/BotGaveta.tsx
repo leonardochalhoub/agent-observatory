@@ -199,7 +199,7 @@ export function BotGaveta({ linha, aoFechar }: { linha: LinhaDoBot; aoFechar: ()
         </ul>
         {!todasSessoes && sessoesRestantes > 0 && (
           <button type="button" className="bots-mais" onClick={() => setTodasSessoes(true)}>
-            {t("e mais {n}", { n: int(sessoesRestantes) })}
+            {t("Ver mais ({n})", { n: int(sessoesRestantes) })}
           </button>
         )}
       </Bloco>
@@ -225,7 +225,7 @@ export function BotGaveta({ linha, aoFechar }: { linha: LinhaDoBot; aoFechar: ()
               </ul>
               {cortada && (
                 <button type="button" className="bots-mais" onClick={() => setExpandidas((antes) => new Set(antes).add(estado))}>
-                  {t("Ver mais")}
+                  {t("Ver mais ({n})", { n: int(lista.length - LIMITE) })}
                 </button>
               )}
             </div>
