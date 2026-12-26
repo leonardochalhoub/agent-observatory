@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-26T05:42:18Z
-graph_revision_digest: sha256:0363afbc5c7113885107d83c0c9ac38377a6138fba57077176d87528a7924f47
+graph_revision_digest: sha256:b1a46a6c351da0f246459a7a4e26284eca78699949b2231b221052552070dfab
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -2195,6 +2195,12 @@ tasks:
   effort: S
   last_validated: 2026-12-26T05:42:18Z
   validator_version: 2
+- id: T-20261222-listas-nomes
+  path: cvg/tasks/T-20261222-listas-nomes.md
+  status: ready
+  effort: XS
+  last_validated: 2026-12-26T05:42:18Z
+  validator_version: 2
 - id: T-20261222-listas-tela-d
   path: cvg/tasks/T-20261222-listas-tela-d.md
   status: ready
@@ -3539,6 +3545,7 @@ ready_queue:
   - T-20261222-listas-frases-c2
   - T-20261222-listas-na-linha-c2
   - T-20261222-listas-no-recorte
+  - T-20261222-listas-nomes
   - T-20261222-listas-tela-d
   - T-20261222-listas-tela-f
   - T-20261222-logo-acende
@@ -3680,8 +3687,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 528
-  ready: 499
+  total: 529
+  ready: 500
   in_progress: 0
   blocked: 0
   done: 0

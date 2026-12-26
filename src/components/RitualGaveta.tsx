@@ -3,6 +3,7 @@
 // Só manda ao pai o que o usuário mudou (`Salvar` sem mudança só fecha). Esc fecha e o `onClose` devolve o foco ao cartão, no pai.
 import { useEffect, useRef } from "react";
 import { diaCurto, diaDaSemana, horaDoDia, minutos } from "./format";
+import { montaConvite, nomeDoConvite } from "@/lib/convite";
 import { t, type Chave } from "@/lib/idioma";
 import { HORA_FINAL, HORA_INICIAL, PASSO, PASSOS_DE_DURACAO, type Campos, type Tipo } from "@/lib/rituais";
 import type { Cartao } from "@/server/agile/rituais";
@@ -22,6 +23,8 @@ const INICIOS = Array.from({ length: (HORA_FINAL - PASSO - HORA_INICIAL) / PASSO
 interface Props {
   /** o cartão aberto; `null` fecha a gaveta */
   cartao: Cartao | null;
+  /** a factory da agenda: entra no identificador do convite */
+  factory: string;
   /** a sugestão de Refinamento que ainda não foi aceita: a gaveta põe o foco em Aceitar */
   sugerido: boolean;
   razao: string | null;
@@ -34,7 +37,7 @@ interface Props {
   aoFechar: () => void;
 }
 
-export function RitualGaveta({ cartao, sugerido, razao, uteis, erroDeCampos, aoSalvar, aoAgir, aoFechar }: Props) {
+export function RitualGaveta({ cartao, factory, sugerido, razao, uteis, erroDeCampos, aoSalvar, aoAgir, aoFechar }: Props) {
   const caixa = useRef<HTMLDialogElement>(null);
   const tituloRef = useRef<HTMLInputElement>(null);
   const aceitarRef = useRef<HTMLButtonElement>(null);
@@ -67,6 +70,30 @@ export function RitualGaveta({ cartao, sugerido, razao, uteis, erroDeCampos, aoS
     const pauta = pautaRef.current.value;
     if (pauta !== (cartao.pauta ?? modelo)) campos.pauta = pauta === modelo ? null : pauta;
     aoSalvar(campos);
+  };
+
+  // o arquivo leva o que está na tela, salvo ou não; é montado aqui, sem pedido ao servidor e sem gravar
+  const baixarConvite = () => {
+    if (!cartao || !tituloRef.current || !diaRef.current || !inicioRef.current || !duracaoRef.current || !pautaRef.current) return;
+    const dia = diaRef.current.value;
+    const texto = montaConvite({
+      uid: `${cartao.chave.replace(/@/g, "-")}.${uteis[0]}.${factory}@agent-observatory`,
+      titulo: tituloRef.current.value.trim() || t(NOME[cartao.tipo]),
+      dia,
+      inicio: Number(inicioRef.current.value),
+      duracao: Number(duracaoRef.current.value),
+      pauta: pautaRef.current.value,
+      agora: new Date(),
+    });
+    const url = URL.createObjectURL(new Blob([texto], { type: "text/calendar;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = nomeDoConvite(cartao.tipo, dia);
+    // dentro da gaveta: fora do `<dialog>` modal a página está inerte
+    caixa.current?.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
   };
 
   return (
@@ -129,6 +156,9 @@ export function RitualGaveta({ cartao, sugerido, razao, uteis, erroDeCampos, aoS
             )}
             <button type="submit" className={sugerido ? undefined : "agenda-principal"}>
               {t("Salvar")}
+            </button>
+            <button type="button" onClick={baixarConvite}>
+              {t("Baixar convite")}
             </button>
             <button type="button" onClick={() => aoAgir("cancelar")}>
               {t("Cancelar o ritual")}

@@ -4,7 +4,7 @@ import { periodRange } from "../lib/period";
 import { contaDe, PERIODOS, primeiraTentativa, type Folha, type Periodo } from "./dashboard";
 import type { Db } from "./db";
 import { donasDe, intervaloDoPedido, SEM_FACTORY, type DeclaradaFactory } from "./factories";
-import { calls, group, metric, repositorios, resumoPorFactory } from "./metrics";
+import { calls, group, metric, nomesDasExecucoes, repositorios, resumoPorFactory } from "./metrics";
 import { quadro } from "./quadro";
 import { trabalhoDeAgente } from "./tokenomics";
 
@@ -27,6 +27,9 @@ export interface Pedido {
 /** Uma sessão com chamada no período. `custo` é `null` quando alguma chamada dela não tem preço. */
 export interface LinhaSessao {
   id: number;
+  /** o nome da execução (a mesma regra da lista de Execuções); nunca o identificador da sessão */
+  titulo: string;
+  /** o identificador da sessão (o mesmo que a fonte mostra) */
   agente: string | null;
   projeto: string | null;
   factoryId: string;
@@ -110,10 +113,13 @@ function sessoes(db: Db, pedido: Pedido, atual: Trecho, dona: Map<number, string
   const ids = porSessao.map(([id]) => id);
   const agentes = new Map((db.raw.prepare("SELECT id, external_id FROM run WHERE id IN (SELECT value FROM json_each(?))").all(JSON.stringify(ids)) as { id: number; external_id: string }[]).map((r) => [r.id, r.external_id]));
   const projetos = repositorios(db);
+  const nomes = nomesDasExecucoes(db, ids);
   const linhas = porSessao.map(([id, chamadas]): LinhaSessao => {
     const m = metric(chamadas);
     return {
       id,
+      // toda sessão com chamada é uma execução do banco: o nome sempre existe
+      titulo: nomes.get(id)!,
       agente: agentes.get(id) ?? null,
       projeto: projetos.get(id) ?? null,
       factoryId: dona.get(id) ?? SEM_FACTORY,
