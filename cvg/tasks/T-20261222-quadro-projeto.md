@@ -51,8 +51,8 @@ tests:
     - tests/e2e/agile-quadro.spec.ts
     - tests/integration/agile-trabalho.spec.ts
 signed_off_by: supervisor:Clarice
-signed_off_at: 2026-12-26T11:10:24Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:6bd36d4c954e1d1e30c0b3ccb8887b6e7220c98ce977c055426fc5a28a394ee9
+signed_off_at: 2026-12-26T11:14:47Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:6b2021a3f126304340e7a925253a790a1b9fa0d3ae3a96f6547878b4e5610e67
 ---
 
 # O quadro da aba Agile mostra o projeto e liga com o quadro das tarefas
