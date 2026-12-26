@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-26T18:00:00Z
-graph_revision_digest: sha256:0557c6f5e2b1d50df8b07abea683339fae5295475d28cf1125ac2022c08c2943
+graph_revision_digest: sha256:f1ce2a9879dbc7b1bc90691eeb74b284f8b39bd7adf01738e1873f80daa4154e
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -2009,6 +2009,12 @@ tasks:
   effort: XS
   last_validated: 2026-12-26T18:00:00Z
   validator_version: 2
+- id: T-20261222-executor-codex-355
+  path: cvg/tasks/T-20261222-executor-codex-355.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-26T18:00:00Z
+  validator_version: 2
 - id: T-20261222-factories-ajustes
   path: cvg/tasks/T-20261222-factories-ajustes.md
   status: ready
@@ -2749,6 +2755,18 @@ tasks:
   validator_version: 2
 - id: T-20261222-relogio-ate-concluir
   path: cvg/tasks/T-20261222-relogio-ate-concluir.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-26T18:00:00Z
+  validator_version: 2
+- id: T-20261222-respostas-atravessam-a-troca-aquece
+  path: cvg/tasks/T-20261222-respostas-atravessam-a-troca-aquece.md
+  status: ready
+  effort: XS
+  last_validated: 2026-12-26T18:00:00Z
+  validator_version: 2
+- id: T-20261222-respostas-atravessam-a-troca
+  path: cvg/tasks/T-20261222-respostas-atravessam-a-troca.md
   status: ready
   effort: S
   last_validated: 2026-12-26T18:00:00Z
@@ -3862,6 +3880,7 @@ ready_queue:
   - T-20261222-execucoes-e-traces
   - T-20261222-execucoes-frase
   - T-20261222-execucoes-rota
+  - T-20261222-executor-codex-355
   - T-20261222-factories-ajustes
   - T-20261222-factories-dados
   - T-20261222-factories-e-numeros-d
@@ -3986,6 +4005,8 @@ ready_queue:
   - T-20261222-relatorios-tela
   - T-20261222-relogio-ate-concluir-c2
   - T-20261222-relogio-ate-concluir
+  - T-20261222-respostas-atravessam-a-troca-aquece
+  - T-20261222-respostas-atravessam-a-troca
   - T-20261222-respostas-prontas
   - T-20261222-risco-licoes
   - T-20261222-risco-primeiro
@@ -4093,8 +4114,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 587
-  ready: 558
+  total: 590
+  ready: 561
   in_progress: 0
   blocked: 0
   done: 0
