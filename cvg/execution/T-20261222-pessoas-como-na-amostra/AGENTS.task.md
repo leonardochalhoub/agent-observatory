@@ -4,7 +4,7 @@
 
 - **Spec (canonical):** `cvg/tasks/T-20261222-pessoas-como-na-amostra.md`
 - **Contract:** `cvg/execution/T-20261222-pessoas-como-na-amostra/execution-profile.yaml`
-- **Epoch:** `T-20261222-pessoas-como-na-amostra@9f17776f61fa`
+- **Epoch:** `T-20261222-pessoas-como-na-amostra@eb95ae442d8e`
 - **Project conventions:** `CLAUDE.md` (read it once; it is the router)
 
 ## Goal
