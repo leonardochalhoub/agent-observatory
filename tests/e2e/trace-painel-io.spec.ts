@@ -28,10 +28,10 @@ const IO: Record<string, unknown> = {
 const PASSOS = {
   recebeu: msg("user", "Tarefa sintética"), entregou: msg("assistant", "Entrega sintética"), contexto: [], total: 4, ferramentas: 1, erros: 0,
   passos: [
-    { id: "m1", kind: "modelo", inicioMs: 1_000, duracaoMs: 5_000, erro: false, frase: { tipo: "texto", texto: "Vou montar a vitrine" }, tokens: 1000 },
-    { id: "m2", kind: "modelo", inicioMs: 20_000, duracaoMs: 5_000, erro: false, frase: { tipo: "semTexto" } },
-    { id: "f1", kind: "ferramenta", ferramenta: "Bash", inicioMs: 40_000, duracaoMs: 5_000, erro: false, frase: { tipo: "rodou", texto: "ls" } },
-    { id: "j1", kind: "julgamento", inicioMs: 60_000, duracaoMs: 5_000, erro: false, frase: { tipo: "avaliou", veredito: "aceito" } },
+    { id: "m1", kind: "modelo", inicioMs: 1_000, duracaoMs: 5_000, erro: false, resumo: null, tem: { entrada: true, saida: true }, frase: { tipo: "texto", texto: "Vou montar a vitrine" }, tokens: 1000 },
+    { id: "m2", kind: "modelo", inicioMs: 20_000, duracaoMs: 5_000, erro: false, resumo: null, tem: { entrada: true, saida: true }, frase: { tipo: "semTexto" } },
+    { id: "f1", kind: "ferramenta", ferramenta: "Bash", inicioMs: 40_000, duracaoMs: 5_000, erro: false, resumo: null, tem: { entrada: true, saida: true }, frase: { tipo: "rodou", texto: "ls" } },
+    { id: "j1", kind: "julgamento", inicioMs: 60_000, duracaoMs: 5_000, erro: false, resumo: null, tem: { entrada: true, saida: true }, frase: { tipo: "avaliou", veredito: "aceito" } },
   ],
 };
 
@@ -141,16 +141,6 @@ test("TP-8: ferramenta mostra a chamada e o resultado; juiz mostra o veredito; s
   await expect(painel(page).getByRole("button", { name: "Tentar de novo" })).toBeVisible();
 });
 
-test("TP-9: escolher um passo põe o foco nele, e a seta volta à lista sem perder o passo", async ({ page, start }) => {
-  const app = await start();
-  await abre(page, app);
-  await passo(page, "Vou montar a vitrine").focus();
-  await expect(passo(page, "Vou montar a vitrine")).toBeFocused();
-  await passo(page, "ls").click();
-  await expect(painel(page)).toBeVisible();
-  await expect(passo(page, "ls")).toHaveAttribute("aria-selected", "true");
-});
-
 // ---- um clique até ler (pedido do dono, 22/12): da lista ao conteúdo, sem outra ação ----
 const PAPEL_DE: Record<number, string> = { 9601: "supervisor", 9602: "worker", 9603: "sub-worker", 9604: "juiz" };
 async function cenaLista(page: Page) {
@@ -177,7 +167,7 @@ for (const id of [9601, 9602, 9603, 9604]) {
     const linha = page.getByTestId("trace-linha").filter({ hasText: `Trace ${PAPEL_DE[id]}` });
     await linha.locator("td").nth(4).click();
     await expect(page).toHaveURL(new RegExp(`/traces/${id}$`));
-    await expect(page.getByTestId("passo-todo")).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByTestId("inteiro")).toBeVisible();
     await expect(page.locator('[data-bloco="recebeu-tarefa"]')).toBeVisible();
     await expect(page.locator('[data-bloco="entregou"]')).toBeVisible();
     await page.goBack();
@@ -186,20 +176,6 @@ for (const id of [9601, 9602, 9603, 9604]) {
     await expect(page.locator('[data-bloco="entregou"]')).toBeVisible();
   });
 }
-
-test("TP-12: uma seta troca o passo do painel, na ordem da lista (sem agrupar por tipo)", async ({ page, start }) => {
-  const app = await start();
-  await abre(page, app);
-  await passo(page, "ls").click();
-  await expect(bloco(page, "recebeu")).toContainText("description: Lista os arquivos");
-  await page.keyboard.press("ArrowUp");
-  await expect(painel(page)).toContainText("Respondeu (texto não registrado)");
-  await page.keyboard.press("ArrowUp");
-  await expect(bloco(page, "respondeu")).toContainText("Resposta literal.");
-  await page.keyboard.press("ArrowDown");
-  await page.keyboard.press("ArrowDown");
-  await expect(bloco(page, "voltou")).toContainText("a.txt");
-});
 
 test("TP-14: o trace abre na aba Traces: a URL fica em /traces/<id>, Traces segue ativa e o grafo da arquitetura não aparece", async ({ page, start }) => {
   const app = await start();

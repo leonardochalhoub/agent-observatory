@@ -103,7 +103,7 @@ test("LR-2: a pílula nasce com o endereço e ganha o nome quando o caminho resp
   c.caminho = Promise.resolve();
   // a pílula da factory saiu da barra (anexo C da tarefa 243): a execução continua com a sua
   await page.goto(app.url("/traces?run=2"));
-  await expect(pilula(page)).toHaveText("Recorte: Execução de 21/12 às 21:10×");
+  await expect(pilula(page)).toHaveText("Recorte: Execução 2 de 21/12 às 21h10×");
   await page.goto(app.url("/tarefas?factory=horta"));
   await expect(pilula(page)).toHaveCount(0);
 });
@@ -182,7 +182,7 @@ test("LR-6: com o servidor de verdade, a lista aberta pela aba tem o número que
   expect(n.Traces).toBeGreaterThan(1);
   await aba("Traces").click();
   await expect(page.getByTestId("traces-contador")).toHaveText(`${Math.min(30, n.Traces)} de ${n.Traces} traces`);
-  await expect(pilula(page)).toHaveText(/^Recorte: Execução (das|de) .+×$/);
+  await expect(pilula(page)).toHaveText(/^Recorte: Execução \d+ (das|de) .+×$/);
   await page.goto(app.url(`/?run=${app.runId("sup-main")}`));
   await expect(aba("Execuções").locator(".aba-n")).toHaveCount(1); // a aba só leva o recorte depois que o caminho chega
   await aba("Execuções").click();

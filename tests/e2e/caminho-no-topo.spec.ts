@@ -35,7 +35,7 @@ test("CM-1: a faixa mostra cada passo com o seu link, e o atual sem link, em 36 
   const app = await start();
   const { page, pedidos } = await abre(browser, app, "/traces/3", { passos: [FACTORY, TAREFA, EXECUCAO, TRACE], abas: ABAS });
   await expect(faixa(page)).toHaveCount(1);
-  await expect(faixa(page).getByRole("listitem")).toHaveText(["Factory Horta do Bairro", `Tarefa ${TITULO}`, "Execução de 21/12 às 21:10", `Trace ${TRACE.nome}`]);
+  await expect(faixa(page).getByRole("listitem")).toHaveText(["Factory Horta do Bairro", `Tarefa ${TITULO}`, "Execução 2 de 21/12 às 21h10", `Trace ${TRACE.nome}`]);
   expect(await faixa(page).getByRole("listitem").getByRole("link").evaluateAll((l: Element[]) => l.map((a) => [a.getAttribute("href"), a.getAttribute("title")]))).toEqual([["/factories/horta", FACTORY.nome], ["/tarefas/10", TITULO], ["/?run=2", EXECUCAO.nome]]);
   const atual = faixa(page).locator('[aria-current="page"]');
   await expect(atual).toHaveCount(1);
@@ -92,7 +92,7 @@ test("CM-4: elo que o registro não tem vira texto, sem link", async ({ browser,
   const app = await start();
   const sem = { tipo: "tarefa", nome: "Sem tarefa registrada", href: null };
   const { page } = await abre(browser, app, "/?run=9", { passos: [FACTORY, sem, { ...EXECUCAO, href: "/?run=9" }], abas: { ...ABAS, execucoes: { href: "/execucoes?factory=horta", n: 0, por: FACTORY.nome } } });
-  await expect(faixa(page).getByRole("listitem")).toHaveText(["Factory Horta do Bairro", "Sem tarefa registrada", "Execução de 21/12 às 21:10"]);
+  await expect(faixa(page).getByRole("listitem")).toHaveText(["Factory Horta do Bairro", "Sem tarefa registrada", "Execução 2 de 21/12 às 21h10"]);
   expect(await faixa(page).getByRole("listitem").getByRole("link").evaluateAll((l: Element[]) => l.map((a) => a.getAttribute("href")))).toEqual(["/factories/horta"]);
   await expect(abas(page).nth(3)).toHaveText("Execuções 0");
 });
@@ -133,7 +133,7 @@ test("CM-6: com o servidor de verdade, a execução aberta mostra o caminho dela
   const app = await start();
   const id = app.runId("sup-main");
   await page.goto(app.url(`/?run=${id}`));
-  await expect(faixa(page).getByRole("listitem")).toHaveText(["Sem factory", "Sem tarefa registrada", /^Execução (das|de) /]);
+  await expect(faixa(page).getByRole("listitem")).toHaveText(["Sem factory", "Sem tarefa registrada", /^Execução \d+ (das|de) \d/]);
   await expect(faixa(page).getByRole("link", { name: "Sem factory" })).toHaveAttribute("href", "/factories/sem-factory");
   const [, , tarefas, execucoes, traces] = await abas(page).all();
   const numero = async (aba: any) => Number((await aba.locator(".aba-n").textContent()).replace(/\D/g, ""));
