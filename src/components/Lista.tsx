@@ -54,6 +54,9 @@ interface Conteudo {
   valor: string;
 }
 
+/** A coluna Agente: o nome da execução e o projeto, sem o identificador da sessão. O projeto não se repete se o nome já o tem. */
+const agenteDaLinha = (l: LinhaSessao): string => (l.projeto && !l.titulo.includes(l.projeto) ? `${l.titulo} · ${l.projeto}` : l.titulo);
+
 /** As linhas e o rodapé de cada tipo. O total vem da resposta: a tela não soma nada, salvo as horas do "agentes" (sem a linha dos bots). */
 function conteudoDa(lista: ListaDoEndereco, dados: Resposta, nomeDe: (id: string) => string): Conteudo {
   switch (lista.tipo) {
@@ -63,7 +66,7 @@ function conteudoDa(lista: ListaDoEndereco, dados: Resposta, nomeDe: (id: string
       const custo = r.total.nanoUsd === null ? t("custo não calculado") : usd(r.total.nanoUsd);
       return {
         cabecalho: [t("Agente"), t("Factory"), t("Data"), t("Custo")],
-        linhas: r.linhas.map((l) => [l.agente ?? t(NO_DATA), nomeDe(l.factoryId), dateTime(l.data), l.custo === null ? t("custo não calculado") : usd(l.custo)]),
+        linhas: r.linhas.map((l) => [agenteDaLinha(l), nomeDe(l.factoryId), dateTime(l.data), l.custo === null ? t("custo não calculado") : usd(l.custo)]),
         total: t("Total: {n} sessões · {usd}", { n: int(r.total.n), usd: custo }),
         card: lista.tipo === "custo" ? t("Equivalente em API") : t("Agentes"),
         valor: lista.tipo === "custo" ? custo : int(r.total.n),
