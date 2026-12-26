@@ -31,6 +31,10 @@ tracker_ref: (none)
 execution_backend: any
 tests:
   na: "teste comitado antes da assinatura"
+signed_off: true
+signed_off_by: supervisor:Nilo
+signed_off_at: 2026-12-26T16:50:29Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:d3e44a83e836db5fd5c8e011b496229def8ea4287003e53ad2e7e0fac2dca6ed
 ---
 Papel: worker Nina | especialista-dados-ts; leia a definição dela e atue como tal.
 
