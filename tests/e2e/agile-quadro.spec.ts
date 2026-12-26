@@ -633,7 +633,7 @@ test("A-5 (R-6): o cartão mostra chave, pontos, título inteiro, comentários, 
   // sem pontos: a falta escrita, nunca zero
   await expect(c503).toContainText("Pontos: sem dado");
   // o título de 90 letras inteiro e sem corte: .quadro-titulo não tem line-clamp (quadro.css:166), então o conteúdo não passa da caixa
-  await expect(c503.locator(".quadro-titulo")).toHaveText(TITULO_90);
+  await expect(c503.locator(".quadro-titulo")).toHaveText(`PAD-3 ${TITULO_90}`);
   expect(await c503.locator(".quadro-titulo").evaluate((x) => x.scrollHeight <= x.clientHeight + 1)).toBe(true);
   // tarefa 333 (R-4): o cartão não fala de quem faz
   await expect(c503.locator(".agile-bot")).toHaveCount(0);
