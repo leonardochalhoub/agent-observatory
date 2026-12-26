@@ -41,9 +41,10 @@ tests:
   paths:
     - tests/unit/vigia-custo.spec.ts
     - tests/e2e/vigia-cartao.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:vigia-guia
+signed_off_at: 2026-12-26T16:30:13Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:83e54087273b6f7bfcc735874c1db2e06fa1afb90f104745d85abfae62f8f6d9
 ---
 Papel: worker vigia-custo | especialista-telas.
 
