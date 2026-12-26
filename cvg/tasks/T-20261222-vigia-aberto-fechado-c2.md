@@ -1,12 +1,12 @@
 ---
-id: T-20261222-vigia-aberto-fechado
+id: T-20261222-vigia-aberto-fechado-c2
 title: "Vigia: olho aberto ou fechado e modelo por extenso"
 titulo: "Olho do Vigia aberto ou fechado, modelo em texto"
 status: ready
 format_version: 3
 profile: standard
 effort: XS
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -17,8 +17,6 @@ touches_paths:
   - src/components/vigia.css
   - src/components/quadro.css
   - src/i18n/principal.json
-  - tests/e2e/vigia-cartao.spec.ts
-  - tests/e2e/vigia-olho.spec.ts
 creates_paths: []
 source_note: "F18a vigia-aberto-fechado"
 created: 2026-12-26T00:49:13Z
@@ -39,13 +37,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/e2e/vigia-cartao.spec.ts
-    - tests/e2e/vigia-olho.spec.ts
-signed_off: true
-signed_off_by: supervisor:Bia
-signed_off_at: 2026-12-26T00:55:57Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:c406f626290d0be30e0513312b0d71f70121c7f1800cc201e3950a0d0b87b86b
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Rui | especialista-telas.
 
@@ -99,6 +94,12 @@ A amostra recomenda "esforço" porque o dado é o `--effort`; o contrato segue o
 ## Context
 Folha sobre `origin/painel-v1`, depois da r1-vigia.
 
+## Ciclo anterior
+
+- causa: contrato proibia quebrar o nome do modelo a 390 e ele nao cabe ao lado da pilula
+- correcao: nome em duas linhas ate 900 px
+- skill: especialista-telas
+
 ## Goal
 O olho diz se está ligado; ao lado, custo e modelo em texto limpo.
 
@@ -146,7 +147,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 180
 retry_policy:
-  max_iterations: 5
+  max_iterations: 3
   circuit_breaker_no_progress: 2
   on_terminal_failure: park_with_context
 agent_contract:
