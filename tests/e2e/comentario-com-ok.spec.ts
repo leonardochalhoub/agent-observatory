@@ -1,4 +1,4 @@
-// Rascunho do supervisor na tela (spec 320 v1, parte 2, A-8): a aba Conversa de /tarefas/77 mostra "Aguardando seu ok", publica ou não publica,
+// Rascunho do supervisor na tela (spec 320 v1, parte 2, A-8): a aba Conversa de /tarefas/77 mostra "Esperando seu ok", publica ou não publica,
 // e confere o aviso de cada caso. Textos inventados ("Loja Aurora", "Bot Inventado A"). Os rascunhos entram como linhas do painel na pasta de OBS_AGILE;
 // o aviso passa pelo `orca` falso de comentario-orca.ts, que só anota (nenhum bot é acordado).
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
@@ -60,7 +60,7 @@ async function abre(page: Page, start: any, falha = false) {
 const falas = (page: Page) => page.locator(".conversa-fio > li");
 /** O item do rascunho cujo texto contém `trecho` (a caixa do rascunho na aba). */
 const itemDo = (page: Page, trecho: string) => page.locator(".rascunhos .rascunho-item").filter({ hasText: trecho });
-const aguardando = (page: Page) => page.getByText("Aguardando seu ok", { exact: true });
+const aguardando = (page: Page) => page.getByText("Esperando seu ok", { exact: true });
 
 test("A-8 (B-4, B-5, B-8): sem o seu ok não aparece como publicado; Publicar põe a fala do supervisor uma vez, com o link em outra aba, e avisa o bot", async ({ page, start }) => {
   const { orca } = await abre(page, start);
