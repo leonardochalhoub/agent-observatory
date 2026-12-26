@@ -38,6 +38,13 @@ signed_off: true
 signed_off_by: supervisor:Lia
 signed_off_at: 2026-12-26T13:19:10Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:2144f42f982de6b5143d8683b6352bd804012d94b29b76d6eb6c9c3a9c7981dd
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T13:44:32Z
+accepted_tier: 1
+accepted_attempt_id: 3a1b471d-024b-4028-9351-d0e40bf423fc
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:2144f42f982de6b5143d8683b6352bd804012d94b29b76d6eb6c9c3a9c7981dd
+acceptance_record_digest: sha256:0617746ac7828370619b42b17d029b35d6f6ae3e3718356354ed74f9bc786261
 ---
 
 # FinOps: a conta do topo e do rodapé numa leitura, e a grade fora dos rótulos
