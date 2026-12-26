@@ -1,0 +1,110 @@
+---
+id: T-20261222-codex-precos-355
+title: "Calcular o custo dos modelos Luna e Sol"
+titulo: "Custo dos modelos Luna e Sol"
+status: ready
+format_version: 3
+profile: lite
+effort: XS
+budget_iterations: 2
+agent: any
+execution_backend: any
+depends_on: []
+source_note: "Tarefa 355, piloto Codex"
+created: 2026-12-26T15:15:00Z
+touches_paths:
+  - config/prices.json
+creates_paths: []
+signed_off: false
+accepted: false
+---
+
+# Custo dos modelos Luna e Sol
+
+## Pedido do dono
+
+"preço oficial dos dois em config/prices.json" e "conferência de que uma sessão Codex aparece com custo".
+
+## Goal
+
+O painel calcula o custo estimado das sessões Luna e Sol com a tarifa padrão publicada pela OpenAI.
+
+## Behavior
+
+- **B-1** — GIVEN uma chamada com modelo Luna ou Sol WHEN o painel calcula o custo THEN usa a tarifa padrão curta até 272.000 tokens de entrada e a longa acima, contando cache [pedido: "preço oficial dos dois em config/prices.json"].
+- **B-2** — GIVEN uma sessão Codex real com contagem válida WHEN o painel importa a sessão THEN apresenta custo calculado [pedido: "conferência de que uma sessão Codex aparece com custo"].
+
+## Context
+
+Use o padrão das linhas OpenAI existentes. Fonte https://developers.openai.com/api/docs/pricing, conferida em 26/12/2026. Por milhão de tokens, na ordem entrada, leitura de cache, saída, escrita de 30 minutos, escrita de 12 horas: Sol curto 2, 0,10, 10, 2,50, 5. Sol longo 4, 0,20, 15, 5, 10. Luna curto 0,10, 0,01, 0,50, 0,125, 0,25. Luna longo 0,20, 0,02, 0,75, 0,25, 0,50. Use 26/12/2026 como início da vigência da tarifa conferida.
+
+## Bordas
+
+- entrada: a faixa conta a entrada nova e a entrada em cache.
+- legado: a tarifa Astra e as linhas Anthropic seguem valendo.
+- colisao: cada modelo tem duas faixas com limites diferentes.
+- tempo: a vigência começa em 26/12/2026.
+- falha: uso inválido segue aparecendo sem custo.
+- real: o SUPERVISOR confere a sessão do piloto em banco isolado.
+
+## Success Criteria
+
+```bash
+eval_1() {
+  npx vitest run tests/unit/pricing.spec.ts --maxWorkers=2
+}
+eval_2() {
+  npx vitest run tests/unit/codex.spec.ts --maxWorkers=2
+}
+```
+
+## Validation Card
+
+```yaml
+success_criteria:
+  - id: eval_1
+    description: "as tarifas dos dois modelos passam na fronteira"
+    runnable: bash
+    check_type: deterministic
+    verifies: [B-1]
+    terminal: true
+    expected_duration_sec: 30
+  - id: eval_2
+    description: "a ingestão e o custo Codex seguem funcionando"
+    runnable: bash
+    check_type: deterministic
+    verifies: [B-2]
+    terminal: true
+    expected_duration_sec: 30
+retry_policy:
+  max_iterations: 2
+  circuit_breaker_no_progress: 2
+  on_terminal_failure: park_with_context
+agent_contract:
+  version: 2
+  read: [intent, behavior, contract, guardrails]
+  produce: [code]
+  required_tools: [git, bash]
+  timeout_minutes: 10
+  sandbox_type: host
+  emit: [pass, fail, retry_with_reason, parked_with_context]
+```
+
+## Exit Check
+
+```bash
+eval_1 && eval_2
+```
+
+## Rollback Plan
+
+Reverta as quatro linhas das duas tabelas de preço.
+
+## Observability Hooks
+
+Prova de custo em uma sessão real, em banco temporário.
+
+## Do-Not-Touch
+
+- (none)
+
