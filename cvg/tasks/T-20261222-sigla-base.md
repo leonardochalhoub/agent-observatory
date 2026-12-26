@@ -165,6 +165,7 @@ eval_1 && eval_2
 ## Papéis
 - supervisor: Clarice | claude-best-practices-specialist
 - worker: Rui | especialista-telas
+- juiz: Vera | agentspec:python:code-reviewer
 
 ## Rollback Plan
 Reverter os arquivos de `touches_paths` e apagar os de `creates_paths`. Nenhum dado é gravado.
