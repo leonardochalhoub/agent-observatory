@@ -18,6 +18,11 @@ touches_paths:
   - src/server/agile/conversas.ts
   - config/observatory.json
 creates_paths:
+  - tests/unit/comentario-rotas.spec.ts
+  - tests/unit/comentario-aviso.spec.ts
+  - tests/unit/comentario-conversa.spec.ts
+  - tests/unit/comentario-orca-falso.ts
+  - tests/integration/comentario-servidor.spec.ts
   - src/server/comentarios.ts
   - src/app/api/tarefas/[n]/comentarios/route.ts
 source_note: "spec 320 v1, parte 1 (metade do servidor); a tela é a folha T-20261222-comentario-guarda-e-avisa-tela"
@@ -90,7 +95,7 @@ O que o Orca diz (`orca orchestration send --help`): `--subject` é obrigatório
 Um comentário do dono fica como linha nova e redigida em `painel.jsonl`, aparece na história da tarefa como fala do dono, e, se pedido e ligado, avisa o bot dono por `orchestration send`, com o texto só pela entrada padrão e com teto de 10 avisos por hora.
 
 ## Bordas
-- entrada: texto vazio ou de espaço (400); 2.000 letras passam e 2.001 não; letra acentuada conta uma; campo extra (400); `avisar` ausente ou não booleano (400); `n` não numérico (400); corpo de 16.385 bytes (413).
+- entrada: texto vazio ou de espaço (400); 2.000 letras passam e 2.001 não; letra acentuada conta uma; campo extra (400); `avisar` ausente ou não booleano (400); `n` não numérico (400); corpo de 16.385 bytes (413) (eval_1).
 - legado: `painel.jsonl` com linhas antigas, de outros tipos e uma estragada: a leitura segue como antes e a linha nova entra no fim; o comentário não reescreve linha nenhuma (eval_1, B-1 e B-4).
 - colisao: dois comentários seguidos na mesma tarefa geram duas linhas com `id` diferentes e contam dois avisos (eval_1, B-1 e B-9).
 - tempo: a 11ª chamada numa hora é `limite`; com `agora` 61 minutos depois, a chamada volta a sair (eval_1, B-9).
@@ -163,6 +168,7 @@ eval_2
 ## Papéis
 - supervisor: Teo | agentspec:architect:the-planner
 - worker: Bia | nextjs-developer
+- juiz: Vera | agentspec:python:code-reviewer
 
 ## Rollback Plan
 Reverter os arquivos da folha. O `painel.jsonl` do dono só cresce: comentários já gravados por um teste manual ficam, e nenhum teste grava na pasta do dono (todos usam pasta temporária via `OBS_AGILE`).
