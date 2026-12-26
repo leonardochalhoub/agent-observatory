@@ -172,7 +172,7 @@ success_criteria:
     description: "tipos, tabela de idioma e varredura de src (static)"
     runnable: bash
     check_type: deterministic
-    verifies: [B-1]
+    verifies: [B-1, B-2]
     terminal: true
     expected_duration_sec: 120
 retry_policy:
