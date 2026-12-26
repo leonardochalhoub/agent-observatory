@@ -20,6 +20,7 @@
   "cache": ["caché", "cache"],
   "{n} deduzido": ["{n} deducido", "{n} deduced"],
   "{n} deduzidos": ["{n} deducidos", "{n} deduced"],
+  "menos de 1%": ["menos de 1%", "less than 1%"],
   "Deduzido: a ligação do bot com o agente foi deduzida, não declarada; o nome do projeto vem da pasta.": ["Deducido: el vínculo del bot con el agente se dedujo, no fue declarado; el nombre del proyecto viene de la carpeta.", "Deduced: the link between the bot and the agent was inferred, not declared; the project name comes from the folder."],
   "Escrita": ["Escritura", "Writing"],
   "Busca na web": ["Búsqueda en la web", "Web search"],

@@ -2,6 +2,7 @@
 import "./bots.css";
 import { useEffect, useState, type ReactNode } from "react";
 import { AoVivo } from "./AoVivo";
+import { BotGaveta } from "./BotGaveta";
 import { useCaminho } from "./Caminho";
 import { useBusca, useLiveCalmo } from "./data";
 import { Estado } from "./Estado";
@@ -99,6 +100,7 @@ export function Bots() {
   const { p, de, ate } = usePeriodo().escolha;
   const factory = useFactory();
   const [ordem, setOrdem] = useState<Ordem>({ campo: "custo", sentido: "descending" });
+  const [aberto, setAberto] = useState<string | null>(null);
   const aoVivo = useLiveCalmo(30_000);
   const pedido = new URLSearchParams({ period: p });
   if (p === "intervalo" && de && ate) {
@@ -109,6 +111,7 @@ export function Bots() {
   // sem `trocando`: a tela não mostra o dado de outro período ou factory
   const { data, falhou, tentar, certo } = useBusca<ContaDosBots>(`/api/bots?${pedido}`, aoVivo);
 
+  const linhaAberta = data?.linhas.find((l) => l.nome === aberto);
   const total = data?.total.proprio;
   const totalDeTokens = total?.tokens ? soma(Object.values(total.tokens)) : null;
   const resumo: [string, Chave, ReactNode][] =
@@ -182,7 +185,11 @@ export function Bots() {
                 <tbody>
                   {ordenaBots(data.linhas, ordem).map((linha) => (
                     <tr key={linha.nome} data-bot={linha.nome}>
-                      <th scope="row">{linha.nome}</th>
+                      <th scope="row">
+                        <button type="button" className="bots-nome" aria-haspopup="dialog" onClick={() => setAberto(linha.nome)}>
+                          {linha.nome}
+                        </button>
+                      </th>
                       <Celulas linha={linha} />
                     </tr>
                   ))}
@@ -192,6 +199,7 @@ export function Bots() {
           )}
         </>
       )}
+      {linhaAberta && <BotGaveta key={linhaAberta.nome} linha={linhaAberta} aoFechar={() => setAberto(null)} />}
     </main>
   );
 }
