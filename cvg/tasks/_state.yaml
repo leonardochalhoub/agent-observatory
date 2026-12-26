@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-26T05:51:50Z
-graph_revision_digest: sha256:9ebd5797a5bde3b87a67b2dce6432591201a864ca014cdc218272b012fadb8ca
+graph_revision_digest: sha256:37c6678c679d5f491c855cbe14621a09eead7806030c3e240cfaf3b23c07c6a1
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -2207,6 +2207,12 @@ tasks:
   effort: S
   last_validated: 2026-12-26T05:51:50Z
   validator_version: 2
+- id: T-20261222-listas-nomes
+  path: cvg/tasks/T-20261222-listas-nomes.md
+  status: ready
+  effort: XS
+  last_validated: 2026-12-26T05:51:50Z
+  validator_version: 2
 - id: T-20261222-listas-tela-d
   path: cvg/tasks/T-20261222-listas-tela-d.md
   status: ready
@@ -2433,6 +2439,12 @@ tasks:
   path: cvg/tasks/T-20261222-r1-abas-vao.md
   status: ready
   effort: XS
+  last_validated: 2026-12-26T05:51:50Z
+  validator_version: 2
+- id: T-20261222-r1-botoes-c2
+  path: cvg/tasks/T-20261222-r1-botoes-c2.md
+  status: ready
+  effort: S
   last_validated: 2026-12-26T05:51:50Z
   validator_version: 2
 - id: T-20261222-r1-fluxo-dados
@@ -3553,6 +3565,7 @@ ready_queue:
   - T-20261222-listas-frases-c2
   - T-20261222-listas-na-linha-c2
   - T-20261222-listas-no-recorte
+  - T-20261222-listas-nomes
   - T-20261222-listas-tela-d
   - T-20261222-listas-tela-f
   - T-20261222-logo-acende
@@ -3591,6 +3604,7 @@ ready_queue:
   - T-20261222-quem-chamou-c2
   - T-20261222-r1-abas-c2
   - T-20261222-r1-abas-vao
+  - T-20261222-r1-botoes-c2
   - T-20261222-r1-fluxo-dados
   - T-20261222-r1-fluxo-tela-d
   - T-20261222-r1-fluxo-textos
@@ -3694,8 +3708,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 530
-  ready: 501
+  total: 532
+  ready: 503
   in_progress: 0
   blocked: 0
   done: 0
