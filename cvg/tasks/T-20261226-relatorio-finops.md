@@ -40,9 +40,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: true
-signed_off_by: supervisor:Lia
-signed_off_at: 2026-12-26T09:24:58Z
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
@@ -52,13 +52,14 @@ tests:
   paths:
     - tests/unit/relatorio.spec.ts
     - tests/e2e/relatorio-finops.spec.ts
-signed_off_sig: hmac-sha256-v3:705d1b9b:c31bfade3e6977f529684123d8c860b5039e913a651d96c29fa66b84c5c5c305
 ---
 
 # Baixar o relatório do FinOps em PDF
 
 ## Pedido do dono
 Revisão 1, item 24 (spec `~/.local/share/factory/specs/346/v1.md`): "O site não tem relatórios numéricos profissionais." "Onde fizer sentido, mais de um formato: relatório executivo, ou CSV para tabelas só de dados." "Design com a Designer: botão bonito, elegante, profissional, de preferência pequeno e transparente."
+
+E, no mesmo item: "Avaliar o que pode virar análise em relatório para mandar a clientes e empresas, sem precisar de relatório para tudo."
 
 ## Behavior
 - **B-1** — GIVEN o FinOps com os dados carregados WHEN a pessoa escolhe retrato ou paisagem e clica em "Baixar PDF" THEN a impressão do navegador abre com os gráficos inteiros na largura da folha, em tema claro [pedido: "relatório executivo"]
