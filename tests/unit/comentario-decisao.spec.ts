@@ -135,7 +135,9 @@ test("B-7 (R-12): recusas sem gravar e sem avisar: origem ou tipo errado 403; co
   expect(linhas().filter((l) => l.tipo === "decisao"), "só uma decisão").toHaveLength(1);
 });
 
-test("B-11: os blocos irmãos da aba não repetem a key do React (a tela duplicava o bloco)", () => {
+test("B-11: os blocos irmãos da coluna da conversa têm cada um a sua key (com a mesma, o React duplica o bloco)", () => {
   const tela = readFileSync("src/components/Conversa.tsx", "utf8");
-  expect(tela.match(/key=\{h\.numero\}/g)?.length ?? 0, "cada irmão com a sua key, como `rascunhos-${h.numero}`").toBeLessThanOrEqual(1);
+  const keys = ["PainelPontos", "Rascunhos", "ComentarioDono"].map((nome) => tela.match(new RegExp(`<${nome} key=\\{(.+?)\\} numero=`))?.[1]);
+  expect(keys.every(Boolean), "os três blocos com key").toBe(true);
+  expect(new Set(keys).size, "três keys diferentes").toBe(3);
 });
