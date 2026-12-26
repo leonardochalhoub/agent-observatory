@@ -332,6 +332,7 @@ const literais = (eventos: Evento[]) => ioParts(eventos).map(({ truncated, ...m 
 
 /**
  * Todos os passos em lista plana (o filho logo depois da resposta, com `pai`), com o texto literal.
+ * O pedido (`recebeu`) e a entrega (`entregou`) saem como na tela, mesmo sem passos.
  * As linhas são lidas já; o texto de cada passo só é montado quando o iterador chega nele.
  */
 export function passosCompletos(db: Db, id: number) {
@@ -351,5 +352,5 @@ export function passosCompletos(db: Db, id: number) {
     const [m] = ioParts([{ ...e, body: e.body ?? "" }]);
     return { ...itemDeContexto(e), texto: m!.text, cortado: m!.truncated, fonte: m!.fonte };
   });
-  return { contexto, passos: passos() };
+  return { recebeu: uma(lido.pedido), entregou: uma(lido.entrega), contexto, passos: passos() };
 }
