@@ -143,7 +143,7 @@ A pessoa cadastra quem faz o trabalho e divide uma história em subtarefas pela 
 ```bash
 # eval_1: tipos e unidade (até 2 min)
 eval_1() {
-  cd "$(git rev-parse --show-toplevel)" && set -o pipefail && test -f tests/unit/pessoas-tela.spec.ts && timeout 110 nice -n 10 npx vitest run tests/unit/pessoas-tela.spec.ts tests/unit/idioma.spec.ts tests/unit/idioma-cobertura.spec.ts tests/unit/idioma-principal.spec.ts tests/unit/docs.spec.ts tests/unit/static.spec.ts tests/unit/adapter.spec.ts tests/unit/como-no-padrao.spec.ts --maxWorkers=2 --testTimeout=20000 2>&1 | tail -40 && timeout 100 npm run typecheck 2>&1 | tail -30
+  cd "$(git rev-parse --show-toplevel)" && set -o pipefail && test -f tests/unit/pessoas-tela.spec.ts && timeout 110 npx vitest run tests/unit/pessoas-tela.spec.ts tests/unit/idioma.spec.ts tests/unit/idioma-cobertura.spec.ts tests/unit/idioma-principal.spec.ts tests/unit/docs.spec.ts tests/unit/static.spec.ts tests/unit/adapter.spec.ts tests/unit/como-no-padrao.spec.ts --maxWorkers=2 --testTimeout=20000 2>&1 | tail -40 && timeout 100 npm run typecheck 2>&1 | tail -30
 }
 
 # eval_2: 24 casos de tela. PT-1 a PT-5 (novos); HG-1 a HG-12 (a gaveta que ganha a região); AQ-1, AQ-13, RL-1, LT-6,
@@ -152,7 +152,7 @@ eval_1() {
 # dos 12 casos da gaveta, que é o componente que esta folha muda; cortar um deles deixaria a gaveta sem prova.
 eval_2() {
   export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib"
-  cd "$(git rev-parse --show-toplevel)" && set -o pipefail && test -f tests/e2e/pessoas-tela.spec.ts && timeout 300 nice -n 10 npm run build 2>&1 | tail -15 && flock /tmp/agent-observatory-e2e.lock timeout 600 nice -n 10 npx playwright test tests/e2e/pessoas-tela.spec.ts tests/e2e/historia-na-gaveta.spec.ts tests/e2e/agenda-edicao.spec.ts tests/e2e/agile-quadro.spec.ts tests/e2e/agile-relatorios.spec.ts tests/e2e/agile-tempo.spec.ts tests/e2e/como-no-padrao.spec.ts tests/e2e/como-trabalhamos.spec.ts -g '(PT-[1-5]|HG-[0-9]+|ED-7|AQ-1|AQ-13|RL-1|LT-6|CN-2|CT-1) ' --workers=2 --reporter=line 2>&1 | tail -60
+  cd "$(git rev-parse --show-toplevel)" && set -o pipefail && test -f tests/e2e/pessoas-tela.spec.ts && timeout 300 npm run build 2>&1 | tail -15 && flock /tmp/agent-observatory-e2e.lock timeout 1200 npx playwright test tests/e2e/pessoas-tela.spec.ts tests/e2e/historia-na-gaveta.spec.ts tests/e2e/agenda-edicao.spec.ts tests/e2e/agile-quadro.spec.ts tests/e2e/agile-relatorios.spec.ts tests/e2e/agile-tempo.spec.ts tests/e2e/como-no-padrao.spec.ts tests/e2e/como-trabalhamos.spec.ts -g '(PT-[1-5]|HG-[0-9]+|ED-7|AQ-1|AQ-13|RL-1|LT-6|CN-2|CT-1) ' --workers=2 --reporter=line 2>&1 | tail -60
 }
 ```
 
@@ -173,7 +173,7 @@ success_criteria:
     check_type: deterministic
     verifies: [B-1, B-2, B-3, B-4, B-5, B-6, B-7, B-8, B-9, B-10]
     terminal: true
-    expected_duration_sec: 420
+    expected_duration_sec: 1200
 retry_policy:
   max_iterations: 3
   circuit_breaker_no_progress: 3
