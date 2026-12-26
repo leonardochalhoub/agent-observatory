@@ -46,6 +46,7 @@ body:has(.finops) main { page: rel; }
   /* acabamento: blocos inteiros numa folha, e nada que peça clique */
   :root .finops :is(.dias, .tq) { break-inside: avoid; }
   :root .finops .nota-curso { break-before: avoid; }
+  :root .finops .barras-par > .card { break-inside: avoid; }
   :root .serie-legenda button { border: 0 !important; background: none !important; box-shadow: none !important; }
   :root .finops summary { list-style: none !important; }
   :root .finops summary::-webkit-details-marker { display: none; }
