@@ -46,6 +46,27 @@ export function dadosDoTempo(tempo: TempoDoGrupo | null | undefined): Dado[] {
   ];
 }
 
+/**
+ * Início, fim e decorrido do grupo, para o cabeçalho e a foto. Com o resumo do servidor, só ele vale (não mistura com os nós);
+ * sem resumo, o intervalo dos nós. Uma conta só: a tela e a exportação mostram os mesmos números.
+ */
+export function janelaDoGrupo(tempo: TempoDoGrupo | null | undefined, nos: { startedAt: string | null; endedAt: string | null }[]): { inicio: string | null; fim: string | null; ms: number | null } {
+  if (tempo) return { inicio: tempo.inicio, fim: tempo.fim, ms: tempo.decorridoMs };
+  const instantes = (v: (string | null)[]) => v.filter((x): x is string => !!x).sort((a, b) => Date.parse(a) - Date.parse(b));
+  const inicio = instantes(nos.map((n) => n.startedAt))[0] ?? null;
+  const fim = instantes(nos.map((n) => n.endedAt)).at(-1) ?? null;
+  return { inicio, fim, ms: inicio && fim ? Date.parse(fim) - Date.parse(inicio) : null };
+}
+
+/** Início, fim e duração do grupo no topo da foto. Sem resumo, a duração se chama "Duração", como antes. */
+export function dadosDaJanela({ inicio, fim, ms }: { inicio: string | null; fim: string | null; ms: number | null }, resumo: boolean): Dado[] {
+  return [
+    ["Início", inicio === null ? null : dateTime(inicio)],
+    ["Fim", fim === null ? null : dateTime(fim)],
+    [resumo ? "Decorrido" : "Duração", ms === null ? null : duration(ms)],
+  ];
+}
+
 /** Situações em que a imagem não muda mais: as outras levam o aviso de que é a daquele momento. */
 const FINAIS = new Set(["concluido", "falhou", "sem-resultado"]);
 const SVG_NS = "http://www.w3.org/2000/svg";

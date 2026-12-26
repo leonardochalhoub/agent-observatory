@@ -21,14 +21,14 @@ import { Balao } from "./Balao";
 import type { Abrir } from "./Detail";
 import { Estado } from "./Estado";
 import { useBusca } from "./data";
-import { contagem, dateTime, duration, firstLine, int, modeloCurto, usd } from "./format";
+import { contagem, firstLine, int, modeloCurto, usd } from "./format";
 import { Num } from "./Provenance";
 import { abre } from "./openable";
 import { Spans } from "./Spans";
 import { usePausa } from "./giro";
 import { useCaminho } from "./Caminho";
 import { BaixarImagem } from "./BaixarImagem";
-import { dadosDoTempo, linhaAcima, type Foto, type Rotulo } from "./foto";
+import { dadosDaJanela, dadosDoTempo, janelaDoGrupo, linhaAcima, type Foto, type Rotulo } from "./foto";
 
 // o nome de cada tipo é o aria-label da aresta e o texto da legenda; o traço é o mesmo na aresta e na legenda
 const NOME = { spawn: "delegou", retorno: "retorno", evaluation: "avaliação", handoff: "passou a tarefa", participated: "participou" } satisfies Record<string, Chave>;
@@ -773,12 +773,9 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
     const tarefa = passosDoCaminho?.find((p) => p.tipo === "tarefa" && p.href);
     const raiz = tree.nodes.find((n) => n.id === tree.root) ?? tree.nodes[0]!;
     const estado = estadoDaCaixa(raiz);
-    // o tempo da árvore somado, como o cabeçalho da execução
+    // o tempo do grupo como no cabeçalho: o resumo do servidor, ou os nós somados só sem resumo
     const somados = tree.nodes.filter((n) => tree.totalRuns.includes(n.id));
-    const instantes = (v: (string | null)[]) => v.filter((x): x is string => !!x).sort((a, b) => Date.parse(a) - Date.parse(b));
-    const inicio = instantes(somados.map((n) => n.startedAt))[0] ?? null;
-    const fim = instantes(somados.map((n) => n.endedAt)).at(-1) ?? null;
-    const ms = inicio && fim ? Date.parse(fim) - Date.parse(inicio) : null;
+    const janela = janelaDoGrupo(tree.tempo, somados);
     const { tokens, nanoUsd, missing } = tree.total;
     return {
       acima: linhaAcima(passosDoCaminho, ...(tarefa ? [["Tarefa {n}", { n: tarefa.nome }] as Rotulo] : []), ["Execução"]),
@@ -786,8 +783,7 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
       situacao: { icone: ICONE_ESTADO[estado.codigo], texto: estado.texto, cor: estado.codigo },
       dados: [
         ["Projeto", known.repo || null],
-        ["Início", inicio === null ? null : dateTime(inicio)],
-        ["Duração", ms === null ? null : duration(ms)],
+        ...dadosDaJanela(janela, Boolean(tree.tempo)),
         ["Equivalente em API", usd(nanoUsd, missing)],
         ["Total de tokens", tokens.total === null ? null : int(tokens.total)],
         ...dadosDoTempo(tree.tempo),

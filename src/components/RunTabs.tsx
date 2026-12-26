@@ -12,7 +12,7 @@ import { Num } from "./Provenance";
 import { AoVivo } from "./AoVivo";
 import { useBusca } from "./data";
 import { contagem, dateTime, duration, int, numero, usd } from "./format";
-import { reinicioMaisRecente } from "./foto";
+import { janelaDoGrupo, reinicioMaisRecente } from "./foto";
 import { useIdioma } from "./Idioma";
 import { Runs } from "./Runs";
 import { abre } from "./openable";
@@ -47,12 +47,9 @@ function Cabecalho({ run }: { run: string }) {
     raiz && nodes.length === 1 && raiz.papel !== "supervisor"
       ? `1 ${raiz.papel === "agente" ? t("agente") : papelNaTela(raiz.papel)}`
       : [t("1 SUPERVISOR"), contagem(known.workers, "{n} WORKER", "{n} WORKERS"), contagem(known.judges, "{n} JUIZ", "{n} JUÍZES")].join(" · ");
-  // tempo da árvore somada, não só o da raiz; compara o instante, não o texto
+  // o tempo do grupo: o resumo do servidor, ou os nós somados só sem resumo (a mesma conta da foto)
   const somados = nodes.filter((n) => totalRuns.includes(n.id));
-  const instantes = (v: (string | null)[]) => v.filter((x): x is string => !!x).sort((a, b) => Date.parse(a) - Date.parse(b));
-  const inicio = instantes(somados.map((n) => n.startedAt))[0] ?? null;
-  const fim = instantes(somados.map((n) => n.endedAt)).at(-1) ?? null;
-  const ms = inicio && fim ? Date.parse(fim) - Date.parse(inicio) : null;
+  const { inicio, fim, ms } = janelaDoGrupo(tempo, somados);
   const num = (field: string, valor: unknown, text: string) => (valor === null ? text : <Num text={text} field={field} src={{ field, runs: totalRuns.join(",") }} />);
   return (
     <>
@@ -66,7 +63,7 @@ function Cabecalho({ run }: { run: string }) {
         )}
         <span data-testid="cab-projeto" data-operacao>{known.repo}</span>
         <span data-testid="cab-tempo">
-          {t("Início real")}: <time dateTime={inicio ?? undefined}>{num("inicio", inicio, dateTime(inicio))}</time> · {t("Decorrido")}: {num("duracao", ms, duration(ms))}
+          {t("Início real")}: <time dateTime={inicio ?? undefined}>{num("inicio", inicio, dateTime(inicio))}</time> · {t("Fim")}: <time dateTime={fim ?? undefined}>{num("fim", fim, dateTime(fim))}</time> · {t("Decorrido")}: {num("duracao", ms, duration(ms))}
         </span>
         {tempo && <ResumoDoTempo tempo={tempo} />}
         <span data-testid="cab-contagem">{equipe}</span>
