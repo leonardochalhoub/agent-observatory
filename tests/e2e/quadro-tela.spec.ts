@@ -337,7 +337,7 @@ test("QT-6: título inteiro, custo minúsculo com todas as casas, e o motivo lon
   }
 });
 
-test("QT-7: cabe na janela do dono e na menor; no celular, uma coluna por vez, começando por quem espera você", async ({ browser, start }) => {
+test("QT-7: cabe na janela do dono e na menor; no celular, as cinco colunas lado a lado, começando por quem espera você", async ({ browser, start }) => {
   const app = await start();
   const abre = async (width: number, height: number, colorScheme: "dark" | "light", prepara: Parameters<typeof cena>[1] = {}) => {
     const page = await (await browser.newContext({ viewport: { width, height }, colorScheme })).newPage();
@@ -360,13 +360,15 @@ test("QT-7: cabe na janela do dono e na menor; no celular, uma coluna por vez, c
 
   const celular = await abre(390, 844, "dark");
   const visiveis = () => celular.locator('section[data-testid^="coluna-"]:visible').evaluateAll((es) => es.map((e) => (e as HTMLElement).dataset.coluna));
-  expect(await visiveis()).toEqual(["esperando"]);
+  // R-14: as cinco colunas numa faixa que passa com o dedo (quadro-no-celular.spec.ts, QC-2); a escolhida começa como quem espera você
+  expect(await visiveis()).toEqual(["planejada", "andamento", "esperando", "erro", "concluida"]);
   const abas = celular.getByRole("group", { name: "Escolher coluna" }).getByRole("button");
   await expect(abas).toHaveText(["Planejada 4", "Em andamento 3", "Esperando 17", "Com erro 0", "Concluída 31"]);
   await expect(celular.getByTestId("aba-esperando")).toHaveAttribute("aria-pressed", "true");
   expect(Math.min(...(await abas.evaluateAll((es) => es.map((e) => e.getBoundingClientRect().height))))).toBeGreaterThanOrEqual(44);
   await celular.getByTestId("aba-concluida").click();
-  expect(await visiveis()).toEqual(["concluida"]);
+  await expect(celular.getByTestId("aba-concluida")).toHaveAttribute("aria-pressed", "true");
+  expect(await visiveis()).toEqual(["planejada", "andamento", "esperando", "erro", "concluida"]);
   expect(await semRolagem(celular)).toBe(true);
   // sem ninguém esperando o dono, abre em quem está trabalhando
   const livre = await abre(390, 844, "light", { quadro: (p) => quadroFalso(p, colunas({ esperando: [] })) });
