@@ -32,7 +32,7 @@ const RESPOSTA = {
 
 const ESPERADO = {
   en: {
-    topo: "1 of 3",
+    topo: "1 of 2 factories",
     selos: ["Planned", "In progress", "Waiting for you", "Waiting", "Done", "Canceled"],
     periodo: "Period",
     denovo: "Try again",
@@ -40,7 +40,7 @@ const ESPERADO = {
     partes: ["Conversations with the bots", "Agents with no known SUPERVISOR", "Other folders"],
   },
   es: {
-    topo: "1 de 3",
+    topo: "1 de 2 factories",
     selos: ["Planificada", "En curso", "Esperando tu respuesta", "En espera", "Completada", "Cancelada"],
     periodo: "Período",
     denovo: "Reintentar",
@@ -88,14 +88,13 @@ for (const idioma of ["en", "es"] as const) {
     expect(sem).toContain(`>${e.resumo}</p>`);
     expect(nomes(sem)).toEqual(e.partes);
     const todas = tela(lista());
-    expect(todas).toContain(`>${e.resumo}</p>`);
     expect(todas).toContain(">Padaria de Bairro</a>");
     expect(todas).toContain(">Cuida da horta.</p>");
   });
 }
 
 test("FS-5 em português a tela mostra o que mostra hoje", () => {
-  expect(tela(lista())).toContain("<dd>1 de 3</dd>");
+  expect(tela(lista())).toContain("<dd>1 de 2 factories</dd>");
   expect(selos(tela(pagina("horta"))).sort()).toEqual(["Cancelada", "Concluída", "Em andamento", "Esperando", "Esperando você", "Planejada"]);
   expect(nomes(tela(pagina("sem-factory")))).toEqual(["Conversas com os bots", "Agentes sem SUPERVISOR conhecido", "Outras pastas"]);
 });

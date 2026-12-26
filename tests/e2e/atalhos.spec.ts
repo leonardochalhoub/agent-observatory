@@ -47,20 +47,19 @@ async function links(alvo: any): Promise<[string, string][]> {
   return alvo.getByRole("link").evaluateAll((l: Element[]) => l.map((a) => [a.textContent, a.getAttribute("href")]));
 }
 
-test("AL-1: o cartão da factory leva às tarefas, às execuções e aos traces dela; o resto do cartão abre a factory; lista vazia não vira link", async ({ page, start }) => {
+test("AL-1: o cartão da factory leva às tarefas, às execuções e aos traces dela; o nome abre a factory; lista vazia não vira link", async ({ page, start }) => {
   const app = await start();
   await cena(page);
-  await page.goto(app.url("/factories"));
+  await page.goto(app.url("/factories?periodo=mes"));
   expect(await links(cartao(page, "Factory Horta do Bairro").getByTestId("factory-atalhos"))).toEqual([["18 tarefas", "/tarefas?factory=horta&periodo=mes"], ["257 execuções", "/execucoes?factory=horta&periodo=mes"], ["1.226 traces", "/traces?factory=horta&periodo=mes"]]);
   expect(await links(cartao(page, "Factory Padaria").getByTestId("factory-atalhos"))).toEqual([["1 tarefa", "/tarefas?factory=padaria&periodo=mes"], ["1 execução", "/execucoes?factory=padaria&periodo=mes"], ["1 trace", "/traces?factory=padaria&periodo=mes"]]);
-  expect(await links(cartao(page, "Sem factory").getByTestId("factory-atalhos"))).toEqual([["3 execuções", "/execucoes?factory=sem-factory&periodo=mes"], ["7 traces", "/traces?factory=sem-factory&periodo=mes"]]);
+  expect(await links(page.getByTestId("factory-fora").getByTestId("factory-atalhos"))).toEqual([["3 execuções", "/execucoes?factory=sem-factory&periodo=mes"], ["7 traces", "/traces?factory=sem-factory&periodo=mes"]]);
   await expect(cartao(page, "Factory").getByTestId("factory-atalhos")).toHaveCount(0);
   await cartao(page, "Factory Horta do Bairro").getByRole("link", { name: "257 execuções" }).click();
   await expect(page).toHaveURL(/\/execucoes\?factory=horta&periodo=mes$/);
   await page.goBack();
-  const caixa = (await cartao(page, "Factory Horta do Bairro").boundingBox())!;
-  await page.mouse.click(caixa.x + caixa.width - 6, caixa.y + 40);
-  await expect(page).toHaveURL(/\/factories\/horta$/);
+  await cartao(page, "Factory Horta do Bairro").getByTestId("factory-link").click();
+  await expect(page).toHaveURL(/\/factories\/horta(\?periodo=mes)?$/);
 });
 
 test("AL-2: o cartão da tarefa leva às execuções e aos traces dela; a que não rodou não tem atalho", async ({ page, start }) => {

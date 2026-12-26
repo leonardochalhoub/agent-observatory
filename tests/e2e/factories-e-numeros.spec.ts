@@ -16,7 +16,7 @@ const FAIXA_PX = 40;
 /** 64 letras: o tamanho da entrada malformada da Ingestão (AS-12). */
 const LETRAS_DEMAIS = 64;
 /** 24 px: uma linha de número de 16 px com entrelinha 1,5 (R-19, B-5). */
-const LINHA_PX = 24;
+const LINHA_PX = 26;
 /** O número de concluídas que o teste põe no cartão: 1.234 (B-5). */
 const CONCLUIDAS = 1234;
 
@@ -75,7 +75,7 @@ test("AS-8 (B-4, R-3): Factories e Ingestão têm um h1 só, o nome da aba, dent
 });
 
 // AS-9 (B-5, R-19, D8): o número de cada cartão de factory fica numa linha, em 1272, 984 e 390 px, com 1.234 concluídas.
-test("AS-9 (B-5, R-19, D8): na aba Factories, com 1.234 concluídas, cada número de cartão cabe numa linha de até 24 px", async ({ page, start }) => {
+test("AS-9 (B-5, R-19, D8): na aba Factories, com 1.234 concluídas, cada número de cartão cabe numa linha de até 26 px", async ({ page, start }) => {
   const app = await start({ env: { OBS_FACTORIES: fabricas() } });
   // a resposta do servidor de prova é lida antes da página abrir: o pedido da tela não depende do servidor no meio do teste
   const cartoes = comConcluidas(await app.json("/api/factories"), CONCLUIDAS);
@@ -84,7 +84,7 @@ test("AS-9 (B-5, R-19, D8): na aba Factories, com 1.234 concluídas, cada númer
     await page.setViewportSize({ width: largura, height: 800 });
     await page.goto(app.url("/factories"));
     await expect(page.locator(".factory-numeros dd").first()).toBeVisible();
-    // conta: 16 px de número com entrelinha 1,5 = 24 px; o `dd` de `.factory-numeros` tem uma linha só
+    // conta: número de 20 px com linha de 26 px (desenho da 324); o `dd` de `.factory-numeros` tem uma linha só
     const alturas = await page.locator(".factory-numeros dd").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
     expect(alturas.length, `${largura} px: há números`).toBeGreaterThan(0);
     for (const h of alturas) expect(h, `${largura} px`).toBeLessThanOrEqual(LINHA_PX);
