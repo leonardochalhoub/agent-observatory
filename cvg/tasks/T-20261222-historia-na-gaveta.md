@@ -45,7 +45,10 @@ tests:
     - tests/e2e/historia-na-gaveta.spec.ts
     - tests/e2e/agile-epicos.spec.ts
     - tests/e2e/agile-relatorios.spec.ts
-signed_off: false
+signed_off: true
+signed_off_by: supervisor:Heloísa
+signed_off_at: 2026-12-26T03:28:41Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:9f540d4a88649e342af023af12057bee56fc5933d630453ed2accbb30c475670
 ---
 Papel: worker Bruna | especialista-jira.
 
