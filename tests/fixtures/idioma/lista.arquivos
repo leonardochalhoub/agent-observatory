@@ -1,0 +1,2 @@
+src/components/Lista.tsx
+src/app/lista/[tipo]/page.tsx

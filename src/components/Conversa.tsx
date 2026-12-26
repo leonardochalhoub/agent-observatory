@@ -413,6 +413,8 @@ function Prs({ prs }: { prs: HistoriaDaConversa["prs"] }) {
 function DoAgile({ h, agile, item, gaveta }: { h: HistoriaDaConversa; agile: BuscaDaArvore; item: HistoriaDaArvore | undefined; gaveta?: NaGaveta }) {
   const factory = item && (item.factory === "sem-factory" ? t("Sem factory") : agile.data!.factories.find((f) => f.id === item.factory)?.nome.replace(/^Factory /, ""));
   const [chave, rotuloEpico, responsavel] = partes("Chave · Épico · Responsável");
+  // na gaveta, a Factory vem depois de "Quem pediu"; na página da tarefa, antes do Responsável (não muda)
+  const linhaFactory = factory && <Linha rotulo={t("Factory")}>{factory}</Linha>;
   const bloco = useRef<HTMLDListElement>(null);
   // os campos que se mudam ficam à vista também no celular: os detalhes abrem sozinhos (B-11, AM-8)
   useEffect(() => {
@@ -434,7 +436,7 @@ function DoAgile({ h, agile, item, gaveta }: { h: HistoriaDaConversa; agile: Bus
             </Linha>
           </>
         )}
-        {factory && <Linha rotulo={t("Factory")}>{factory}</Linha>}
+        {!gaveta && linhaFactory}
         <Linha rotulo={responsavel!}>
           <span className="conversa-linha">
             <span className="agile-bot" aria-hidden="true">{iniciais(h.bot)}</span>
@@ -442,6 +444,7 @@ function DoAgile({ h, agile, item, gaveta }: { h: HistoriaDaConversa; agile: Bus
           </span>
         </Linha>
         {gaveta && <Linha rotulo={t("Quem pediu")}>{gaveta.pediu ?? t(NO_DATA)}</Linha>}
+        {gaveta && linhaFactory}
       </dl>
     </>
   );
