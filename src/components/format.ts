@@ -56,10 +56,13 @@ export const NO_DATA: Chave = "sem dado";
 /** Título é uma linha: o resto do prompt fica no detalhe. */
 export const firstLine = (s: string) => s.split("\n", 1)[0]!;
 
-/** US$ sem sinal; `v` >= 0. 2 casas; entre 0 e 1 centavo, 2 algarismos significativos (mín. 2 casas). */
+/** US$ sem sinal; `v` >= 0. 2 casas; entre 0 e 1 centavo, 2 algarismos significativos (mín. 2 casas). Positivo que as 20 casas arredondariam a zero sai em notação científica localizada ("1E-21"), para não virar zero. */
 export const dolar = (v: number) => {
+  const loc = localAtual();
   const pequeno = v > 0 && v < 0.01;
-  return `US$ ${(pequeno ? Number(v.toPrecision(2)) : v).toLocaleString(localAtual(), { useGrouping: "always", minimumFractionDigits: 2, maximumFractionDigits: pequeno ? 20 : 2 })}`;
+  const decimal = (pequeno ? Number(v.toPrecision(2)) : v).toLocaleString(loc, { useGrouping: "always", minimumFractionDigits: 2, maximumFractionDigits: pequeno ? 20 : 2 });
+  const texto = v > 0 && !/[1-9]/.test(decimal) ? v.toLocaleString(loc, { notation: "scientific", maximumSignificantDigits: 2 }) : decimal;
+  return `US$ ${texto}`;
 };
 export const signed = (v: number) => (v < 0 ? "−" : "+") + dolar(Math.abs(v));
 
