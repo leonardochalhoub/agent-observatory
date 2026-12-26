@@ -28,9 +28,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T21:40:42Z
 evidence_refs: []
 
 tests:
@@ -39,6 +39,10 @@ signed_off: true
 signed_off_by: supervisor:Amélia
 signed_off_at: 2026-12-26T21:28:27Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:8521da9d847443004236bfca52f9d7ad45c07d1ef692f9d78de4a17df29b8b90
+accepted_tier: 1
+accepted_attempt_id: 26eaa7ed-0516-4b3e-91f1-152729523de4
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:8521da9d847443004236bfca52f9d7ad45c07d1ef692f9d78de4a17df29b8b90
+acceptance_record_digest: sha256:e5fa98c84bbc727fb32078ac4da151a31e4d9fc8b97925dbf22966712c14d419
 ---
 Papel: worker Eva | especialista-telas.
 
