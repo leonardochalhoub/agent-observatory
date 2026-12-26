@@ -5,7 +5,7 @@ titulo: "Conta do FinOps numa leitura só e grade fora dos rótulos"
 status: ready
 format_version: 3
 profile: standard
-effort: M
+effort: S
 budget_iterations: 5
 agent: any
 parent: (none)
@@ -74,8 +74,8 @@ CU-1 a CU-3 passam (B-1) e GR-1 a GR-3 passam (B-2 e B-3), sem mudar número, te
 - legado: as contas e o papel de hoje seguem, com D-3, D-4, D-6, TC-3b, RF-1 e RF-2 (eval_2)
 - colisao: a gravação entre as duas leituras (CU-1 e CU-3, eval_1); rótulos vizinhos e barras finas com grade cortando a caixa (GR-1 a GR-3, eval_2)
 - tempo: o dia em curso segue hachurado e o balão segue igual (D-4, D-6, eval_2)
-- falha: se uma leitura falhar, a rota responde "falha interna" como hoje e a transação fecha com `ROLLBACK`; sem teste novo nesta folha (a revisão do código confere)
-- real: antes do worker_done, `~/miniconda3/envs/dev-env/bin/python ~/.local/state/obs-f18a/com-dado-real.py <pasta já compilada>` (a rota lê dado), e a prévia 4400 a 1248 × 790 no escuro e 984 × 662 no claro, com o PDF em retrato
+- falha: se uma leitura falhar, a rota responde "falha interna" como hoje e a transação fecha com `ROLLBACK`; conferido pela unidade da rota (eval_1)
+- real: rota e tela com o banco de verdade numa cópia (com-dado-real.py) e na prévia 4400 com o PDF em retrato, depois da entrega; a regressão do papel roda antes (eval_2)
 
 ## Success Criteria
 
@@ -140,7 +140,7 @@ eval_1 && eval_2
 
 ## Papéis
 - supervisor: Lia | agentspec:architect:genai-architect
-- worker: especialista-telas
+- worker: Fio | especialista-telas
 - juiz: Vera | agentspec:python:code-reviewer
 
 ## Guardrails
