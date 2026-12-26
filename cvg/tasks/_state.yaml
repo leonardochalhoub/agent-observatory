@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-26T12:00:00Z
-graph_revision_digest: sha256:96f5ca56410d6a5aa520e0d0e6e6cf241be5d3debdb2cfd008135dc828f36f72
+graph_revision_digest: sha256:f811a95fcf65036f1cecb1330960a073ad0ea429435fd5a385f5eda91a3cb7c5
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -2441,6 +2441,12 @@ tasks:
   effort: S
   last_validated: 2026-12-26T12:00:00Z
   validator_version: 2
+- id: T-20261222-quadro-cabeca-c2
+  path: cvg/tasks/T-20261222-quadro-cabeca-c2.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-26T12:00:00Z
+  validator_version: 2
 - id: T-20261222-quadro-celular-e
   path: cvg/tasks/T-20261222-quadro-celular-e.md
   status: ready
@@ -3113,6 +3119,12 @@ tasks:
   effort: S
   last_validated: 2026-12-26T12:00:00Z
   validator_version: 2
+- id: T-20261226-relatorio-finops
+  path: cvg/tasks/T-20261226-relatorio-finops.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-26T12:00:00Z
+  validator_version: 2
 - id: T-20261226-relatorios-csv-b
   path: cvg/tasks/T-20261226-relatorios-csv-b.md
   status: ready
@@ -3700,6 +3712,7 @@ ready_queue:
   - T-20261222-pontos-painel-c2
   - T-20261222-precos-5-6
   - T-20261222-quadro-cabe-c2
+  - T-20261222-quadro-cabeca-c2
   - T-20261222-quadro-celular-e
   - T-20261222-quadro-certo
   - T-20261222-quadro-com-cartoes-c2
@@ -3812,6 +3825,7 @@ ready_queue:
   - T-20261226-quadro-celular-c2
   - T-20261226-quadro-celular-d
   - T-20261226-quadro-celular
+  - T-20261226-relatorio-finops
   - T-20261226-relatorios-csv-b
   - T-20261226-relatorios-csv
 
@@ -3820,8 +3834,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 548
-  ready: 519
+  total: 550
+  ready: 521
   in_progress: 0
   blocked: 0
   done: 0

@@ -8,10 +8,12 @@ import "./pdf.css";
 type Folha = "portrait" | "landscape";
 
 /** Botão da barra, orientação da folha e aviso. O `@page` segue o rádio escolhido. */
-export function PdfBotao() {
+export function PdfBotao({ prepara }: { prepara?: (folha: Folha) => Promise<void> }) {
   const [folha, setFolha] = useState<Folha>("portrait");
   const [avisa, setAvisa] = useState(false);
-  const baixa = () => {
+  const baixa = async () => {
+    // sem `prepara`, nada espera: a impressão sai no mesmo clique
+    if (prepara) await prepara(folha);
     // o aviso entra na tela antes de a janela de impressão travar a página
     flushSync(() => setAvisa(true));
     window.print();

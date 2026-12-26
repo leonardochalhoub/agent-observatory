@@ -1,0 +1,46 @@
+/* FinOps em PDF (tarefa 346): o botão na linha do "ao vivo" e a folha impressa. */
+.rel-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 12px; }
+.rel-barra .pdf-botao { min-height: 32px; min-width: 136px; padding: 0 12px; background: transparent; border: 1px solid var(--color-control-border); border-radius: var(--radius-md); font-size: 13px; font-weight: 500; }
+.rel-barra .pdf-botao:hover { background: color-mix(in srgb, var(--color-ink) 7%, transparent); }
+.rel-barra .pdf-folha { display: flex; gap: 12px; margin: 0; padding: 0; border: 0; }
+.rel-barra .pdf-folha label { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; font-size: 13px; cursor: pointer; }
+.rel-barra .pdf-folha input { width: 16px; height: 16px; margin: 0; accent-color: var(--color-ink); }
+.rel-barra .pdf-aviso, .rel-sem-filtro { margin: 0; font-size: 12px; color: var(--color-muted); }
+.rel-barra .pdf-aviso:empty { position: absolute; }
+@media (max-width: 1199px) { .rel-barra .pdf-botao, .rel-barra .pdf-folha label { min-height: 44px; } }
+.rel-cabecalho { display: none; }
+
+body:has(.finops) main { page: rel; }
+@page rel { margin: 14mm; @bottom-right { content: counter(page) " / " counter(pages); font: 10pt sans-serif; } }
+
+@media print {
+  :root :is(.rel-barra, .rel-sem-filtro, .finops .ao-cab, .finops .filtros, .finops .operacoes, [data-testid="finops-mais-numeros"], .aviso-factory,
+    .barras-botao, .barras-faixa, .barras-nota a, .dias-tabela, [data-testid="tempo-como"], .finops dialog) { display: none !important; }
+  :root main.finops[data-por-factory="fora"] .barras-fabrica,
+  :root main.finops[data-tempo="fora"] [data-testid="finops-tempo"],
+  :root main.finops[data-tempo="sem-lista"] [data-testid="tempo-fabricas"] { display: none !important; }
+  :root .shell:has(.finops) { margin: 0; }
+  :root main.finops { max-width: none; margin: 0; padding: 0; font-size: 10.5pt; }
+  :root .rel-cabecalho { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin: 0 0 8px; padding-bottom: 8px; border-bottom: 1.5pt solid var(--color-ink); }
+  :root .rel-cabecalho h1 { margin: 0; font-size: 18pt; font-weight: 600; }
+  :root .rel-cabecalho :is(p, dl, dd) { margin: 0; }
+  :root .rel-cabecalho dl { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 2px 24px; }
+  :root .rel-cabecalho dl div { display: flex; gap: 6px; }
+  :root .rel-cabecalho dt { color: var(--color-muted); }
+  :root .rel-cabecalho dd { font-weight: 600; }
+  :root .finops .card { box-shadow: none; border-width: .5pt; padding: 10px 12px; }
+  /* o pé do bloco de tempo sangra até a borda do cartão: acompanha o respiro de 12 px, senão passa 4 px da folha */
+  :root .finops .tq .pe { margin-inline: -12px; padding-inline: 12px; }
+  :root .finops [data-testid="finops-kpis"] { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  :root .finops .barras-par { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 8px 0; }
+  :root .finops .barras-par > .card.barras-fabrica { grid-column: 1 / -1; }
+  :root :is(.finops .kpi, .dias .painel, .finops .barras li, .tq .linha, .tq .fab, .quality li, .rel-cabecalho) { break-inside: avoid; }
+  :root :is(.finops h2, .finops h3, .painel-cab) { break-after: avoid; }
+  /* mínimo de 10 pt (13,34 px), como no PDF da Tokenomics */
+  :root .finops :is(small, .muted, .nota, .nota-curso, .det, .tq-linha, .barras-nota, .serie-legenda button), :root .finops .recharts-cartesian-axis-tick text { font-size: 13.34px !important; }
+  /* legenda: só as séries ligadas; o fio branco separa as fatias sem depender de cor */
+  :root .serie-legenda button[aria-pressed="false"] { display: none; }
+  :root .dias .recharts-bar-rectangle path { stroke: #fff; stroke-width: 1px; }
+  /* Ctrl+P não espera o redesenho: o desenho encolhe junto */
+  :root main.finops:not([data-impressao]) :is(.dias .recharts-wrapper, .dias svg.recharts-surface) { width: 100% !important; height: auto !important; }
+}
