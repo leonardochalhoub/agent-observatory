@@ -1,12 +1,12 @@
 ---
-id: T-20261222-epico-edicao-pendente
+id: T-20261222-epico-edicao-pendente-c2
 title: "Novo épico protege edição durante a gravação"
 titulo: "Preserva a entrada no diálogo de épico"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -14,7 +14,6 @@ supersedes: (none)
 
 touches_paths:
   - src/components/NovoEpico.tsx
-  - tests/e2e/agile-muda-arvore.spec.ts
 creates_paths: []
 source_note: "F18a epico-edicao-pendente"
 created: 2026-12-26T21:09:37Z
@@ -35,12 +34,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/e2e/agile-muda-arvore.spec.ts
-signed_off: true
-signed_off_by: supervisor:Amélia
-signed_off_at: 2026-12-26T21:13:48Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:38337e3f7e7e58b251ecebde58cf60f13ba34f5608374223bb92ce3112a9d5b9
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Eva | especialista-telas.
 
@@ -49,6 +46,12 @@ Papel: worker Eva | especialista-telas.
 
 ## Context
 O teste AM-10 reproduziu o fechamento do diálogo com texto digitado enquanto a primeira criação estava em andamento. A prova suspende a resposta de um POST da fixture fictícia.
+
+## Ciclo anterior
+
+- causa: O eval de navegador exportava um caminho com 042 literal e Chromium não encontrava a biblioteca
+- correcao: Corrigir a string do ambiente e recuperar o patch do primeiro laço
+- skill: factory-licoes
 
 ## Goal
 O diálogo de novo épico protege o texto durante a gravação.
