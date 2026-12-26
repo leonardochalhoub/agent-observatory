@@ -1,6 +1,7 @@
 "use client";
 // A pílula "ao vivo": de que hora são os dados, a pausa e os tempos de atualizar.
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
+import { createPortal } from "react-dom";
 import { t } from "@/lib/idioma";
 import { assina, escolheTempo, estadoDaPilula, leituraDaPilula, ouveAPausa, pausaAoVivo, registraPilula, tentaAgora, TEMPOS_ATUALIZAR_S, type EstadoDaPilula } from "./data";
 import { useIdioma } from "./Idioma";
@@ -58,10 +59,51 @@ function posiciona(painel: HTMLElement) {
   painel.style.top = `${Math.max(8, Math.min(r.bottom + 8, clientHeight - 8 - painel.offsetHeight))}px`;
 }
 
+// uma pílula por tela: entre as montadas, aparece a primeira que traz a hora dos dados; sem nenhuma, a primeira
+const montadas = new Map<string, boolean>();
+const revejam = new Set<() => void>();
+const dona = () => [...montadas].find(([, comDados]) => comDados)?.[0] ?? montadas.keys().next().value;
+
+// os nós da faixa, entregues pela própria faixa (ref): valem mesmo quando ela chega, ou é trocada, depois da peça
+type Lugar = "faixa" | "periodo";
+const nos: Record<Lugar, Element | null> = { faixa: null, periodo: null };
+const leitores = new Set<() => void>();
+const registra = (lugar: Lugar) => (no: Element | null) => {
+  nos[lugar] = no;
+  leitores.forEach((f) => f());
+};
+export const registraFaixa = registra("faixa");
+export const registraLugar = registra("periodo");
+function ouveOsNos(f: () => void) {
+  leitores.add(f);
+  return () => {
+    leitores.delete(f);
+  };
+}
+
+/** O elemento da faixa onde a peça se desenha; `null` no servidor e onde não há faixa (a peça fica no lugar dela). */
+export function useNaFaixa(lugar: Lugar): Element | null {
+  return useSyncExternalStore(ouveOsNos, () => nos[lugar], () => null);
+}
+
 export function AoVivo({ dados }: { dados?: number | null }) {
   useIdioma();
   const id = useId();
   const painel = useRef<HTMLDivElement>(null);
+  const faixa = useNaFaixa("faixa");
+  const [aparece, setAparece] = useState(true);
+  const comDados = dados !== undefined;
+  useLayoutEffect(() => {
+    const ve = () => setAparece(dona() === id);
+    montadas.set(id, comDados);
+    revejam.add(ve);
+    revejam.forEach((f) => f());
+    return () => {
+      montadas.delete(id);
+      revejam.delete(ve);
+      revejam.forEach((f) => f());
+    };
+  }, [id, comDados]);
   // nulo no servidor e antes de montar: "vivo", sem hora
   const [l, setL] = useState<Leitura | null>(null);
   const le = () => setL({ ...leituraDaPilula(), agora: Date.now(), online: navigator.onLine, estreito: window.matchMedia("(max-width: 899px)").matches });
@@ -141,7 +183,7 @@ export function AoVivo({ dados }: { dados?: number | null }) {
     e.currentTarget.querySelectorAll("button")[i]!.focus();
   };
 
-  return (
+  const peca = (
     <span className="ao-vivo">
       <button type="button" popoverTarget={id} aria-haspopup="dialog" aria-label={nome}>
         <span className="ao-pilula" data-estado={estado}>
@@ -229,4 +271,6 @@ export function AoVivo({ dados }: { dados?: number | null }) {
       </div>
     </span>
   );
+  if (!aparece) return null;
+  return faixa ? createPortal(peca, faixa) : peca;
 }

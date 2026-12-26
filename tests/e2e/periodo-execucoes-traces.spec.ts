@@ -161,6 +161,8 @@ for (const [largura, altura] of [
     await page.setViewportSize({ width: largura, height: altura });
     for (const caminho of ["/execucoes", "/traces"]) {
       await page.goto(app.url(caminho));
+      // tarefa 327: o grupo chega à faixa depois de montar; só então se mede
+      await expect(page.getByTestId("faixa").getByRole("group", { name: "Período", exact: true }), caminho).toBeVisible();
       const caixa = await grupo(page).boundingBox();
       expect(caixa!.height, `${caminho}: altura do grupo`).toBeLessThanOrEqual(largura < 1200 ? 44 : 40); // alvo de toque abaixo de 1200
       const botoes = await grupo(page).getByRole("button").evaluateAll((els) => els.map((e) => e.getBoundingClientRect()));

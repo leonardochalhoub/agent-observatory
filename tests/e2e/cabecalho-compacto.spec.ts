@@ -59,12 +59,9 @@ test("K-1: o cabeçalho tem até 120 px; linha 1 com título e abas; linha 2 com
     expect(dentro(cb, b), `${t} dentro do cabeçalho`).toBe(true);
     expect(await centro(l), `${t} na linha 2`).toBeGreaterThan(Math.max(...linha1) + 8);
   }
-  // F6b ao-vivo-titulo: o estado sobe para a linha do título (linha 1), dentro do cabeçalho
-  const estado = c.locator(".ao-vivo");
-  await expect(estado).toBeVisible();
-  expect(dentro(cb, await box(estado)), "estado dentro do cabeçalho").toBe(true);
-  expect(Math.abs((await centro(estado)) - Math.min(...linha1)), "estado na linha 1").toBeLessThanOrEqual(12);
-  await expect(estado.locator(".ao-pilula")).toContainText("Ao vivo");
+  // tarefa 327: o estado saiu do cabeçalho e está na faixa
+  await expect(c.locator(".ao-vivo")).toHaveCount(0);
+  await expect(page.locator("[data-testid=faixa] .ao-pilula")).toContainText("Ao vivo");
 });
 
 test("K-2: o topo da caixa do grafo fica em y ≤ 180 e a caixa vai até o fim da janela, com pelo menos 440 px", async ({ page, start }) => {
