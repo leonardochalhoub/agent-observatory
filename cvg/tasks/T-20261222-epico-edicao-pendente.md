@@ -37,9 +37,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/agile-muda-arvore.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Amélia
+signed_off_at: 2026-12-26T21:13:48Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:38337e3f7e7e58b251ecebde58cf60f13ba34f5608374223bb92ce3112a9d5b9
 ---
 Papel: worker Eva | especialista-telas.
 
