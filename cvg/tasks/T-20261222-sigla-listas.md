@@ -42,7 +42,7 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: false
+signed_off: true
 evidence_refs: []
 
 tests:
@@ -50,6 +50,9 @@ tests:
     - tests/unit/sigla-listas.spec.ts
     - tests/unit/csv.spec.ts
     - tests/e2e/sigla-listas.spec.ts
+signed_off_by: supervisor:Clarice
+signed_off_at: 2026-12-26T11:19:45Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:8ae836af53954d1fa3c289d8d4cb864a9a7bccb53fa04ce1d5a59cd7dca60cd2
 ---
 
 # O nome da tarefa começa pela sigla nas outras listas
