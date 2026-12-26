@@ -11,7 +11,7 @@
         "epoch_change"
       ]
     },
-    "epoch": "T-20261222-subtarefa-na-hora@abf8f57ce6d0",
+    "epoch": "T-20261222-subtarefa-na-hora@8aaa020f2b7a",
     "grants": [
       {
         "capability": "fs.read",
@@ -27,13 +27,13 @@
           "cvg/",
           "src/app/api/agile/rituais/route.ts",
           "src/server/agile/arvore.ts",
-          "src/server/prontas.ts",
-          "tests/unit/pessoas-e-subtarefas.spec.ts"
+          "src/server/prontas.ts"
         ],
         "granted": true,
         "phase": "implement",
         "scope": [
-          "src/app/api/agile/subtarefas/route.ts"
+          "src/app/api/agile/subtarefas/route.ts",
+          "tests/unit/pessoas-e-subtarefas.spec.ts"
         ]
       },
       {
@@ -55,7 +55,8 @@
         "granted": true,
         "phase": "settle",
         "scope": [
-          "src/app/api/agile/subtarefas/route.ts"
+          "src/app/api/agile/subtarefas/route.ts",
+          "tests/unit/pessoas-e-subtarefas.spec.ts"
         ]
       },
       {
@@ -297,7 +298,7 @@
     "id": "T-20261222-subtarefa-na-hora",
     "spec_ref": {
       "path": "cvg/tasks/T-20261222-subtarefa-na-hora.md",
-      "sha256": "abf8f57ce6d08496ca4989800e9bd398d10b73da49594a611322a4dde39ce8db"
+      "sha256": "8aaa020f2b7a9fa57fc7bb4d65a1e67562b603808d9f36a84ac8552998069e12"
     }
   },
   "topology": {

@@ -4,7 +4,7 @@
 
 - **Spec (canonical):** `cvg/tasks/T-20261222-subtarefa-na-hora.md`
 - **Contract:** `cvg/execution/T-20261222-subtarefa-na-hora/execution-profile.yaml`
-- **Epoch:** `T-20261222-subtarefa-na-hora@abf8f57ce6d0`
+- **Epoch:** `T-20261222-subtarefa-na-hora@8aaa020f2b7a`
 - **Project conventions:** `CLAUDE.md` (read it once; it is the router)
 
 ## Goal
@@ -14,6 +14,7 @@ Criar subtarefa em `POST /api/agile/subtarefas` responde com a resposta guardada
 ## You may write ONLY these paths
 
 - `src/app/api/agile/subtarefas/route.ts`
+- `tests/unit/pessoas-e-subtarefas.spec.ts`
 
 **Never touch:**
 
@@ -21,7 +22,6 @@ Criar subtarefa em `POST /api/agile/subtarefas` responde com a resposta guardada
 - `src/app/api/agile/rituais/route.ts`
 - `src/server/agile/arvore.ts`
 - `src/server/prontas.ts`
-- `tests/unit/pessoas-e-subtarefas.spec.ts`
 
 ## Done means
 
