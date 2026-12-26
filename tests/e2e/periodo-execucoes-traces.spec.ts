@@ -134,7 +134,7 @@ test("PXE-7 Hoje, Semana, Mês e 6 meses trocam o período e tiram de/ate do end
 
 test("PXE-8 entrada ruim vira Semana com aviso (role status): período que não existe, e intervalo com De depois de Até (B-7)", async ({ page, start }) => {
   const app = await start();
-  await page.goto(app.url("/traces?periodo=ontem"));
+  await page.goto(app.url("/traces?periodo=ano"));
   await expect(grupo(page).getByRole("button", { name: "Semana", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(aviso(page)).toHaveText("Período do link inválido; mostrando Semana.");
   await page.goto(app.url("/execucoes?periodo=intervalo&de=2026-12-11&ate=2026-12-01"));
@@ -156,13 +156,13 @@ for (const [largura, altura] of [
   [1248, 790],
   [984, 662],
 ] as const) {
-  test(`PXE-10 a ${largura} × ${altura}: o grupo Período fica na faixa numa linha de até 40 px, dentro da janela, sem cobrir "Mais páginas"; a primeira linha da lista não desce (B-10)`, async ({ page, start }) => {
+  test(`PXE-10 a ${largura} × ${altura}: o grupo Período fica na faixa numa linha só, dentro da janela, sem cobrir "Mais páginas"; a primeira linha da lista não desce (B-10)`, async ({ page, start }) => {
     const app = await start();
     await page.setViewportSize({ width: largura, height: altura });
     for (const caminho of ["/execucoes", "/traces"]) {
       await page.goto(app.url(caminho));
       const caixa = await grupo(page).boundingBox();
-      expect(caixa!.height, `${caminho}: altura do grupo`).toBeLessThanOrEqual(40);
+      expect(caixa!.height, `${caminho}: altura do grupo`).toBeLessThanOrEqual(largura < 1200 ? 44 : 40); // alvo de toque abaixo de 1200
       const botoes = await grupo(page).getByRole("button").evaluateAll((els) => els.map((e) => e.getBoundingClientRect()));
       expect(new Set(botoes.map((b) => Math.round(b.top))).size, `${caminho}: uma linha`).toBe(1);
       expect(Math.max(...botoes.map((b) => b.right)), `${caminho}: dentro da janela`).toBeLessThanOrEqual(largura);
