@@ -21,6 +21,10 @@ touches_paths:
   - src/components/Fluxo.tsx
   - src/i18n/principal.json
   - CLAUDE.md
+  - tests/unit/sigla.spec.ts
+  - tests/unit/agile-arvore.spec.ts
+  - tests/e2e/sigla.spec.ts
+  - tests/e2e/quadro-tela.spec.ts
 creates_paths:
   - src/server/sigla.ts
   - src/app/api/siglas/route.ts
@@ -181,7 +185,7 @@ Reverter os arquivos de `touches_paths` e apagar os de `creates_paths`. Nenhum d
 - calcular a sigla na tela
 
 ## Do-Not-Touch
-- `src/server/quadro.ts`, `src/server/fluxo.ts`, `src/server/lista.ts`, `src/components/Agile.tsx`, `src/components/QuadroAgile.tsx`, `tests/`, `package.json`
+- `src/server/quadro.ts`, `src/server/fluxo.ts`, `src/server/lista.ts`, `src/components/Agile.tsx`, `src/components/QuadroAgile.tsx`, `package.json`
 
 ## Open Questions
 (none)
