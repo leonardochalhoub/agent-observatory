@@ -209,9 +209,10 @@ test("QP-5 os dois quadros dão as mesmas tarefas nas mesmas situações, e o li
   await item(page, 101).getByRole("link", { name: "Ver no projeto: LAU-101" }).click();
   await expect(page).toHaveURL(/\/agile\?.*visao=quadro.*historia=101|\/agile\?.*historia=101.*visao=quadro/);
   await expect(link(page, 101)).toBeFocused();
-  await page.getByTestId("ver-tarefas").click();
+  // por teclado: o topo do Dashboard ainda desce os links enquanto carrega, e um clique de mouse pode cair fora
+  await page.getByTestId("ver-tarefas").press("Enter");
   await expect(page.getByRole("heading", { name: "Quadro Kanban" })).toBeVisible();
-  await page.getByTestId("ver-projeto").click();
+  await page.getByTestId("ver-projeto").press("Enter");
   await expect(page.getByRole("heading", { name: "Quadro do projeto" })).toBeVisible();
   await page.goto(app.url(`/agile?visao=quadro&factory=${FABRICA}`));
   await expect(item(page, 101).getByTestId("link-tarefas")).toHaveAttribute("href", /factory=loja-aurora/);
