@@ -2,6 +2,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { OrcaState } from "./adapters/orca";
+import { provasWorkerShow } from "./adapters/orca-worker-show";
 import type { Config } from "./config";
 import { TIPO_JUIZ, tipoDoPedido } from "../lib/papel";
 import type { Db } from "./db";
@@ -137,6 +138,7 @@ function despachados(primeiras: Primeira[], byId: Map<number, Run>): Despacho[] 
  */
 function deriveDispatch(db: Db, byId: Map<number, Run>, edge: Link, orca: OrcaState | null, primeiras: Primeira[]): Map<number, PedidoDaOrca> {
   const pedidos = new Map<number, PedidoDaOrca>();
+  const provas = new Map(provasWorkerShow(db).map((p) => [p.childRunId, p]));
   const results = (db.raw.prepare(READY_RESULTS).all() as any[]).filter((r) => !isJudge(byId.get(Number(r.run_id))!));
   // comandos de cada sessão, lidos uma vez por leitura: vários workers do mesmo bot não repetem a consulta
   const bash = db.raw.prepare(BASH_CALLS);
@@ -153,6 +155,7 @@ function deriveDispatch(db: Db, byId: Map<number, Run>, edge: Link, orca: OrcaSt
   for (const { child, id, preamble, nasceu: born, pedido } of despachados(primeiras, byId)) {
     // worker da Orca só liga pelo despacho: sem candidato único, nem a pasta-mãe adivinha um criador
     pedidos.set(child.id, pedido);
+    const official = provas.get(child.id);
     const own = new RegExp(`(?<![\\w])dispatchId=${id}(?![0-9a-f])`);
     const parents = new Set<number>();
     for (const r of results) {
@@ -161,7 +164,9 @@ function deriveDispatch(db: Db, byId: Map<number, Run>, edge: Link, orca: OrcaSt
     }
     if (parents.size === 1) {
       edge(byId.get([...parents][0]!)!, child, "spawn", "dispatch", `${id}: \`state=ready\` no resultado de uma ferramenta e preâmbulo do worker`);
-    } else if (parents.size === 0 && orca) {
+    } else if (official && official.childDispatchId === id && official.parentRunId !== child.id && byId.has(official.parentRunId)) {
+      edge(byId.get(official.parentRunId)!, child, "spawn", "worker-show", `${official.childDispatchId} criado por ${official.parentDispatchId}; prova oficial worker-show, run ${official.runId}`);
+    } else if (parents.size === 0 && orca && child.source !== "codex") {
       const sessao = sessaoDoBot(comandosDe, sessoesDe, orca, preamble, born);
       if (sessao) edge(sessao, child, "spawn", "conversa", "conversa do bot citada no pedido: a única sessão da pasta dele com comando em curso quando o worker nasceu; chamada não provada", true);
     }
