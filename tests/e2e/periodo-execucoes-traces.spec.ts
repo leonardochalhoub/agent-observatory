@@ -23,7 +23,7 @@ const aba = (page: Page, nome: string) => page.locator("header.top nav").getByRo
 test("PXE-1 Execuções sem período: o grupo tem Hoje, Semana, Mês, 6 meses e Personalizado, Semana marcada, nada no endereço, e a lista é a semana (B-1, B-2)", async ({ page, start }) => {
   const app = await start();
   await page.goto(app.url("/execucoes"));
-  await expect(grupo(page).getByRole("button")).toHaveText(["Hoje", "Semana", "Mês", "6 meses", "Personalizado"]);
+  await expect(grupo(page).getByRole("button")).toHaveText(["24 h", "Hoje", "Ontem", "Semana", "Mês", "6 meses", "12 meses", "Geral", "Personalizado"]);
   await expect(grupo(page).getByRole("button", { name: "Semana", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(page).toHaveURL(/\/execucoes$/);
   await expect(page.locator(linhaDeExecucao(app, "time-day"))).toHaveCount(1);
@@ -194,10 +194,10 @@ test("PXE-12 textos em es e en: Hoy, Semana, Mes, 6 meses, Personalizado; em en,
   // o idioma vai no cookie de idioma (COOKIE_IDIOMA em src/lib/idioma.ts: "obs-idioma-escolhido")
   await context.addCookies([{ name: "obs-idioma-escolhido", value: "es", url: app.origin }]);
   await page.goto(app.url("/execucoes"));
-  await expect(page.getByRole("group", { name: "Período", exact: true }).getByRole("button")).toHaveText(["Hoy", "Semana", "Mes", "6 meses", "Personalizado"]);
+  await expect(page.getByRole("group", { name: "Período", exact: true }).getByRole("button")).toHaveText(["24 h", "Hoy", "Ayer", "Semana", "Mes", "6 meses", "12 meses", "Todo", "Personalizado"]);
   await context.addCookies([{ name: "obs-idioma-escolhido", value: "en", url: app.origin }]);
   await page.goto(app.url("/execucoes"));
-  await expect(page.getByRole("group", { name: "Period", exact: true }).getByRole("button")).toHaveText(["Today", "Week", "Month", "6 months", "Custom"]);
+  await expect(page.getByRole("group", { name: "Period", exact: true }).getByRole("button")).toHaveText(["24 h", "Today", "Yesterday", "Week", "Month", "6 months", "12 months", "All time", "Custom"]);
   await page.getByRole("group", { name: "Period", exact: true }).getByRole("button", { name: "Custom" }).click();
   await expect(painel(page).getByLabel("From", { exact: true })).toHaveAttribute("placeholder", "mm/dd/yyyy");
 });
