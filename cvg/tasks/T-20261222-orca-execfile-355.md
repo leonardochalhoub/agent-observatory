@@ -17,13 +17,19 @@ touches_paths:
   - tests/
 creates_paths: []
 signed_off: true
-accepted: false
+accepted: true
 tests:
   paths:
     - tests/unit/orca-worker-show.spec.ts
 signed_off_by: supervisor:Ada
 signed_off_at: 2026-12-26T18:31:22Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:3f1e9e472895e51b89278f26a16f01a231547a835665fc0688d592a4d2a5bc5e
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T18:33:06Z
+accepted_tier: 1
+accepted_attempt_id: 55efb050-c8bd-41df-a322-c6042b86dcc8
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:3f1e9e472895e51b89278f26a16f01a231547a835665fc0688d592a4d2a5bc5e
+acceptance_record_digest: sha256:5d9201e23f86fea12a4713e6263fef81eb9d5f58051aff9d5e684437f8cfc865
 ---
 
 # Consulta Orca com execFile
