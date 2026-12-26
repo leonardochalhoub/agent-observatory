@@ -42,6 +42,13 @@ tests:
 signed_off_by: supervisor:Clarice
 signed_off_at: 2026-12-26T16:33:31Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:772649e5f458eecd8cc282b46c380f33411e19d4a9da1ebd3f3ad2c706300892
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T17:06:08Z
+accepted_tier: 1
+accepted_attempt_id: 87c6a9d9-079e-44a9-9564-31f1f096c73a
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:772649e5f458eecd8cc282b46c380f33411e19d4a9da1ebd3f3ad2c706300892
+acceptance_record_digest: sha256:3e6964d262ab9d95a28b6bebf743d9d48d6bf79057ddb8fda6104c1b18c17c6e
 ---
 
 # Ajustes do quadro de projeto: sigla no começo, soma na linha do épico, total no alto, abas e busca
