@@ -42,14 +42,19 @@ export function nomeDaFerramenta(nome: string): string {
   return `${servidor(mcp[1]!)}: ${Object.hasOwn(ACOES, acao) ? t(ACOES[acao]!) : espacos(acao)}`;
 }
 
-/** As três mais chamadas, somando as de mesmo nome humano, e quantas sobram. */
-export function tresFerramentas(lista: { nome: string; chamadas: number }[]): { nomes: string[]; sobra: number } {
+/** Uma linha por nome humano, da mais chamada para a menos; empate pelo nome. */
+export function somaFerramentas(lista: { nome: string; chamadas: number }[]): { nome: string; chamadas: number }[] {
   const somas = new Map<string, number>();
   for (const f of lista) {
     const nome = nomeDaFerramenta(f.nome);
     somas.set(nome, (somas.get(nome) ?? 0) + f.chamadas);
   }
-  const nomes = [...somas].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "pt")).map(([nome]) => nome);
+  return [...somas].map(([nome, chamadas]) => ({ nome, chamadas })).sort((a, b) => b.chamadas - a.chamadas || a.nome.localeCompare(b.nome, "pt"));
+}
+
+/** As três mais chamadas, somando as de mesmo nome humano, e quantas sobram. */
+export function tresFerramentas(lista: { nome: string; chamadas: number }[]): { nomes: string[]; sobra: number } {
+  const nomes = somaFerramentas(lista).map((f) => f.nome);
   return { nomes: nomes.slice(0, 3), sobra: Math.max(0, nomes.length - 3) };
 }
 
