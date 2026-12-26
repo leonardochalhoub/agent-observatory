@@ -147,7 +147,7 @@ function Marcacao({ texto, termo }: { texto: string; termo: string }) {
 }
 
 /** Texto longo mostra 10 linhas; na busca aparece inteiro. */
-function Texto({ texto, termo }: { texto: string; termo: string }) {
+export function Texto({ texto, termo }: { texto: string; termo: string }) {
   const caixa = useRef<HTMLDivElement>(null);
   const id = useId();
   const [aberto, setAberto] = useState(false);
