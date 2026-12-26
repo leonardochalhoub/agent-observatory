@@ -1,0 +1,18 @@
+{
+  "Seu comentário": ["Tu comentario", "Your comment"],
+  "Comentar": ["Comentar", "Comment"],
+  "Avisar o bot": ["Avisar al bot", "Notify the bot"],
+  "Guardado e avisado ao bot.": ["Guardado y avisado al bot.", "Saved and the bot was notified."],
+  "Guardado.": ["Guardado.", "Saved."],
+  "Guardado, não avisado: {motivo}.": ["Guardado, no avisado: {motivo}.", "Saved, bot not notified: {motivo}."],
+  "o Orca não aceitou o aviso": ["Orca no aceptó el aviso", "Orca did not accept the notice"],
+  "o item não está no Orca": ["el elemento no está en Orca", "the item is not in Orca"],
+  "o bot dono não está no Orca": ["el bot dueño no está en Orca", "the owner bot is not in Orca"],
+  "o Orca não está configurado": ["Orca no está configurado", "Orca is not configured"],
+  "o aviso está desligado na configuração": ["el aviso está desactivado en la configuración", "notices are turned off in the settings"],
+  "passou de 10 avisos nesta hora": ["se pasó de 10 avisos en esta hora", "over 10 notices this hour"],
+  "Não guardado: o texto vai de 1 a 2.000 letras.": ["No guardado: el texto va de 1 a 2.000 letras.", "Not saved: the text must be 1 to 2,000 characters."],
+  "Não guardado: passou de 16 KB.": ["No guardado: se pasó de 16 KB.", "Not saved: over 16 KB."],
+  "Não guardado: o painel recusou o pedido.": ["No guardado: el panel rechazó la solicitud.", "Not saved: the panel refused the request."],
+  "Não guardado: não foi possível gravar.": ["No guardado: no fue posible grabar.", "Not saved: it could not be saved."]
+}

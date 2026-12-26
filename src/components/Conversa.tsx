@@ -6,6 +6,7 @@ import "./muda.css";
 import "./conversa.css";
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type FocusEvent, type ReactNode } from "react";
 import { Icone, Sinal, iniciais } from "./Agile";
+import { ComentarioDono } from "./ComentarioDono";
 import { useBusca, useLiveCalmo } from "./data";
 import { Estado } from "./Estado";
 import { dataCurta, dataDoPasso, dateTime, duration, int, intervaloDeMarcos } from "./format";
@@ -594,6 +595,7 @@ export function Conversa({ busca }: { busca: BuscaDaConversa }) {
         <Espera h={h} />
         {agile.data && item && <PainelPontos key={h.numero} numero={h.numero} dados={agile.data} item={item} reler={agile.tentar} />}
         <Lista h={h} />
+        <ComentarioDono key={h.numero} numero={h.numero} recarrega={busca.tentar} />
       </div>
       <Detalhes h={h} agile={agile} item={item} />
     </div>
