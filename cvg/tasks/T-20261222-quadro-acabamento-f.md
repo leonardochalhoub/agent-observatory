@@ -33,9 +33,10 @@ accepted: false
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Teo
+signed_off_at: 2026-12-26T10:25:30Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:a755157e9c662a2799982f9e7af85230159b7acfa39f19487e34110e1d1209d0
 ---
 
 Papel: worker Caio | especialista-telas.
