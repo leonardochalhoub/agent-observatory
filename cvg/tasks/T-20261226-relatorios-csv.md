@@ -40,9 +40,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: true
-signed_off_by: supervisor:Lia
-signed_off_at: 2026-12-26T07:37:52Z
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
@@ -52,7 +52,6 @@ tests:
   paths:
     - tests/unit/csv.spec.ts
     - tests/e2e/baixar-csv.spec.ts
-signed_off_sig: hmac-sha256-v3:705d1b9b:ca990d3ab0837902794c9ec03cd0bfd3f5bdee75d3d4ac9b226e53abbf9fbf49
 ---
 
 ---
@@ -214,12 +213,12 @@ Uma frase sobre o download no trecho do FinOps e dos Traces, com o nome do botã
 - Não foi possível gerar o CSV. Tente de novo.
 
 ## Bordas
-- entrada: texto vindo da fonte que começa como fórmula, ou com separador, aspas e quebra de linha (CSV-1, CSV-2, CSV-6, CSV-8)
-- legado: a tela e os filtros de hoje não mudam (UO-2, UO-4, TF-1, TF-2 na eval_2)
-- colisao: a lista de Traces muda entre páginas e repete linha; não repete `id` (CSV-9)
-- tempo: dia e hora de São Paulo, inclusive perto da virada (CSV-3, CSV-5)
-- falha: página que falha mostra o aviso e não baixa arquivo pela metade (CSV-9, BC-3)
-- real: mais de 200 linhas, custo e tokens sem dado (CSV-6, CSV-8, BC-2)
+- entrada: texto vindo da fonte que começa como fórmula, ou com separador, aspas e quebra de linha (eval_1)
+- legado: a tela e os filtros de hoje não mudam, casos UO-2, UO-4, TF-1 e TF-2 (eval_2)
+- colisao: a lista de Traces muda entre páginas e repete linha; não repete `id` (eval_1)
+- tempo: dia e hora de São Paulo, inclusive perto da virada (eval_1)
+- falha: página que falha mostra o aviso e não baixa arquivo pela metade (eval_2)
+- real: mais de 200 linhas, custo e tokens sem dado (eval_1)
 
 ## Success Criteria
 
@@ -280,8 +279,7 @@ eval_1 && eval_2
 ## Papéis
 - supervisor: Lia | agentspec:architect:genai-architect
 - worker: Nina | especialista-telas
-
-Sem juiz nesta folha.
+- juiz: Vera | agentspec:python:code-reviewer
 
 ## Rollback Plan
 Reverter os arquivos de `touches_paths` e apagar os de `creates_paths`; não há dado a desfazer.
