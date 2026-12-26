@@ -46,20 +46,12 @@ Papel: worker dados | task-architect.
 # Dados e intervalo
 
 ## Bordas
-
-- Entrada: grupo de execução e registros de eventos disponíveis.
-- Saída: intervalo de execução, trabalho, espera, pausas, agente-horas e comparação com Desempenho.
-- Paralelismo: unir intervalos de todos os agentes antes de calcular trabalho e hiatos.
-- Dados incompletos: não inferir atividade a partir da vida de uma sessão; quando não houver cobertura temporal suficiente, pausas = “sem registro”.
-- Falhas: fim ausente em execução ativa usa instante de atualização; nenhum valor pode exceder o intervalo exibido.
-- Compatibilidade: sem mudança de esquema, ingestão, banco ou produção.
-
-## Comportamentos
-
-- **B-1** [pedido: “eu quero saber início real”] O intervalo começa no primeiro registro de trabalho do grupo e termina no fim do mesmo grupo; em execução ativa termina no instante de atualização. O horário do pedido é campo separado quando disponível. Decorrido é fim menos início, limitado ao intervalo.
-- **B-2** [pedido: “tempo em espera, tempo de processamento/trabalho”] Trabalho reutiliza a definição de Desempenho e une atividade concorrente antes da soma. Comando longo em execução cobre chamada até resultado. Espera pelo dono exige pergunta aberta e nenhum agente ativo; demais hiatos observáveis são espera sem causa. Agente-horas soma por agente e pode ultrapassar o decorrido.
-- **B-3** [pedido: “quantidade de pausas”] Inferir pausas pelos horários dos eventos como hiatos na união dos intervalos de atividade de todos os agentes, usando a mesma definição de trabalho. Detalhar início/fim, duração e motivo. Motivo ausente: “sem registro”. Cobertura temporal insuficiente: quantidade/detalhe de pausas “sem registro”. Retomada após pausa ou nova sessão no mesmo papel com evidência de continuidade conta como reinício; novo WORKER paralelo não conta.
-- **B-4** [pedido: “comparação com a aba Desempenho”] Usar mesmo grupo e medidas existentes, separando trabalho e espera. Com n≥20 mostrar mediana, p90, p99 e n; n=8..19 mediana e n; n<8 omitir comparação. Usar as mesmas linhas elegíveis de Desempenho.
+- entrada: turnos sucessivos e sessão ativa; teste sintético tests/unit/tempo-real-dados359.spec.ts (eval_1)
+- legado: intervalo de sessão sem eventos de atividade permanece sem cobertura (eval_1)
+- colisao: agentes paralelos e novo WORKER paralelo não criam pausa (eval_1)
+- tempo: hiato/retomada e limite 7, 8, 19, 20 (eval_1)
+- falha: motivo e cobertura ausentes mostram “sem registro” (eval_1)
+- real: n/a — dados reais não são usados; cobertura histórica descrita em F1–F3
 
 ## Provas sintéticas
 
@@ -67,8 +59,70 @@ Papel: worker dados | task-architect.
 - **A-2** Cobre intervalos paralelos, comando longo, pergunta aberta sem agentes, hiato sem causa, retomada, outro WORKER paralelo, evidência temporal ausente e motivo ausente. Trabalho e espera não excedem o intervalo; agente-horas pode exceder.
 - **A-3** Confere igualdade das medidas da aba Desempenho e transições n=7, 8, 19 e 20.
 
+## Pedido do dono
+Na página da execução e na imagem exportada, o dono pediu "eu quero saber início real, quantidade de pausas, com um i pequeniniho ao lado, que quando o mouse passa por cima, mostra um card com motivos"; também "tempo em espera, tempo de processamento/trabalho" e "data do último reinício, com outro i pequeniniho ao lado, com as datas e horários utc-3 dos reinícios". Também pediu "interligando isso com a questão da Perfomance". Exemplo sintético: início 26/12/2026 14:18:47 e duração 13 h 43 min.
+
+## Behavior
+- **B-1** — Dado um grupo com mais de um turno, quando a página calcula o cabeçalho, então início é o primeiro registro de trabalho do grupo, fim é do mesmo grupo (ou atualização atual se ativo), e decorrido é a diferença entre eles [pedido: "eu quero saber início real"]
+- **B-2** — Dado atividade concorrente e comando longo, quando calcula trabalho, então une intervalos de todos os agentes e inclui chamada–resultado [pedido: "tempo em espera, tempo de processamento/trabalho"]
+- **B-3** — Dado hiato coberto entre eventos, quando não há agente ativo, então conta pausa; pergunta aberta indica espera pelo dono, causa ausente indica “sem registro”; sem cobertura temporal suficiente, pausas também ficam “sem registro” [pedido: "eu quero saber início real, quantidade de pausas, com um i pequeniniho ao lado, que quando o mouse passa por cima, mostra um card com motivos"]
+- **B-4** — Dada comparação com Desempenho, quando há 7, 8, 19 ou 20 casos, então omite comparação em 7, mostra mediana+n entre 8–19 e mediana+p90+p99+n a partir de 20 [pedido: "interligando isso com a questão da Perfomance"]
+
+## Context
+A base de evidência F1–F3 está registrada na spec 359 v2. Sessões representam vida de sessão, não atividade contínua. Reutilizar a definição de trabalho e os grupos existentes em Desempenho.
+
+## Goal
+Mostrar extremos e distribuição de tempo coerentes, com ausências de evidência explícitas.
+
+## Bordas
+- entrada: turnos sucessivos e sessão ativa; teste sintético tests/unit/tempo-real-dados359.spec.ts (eval_1)
+- legado: intervalo de sessão sem eventos de atividade permanece sem cobertura (eval_1)
+- colisao: agentes paralelos e novo WORKER paralelo não criam pausa (eval_1)
+- tempo: hiato/retomada e limite 7, 8, 19, 20 (eval_1)
+- falha: motivo e cobertura ausentes mostram “sem registro” (eval_1)
+- real: n/a — dados reais não são usados; cobertura histórica descrita em F1–F3
+
+## Success Criteria
+```bash
+eval_1() {
+  cd "$(git rev-parse --show-toplevel)" && npx vitest run tests/unit/tempo-real-dados359.spec.ts --maxWorkers=2
+}
+```
+
+## Validation Card
+```yaml
+success_criteria:
+  - id: eval_1
+    description: "intervalos sintéticos, união, cobertura ausente e limiares de comparação"
+    runnable: bash
+    check_type: deterministic
+    verifies: [B-1, B-2, B-3, B-4]
+    terminal: true
+    expected_duration_sec: 30
+retry_policy:
+  max_iterations: 3
+  circuit_breaker_no_progress: 2
+  on_terminal_failure: park_with_context
+agent_contract:
+  version: 2
+  read: [intent, behavior, contract, guardrails]
+  produce: [tests]
+  required_tools: [git, bash]
+  timeout_minutes: 15
+  sandbox_type: host
+  output_artifacts: [tests/unit/tempo-real-dados359.spec.ts]
+  mcp_dependencies: []
+  emit: [pass, fail, retry_with_reason, parked_with_context]
+  backend_metadata: {}
+```
+
+## Exit Check
+```bash
+eval_1
+```
+
 ## Papéis
-- supervisor: Codex | agentspec:architect:genai-architect
+- supervisor: Leonardo | agentspec:architect:genai-architect
 - worker: dados | task-architect
 - juiz: Bruno | agentspec:python:code-reviewer
 
