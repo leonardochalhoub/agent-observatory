@@ -22,16 +22,21 @@ function falha(e: unknown): Response {
   return Response.json({ erro: "não foi possível ler ou gravar o registro das subtarefas" }, { status: 500 });
 }
 
-/** Como em `sprints/route.ts`: a conta que começou depois do pedido, feita fora desta linha; sem ela, a árvore sai aqui. */
-async function arvoreParaGravar(): Promise<Agile> {
-  const chegou = Date.now();
+/**
+ * O que o quadro mostra: a coluna nula (cancelada) fica de fora. Vale a resposta guardada de `/api/agile`, de qualquer idade,
+ * como em `rituais/route.ts`; sem ela, ou sem a história nela (acabou de nascer), a árvore sai aqui.
+ */
+async function noQuadro(numero: number): Promise<boolean> {
+  const acha = (agile: Agile) => agile.historias.find((h) => h.numero === numero);
+  let historia: ReturnType<typeof acha>;
   try {
-    const p = await runtime().prontas?.pede(`${BASE}/api/agile`);
-    if (p !== undefined && p.status === 200 && p.em >= chegou) return JSON.parse(p.corpo) as Agile;
+    const p = await runtime().naHora?.pede(`${BASE}/api/agile`);
+    if (p !== undefined && p.status === 200) historia = acha(JSON.parse(p.corpo) as Agile);
   } catch {
     // sem o erro: pode citar caminho ou conteúdo
   }
-  return arvore(runtime().db);
+  historia ??= acha(arvore(runtime().db));
+  return historia !== undefined && historia.coluna !== null;
 }
 
 /** Todas, ou as de `?historia=<n>`. Pessoa que não está mais no cadastro sai como `null`. */
@@ -66,9 +71,7 @@ export async function POST(request: Request): Promise<Response> {
       const { historia } = corpo;
       const dados: DadosDeSubtarefa | null = dadosDeSubtarefa({ prazo: null, pontos: null, escala: null, situacao: "planejada", pessoa: null, ...corpo });
       if (!dados || !numeroValido(historia) || !soAs(corpo, ["acao", "historia", ...CAMPOS])) return invalido();
-      // o que o quadro mostra: a coluna nula (cancelada) fica de fora
-      const naArvore = (await arvoreParaGravar()).historias.some((h) => h.numero === historia && h.coluna !== null);
-      if (!naArvore) return desconhecida("historia", "história fora do quadro");
+      if (!(await noQuadro(historia))) return desconhecida("historia", "história fora do quadro");
       if (!temPessoa(dados.pessoa)) return desconhecida("pessoa", "pessoa desconhecida");
       const subtarefa = criaSubtarefa(historia, dados);
       avisaGravacao();
