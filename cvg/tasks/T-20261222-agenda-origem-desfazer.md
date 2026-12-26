@@ -37,9 +37,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/agenda.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Amélia
+signed_off_at: 2026-12-26T21:03:17Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:1a522278c8465ceed562231dce2ac59bc105ff0f525c18f6f0e6452c00e9ad45
 ---
 Papel: worker Eva | especialista-telas.
 
