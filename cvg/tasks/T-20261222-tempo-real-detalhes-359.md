@@ -59,7 +59,7 @@ signed_off_sig: hmac-sha256-v3:705d1b9b:9b6325a3c46acc0d5961d29604a99c90078582c1
 Papel: worker painel-detalhes | task-architect.
 
 ## Pedido do dono
-Na spec 359 v3, o dono pediu "eu quero saber início real, quantidade de pausas, com um i pequeniniho ao lado, que quando o mouse passa por cima, mostra um card com motivos"; também pediu "tempo em espera, tempo de processamento/trabalho" e "data do último reinício, com outro i pequenininho ao lado, com as datas e horários utc-3 dos reinícios".
+Na spec 359 v3, o dono pediu "eu quero saber início real, quantidade de pausas, com um i pequeniniho ao lado, que quando o mouse passa por cima, mostra um card com motivos"; também pediu "tempo em espera, tempo de processamento/trabalho" e "data do último reinício, com outro i pequenininho ao lado, com as datas e horários utc-3 dos reinícios"; a spec também registra "interligando isso com a questão da Perfomance".
 
 ## Goal
 Completar o resumo temporal de execução e despacho com trabalho unido, espera, pausas classificadas, agente-horas, reinícios e comparação de desempenho; a imagem deve refletir esses mesmos valores.
@@ -70,7 +70,7 @@ Completar o resumo temporal de execução e despacho com trabalho unido, espera,
 ## Behavior
 - **B-1** [pedido: "tempo de processamento/trabalho"] Unir intervalos de trabalho concorrentes antes de somar, apresentar espera e uma linha distinta de agente-horas; agente-horas pode superar o decorrido. Fixture: trabalhos sobrepostos totalizam uma união menor que a soma por agente.
 - **B-2** [pedido: "quantidade de pausas, com um i pequeniniho ao lado"] Mostrar contagem de pausas e detalhes com início/fim, duração e motivo; pergunta aberta classifica espera pelo dono e hiato desconhecido mostra “sem registro”.
-- **B-3** [pedido: "questão da Perfomance"] Linkar para `/desempenho` no recorte de mesmo grupo; para 7 casos omitir comparação, em 8 e 19 mostrar razão/mediana e contagem, em 20 mostrar mediana, p90, p99 e contagem usando as medidas existentes.
+- **B-3** [pedido: "interligando isso com a questão da Perfomance"] Linkar para `/desempenho` no recorte de mesmo grupo; para 7 casos omitir comparação, em 8 e 19 mostrar razão/mediana e contagem, em 20 mostrar mediana, p90, p99 e contagem usando as medidas existentes.
 - **B-4** [pedido: "data do último reinício, com outro i pequenininho ao lado, com as datas e horários utc-3 dos reinícios"] Exibir reinícios em UTC−3 do mais recente para o mais antigo, incluindo mudança de dia, com instante mais recente destacado.
 - **B-5** [pedido: "com um i pequeniniho ao lado, que quando o mouse passa por cima, mostra um card com motivos"] Controles de ajuda abrem em hover e foco, fixam no clique, fecham com Escape e devolvem foco; alvo e nome acessíveis.
 - **B-6** [pedido: "página da execução e imagem exportada"] Tela e PNG exportam os mesmos valores e motivos, com notas legíveis; na cena 1272 × 649 não há corte nem sobreposição.
