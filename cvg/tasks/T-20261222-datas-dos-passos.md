@@ -53,9 +53,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T01:52:21Z
 evidence_refs: []
 
 tests:
@@ -66,6 +66,10 @@ signed_off: true
 signed_off_by: supervisor:Teo
 signed_off_at: 2026-12-26T01:34:46Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:27be4934700bf032f187b6f72830e2bf0574928ef6e8912a0ca7830e08238293
+accepted_tier: 1
+accepted_attempt_id: 76adbdf7-30e8-44a1-ad82-62264605b2aa
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:27be4934700bf032f187b6f72830e2bf0574928ef6e8912a0ca7830e08238293
+acceptance_record_digest: sha256:3889fe6080cc9a12fb40428816c522c02574451c6f27af3efb230712bde6a85d
 ---
 Papel: worker Mauro | task-architect.
 
