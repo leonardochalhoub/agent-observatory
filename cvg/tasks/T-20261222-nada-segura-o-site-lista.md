@@ -14,6 +14,7 @@ supersedes: (none)
 
 touches_paths:
   - src/app/api/lista/route.ts
+  - src/app/api/siglas/route.ts
 creates_paths: []
 source_note: "F18a nada-segura-o-site-lista"
 created: 2026-12-26T14:52:38Z
@@ -41,7 +42,7 @@ signed_off_at: (none)
 ---
 Papel: worker Nina | especialista-dados-ts; leia a definição dela e atue como tal.
 
-# Lista do Dashboard sai da linha principal
+# Lista do Dashboard e siglas saem da linha principal
 
 ## Pedido do dono
 P1 (chat do Professor, 23/12/2026): "acontece bastante isso no site, já te pedi para resolver". Medido no site em 26/12, 11h37 a 11h41: o site parou inteiro 4 a 6 vezes por janela de 38 a 64 s, até 6,6 s; nas paradas a linha principal estava calculando. Esta é uma das partes da folha `nada-segura-o-site`: a rota passa para a linha à parte, sem mexer nas outras.
@@ -50,6 +51,8 @@ P1 (chat do Professor, 23/12/2026): "acontece bastante isso no site, já te pedi
 - **B-1** — `GET /api/lista` entrega a Request a `reply`, então a conta roda na linha à parte e a resposta sai pela fila de respostas prontas; o corpo não muda [pedido: "acontece bastante isso no site"]
 - **B-2** — pedido de lista inválido (`tipo`, parte, período ou factory desconhecidos) segue com 400 na linha principal, sem conta [pedido: "acontece bastante isso no site"]
 - **B-3** — a rota não lê o banco fora de `reply`: a leitura só acontece dentro da função que a linha executa [pedido: "acontece bastante isso no site"]
+
+- **B-4** — `GET /api/siglas` entrega a Request a `reply` (`GET(request: Request)`), e o corpo não muda; sai o comentário "a conta roda aqui" [pedido: "acontece bastante isso no site"]
 
 ## Context
 A lista que cada cartão do Dashboard abre (`/api/lista?tipo=…`) calcula na linha principal. A entrada `/api/lista` no mapa de `respostas-worker.ts` já existe desde a parte `nada-segura-o-site-mapa`. Sem tela: `E2E=nenhuma`.
@@ -77,7 +80,7 @@ A lista sai da linha principal, com o mesmo corpo e os mesmos 400.
 ```bash
 # eval_1: tipos; lista passa a Request a reply; 400 segue na linha principal
 eval_1() {
-  cd "$(git rev-parse --show-toplevel)" && ( set -o pipefail; npm run typecheck 2>&1 | tail -40 ) && ( set -o pipefail; timeout 120 nice -n 10 npx vitest run tests/unit/nada-segura-o-site-tarefa-lista.spec.ts -t "NT-1|NT-5|NT-6 src/app/api/lista" --maxWorkers=2 --testTimeout=30000 2>&1 | tail -40 ) && ( set -o pipefail; timeout 120 nice -n 10 npx vitest run tests/unit/lista-dados.spec.ts tests/unit/respostas-rotas.spec.ts --maxWorkers=2 --testTimeout=30000 2>&1 | tail -40 )
+  cd "$(git rev-parse --show-toplevel)" && ( set -o pipefail; npm run typecheck 2>&1 | tail -40 ) && ( set -o pipefail; timeout 120 nice -n 10 npx vitest run tests/unit/nada-segura-o-site-tarefa-lista.spec.ts tests/unit/nada-segura-o-site-linha.spec.ts -t "NT-1|NT-5|NT-6 src/app/api/lista|NS-2|NS-4 src/app/api/siglas" --maxWorkers=2 --testTimeout=30000 2>&1 | tail -40 ) && ( set -o pipefail; timeout 120 nice -n 10 npx vitest run tests/unit/lista-dados.spec.ts tests/unit/respostas-rotas.spec.ts --maxWorkers=2 --testTimeout=30000 2>&1 | tail -40 )
 }
 ```
 
@@ -89,7 +92,7 @@ success_criteria:
     description: "tipos; lista passa a Request a reply; 400 de pedido inválido segue na linha principal; lista-dados e RW-1/RW-2 seguem verdes"
     runnable: bash
     check_type: deterministic
-    verifies: [B-1, B-2, B-3]
+    verifies: [B-1, B-2, B-3, B-4]
     terminal: true
     expected_duration_sec: 120
 retry_policy:
