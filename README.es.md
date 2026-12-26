@@ -382,17 +382,13 @@ Cuando falta algo, el panel lo dice en vez de mostrar cero. Estos textos salen e
 
 ## Cómo funciona por dentro 🧩
 
-El panel lo construye una factory, que sigue este flujo:
-
-![Diagrama del flujo: 1. Humano: pedido. 2. Agentes: spec; la puerta humana 1 aprueba. 3. Agentes: plan, implementación, verificación. 4. Puerta: evidencia (pruebas, juez, riesgo del PR); la puerta humana 2 decide el PR. 5. Release; lo que falló y lo que costó vuelve como ajuste de skill y de pipeline.](docs/img/arquitetura-fluxo-es.svg)
-
-1. Humano: pedido.
-2. Agentes: spec; la puerta humana 1 aprueba.
-3. Agentes: plan, implementación, verificación.
-4. Puerta: evidencia (pruebas, juez, riesgo del PR); la puerta humana 2 decide el PR.
-5. Release; lo que falló y lo que costó vuelve como ajuste de skill y de pipeline.
-
-_Basado en el material de Luan Moreno._
+```mermaid
+flowchart TB
+  F["Fuentes<br>Claude Code, Codex,<br>factory, Orca"] --> L["Lectura<br>y limpieza"]
+  L --> B[("Base local<br>data/obs.db")]
+  B --> S["Servidor<br>127.0.0.1"]
+  S --> T["Pantallas<br>en el navegador"]
+```
 
 | Carpeta | Qué contiene |
 |---|---|
@@ -408,6 +404,18 @@ _Basado en el material de Luan Moreno._
 ## Cómo se construyó este panel 🏗️
 
 Lo construyó una factory de agentes: el SUPERVISOR decide qué hacer. Los WORKERS escriben el código. Una comprobación automática se ejecuta antes de que entre cada cambio.
+
+La factory sigue este flujo:
+
+![Diagrama del flujo: 1. Humano: pedido. 2. Agentes: spec; la puerta humana 1 aprueba. 3. Agentes: plan, implementación, verificación. 4. Puerta: evidencia (pruebas, juez, riesgo del PR); la puerta humana 2 decide el PR. 5. Release; lo que falló y lo que costó vuelve como ajuste de skill y de pipeline.](docs/img/arquitetura-fluxo-es.svg)
+
+1. Humano: pedido.
+2. Agentes: spec; la puerta humana 1 aprueba.
+3. Agentes: plan, implementación, verificación.
+4. Puerta: evidencia (pruebas, juez, riesgo del PR); la puerta humana 2 decide el PR.
+5. Release; lo que falló y lo que costó vuelve como ajuste de skill y de pipeline.
+
+_Basado en el material de Luan Moreno._
 
 **<!-- horas -->602,62<!-- /horas --> horas** de trabajo de los agentes, hasta la versión <!-- versao -->0.1.0<!-- /versao --> (<!-- data -->25/12/2026<!-- /data -->).
 

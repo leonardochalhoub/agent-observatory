@@ -382,17 +382,13 @@ When something is missing, the dashboard says so instead of showing zero. These 
 
 ## How it works inside 🧩
 
-The dashboard is built by a factory, which follows this flow:
-
-![Flow diagram: 1. Human: request. 2. Agents: spec; human gate 1 approves it. 3. Agents: plan, implementation, verification. 4. Gate: evidence (tests, judge, PR risk); human gate 2 decides the PR. 5. Release; what failed and what it cost goes back as skill and pipeline fixes.](docs/img/arquitetura-fluxo-en.svg)
-
-1. Human: request.
-2. Agents: spec; human gate 1 approves it.
-3. Agents: plan, implementation, verification.
-4. Gate: evidence (tests, judge, PR risk); human gate 2 decides the PR.
-5. Release; what failed and what it cost goes back as skill and pipeline fixes.
-
-_Based on material by Luan Moreno._
+```mermaid
+flowchart TB
+  F["Sources<br>Claude Code, Codex,<br>factory, Orca"] --> L["Reading<br>and cleanup"]
+  L --> B[("Local database<br>data/obs.db")]
+  B --> S["Server<br>127.0.0.1"]
+  S --> T["Screens<br>in the browser"]
+```
 
 | Folder | What is in it |
 |---|---|
@@ -408,6 +404,18 @@ _Based on material by Luan Moreno._
 ## How this dashboard was built 🏗️
 
 It was built by a factory of agents: the SUPERVISOR decides what to do. The WORKERS write the code. An automatic check runs before each change goes in.
+
+The factory follows this flow:
+
+![Flow diagram: 1. Human: request. 2. Agents: spec; human gate 1 approves it. 3. Agents: plan, implementation, verification. 4. Gate: evidence (tests, judge, PR risk); human gate 2 decides the PR. 5. Release; what failed and what it cost goes back as skill and pipeline fixes.](docs/img/arquitetura-fluxo-en.svg)
+
+1. Human: request.
+2. Agents: spec; human gate 1 approves it.
+3. Agents: plan, implementation, verification.
+4. Gate: evidence (tests, judge, PR risk); human gate 2 decides the PR.
+5. Release; what failed and what it cost goes back as skill and pipeline fixes.
+
+_Based on material by Luan Moreno._
 
 **<!-- horas -->602.62<!-- /horas --> hours** of agent work, up to version <!-- versao -->0.1.0<!-- /versao --> (<!-- data -->2026-12-25<!-- /data -->).
 
