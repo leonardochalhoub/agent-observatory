@@ -38,9 +38,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/nomes-formais.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:nomes-formais
+signed_off_at: 2026-12-26T23:55:43Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:dae59b78a0bde3ab7e03e9c4862ba51cb5a1d18ac5952093c59657ca42b496ab
 ---
 Papel: worker Registro | especialista-dados-ts.
 
