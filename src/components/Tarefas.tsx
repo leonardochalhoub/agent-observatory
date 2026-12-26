@@ -13,6 +13,7 @@ import { contagem, dataDoPasso, duration, int, usd } from "./format";
 import { useBusca, useLiveCalmo } from "./data";
 import { useIdioma } from "./Idioma";
 import { TAG } from "./revisao";
+import { Sigla, useSiglas } from "./Sigla";
 import "./tarefas.css";
 
 // o estado do filtro (rótulos da lista de opções): as palavras do quadro
@@ -68,7 +69,7 @@ function DiaEHora({ texto }: { texto: string }) {
   );
 }
 
-function Cartao({ tarefa, agora }: { tarefa: TarefaComTotais; agora: number }) {
+function Cartao({ tarefa, agora, chave }: { tarefa: TarefaComTotais; agora: number; chave: string | undefined }) {
   const p = pilula(tarefa.estado);
   const n = tarefa.execucoes.length;
   // sem execução, o tempo dá lugar ao que dizer ("Na fila"); com execução e sem tempo medido, diz que não foi medido
@@ -86,6 +87,7 @@ function Cartao({ tarefa, agora }: { tarefa: TarefaComTotais; agora: number }) {
   return (
     <li data-testid="tarefa-cartao" className="tarefa-cartao">
       <a data-testid="tarefa-link" className="tarefa-link" href={`/tarefas/${tarefa.numero}`}>
+        <Sigla numero={tarefa.numero} chave={chave} />
         <span data-testid="tarefa-titulo" className="tarefa-titulo">{tarefa.titulo}</span>
         <span className="tarefa-linha">
           <span data-testid="tarefa-estado" className="tarefa-estado" data-cor={p.cor}>
@@ -119,6 +121,7 @@ function Cartao({ tarefa, agora }: { tarefa: TarefaComTotais; agora: number }) {
 /** Aba Tarefas: cartões curtos por situação (ou mais recentes), filtros de estado, bot e período, 10 à vista. */
 export function Tarefas() {
   useIdioma();
+  const siglas = useSiglas();
   const { mostraTitulo, mostraNumeros, fabricas } = useCaminho();
   // a factory escolhida na faixa (o id): a lista filtra no navegador, sem pedido novo
   const factory = useFactory();
@@ -208,7 +211,7 @@ export function Tarefas() {
     <>
       <ul className="tarefa-cartoes">
         {mostradas.map((tarefa) => (
-          <Cartao key={tarefa.numero} tarefa={tarefa} agora={agora} />
+          <Cartao key={tarefa.numero} tarefa={tarefa} agora={agora} chave={siglas[tarefa.numero]} />
         ))}
       </ul>
       {quantas.length > 0 && (
