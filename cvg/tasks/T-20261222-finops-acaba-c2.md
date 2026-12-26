@@ -1,12 +1,12 @@
 ---
-id: T-20261222-finops-acaba
+id: T-20261222-finops-acaba-c2
 title: "FinOps: rótulo legível e total nos tokens"
 titulo: "Rótulo legível e total nas pilhas de tokens"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -15,7 +15,6 @@ supersedes: (none)
 touches_paths:
   - src/components/DiaADia.tsx
   - src/app/globals.css
-  - tests/e2e/finops-desenho.spec.ts
 creates_paths: []
 source_note: "F18a finops-acaba"
 created: 2026-12-26T08:40:12Z
@@ -36,12 +35,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/e2e/finops-desenho.spec.ts
-signed_off: true
-signed_off_by: supervisor:Lia
-signed_off_at: 2026-12-26T08:48:56Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:15a98041b7e628333f80fe6718749dff43106c08d4abeda113c8f917c105e768
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Bia | especialista-telas; leia a definição dela e atue como tal.
 
@@ -58,6 +55,12 @@ Papel: worker Bia | especialista-telas; leia a definição dela e atue como tal.
 
 Armadilha medida: a série de cima da pilha é a ÚLTIMA de `ligadas` (entrada), e num dia com essa série zero o Recharts não desenha o retângulo nem o rótulo dela (DS-10: 11 rótulos em vez de 12). O rótulo da pilha tem de sair da última série com valor maior que zero NAQUELE dia (um `LabelList` por série, cujo `texto` devolve `null` fora dessa série), nunca só da última série.
 `Painel`, `paineis`, `Grafico`, `margem` e `RotuloDaBarra` em `src/components/DiaADia.tsx`.
+
+## Ciclo anterior
+
+- causa: o rótulo saía só da série de cima, que some quando é zero no dia
+- correcao: o contrato diz de qual série o rótulo sai
+- skill: factory-licoes: medir o desenho com um valor zero
 
 ## Goal
 Todo valor escrito se lê sem a grade por cima, e o total de tokens de cada dia se lê sem passar o mouse. Não edite `tests/`.
