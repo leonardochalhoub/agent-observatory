@@ -80,11 +80,11 @@ Um link de arquivo (com atributo `download`, ou com endereço que não é http n
 
 ## Bordas
 
-- entrada: `?factory=` com id válido e período escolhido; sem factory nem período, o clique segue como hoje
+- entrada: `?factory=` com id válido e período escolhido; sem factory nem período, o clique segue como hoje (tests/e2e/link-de-arquivo.spec.ts)
 - legado: links comuns entre abas (B-2) são cobertos por `tests/e2e/filtro-barra.spec.ts` (FB-4), que não muda
 - colisao: n/a — só `FactoryNoTopo.tsx` muda; o teste é arquivo novo
-- tempo: o endereço é completado no clique, antes de o navegador seguir (captura na janela)
-- falha: link de outra origem e âncora `#` ficam como vieram
+- tempo: o endereço é completado no clique, antes de o navegador seguir (captura na janela) (tests/e2e/link-de-arquivo.spec.ts)
+- falha: link de outra origem e âncora `#` ficam como vieram (tests/e2e/link-de-arquivo.spec.ts)
 - real: n/a — sem serviço externo; dados inventados
 
 ---
@@ -94,7 +94,6 @@ Um link de arquivo (com atributo `download`, ou com endereço que não é http n
 - worker: Lia | especialista-telas
 - juiz: Vera | agentspec:python:code-reviewer
 
----
 
 ## Success Criteria
 
@@ -197,7 +196,7 @@ eval_1 && eval_2
 
 ## Do-Not-Touch
 
-- todo arquivo fora de `src/components/FactoryNoTopo.tsx` e `tests/e2e/link-de-arquivo.spec.ts`
+- todo outro arquivo do repositório
 - `tests/e2e/filtro-barra.spec.ts`, `tests/e2e/imagem*.ts` e `tests/e2e/tokenomics-apresentacao.spec.ts` (só leitura)
 
 ---
