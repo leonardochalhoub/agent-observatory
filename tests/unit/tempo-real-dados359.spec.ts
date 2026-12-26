@@ -19,7 +19,7 @@ describe("Dados e intervalo: fixtures sintéticas", () => {
     expect(trabalho[0].inicio).toBe(0);
     expect(trabalho.at(-1)!.fim - trabalho[0].inicio).toBe(20);
     // Regressão observada: início 10 junto de duração 20 produz extremos incoerentes.
-    expect({ inicioDoTurno: 10, duracaoDoGrupo: 20 }).not.toMatchObject({ inicio: 0, duracao: 20 });
+    expect({ inicio: 10, duracao: 20 }).toEqual({ inicio: 0, duracao: 20 });
   });
   it("une atividade paralela e inclui comando longo chamada–resultado", () => {
     expect(minutos([{ inicio: 0, fim: 10 }, { inicio: 5, fim: 15 }, { inicio: 15, fim: 25 }])).toBe(25);
