@@ -1,5 +1,5 @@
 ---
-id: T-20261222-tempo-real-detalhes-359
+id: T-20261222-tempo-real-detalhes-359-c2
 title: "Detalhes tempo real 359"
 titulo: "detalhes e comparacao"
 status: ready
@@ -25,9 +25,6 @@ touches_paths:
   - src/server/contas-tarefas.ts
   - src/server/metrics.ts
   - src/server/tarefas.ts
-  - tests/unit/tempo-real-dados359.spec.ts
-  - tests/e2e/tempo-real-cabecalho.spec.ts
-  - tests/e2e/tempo-real-png.spec.ts
 creates_paths: []
 source_note: "F18a tempo-real-tela-359"
 created: 2026-12-26T18:13:52Z
@@ -48,19 +45,21 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/e2e/tempo-real-cabecalho.spec.ts
-    - tests/e2e/tempo-real-png.spec.ts
-    - tests/unit/tempo-real-dados359.spec.ts
-signed_off: true
-signed_off_by: supervisor:Leo
-signed_off_at: 2026-12-26T18:43:49Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:f7f2ecf79c551036cac746b78ffcac7c737501a94788c0c7bae7353280732e21
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker painel-detalhes | task-architect.
 
 ## Pedido do dono
 Na spec 359 v3, o dono pediu "eu quero saber início real, quantidade de pausas, com um i pequeniniho ao lado, que quando o mouse passa por cima, mostra um card com motivos"; também pediu "tempo em espera, tempo de processamento/trabalho" e "data do último reinício, com outro i pequenininho ao lado, com as datas e horários utc-3 dos reinícios"; a spec também registra "interligando isso com a questão da Perfomance" e identifica o destino como "página da execução e imagem exportada".
+
+## Ciclo anterior
+
+- causa: A tentativa xhigh provou PNG e comparação simulada, mas o botão de reinícios intercepta o de pausas.
+- correcao: Preservar o código do executor, corrigir a sobreposição e alimentar a comparação com o recorte do Desempenho.
+- skill: especialista-telas
 
 ## Goal
 Completar o resumo temporal de execução e despacho com trabalho unido, espera, pausas classificadas, agente-horas, reinícios e comparação de desempenho; a imagem deve refletir esses mesmos valores.
