@@ -65,7 +65,7 @@ export function validarWorkerShow(childOutput: string, parentOutput: string, chi
   return { parentSessionId: parent.sessionId, parentDispatchId: parent.dispatchId, runId: cd.runId as string };
 }
 
-const exec = (bin: string, dispatchId: string) => new Promise<string>((resolve, reject) => {
+const consultarWorkerShow = (bin: string, dispatchId: string) => new Promise<string>((resolve, reject) => {
   execFile(bin, ["orchestration", "worker-show", "--dispatch", dispatchId, "--json", "--full"], { timeout: 1_500, maxBuffer: 1_000_000 }, (error, stdout) => error ? reject(error) : resolve(stdout));
 });
 
@@ -130,7 +130,7 @@ export async function sincronizarWorkerShow(db: Db, bin: string | null | undefin
   }).slice(0, MAX_TENTATIVAS_POR_CICLO);
   await Promise.all(pending.map(async (c) => {
     try {
-      const [childOutput, parentOutput] = await Promise.all([exec(bin, c.childDispatchId), exec(bin, c.parentDispatchId)]);
+      const [childOutput, parentOutput] = await Promise.all([consultarWorkerShow(bin, c.childDispatchId), consultarWorkerShow(bin, c.parentDispatchId)]);
       const runId = objeto(childOutput)?.dispatch?.runId;
       if (typeof runId !== "string" || !runId) throw new Error("worker-show sem runId");
       const result = validarWorkerShow(childOutput, parentOutput,
