@@ -48,6 +48,13 @@ tests:
 signed_off_by: supervisor:Caio
 signed_off_at: 2026-12-26T04:31:51Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:ce442579979434fbbb7e47067bb28231aaf0fab460c6d03518dd80c3b20a696b
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T04:40:52Z
+accepted_tier: 1
+accepted_attempt_id: c35f5e6f-be1d-4130-8cce-56e0f6c14e24
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:ce442579979434fbbb7e47067bb28231aaf0fab460c6d03518dd80c3b20a696b
+acceptance_record_digest: sha256:15ce364d06e6557f3899684cc3dec164abb0dacb659f8156143976a2228f64d8
 ---
 
 # Os períodos novos no calendário e nas rotas
