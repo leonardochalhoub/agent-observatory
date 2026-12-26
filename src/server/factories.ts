@@ -12,7 +12,7 @@ import type { Db } from "./db";
 import { descendentesPorSpawn, estadosDe } from "./estados";
 import { contaListas, metricasPorGrupo, repositorios } from "./metrics";
 import { fichaDaSpec } from "./spec";
-import { tarefasDoOrca, type Tarefa } from "./tarefas";
+import { tarefasDoOrca, type Marcos, type Tarefa } from "./tarefas";
 
 export { PERIODOS, type Periodo };
 
@@ -267,6 +267,8 @@ export interface TarefaDaFactory {
   atualizadaEm: string | null;
   execucoes: number;
   agora: boolean;
+  /** os sete marcos da tarefa (`marcosDaTarefa`), os mesmos do quadro e da lista de Tarefas */
+  marcos: Marcos;
 }
 export type EstadoFactory = "trabalhando" | "esperando-voce" | "parada" | "sem-registro";
 export interface Factory extends Numeros {
@@ -354,6 +356,7 @@ const daTarefa = (t: Tarefa, ativos: Set<number>): TarefaDaFactory => ({
   atualizadaEm: t.atualizadaEm,
   execucoes: t.execucoes.length,
   agora: t.execucoes.some((id) => ativos.has(id)),
+  marcos: t.marcos,
 });
 
 /** Declaração lida por último, com a versão (tamanho e hora) do arquivo que foi lido: relê só quando ela muda. */

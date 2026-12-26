@@ -3,14 +3,13 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import type { TarefaComTotais } from "@/server/tarefas";
 import type { Metric } from "@/server/metrics";
-import { datas, t, traduz, type Chave } from "@/lib/idioma";
-import { formatDateTime } from "@/lib/period";
+import { t, traduz, type Chave } from "@/lib/idioma";
 import { cruza, intervalos, opcoes, ordena, PAGINA, semExecucao, type Ordem } from "@/lib/tarefas-lista";
 import { Estado } from "./Estado";
 import { useCaminho, type Numeros } from "./Caminho";
 import { enderecoDaFactory, enderecoDoPeriodo, periodoDaFaixa, useFactory, usePeriodo } from "./FactoryNoTopo";
 import { CabecaDaLista } from "./CabecaDaLista";
-import { contagem, duration, int, usd } from "./format";
+import { contagem, dataDoPasso, duration, int, usd } from "./format";
 import { useBusca, useLiveCalmo } from "./data";
 import { useIdioma } from "./Idioma";
 import { TAG } from "./revisao";
@@ -39,16 +38,6 @@ const PILULA: Record<string, { simbolo: string; rotulo: Chave; cor: string }> = 
 const DESCONHECIDO = { simbolo: "?", rotulo: "Estado desconhecido" as Chave, cor: "sem-sinal" };
 const pilula = (estado: string | null) => (estado !== null && Object.hasOwn(PILULA, estado) ? PILULA[estado]! : DESCONHECIDO);
 
-const dia = (ms: number) => formatDateTime(new Date(ms)).slice(0, 10);
-
-/** Período do cartão: "21/12/2026", ou "20/12/2026 a 21/12/2026" quando cruza dias (na ordem do idioma). */
-function periodoDe(ivs: [number, number][]): string {
-  if (!ivs.length) return t("sem data registrada");
-  const de = dia(Math.min(...ivs.map(([a]) => a)));
-  const ate = dia(Math.max(...ivs.map(([, b]) => b)));
-  return de === ate ? datas(de) : t("{de} a {ate}", { de: datas(de), ate: datas(ate) });
-}
-
 /** Custo só quando houve chamadas: sem preço, diz por quê. Sem chamada, nada (nunca "US$ 0,00"). */
 function custoDe(total: Metric): string | null {
   if (total.calls === 0) return null;
@@ -73,7 +62,11 @@ function Cartao({ tarefa, agora }: { tarefa: TarefaComTotais; agora: number }) {
   // sem execução, o tempo dá lugar ao que dizer ("Na fila"); com execução e sem tempo medido, diz que não foi medido
   const semRodada = semExecucao(tarefa.estado);
   const tempo = n === 0 ? (semRodada === null ? null : traduz(semRodada)) : tarefa.total.durationMs === null ? t("tempo não medido") : tarefa.total.durationMs > 0 ? duration(tarefa.total.durationMs) : null;
-  const meta = [tarefa.bot, periodoDe(intervalos(tarefa, agora)), tempo].filter(Boolean).join(" · ");
+  // o período saiu da linha: ficam as três datas dos passos (folha datas-dos-passos, B-12)
+  const meta = [tarefa.bot, tempo].filter(Boolean).join(" · ");
+  const pedida = dataDoPasso(tarefa.marcos.pedida, "pedida", agora);
+  const comecou = dataDoPasso(tarefa.marcos.comecou, "comecou", agora);
+  const concluida = dataDoPasso(tarefa.marcos.concluida, "concluida", agora);
   const custo = custoDe(tarefa.total);
   // execuções são os supervisores (o primeiro de cada despacho), sem repetir; traces são todos
   const execucoes = new Set(tarefa.despachos.flatMap((d) => d.execucoes.slice(0, 1))).size;
@@ -93,6 +86,11 @@ function Cartao({ tarefa, agora }: { tarefa: TarefaComTotais; agora: number }) {
             </span>
           )}
           <span data-testid="tarefa-meta" className="muted">{meta}</span>
+        </span>
+        <span className="tarefa-datas">
+          <span data-testid="tarefa-pedida" aria-label={pedida.rotulo} title={pedida.dica}>{pedida.texto}</span>
+          <span data-testid="tarefa-comecou" aria-label={comecou.rotulo} title={comecou.dica}>{comecou.texto}</span>
+          <span data-testid="tarefa-concluida" aria-label={concluida.rotulo} title={concluida.dica}>{concluida.texto}</span>
         </span>
       </a>
       {(traces > 0 || custo) && (

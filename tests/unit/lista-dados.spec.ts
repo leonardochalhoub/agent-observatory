@@ -30,6 +30,7 @@ const pede = async (q: string, status = 200) => {
 const tarefa = (numero: number, titulo: string, fim: string | null, estado = "done") => ({
   numero, titulo, resumo: null, estado, bot: "bot-a", criadaEm: fim, atualizadaEm: fim, terminadaEm: fim, pergunta: null, espera: null, revisao: null,
   despachos: [], execucoes: [],
+  marcos: { pedida: fim, comecou: fim, esperandoVoce: null, esperando: null, ultimoSinal: null, concluida: estado === "done" ? fim : null, cancelada: null },
 });
 
 // B-1 (custo): cada linha é uma sessão com custo; o total é o do cartão Equivalente em API, sem factory e com cada factory

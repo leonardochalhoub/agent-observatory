@@ -190,8 +190,8 @@ test("FD-6 a tarefa é da factory do último supervisor que trabalhou nela; sem 
   const r = factories(db, "mes", AGORA, lerDeclaracao(arquivo(YAML)));
   const de = (id: string) => [...r.factories, r.sem].find((f: any) => f.id === id).tarefas;
   expect(de("horta")).toEqual([
-    { numero: 10, titulo: "Tarefa 10", estado: "in_progress", atualizadaEm: min(30), execucoes: 3, agora: true },
-    { numero: 11, titulo: "Tarefa 11", estado: "done", atualizadaEm: min(200), execucoes: 1, agora: false },
+    { numero: 10, titulo: "Tarefa 10", estado: "in_progress", atualizadaEm: min(30), execucoes: 3, agora: true, marcos: { pedida: "2026-12-22T12:00:00.000Z", comecou: "2026-12-22T13:40:00.000Z", esperandoVoce: null, esperando: null, ultimoSinal: null, concluida: null, cancelada: null } },
+    { numero: 11, titulo: "Tarefa 11", estado: "done", atualizadaEm: min(200), execucoes: 1, agora: false, marcos: { pedida: "2026-12-22T12:00:00.000Z", comecou: "2026-12-22T15:20:00.000Z", esperandoVoce: null, esperando: null, ultimoSinal: null, concluida: null, cancelada: null } },
   ]);
   expect(de("padaria")).toEqual([]);
   expect(de("sem-factory").map((t: any) => [t.numero, t.agora])).toEqual([[13, false], [12, false]]);
