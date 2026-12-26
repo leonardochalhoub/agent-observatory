@@ -1,12 +1,12 @@
 ---
-id: T-20261222-factories-leves
+id: T-20261222-factories-leves-c2
 title: "Deixar os cartões das Factories leves, com o exemplo de execução em destaque"
 titulo: "Cartões das Factories mais leves e claros"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -18,15 +18,7 @@ touches_paths:
   - src/components/format.ts
   - src/lib/factories.ts
   - src/i18n/principal.json
-  - tests/unit/factories-selos.spec.ts
-  - tests/e2e/factories.spec.ts
-  - tests/e2e/atalhos.spec.ts
-  - tests/e2e/factories-periodo.spec.ts
-  - tests/e2e/ao-vivo-base.spec.ts
-  - tests/e2e/factories-e-numeros.spec.ts
-creates_paths:
-  - tests/unit/factories-cartoes-leves.spec.ts
-  - tests/e2e/factories-cartoes-leves.spec.ts
+creates_paths: []
 source_note: "tarefa 324, Revisão 1, itens 2 e 4; desenho do Designer"
 created: 2026-12-25T23:30:00Z
 tags: []
@@ -40,7 +32,7 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: true
+signed_off: false
 evidence_refs: []
 
 tests:
@@ -53,9 +45,8 @@ tests:
     - tests/e2e/factories-periodo.spec.ts
     - tests/e2e/ao-vivo-base.spec.ts
     - tests/e2e/factories-e-numeros.spec.ts
-signed_off_by: supervisor:Marta
-signed_off_at: 2026-12-25T23:50:29Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:8bcd090f5c21e6835e1ed56af2a1e6c9cccb98212f6deffb70aa236903bbb994
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 
 # Cartões das Factories mais leves e claros
@@ -117,6 +108,12 @@ Tela `/factories` (`ListaDeFactories`). Causas: `.factory-cartao` é um bloco pr
 - Claro: os `-t` já são escuros. Brilho menor: `box-shadow: 0 0 10px 0` a 35% em `[data-theme]` claro (siga o seletor de tema que o projeto já usa).
 - Rodapé: margem 8px acima, sem cartão nem borda, texto 13px `--color-muted`, partes separadas por " · ", custo em 500.
 - Botão "Mostrar tudo": sem fundo nem borda, 12px 500 na cor dos links, altura mínima 24 (44 abaixo de 1200px), `:focus-visible` como o dos links.
+
+## Ciclo anterior
+
+- causa: teste antigo FT-2 AL-1 FPE-1 desatualizado, AV vermelhos na base e coluna de número transbordando a 390 px
+- correcao: testes corrigidos, AV fora do eval e regra das colunas no contrato
+- skill: rodar os testes antigos da tela na base antes de assinar
 
 ## Goal
 A aba Factories fica leve: cartões sem preenchimento, o exemplo de execução com borda que pulsa em tempos diferentes, o número certo de factories e "Sem factory" fora da grade.
