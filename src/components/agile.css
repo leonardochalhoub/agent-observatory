@@ -32,8 +32,8 @@
 .agile-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
 .agile-busca { position: relative; display: inline-flex; align-items: center; color: var(--fraco); }
 @media (min-width: 701px) { .agile .agile-cab > .agile-busca { flex: 1 1 120px; max-width: 216px; } .agile .agile-cab .agile-busca input { width: 100%; } }
-/* na árvore, a busca não encolhe abaixo de 220 px */
-@media (min-width: 701px) { .agile .agile-cab:has(> .agile-todos) > .agile-busca { flex: 1 1 220px; min-width: 220px; max-width: 260px; } }
+/* na árvore, a busca não encolhe abaixo de 200 px; a base também é 200, porque é ela que decide se "Fechar todos" cai de linha */
+@media (min-width: 701px) { .agile .agile-cab:has(> .agile-todos) > .agile-busca { flex: 1 1 200px; min-width: 200px; max-width: 260px; } }
 .agile-busca > svg { position: absolute; left: 10px; pointer-events: none; }
 .agile .agile-busca input { width: 216px; height: 32px; padding: 0 30px 0 32px; border: 1px solid var(--contorno); border-radius: 8px; background: var(--color-subtle); color: var(--color-ink); }
 .agile-busca input::placeholder { color: var(--fraco); opacity: 1; }

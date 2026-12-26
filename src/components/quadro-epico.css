@@ -27,7 +27,7 @@
 .qe-faixa .quadro-grade { align-items: stretch; }
 .qe-faixa { margin-bottom: 8px; }
 /* o nome da faixa gruda logo abaixo das colunas (83 px do cabeçalho e 8 de respiro), enquanto os cartões dela passam */
-.qe .qe-faixa-cab { position: sticky; top: 91px; z-index: 3; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding: 0 8px 0 4px; border-radius: 0; text-align: left; background: var(--color-canvas); }
+.qe .qe-faixa-cab { position: sticky; top: 91px; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding: 0 8px 0 4px; border-radius: 0; text-align: left; background: var(--color-canvas); }
 .qe .qe-faixa-cab:hover { background: color-mix(in srgb, var(--color-ink) 6%, var(--color-canvas)); }
 .qe-faixa-cab b { min-width: 0; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--color-ink); }
 .qe-seta { color: var(--fraco); }
@@ -56,15 +56,13 @@
 .qp-sit[data-sit="concluida"] i { color: var(--ok); }
 .qp-dado [data-alerta], .qp-dado[data-alerta] { font-weight: 600; color: var(--color-ink); }
 .qe .qp-soma { margin: 4px 0; font-size: 13px; line-height: 20px; color: var(--color-muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.qe .qp-soma b { font-size: 14px; font-weight: 600; color: var(--color-ink); }
+.qe .qp-soma-valor { font-size: 14px; font-weight: 600; color: var(--color-ink); }
 .qp-legenda { margin: 8px 0 0; font-size: 12px; line-height: 16px; color: var(--color-muted); }
 
 /* o cartão: a caixa é a do quadro; a face é a da história */
 .qe .quadro-cartao { gap: 6px; padding: 9px 12px; }
 .qe .quadro-cartao[data-estado="andamento"]::after { border-radius: 10px; }
 .qe-linha { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 20px; }
-.qe-alto { padding-right: 24px; }
-.qe-alto .agile-pontos { margin-left: auto; }
 .qe .quadro-tirar { top: 5px; }
 .qe-epico { display: flex; align-items: baseline; gap: 6px; font-size: 12px; line-height: 16px; color: var(--color-muted); }
 .qe-epico .agile-marca { flex: none; width: 10px; height: 10px; }
