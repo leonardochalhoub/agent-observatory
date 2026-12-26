@@ -1,4 +1,4 @@
-/* Página de um trace (anexo C): cabeçalho, lista de passos e painel. Acima de 900 px a página cabe na janela e só a lista e o painel rolam. */
+/* Página de um trace: cabeçalho, lista de passos (cada um abre curto) e o cartão "O trabalho inteiro". A página rola. */
 .tno { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .tno h1 { margin: 0; font-size: 20px; line-height: 26px; font-weight: 600; }
 .tno b, .tno strong { font-weight: 600; color: var(--color-ink); }
@@ -25,9 +25,9 @@
 .tno-detalhes .trace-par { flex-wrap: nowrap; align-items: baseline; min-height: 22px; }
 .tno-detalhes dt { flex: none; }
 
-.tno-colunas { display: grid; grid-template-columns: 560px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); column-gap: 16px; }
+.tno-colunas { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; gap: 16px; }
 .tno-esqueleto { margin: 0; padding: 12px; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-subtle); }
-.tno-esquerda { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-subtle); }
+.tno-esquerda { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-subtle); }
 .tno-esquerda > .tno-btn { margin: 6px; }
 .tno-barra-passos { display: flex; flex: none; align-items: center; gap: 8px; height: 42px; padding: 0 12px; border-bottom: 1px solid var(--color-border); }
 .tno-nome { font-size: 14px; font-weight: 600; white-space: nowrap; color: var(--color-ink); }
@@ -38,118 +38,104 @@
 .tno .tno-trilho button[aria-pressed="true"] { background: var(--color-ink); color: var(--color-canvas); }
 .tno .tno-mini { display: inline-grid; flex: none; place-items: center; width: 30px; height: 30px; padding: 0; border: 1px solid var(--color-border); border-radius: 6px; background: none; cursor: pointer; }
 .tno-mini svg { width: 15px; height: 15px; }
-.tno-lista { flex: 1 1 0; min-height: 0; overflow-y: auto; }
 
+.tno-lista { margin: 0; padding: 0; list-style: none; }
 .tno-vazia { padding: 8px 12px; font-size: 13px; }
-.tno-passo { display: grid; grid-template-columns: 40px 16px minmax(0, 1fr) auto auto; gap: 0 9px; align-items: center; height: 34px; padding: 5px 12px; font-size: 13px; line-height: 20px; cursor: pointer; }
-.tno-passo[data-nivel="1"] { grid-template-columns: 40px 1px 14px minmax(0, 1fr) auto auto; }
-.tno-todo { height: 42px; border-bottom: 1px solid var(--color-border); font-weight: 600; }
-.tno-passo[aria-selected="true"] { background: color-mix(in srgb, var(--color-ink) 9%, var(--color-subtle)); box-shadow: inset 3px 0 0 var(--color-ink); font-weight: 600; }
-.tno-passo[data-erro="true"] { box-shadow: inset 3px 0 0 var(--erro); color: inherit; }
-.tno-passo[data-nivel="1"] .tno-frase { color: var(--color-muted); }
-.tno-passo[data-erro="true"] .tno-frase, .tno-passo[data-nivel="1"][aria-selected="true"] .tno-frase, .tno-passo[data-nivel="1"][data-erro="true"] .tno-frase { color: var(--color-ink); }
-.tno-passo:focus-visible, .tno-mais:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.tno-filete { width: 1px; height: calc(100% + 10px); margin: -5px 0; background: var(--color-border); }
-.tno-hora { color: var(--color-muted); font-size: 12px; text-align: left; font-variant-numeric: tabular-nums; }
-.tno-icone { display: grid; place-items: center; color: var(--color-muted); }
+.tno-passo { display: grid; grid-template-columns: 24px 24px minmax(0, 1fr); align-content: start; padding: 14px 14px 14px 10px; scroll-margin-top: 12px; }
+.tno-passo + .tno-passo { border-top: 1px solid var(--color-border); }
+/* os passos de dentro: 16 px à direita, com o filete */
+.tno-passo[data-nivel="1"] { margin-left: 16px; border-left: 1px solid var(--color-control-border); }
+.tno-passo[data-escolhido="true"] { background: color-mix(in srgb, var(--color-ink) 5%, var(--color-subtle)); box-shadow: inset 3px 0 0 var(--color-ink); }
+.tno-passo[data-erro="true"] { box-shadow: inset 3px 0 0 var(--erro); }
+.tno-passo:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.tno .tno-seta { display: grid; place-items: center; width: 24px; height: 24px; margin: -2px 0; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; color: var(--color-ink); cursor: pointer; }
+.tno-seta svg { width: 14px; height: 14px; }
+.tno-seta[aria-expanded="true"] svg { transform: rotate(90deg); }
+.tno-icone { display: grid; place-items: center; width: 24px; height: 20px; color: var(--color-muted); }
 .tno-icone svg { width: 16px; height: 16px; }
-.tno-passo[data-nivel="1"] .tno-icone svg { width: 14px; height: 14px; }
-.tno-passo[data-erro="true"] .tno-icone { color: var(--erro-t); }
-.tno-frase { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tno-pasta { color: var(--color-muted); font-size: 12px; font-weight: 400; }
-.tno-fim { display: flex; align-items: center; gap: 8px; }
-.tno-ir { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 30px; height: 30px; }
-.tno-barra { flex: none; width: 48px; height: 4px; border-radius: 2px; background: var(--color-muted); }
-.tno-duracao { min-width: 44px; color: var(--color-muted); font-size: 12px; text-align: right; font-variant-numeric: tabular-nums; }
-.tno-mais { display: flex; align-items: center; height: 30px; padding-left: 72px; color: var(--color-muted); font-size: 12px; cursor: pointer; }
+.tno-passo[data-erro="true"] > .tno-icone { color: var(--erro-t); }
+.tno-corpo { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding-left: 6px; }
+.tno-titulo { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 6px 10px; }
+.tno-nomes { flex: 1 1 200px; min-width: 0; line-height: 20px; overflow-wrap: anywhere; }
+.tno-tipo { margin-right: 8px; color: var(--color-muted); font-size: 12px; }
+.tno-nome-passo { color: var(--color-ink); font-size: 14px; font-weight: 600; }
+.tno-pasta, .tno-dentro { color: var(--color-muted); font-size: 12px; }
+.tno-passo-botoes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-left: auto; }
+.tno .tno-parte-btn { box-sizing: border-box; height: 24px; padding: 0 8px; border: 1px solid var(--color-control-border); border-radius: var(--radius-md); background: transparent; color: var(--color-body); font-size: 12px; white-space: nowrap; cursor: pointer; }
+.tno .tno-parte-btn[aria-expanded="true"] { border-color: var(--color-ink); background: color-mix(in srgb, var(--color-ink) 9%, var(--color-subtle)); color: var(--color-ink); }
+.tno-parte-btn[aria-expanded="true"]::before { content: "▾ " / ""; }
+.tno-dados { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.tno-trilho-barra { flex: none; width: 64px; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--color-muted) 25%, transparent); }
+.tno-trilho-barra i { display: block; min-width: 3px; height: 100%; border-radius: 2px; background: var(--color-ink); }
+.tno-passo[data-erro="true"] .tno-estado { color: color-mix(in srgb, var(--erro-t) 80%, var(--color-ink)); font-weight: 600; }
+.tno-ir { display: inline-flex; flex: none; align-items: center; justify-content: center; min-width: 24px; min-height: 24px; }
+.tno-resumo { display: -webkit-box; grid-column: 3; max-width: 78ch; margin-top: 4px; padding-left: 6px; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 13px; line-height: 20px; overflow-wrap: anywhere; }
 
-/* as alturas daqui entram na conta das linhas de texto: alto do painel 42, cabeçalho do bloco 20, respiro do bloco 8 e 9, vãos de 8 e 3 */
-.tno-painel { min-width: 0; min-height: 0; overflow-y: auto; padding: 0; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-subtle); }
-.tno-painel-in { display: flex; flex-direction: column; gap: 8px; padding: 0 8px 8px; }
-.tno-painel-in > p { margin: 0; }
-.tno .tno-voltar { display: none; }
-.tno-painel-cab { display: flex; align-items: center; gap: 10px; height: 42px; min-width: 0; margin: 0 -8px; padding: 0 12px; border-bottom: 1px solid var(--color-border); }
-.tno-painel-cab h2 { min-width: 0; margin: 0; overflow: hidden; color: var(--color-ink); font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-.tno-painel-cab .tno-painel-meta { flex: 0 1 auto; min-width: 0; overflow: hidden; color: var(--color-muted); font-size: 12px; white-space: nowrap; text-overflow: ellipsis; }
-.tno-bloco { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 8px 14px 9px; border: 0; border-radius: 10px; background: color-mix(in srgb, var(--color-ink) 6%, var(--color-subtle)); }
-.tno-bloco-cab { display: flex; align-items: baseline; gap: 8px; height: 20px; min-width: 0; }
-.tno .tno-bloco-cab .tno-btn { min-width: 24px; height: 24px; margin: -2px 0; padding: 0; border: 0; background: none; color: var(--color-ink); font-size: 12px; line-height: 20px; text-decoration: underline; text-underline-offset: 3px; }
+.tno-painel { grid-column: 3; display: flex; flex-direction: column; gap: 12px; min-width: 0; margin-top: 12px; padding-left: 12px; border-left: 2px solid var(--color-control-border); }
+.tno-painel > p { margin: 0; }
+.tno-parte { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.tno-parte p { margin: 0; }
+.tno-inteiro { position: sticky; top: 12px; align-self: start; min-width: 0; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-subtle); }
+.tno-inteiro-in { display: flex; flex-direction: column; gap: 12px; padding: 12px 14px; }
+.tno-inteiro h2 { margin: 0; color: var(--color-ink); font-size: 14px; font-weight: 600; }
+.tno-bloco { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.tno-bloco-cab { display: flex; align-items: baseline; gap: 8px; min-height: 24px; min-width: 0; }
+.tno .tno-bloco-cab .tno-btn { min-width: 24px; height: 24px; padding: 0; border: 0; background: none; color: var(--color-ink); font-size: 12px; line-height: 20px; text-decoration: underline; text-underline-offset: 3px; }
 .tno-rotulo { flex: none; color: var(--color-muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
-.tno-bloco[data-falhou="true"] { box-shadow: inset 3px 0 0 var(--erro); }
 .tno-bloco[data-falhou="true"] .tno-rotulo { color: color-mix(in srgb, var(--erro-t) 80%, var(--color-ink)); }
 .tno-papel { min-width: 0; margin: 0; overflow: hidden; color: var(--color-muted); font-size: 12px; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
-/* a altura vem da conta das linhas: sempre um número inteiro delas */
-.tno-caixa { overflow: hidden; font-size: 14px; line-height: 22px; white-space: pre-wrap; overflow-wrap: anywhere; }
-.tno-caixa[data-linha="20"] { line-height: 20px; }
-.tno-caixa h3, .tno-caixa h4 { margin: 0; color: var(--color-ink); font-size: 14px; font-weight: 700; line-height: 22px; }
+.tno-caixa { overflow: hidden; font-size: 13px; line-height: 20px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.tno-caixa[data-aberto="false"] { max-height: 400px; }
+.tno-caixa h3, .tno-caixa h4 { margin: 0; color: var(--color-ink); font-size: 14px; font-weight: 700; line-height: 20px; }
 .tno-caixa pre { margin: 0; padding: 0; border-radius: 0; background: none; white-space: pre-wrap; overflow-wrap: anywhere; }
-.tno-caixa code, .tno-gaveta pre { font-family: var(--font-geist-mono), ui-monospace, monospace; font-size: 12.5px; }
+.tno-caixa code, .tno-gaveta pre { font-family: var(--font-geist-mono), ui-monospace, monospace; font-size: 13px; }
 .tno-caixa pre code { display: block; line-height: 20px; }
 .tno-caixa :not(pre) > code:not(.tno-codigo) { padding: 1px 4px; border-radius: 4px; background: color-mix(in srgb, var(--color-ink) 9%, transparent); line-height: 1; }
-.tno-codigo { display: block; line-height: 22px; }
+.tno-codigo { display: block; line-height: 20px; }
 .tno-segredo { color: var(--color-muted); }
 .tno-veredito { margin: 0; font-weight: 600; }
 .tno-corte { margin: 0; font-size: 12px; }
 .tno-botoes { display: flex; flex-wrap: wrap; gap: 8px; }
-.tno-gaveta { padding: 0 8px 8px; }
 .tno-gaveta pre, .tno-gaveta-texto { margin: 0 0 8px; padding: 8px; border-radius: 6px; background: var(--color-canvas); line-height: 20px; white-space: pre-wrap; overflow-wrap: anywhere; }
-.tno-aviso { flex: none; margin-left: auto; color: var(--color-muted); font-size: 12px; }
+.tno-aviso { color: var(--color-muted); font-size: 12px; }
+/* vazio, o aviso não abre um vão */
+.tno-aviso:empty { position: absolute; }
 
 @media (min-width: 900px) {
-  /* 108 px: topo (48), caminho (36) e respiros (8 e 16), como na página anterior */
-  .tno { position: relative; height: calc(100svh - 108px - var(--rodape-alto)); }
+  .tno { position: relative; }
   .tno-cab { height: 74px; }
-  .tno-colunas { flex: 1 1 0; min-height: 0; }
+  /* preso no alto; o que passa da janela rola dentro dele */
+  .tno-inteiro { max-height: calc(100svh - 24px - var(--rodape-alto)); overflow-y: auto; }
   /* "Mais detalhes" é um cartão por cima das colunas: nada sai do lugar */
-  .tno-detalhes { position: absolute; z-index: 5; top: 34px; right: 0; box-sizing: border-box; width: 420px; max-height: calc(100% - 34px); padding: 12px 16px; box-shadow: 0 12px 32px light-dark(rgb(24 24 27 / .16), rgb(0 0 0 / .5)); font-size: 13px; line-height: 22px; }
+  .tno-detalhes { position: absolute; z-index: 5; top: 34px; right: 0; box-sizing: border-box; width: 420px; max-height: calc(100svh - 150px); padding: 12px 16px; box-shadow: 0 12px 32px light-dark(rgb(24 24 27 / .16), rgb(0 0 0 / .5)); font-size: 13px; line-height: 22px; }
   .tno-detalhes dl { grid-template-columns: minmax(0, 1fr); }
   .tno-detalhes dt { font-size: 13px; }
-  /* a linha escolhida mostra a frase em até duas linhas; "O trabalho inteiro" não muda */
-  .tno-passo[aria-selected="true"]:not(.tno-todo) { height: auto; min-height: 34px; }
-  /* o link de 30 px não pode levar a linha de uma frase só a 40 */
-  .tno-passo[aria-selected="true"] .tno-ir { margin-block: -3px; }
-  .tno-passo[aria-selected="true"]:not(.tno-todo) .tno-frase { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
 }
 @media (min-width: 900px) and (max-width: 1099px) {
-  /* a barra do topo tem duas linhas (92 px) */
-  .tno { height: calc(100svh - 152px - var(--rodape-alto)); }
-  .tno-colunas { grid-template-columns: 400px minmax(0, 1fr); column-gap: 12px; }
   .tno-detalhes { padding-block: 8px; }
 }
-/* no celular, a lista e o passo são duas telas */
+@media (max-width: 1199px) {
+  .tno .tno-parte-btn { height: 44px; min-width: 44px; }
+  .tno .tno-seta { width: 44px; height: 44px; margin: -12px -10px; }
+  .tno-ir { min-width: 44px; min-height: 44px; }
+}
+/* uma coluna: "O trabalho inteiro" vai acima da lista */
 @media (max-width: 899px) {
   .tno-colunas { grid-template-columns: minmax(0, 1fr); }
-  .tno[data-tela="lista"] .tno-painel, .tno[data-tela="passo"] .tno-esquerda { display: none; }
-  .tno[data-tela="passo"] .tno-cab, .tno[data-tela="passo"] > .tno-detalhes { display: none; }
-  .tno-esquerda { overflow: visible; }
-  .tno-lista { flex: none; overflow: visible; }
-  .tno-painel { overflow: visible; }
-  .tno .tno-voltar { display: inline-flex; }
+  .tno-inteiro { position: static; order: -1; }
+  .tno-resumo, .tno-painel { grid-column: 1 / -1; }
   .tno .tno-btn, .tno .tno-busca { height: auto; min-height: 44px; }
   .tno .tno-mini { width: 44px; height: 44px; }
   .tno .tno-trilho button { height: 44px; border-radius: 22px; }
   .tno-trilho { border-radius: 24px; }
-  .tno .tno-bloco-cab .tno-btn { min-width: 44px; min-height: 44px; margin: 0; }
-  .tno-topo, .tno-bloco-cab, .tno-barra-passos, .tno-painel-cab { flex-wrap: wrap; height: auto; }
-  .tno-barra-passos, .tno-painel-cab { min-height: 42px; padding-block: 6px; }
+  .tno .tno-bloco-cab .tno-btn { min-width: 44px; min-height: 44px; }
+  .tno-topo, .tno-bloco-cab, .tno-barra-passos { flex-wrap: wrap; height: auto; }
+  .tno-barra-passos { min-height: 42px; padding-block: 6px; }
   .tno-barra-passos .tno-busca { flex: 1 1 100%; }
   .tno-topo h1 { flex: 1 0 100%; white-space: normal; overflow-wrap: anywhere; }
   .tno-meta { flex-wrap: wrap; height: auto; white-space: normal; }
   .tno-meta > span { flex: 0 1 auto; overflow-wrap: anywhere; }
   .tno-meta a, .tno-detalhes a { display: inline-flex; align-items: center; min-height: 44px; }
-  .tno-painel-cab h2 { white-space: normal; overflow-wrap: anywhere; }
-  .tno-passo[data-nivel="0"], .tno-passo[data-nivel="1"], .tno-todo { grid-template-columns: 16px minmax(0, 1fr) auto; height: auto; min-height: 56px; row-gap: 0; }
-  .tno-passo[data-nivel="1"] { padding-left: 32px; }
-  .tno-passo .tno-hora { grid-column: 2; grid-row: 2; }
-  .tno-passo .tno-icone { grid-column: 1; grid-row: 1; }
-  .tno-passo .tno-frase { grid-column: 2 / 4; grid-row: 1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
-  /* com o link do trace chamado, a frase deixa a última coluna para ele */
-  .tno-passo:has(.tno-ir) .tno-frase { grid-column: 2; }
-  .tno-passo .tno-duracao { grid-column: 3; grid-row: 2; }
-  .tno-passo .tno-fim { grid-column: 3; grid-row: 1; justify-content: flex-end; }
-  .tno-passo .tno-fim:empty, .tno-passo .tno-filete, .tno-passo .tno-barra { display: none; }
-  .tno-mais { height: 44px; }
-  .tno-ir { width: 44px; height: 44px; }
 }
 /* barra dos passos em duas linhas cheias; os botões do alto em metades */
 @media (max-width: 599px) {

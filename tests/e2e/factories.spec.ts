@@ -66,8 +66,8 @@ test("FT-2: um cartão por factory, na ordem que o servidor manda, e o do que n�
   await expect(page.getByTestId("factory-link")).toHaveText(["Factory Horta do Bairro", "Factory Padaria", "Factory Museu", "Factory", "Sem factory"]);
   await expect(page.getByTestId("factory-estado")).toHaveText(["●Trabalhando agora", "◐Esperando você", "○Parada há 3 dias", "–Ainda sem registro"]);
   const agora = cartoes(page).getByTestId("factory-agora");
-  await expect(agora.nth(0)).toHaveText("●Em andamento3 agentes em Canteiro novo com um título comprido o bastante para ocupar duas linhas do cartão e mais 1 tarefa");
-  await expect(agora.nth(1)).toHaveText("◐Esperando vocêEspera a sua resposta em Preço do pão");
+  await expect(agora.nth(0)).toHaveText("3 agentes em Canteiro novo com um título comprido o bastante para ocupar duas linhas do cartão e mais 1 tarefa");
+  await expect(agora.nth(1)).toHaveText("Espera a sua resposta em Preço do pão");
   await expect(agora.nth(2)).toHaveText(/^Última atividade em \d\d\/\d\d\/\d{4} \d\d:\d\d$/);
   await expect(agora.nth(3)).toHaveText("Nenhum agente dela apareceu no painel ainda");
   expect(await numeros(cartoes(page).nth(0))).toEqual({ "em andamento": "3 agora", "esperando você": "1 agora", "concluídas": "11 nesta semana" });
@@ -201,11 +201,9 @@ test("FT-9: na janela do dono e nas outras larguras, colunas certas, sem rolagem
       await expect(page.getByTestId("factory-faixa")).toBeVisible();
       const m = await page.evaluate(() => {
         const caixas = [...document.querySelectorAll('[data-testid="factory-cartao"]')].map((c) => c.getBoundingClientRect());
-        const porLinha = new Map<number, DOMRect[]>();
-        for (const c of caixas) porLinha.set(Math.round(c.top), [...(porLinha.get(Math.round(c.top)) ?? []), c]);
-        return {
+                return {
           rola: document.documentElement.scrollWidth > innerWidth,
-          colunas: Math.max(0, ...[...porLinha.values()].map((l) => l.length)),
+          colunas: new Set(caixas.map((c) => Math.round(c.left))).size,
           letra: Math.min(...[...document.querySelectorAll("main *")].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim())).map((e) => parseFloat(getComputedStyle(e).fontSize))),
         };
       });

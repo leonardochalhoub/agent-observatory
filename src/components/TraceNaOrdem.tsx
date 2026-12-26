@@ -1,7 +1,7 @@
 "use client";
 import "./trace-na-ordem.css";
 import { useParams } from "next/navigation";
-import { type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { t, traduz, type Chave } from "@/lib/idioma";
 import { janelaDaLista } from "@/lib/janela-da-lista";
 import { NOME_DO_PAPEL } from "@/lib/papel";
@@ -10,10 +10,10 @@ import type { TraceDetalhe as Dados, Vinculo } from "@/server/traces";
 import { AoVivo } from "./AoVivo";
 import { useCaminho } from "./Caminho";
 import { useBatida, useBusca } from "./data";
-import { dateTime, duration, int, modeloCurto, STATUS, usd } from "./format";
+import { dataCurta, dateTime, duration, int, modeloCurto, STATUS, usd } from "./format";
 import { useIdioma } from "./Idioma";
-import { fraseDoPasso, Icone, pastaDoPasso, PassoLinha } from "./PassoLinha";
-import { PassoPainel } from "./PassoPainel";
+import { fraseDoPasso, Icone, partesDoPasso, pastaDoPasso, PassoLinha } from "./PassoLinha";
+import { Inteiro, type Parte } from "./PassoPainel";
 import { especialista, nomeNaTela, projeto, tarefa } from "./Traces";
 
 const PAGINA = 300;
@@ -47,18 +47,6 @@ function ComNumero({ chave, n }: { chave: Chave; n: number | null }) {
       {depois}
     </>
   );
-}
-
-function useMedia(consulta: string): boolean {
-  const [vale, setVale] = useState(false);
-  useEffect(() => {
-    const m = window.matchMedia(consulta);
-    const ler = () => setVale(m.matches);
-    ler();
-    m.addEventListener("change", ler);
-    return () => m.removeEventListener("change", ler);
-  }, [consulta]);
-  return vale;
 }
 
 /** Um pedido que se refaz sozinho a cada 10 s (a janela de `useBusca`): `undefined` enquanto carrega, `null` na falha. `certo` é a hora dos números. */
@@ -198,20 +186,13 @@ interface Linha {
   p: PassoDoTrace;
   nivel: 0 | 1;
 }
-/** Uma linha da lista, ou o "+ N" das ferramentas guardadas de uma resposta. */
-type Item = Linha | { mais: string; n: number };
 
-/** Na ordem que o servidor entrega. Sem filtro, a resposta com mais de cinco ferramentas mostra três, as que falharam e a escolhida. */
-function itensDe(passos: PassoDoTrace[], passa: ((p: PassoDoTrace) => boolean) | null, abertas: Record<string, boolean>, sel: string | null): Item[] {
-  return passos.flatMap((p): Item[] => {
+/** Na ordem que o servidor entrega. Filtrada, a lista mostra tudo o que passa; sem filtro, o que não está recolhido. */
+function itensDe(passos: PassoDoTrace[], passa: ((p: PassoDoTrace) => boolean) | null, recolhidos: Record<string, boolean>): Linha[] {
+  return passos.flatMap((p): Linha[] => {
     const filhos = p.filhos ?? [];
-    const vistos = passa ? filhos.filter(passa) : filhos.length <= 5 || abertas[p.id] ? filhos : filhos.filter((f, i) => i < 3 || f.erro || f.id === sel);
-    const guardados = passa ? 0 : filhos.length - vistos.length;
-    return [
-      ...(!passa || passa(p) ? [{ p, nivel: 0 as const }] : []),
-      ...vistos.map((f) => ({ p: f, nivel: 1 as const })),
-      ...(guardados > 0 ? [{ mais: p.id, n: guardados }] : []),
-    ];
+    const vistos = passa ? filhos.filter(passa) : recolhidos[p.id] ? [] : filhos;
+    return [...(!passa || passa(p) ? [{ p, nivel: 0 as const }] : []), ...vistos.map((f) => ({ p: f, nivel: 1 as const }))];
   });
 }
 
@@ -223,45 +204,52 @@ function Trace({ id }: { id: string }) {
   const lista = usePedido<PassosDoTrace>(`/api/traces/${encodeURIComponent(id)}/passos`);
   const passos = lista.dados ?? null;
   const todos = passos ? passos.passos.flatMap((p) => [p, ...(p.filhos ?? [])]) : [];
-  // a escolha fica no estado e no endereço: o `?span=` chega um quadro depois e a seta andaria do passo antigo
+  // o passo escolhido é o da última parte aberta: fica no estado e no endereço
   const [sel, setSel] = useState<string | null>(null);
-  const [tela, setTela] = useState<"lista" | "passo">("lista");
   const [busca, setBusca] = useState("");
   const [soErro, setSoErro] = useState(false);
   const [buscando, setBuscando] = useState(false);
   const lupa = useRef<HTMLButtonElement>(null);
-  const [abertas, setAbertas] = useState<Record<string, boolean>>({});
+  /** partes abertas de cada passo, na ordem; sem entrada, vale o padrão (só o que falhou vem com a Saída) */
+  const [abertas, setAbertas] = useState<Record<string, Parte[]>>({});
+  const [recolhidos, setRecolhidos] = useState<Record<string, boolean>>({});
   // o trecho desenhado da lista; `chave` diz para qual escolha e filtro ele foi calculado
   const [janela, setJanela] = useState({ chave: "", inicio: 0 });
-  const focar = useRef<string | null>(null);
+  /** passo a trazer à vista assim que for desenhado */
+  const trazer = useRef<{ id: string; foco: boolean } | null>(null);
   const virar = useRef<"começo" | "fim" | null>(null);
   const [mais, setMais] = useState(false);
   const botaoMais = useRef<HTMLButtonElement>(null);
-  const listbox = useRef<HTMLDivElement>(null);
-  const rolagem = useRef<number | null>(null);
-  const celular = useMedia("(max-width: 899px)");
-  const semBarra = useMedia("(min-width: 900px) and (max-width: 1099px)");
+  const ul = useRef<HTMLUListElement>(null);
   const escolhido = todos.find((p) => p.id === sel) ?? null;
 
-  // quando os passos chegam, o passo do endereço volta a ser o escolhido; um que não existe volta a "O trabalho inteiro"
-  const chegou = useRef<PassosDoTrace | null>(null);
+  // quando os passos chegam, o passo do endereço abre as três partes e vem à vista; um que não existe sai do endereço
+  const chegou = useRef(false);
   useLayoutEffect(() => {
-    if (!passos || chegou.current === passos) return;
-    chegou.current = passos;
+    if (!passos || chegou.current) return;
+    chegou.current = true;
     const url = doEndereco();
     if (url === null) return;
-    if (todos.some((p) => p.id === url)) {
-      setSel(url);
-      setTela("passo");
-    } else guarda(null);
+    const p = todos.find((x) => x.id === url);
+    if (!p) return guarda(null);
+    setSel(url);
+    setAbertas({ [url]: partesDoPasso(p) });
+    trazer.current = { id: url, foco: false };
   });
 
-  const { mostraSpan } = useCaminho();
+  const { mostraSpan, mostraQuando } = useCaminho();
   const nome = escolhido ? fraseDoPasso(escolhido) : null;
   useEffect(() => {
     mostraSpan(nome === null ? null : { trace: id, nome });
     return () => mostraSpan(null);
   }, [id, nome, mostraSpan]);
+
+  const x = detalhe.dados?.trace;
+  const quando = x ? `${dataCurta(x.startedAt)} · ${t("duração total {d}", { d: x.durationMs === null ? t("não registrado") : traduz(duration(x.durationMs)) })}` : null;
+  useEffect(() => {
+    mostraQuando(quando);
+    return () => mostraQuando(null);
+  }, [quando, mostraQuando]);
 
   useEffect(() => {
     if (!mais) return;
@@ -274,43 +262,19 @@ function Trace({ id }: { id: string }) {
     return () => document.removeEventListener("keydown", esc);
   }, [mais]);
 
-  // no celular, a lista e o passo são duas telas: a volta cai na mesma altura
+  // depois de desenhada a janela: o começo ou o fim do trecho virado, ou o passo pedido
   useLayoutEffect(() => {
-    if (!celular || rolagem.current === null) return;
-    if (tela === "passo") document.querySelector('[data-testid="painel"]')?.scrollIntoView({ block: "nearest" });
-    else {
-      window.scrollTo(0, rolagem.current);
-      rolagem.current = null;
-      listbox.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus({ preventScroll: true });
-    }
-  }, [tela, celular]);
-
-  useLayoutEffect(() => {
-    listbox.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
-  }, [sel, janela.chave]);
-
-  // depois de desenhada a janela nova: o começo ou o fim do trecho virado, ou a opção que o teclado pediu
-  useLayoutEffect(() => {
-    const lista = listbox.current;
-    if (!lista) return;
-    if (virar.current) lista.scrollTop = virar.current === "começo" ? 0 : lista.scrollHeight;
+    const el = ul.current;
+    if (!el) return;
+    if (virar.current) (virar.current === "começo" ? el.firstElementChild : el.lastElementChild)?.scrollIntoView({ block: "nearest" });
     virar.current = null;
-    if (focar.current === null) return;
-    lista.querySelector<HTMLElement>(`[role="option"][data-id="${focar.current}"]`)?.focus();
-    focar.current = null;
+    if (!trazer.current) return;
+    const linha = el.querySelector<HTMLElement>(`[data-testid="passo"][data-id="${CSS.escape(trazer.current.id)}"]`);
+    if (!linha) return;
+    linha.scrollIntoView({ block: "start" });
+    if (trazer.current.foco) linha.focus({ preventScroll: true });
+    trazer.current = null;
   });
-
-  const escolher = (novo: string | null) => {
-    setSel(novo);
-    guarda(novo);
-  };
-  const abrir = (novo: string | null) => {
-    if (celular) {
-      rolagem.current = window.scrollY;
-      setTela("passo");
-    }
-    escolher(novo);
-  };
 
   const d = detalhe.dados;
   if (d === undefined) return <div className="tno" data-testid="trace-na-ordem"><h1>{t("Trace")}</h1><p className="muted">{t("Carregando…")}</p></div>;
@@ -318,27 +282,40 @@ function Trace({ id }: { id: string }) {
 
   const q = busca.trim().toLowerCase();
   const passa = q || soErro ? (p: PassoDoTrace) => (!soErro || p.erro) && (!q || `${fraseDoPasso(p)} ${pastaDoPasso(p)}`.toLowerCase().includes(q)) : null;
-  const itens = passos ? itensDe(passos.passos, passa, abertas, sel) : [];
-  const posicao = sel === null ? -1 : itens.findIndex((x) => "p" in x && x.p.id === sel);
+  const itens = passos ? itensDe(passos.passos, passa, recolhidos) : [];
+  const posicao = sel === null ? -1 : itens.findIndex((i) => i.p.id === sel);
   const janelaEm = (alvo: number | null, de: number) => janelaDaLista({ total: itens.length, inicio: de, alvo, tamanho: PAGINA });
   // a janela só procura o escolhido quando a escolha ou o filtro mudam: virar o trecho não volta para ele
   const chave = JSON.stringify([sel, q, soErro]);
   if (passos && janela.chave !== chave) setJanela({ chave, inicio: janelaEm(Math.max(posicao, 0), janela.inicio) });
   const inicio = janelaEm(null, janela.inicio);
-  const escolhidoDesenhado = posicao >= inicio && posicao < inicio + PAGINA;
   const virarPara = (novo: number, lado: "começo" | "fim") => {
     virar.current = lado;
     setJanela({ chave, inicio: janelaEm(null, novo) });
   };
-  const total = d.trace.durationMs;
+  const abertasDe = (p: PassoDoTrace): Parte[] => abertas[p.id] ?? (p.erro && p.tem?.saida ? ["saida"] : []);
+  const escolher = (novo: string | null) => {
+    setSel(novo);
+    guarda(novo);
+  };
+  const abrir = (p: PassoDoTrace, partes: Parte[]) => {
+    const abriu = partes.length > abertasDe(p).length;
+    setAbertas((a) => ({ ...a, [p.id]: partes }));
+    escolher(abriu ? p.id : partes.length === 0 && sel === p.id ? null : sel);
+  };
+  const maximo = todos.reduce((n, p) => Math.max(n, p.duracaoMs ?? 0), 0);
   const temErro = todos.some((p) => p.erro);
   const proximoErro = () => {
     const depois = todos.slice(todos.findIndex((p) => p.id === sel) + 1).find((p) => p.erro) ?? todos.find((p) => p.erro);
     if (!depois) return;
     setBusca("");
+    // o passo escondido por um recolhido volta a aparecer
+    const pai = passos?.passos.find((p) => p.filhos?.some((f) => f.id === depois.id));
+    if (pai) setRecolhidos((r) => ({ ...r, [pai.id]: false }));
     // o único erro já escolhido, fora do trecho desenhado, também volta à vista
     setJanela((j) => ({ ...j, chave: "" }));
-    abrir(depois.id);
+    trazer.current = { id: depois.id, foco: true };
+    escolher(depois.id);
   };
 
   const fecharBusca = () => {
@@ -346,32 +323,8 @@ function Trace({ id }: { id: string }) {
     setBuscando(false);
   };
 
-  const teclado = (e: KeyboardEvent<HTMLDivElement>) => {
-    const alvo = e.target as HTMLElement;
-    if (alvo.getAttribute("role") !== "option") return;
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      alvo.click();
-      return;
-    }
-    // anda pela lista inteira, não só pelo trecho desenhado
-    // "O trabalho inteiro" não está em `itens`: fica na posição -1
-    const idDe = (x: Item | undefined) => (!x ? "" : "p" in x ? x.p.id : `mais-${x.mais}`);
-    const i = itens.findIndex((x) => idDe(x) === alvo.dataset.id);
-    const j = e.key === "ArrowDown" ? i + 1 : e.key === "ArrowUp" ? i - 1 : e.key === "Home" ? -1 : e.key === "End" ? itens.length - 1 : null;
-    if (j === null) return;
-    e.preventDefault();
-    if (j < -1 || j >= itens.length) return;
-    const x = itens[j];
-    focar.current = idDe(x);
-    setJanela((atual) => ({ ...atual, inicio: janelaEm(Math.max(j, 0), atual.inicio) }));
-    // a linha "+ N" recebe o foco, mas não é um passo
-    if (!x) escolher(null);
-    else if ("p" in x) escolher(x.p.id);
-  };
-
   return (
-    <div className="tno" data-testid="trace-na-ordem" data-tela={tela}>
+    <div className="tno" data-testid="trace-na-ordem">
       <Cabecalho d={d} passos={passos} mais={mais} alternarMais={() => setMais((v) => !v)} botaoMais={botaoMais} certo={detalhe.certo} />
       {mais && <Detalhes d={d} />}
       {lista.dados === undefined && (
@@ -432,46 +385,32 @@ function Trace({ id }: { id: string }) {
                 {t("Mostrar passos anteriores")}
               </button>
             )}
-            <div ref={listbox} role="listbox" aria-label={t("Passos")} data-testid="lista-passos" className="tno-lista" onKeyDown={teclado}>
-              {/* com o escolhido fora do trecho, o Tab entra na lista por aqui */}
-              <div role="option" aria-selected={escolhido === null} tabIndex={escolhido === null || !escolhidoDesenhado ? 0 : -1} data-testid="passo-todo" data-id="" className="tno-passo tno-todo" onClick={() => abrir(null)}>
-                <span className="tno-hora">00:00</span>
-                <span data-icone="tudo" className="tno-icone" aria-hidden="true">
-                  <Icone nome="tudo" />
-                </span>
-                <span className="tno-frase">{t("O trabalho inteiro")}</span>
-                <span className="tno-fim" />
-                <span className="tno-duracao">{total === null ? "–" : traduz(duration(total))}</span>
-              </div>
-              {itens.slice(inicio, inicio + PAGINA).map((x) =>
-                "p" in x ? (
-                  <PassoLinha key={x.p.id} p={x.p} nivel={x.nivel} selecionado={x.p.id === sel} barra={!semBarra && !!total && (x.p.duracaoMs ?? 0) >= total * 0.05} onEscolher={() => abrir(x.p.id)} />
-                ) : (
-                  <div key={`mais-${x.mais}`} role="option" aria-selected={false} tabIndex={-1} data-id={`mais-${x.mais}`} className="tno-mais" onClick={() => setAbertas((a) => ({ ...a, [x.mais]: true }))}>
-                    {t("+ {n} ferramentas", { n: x.n })}
-                  </div>
-                ),
-              )}
-              {/* sem papel: dentro da lista, só as opções têm um */}
-              {todos.length === 0 && <div className="tno-vazia muted">{t("Este agente ainda não fez nenhum passo.")}</div>}
-              {todos.length > 0 && itens.length === 0 && <div className="tno-vazia muted">{t("Nenhum passo com esse filtro.")}</div>}
-            </div>
+            <ul ref={ul} aria-label={t("Passos")} data-testid="lista-passos" className="tno-lista">
+              {itens.slice(inicio, inicio + PAGINA).map(({ p, nivel }) => (
+                <PassoLinha
+                  key={p.id}
+                  run={id}
+                  p={p}
+                  dados={passos}
+                  nivel={nivel}
+                  abertas={abertasDe(p)}
+                  escolhido={p.id === sel}
+                  maximo={maximo}
+                  recolhido={passa ? null : !!recolhidos[p.id]}
+                  recolher={() => setRecolhidos((r) => ({ ...r, [p.id]: !r[p.id] }))}
+                  abrir={(partes) => abrir(p, partes)}
+                />
+              ))}
+              {todos.length === 0 && <li className="tno-vazia muted">{t("Este agente ainda não fez nenhum passo.")}</li>}
+              {todos.length > 0 && itens.length === 0 && <li className="tno-vazia muted">{t("Nenhum passo com esse filtro.")}</li>}
+            </ul>
             {inicio + PAGINA < itens.length && (
               <button type="button" className="tno-btn" onClick={() => virarPara(inicio + PAGINA, "começo")}>
                 {t("Mostrar mais passos")}
               </button>
             )}
           </div>
-          <PassoPainel
-            key={escolhido?.id ?? "todo"}
-            run={id}
-            passo={escolhido}
-            dados={passos}
-            duracaoMs={d.trace.durationMs}
-            posicao={todos.findIndex((p) => p.id === sel) + 1}
-            emAndamento={d.trace.status === "running"}
-            voltar={() => setTela("lista")}
-          />
+          <Inteiro run={id} dados={passos} emAndamento={d.trace.status === "running"} />
         </div>
       )}
     </div>
