@@ -1,12 +1,12 @@
 ---
-id: T-20261222-idioma-encaixe
+id: T-20261222-idioma-encaixe-c2
 title: "Encaixe em espanhol e nome acessível do Vigia"
 titulo: "Corrige os três desvios reproduzidos por IP-1 sem alterar os números."
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -15,9 +15,6 @@ supersedes: (none)
 touches_paths:
   - src/i18n/principal.json
   - src/components/Vigia.tsx
-  - tests/e2e/idioma-principal.spec.ts
-  - tests/fixtures/idioma/principal.json
-  - tests/fixtures/revisao-idioma-aplicada.json
 creates_paths: []
 source_note: "F18a idioma-encaixe"
 created: 2026-12-26T20:14:22Z
@@ -38,14 +35,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/e2e/idioma-principal.spec.ts
-    - tests/fixtures/idioma/principal.json
-    - tests/fixtures/revisao-idioma-aplicada.json
-signed_off: true
-signed_off_by: supervisor:Amélia
-signed_off_at: 2026-12-26T20:23:16Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:31cb05c60e02d468e07de2e34167ed0b9f9d0942952646fd0aa0c9a901fbf0f6
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Eva | especialista-telas.
 
@@ -55,6 +48,12 @@ Papel: worker Eva | especialista-telas.
 
 ## Context
 Com três cartões concluídos na cena sintética, IP-1 chega à prova de encaixe e reproduz duas linhas em espanhol a 1248 px. A forma “11 te esperan · 6 otra cosa” passou pelo ponto da falha; o axe seguinte encontrou o nome acessível do botão do Vigia. Em 984 px, dois indicadores espanhóis também ocupavam mais linhas que em português. A amostra nos três idiomas e janelas passou em 39,3 s com as substituições temporárias no navegador e com o nome do botão derivado do próprio texto.
+
+## Ciclo anterior
+
+- causa: IU-3 ainda exige o comparativo espanhol anterior
+- correcao: ajustar IU-3 ao texto validado e reaproveitar o código do ciclo anterior
+- skill: typescript
 
 ## Goal
 O resumo de espera cabe em uma linha a 1248 px em espanhol e não perde os números ou a categoria. O nome acessível do Vigia contém o rótulo visível em cada idioma.
@@ -107,7 +106,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 180
 retry_policy:
-  max_iterations: 2
+  max_iterations: 3
   circuit_breaker_no_progress: 2
   on_terminal_failure: park_with_context
 agent_contract:
