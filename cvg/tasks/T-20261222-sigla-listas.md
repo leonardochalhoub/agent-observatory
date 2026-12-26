@@ -53,6 +53,13 @@ tests:
 signed_off_by: supervisor:Clarice
 signed_off_at: 2026-12-26T11:19:45Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:8ae836af53954d1fa3c289d8d4cb864a9a7bccb53fa04ce1d5a59cd7dca60cd2
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T11:54:20Z
+accepted_tier: 1
+accepted_attempt_id: d4c99fe1-3256-4197-b6b5-a53856e4a689
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:8ae836af53954d1fa3c289d8d4cb864a9a7bccb53fa04ce1d5a59cd7dca60cd2
+acceptance_record_digest: sha256:7c0c0a088cebf5aed02ea0ab8723b28240f84b6f49e39ca99bb8d0a6556bbf69
 ---
 
 # O nome da tarefa começa pela sigla nas outras listas
