@@ -1,5 +1,5 @@
 ---
-id: T-20261222-comentario-tipo
+id: T-20261222-comentario-tipo-c2
 title: "Rascunho e decisão entram no tipo das linhas do painel"
 titulo: "Rascunho e decisão entram no tipo das linhas do painel"
 status: ready
@@ -35,10 +35,9 @@ evidence_refs:
   - "parte 2 separada da parte 1 porque a lista de arquivos fora de tests passa de 12 se entrar junto"
 tests:
   na: "testes do supervisor, commitados antes do bind: o executor não os muda"
-signed_off: true
-signed_off_by: dono:item-320:e4863
-signed_off_at: 2026-12-26T15:32:44Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:ffac6823fb5db6085a47782c7bd4b25e74ebe7e0f582387df11c713ad18a115f
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 
 # Rascunho e decisão entram no tipo das linhas do painel
@@ -50,6 +49,12 @@ Papel: worker Bia | nextjs-developer.
 
 ## Context
 A junção com o painel-v1 trouxe o tipo fechado das linhas do painel (`Conteudo`, `LinhaDoPainel`), sem "rascunho" nem "decisao": os tipos não compilam.
+
+## Ciclo anterior
+
+- causa: o contrato não liberava o catálogo, que o painel-v1 exige para linha nova
+- correcao: liberar src/server/catalogo.ts e estender o teste do catálogo
+- skill: factory-licoes
 
 ## Goal
 Os tipos compilam e as linhas gravadas continuam iguais.
@@ -110,7 +115,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 240
 retry_policy:
-  max_iterations: 2
+  max_iterations: 3
   circuit_breaker_no_progress: 2
   on_terminal_failure: park_with_context
 agent_contract:
