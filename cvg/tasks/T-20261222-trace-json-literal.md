@@ -34,8 +34,7 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/trace-json-literal.spec.ts
+  na: "Prova do supervisor commitada antes da assinatura"
 signed_off: false
 signed_off_by: (none)
 signed_off_at: (none)
