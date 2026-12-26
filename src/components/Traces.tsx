@@ -453,6 +453,12 @@ export function Traces() {
       {/* o primeiro bloco da página: de 900 px para cima o grupo sobe para a faixa (periodo.css) */}
       <PeriodoDaLista escolhido={filtros.periodo} intervalo={filtros.intervalo} linkInvalido={linkInvalido} onMuda={mudaPeriodo} />
       <div className="ao-cab">
+        {linhas.length > 0 && (
+          <div className="baixar-cab">
+            <span className="baixar-aviso" role="status">{divergiu?.chave === chave ? t("O CSV saiu com {x} de {n} linhas. Baixe de novo.", { x: int(divergiu.x), n: int(divergiu.n) }) : ""}</span>
+            <BaixarCsv base="traces" linhas={lista.count} desligado={!pronto} gera={geraCsv} />
+          </div>
+        )}
         <AoVivo dados={pronto ? lista.certo : null} />
       </div>
       {stats && <Recorte s={stats} />}
@@ -515,12 +521,6 @@ export function Traces() {
           </>
         )}
       </div>
-      {linhas.length > 0 && (
-        <div className="baixar-linha">
-          <span className="baixar-aviso" role="status">{divergiu?.chave === chave ? t("O CSV saiu com {x} de {n} linhas. Baixe de novo.", { x: int(divergiu.x), n: int(divergiu.n) }) : ""}</span>
-          <BaixarCsv base="traces" linhas={lista.count} desligado={!pronto} gera={geraCsv} />
-        </div>
-      )}
       {/* contêiner que rola sozinho quando a tabela não cabe: rola pelo teclado (tabIndex) e tem nome (region) */}
       <div className="traces-tabela" data-testid="traces-rolagem" role="region" aria-label={t("Tabela de traces")} tabIndex={0}>
         <table aria-label={t("Traces")} aria-busy={!pronto} style={trocando ? { opacity: 0.55 } : undefined}>
