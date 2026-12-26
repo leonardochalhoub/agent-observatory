@@ -200,14 +200,56 @@ for (const tema of ["light", "dark"] as const) {
   });
 }
 
-test("QU-2 B-2 B-3 a sprint vazia se explica, sem Ordem sua em coluna vazia, e o botão mostra as tarefas", async ({ page, start }) => {
+test("QU-2 B-2 a sprint vazia abre o quadro com todas, diz isso em uma linha, e não tem chip nem botão de contagem", async ({ page, start }) => {
   await abreQuadro(page, start, [], 1248, 790, [103, 102]);
-  // nenhuma na sprint; 101, 102 e 103 fora: 3
-  await expect(page.getByText("Nada na Sprint 26 ainda. 3 tarefas fora dela.")).toBeVisible();
-  await expect(painel(page).getByTestId("coluna-ordem")).toHaveCount(0);
-  await page.getByRole("button", { name: "Ver as tarefas" }).click();
+  // nenhuma na sprint: as três aparecem, e a linha diz que ali estão todas
+  await expect(page.getByText("Nada na Sprint 26 ainda. Aqui estão todas as tarefas.")).toBeVisible();
   await expect(painel(page).locator('[data-testid="quadro-cartao"]')).toHaveCount(3);
-  await expect(page.getByText("Nada na Sprint 26 ainda.")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Fora da sprint: 3" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Ver as tarefas" })).toHaveCount(0);
+});
+
+/** O quadro com a resposta de `/api/agile/sprints` trocada (só o GET); o POST segue o da cena. */
+async function quadroComSprints(page: Page, start: (o: { env: Record<string, string> }) => Promise<{ url: (c: string) => string }>, caminho: string, sprints: { status?: number; json?: unknown }) {
+  const dir = mkdtempSync(join(tmpdir(), "quadro-com-cartoes-"));
+  writeFileSync(join(dir, "factory.jsonl"), JSON.stringify({ tipo: "factory", id: FABRICA, sigla: "LAU" }) + "\n");
+  const app = await start({ env: { OBS_AGILE: dir, FABRICA_DESEMPENHO_DIR: dir, OBS_NOW: AGORA } });
+  await cena(page);
+  await page.route(/\/api\/agile\/sprints(\?.*)?$/, (rota) => (rota.request().method() === "GET" ? rota.fulfill(sprints) : rota.fallback()));
+  await page.setViewportSize({ width: 1272, height: 649 });
+  await page.goto(app.url(caminho));
+}
+
+// QS-1 (B-1, B-4, B-5, R-8): sem sprint aberta, a planejada com histórias não filtra: as três aparecem, a linha diz que não há sprint aberta, e os dias úteis somem.
+test("QS-1 B-1 B-4 B-5 sem sprint aberta, a planejada não filtra: todas aparecem, a linha diz isso, e o PM não vê dias úteis", async ({ page, start }) => {
+  await quadroComSprints(page, start, `/agile?visao=quadro&factory=${FABRICA}`, {
+    json: { factory: FABRICA, aberta: null, proxima: { ano: 2026, numero: 27, inicio: "2026-12-28", fim: "2027-01-01", semanas: 1 }, revisoes: [], membros: [{ numero: 102, depois: false }] },
+  });
+  await expect(page.getByText("Nenhuma sprint aberta. Aqui estão todas as tarefas.")).toBeVisible();
+  await expect(painel(page).locator('[data-testid="quadro-cartao"]')).toHaveCount(3);
+  await expect(page.getByRole("button", { name: /Fora da sprint/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "Project Manager" }).click();
+  await expect(page.getByText("Dias úteis restantes")).toHaveCount(0);
+});
+
+// QS-3 (entrada): `sprint=tudo` no endereço mostra as três, com a sprint cheia, e o chip diz como voltar; sem linha de sprint vazia.
+test("QS-3 entrada sprint=tudo no endereço mostra as três com o chip ligado, e não diz sprint vazia", async ({ page, start }) => {
+  const dir = mkdtempSync(join(tmpdir(), "quadro-com-cartoes-"));
+  writeFileSync(join(dir, "factory.jsonl"), JSON.stringify({ tipo: "factory", id: FABRICA, sigla: "LAU" }) + "\n");
+  const app = await start({ env: { OBS_AGILE: dir, FABRICA_DESEMPENHO_DIR: dir, OBS_NOW: AGORA } });
+  await cena(page); // 101 e 102 na sprint aberta, 103 fora
+  await page.setViewportSize({ width: 1272, height: 649 });
+  await page.goto(app.url(`/agile?visao=quadro&factory=${FABRICA}&sprint=tudo`));
+  await expect(painel(page).locator('[data-testid="quadro-cartao"]')).toHaveCount(3);
+  await expect(page.getByRole("button", { name: "Voltar à sprint" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("Aqui estão todas as tarefas.")).toHaveCount(0);
+});
+
+// QS-4 (falha): sem a resposta de sprints, o quadro não afirma que não há sprint aberta: a linha não aparece e as tarefas seguem.
+test("QS-4 falha sem a resposta de sprints, a linha não diz que não há sprint aberta, e as tarefas seguem", async ({ page, start }) => {
+  await quadroComSprints(page, start, `/agile?visao=quadro&factory=${FABRICA}`, { status: 500, json: { erro: "falha interna" } });
+  await expect(painel(page).locator('[data-testid="quadro-cartao"]')).toHaveCount(3);
+  await expect(page.getByText("Nenhuma sprint aberta.")).toHaveCount(0);
 });
 
 for (const [largura, altura] of [[1248, 790], [984, 662]] as const) {
