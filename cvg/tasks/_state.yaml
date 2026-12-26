@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-26T18:00:00Z
-graph_revision_digest: sha256:37dcc7ec89303d1451f7c1cc7df0c255a01b0187d7731ab0f0a68dab7b799a02
+graph_revision_digest: sha256:0b67b7b6946a6764ec766581fa874e650e78a477c37ee3870dca1e681949a1ce
 
 tasks:
 - id: T-20261213-cartao-agente

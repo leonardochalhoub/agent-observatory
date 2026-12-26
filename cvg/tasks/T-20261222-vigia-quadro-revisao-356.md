@@ -24,7 +24,7 @@ touches_paths:
 creates_paths:
   - tests/e2e/vigia-quadro-contrato.spec.ts
 source_note: "F18a vigia-quadro-revisao-356"
-created: 2026-12-26T17:01:04Z
+created: 2026-12-26T17:07:22Z
 tags: []
 owner: (none)
 priority: P1
@@ -56,6 +56,7 @@ Papel: worker vigia-quadro | especialista-telas.
 O aviso mostrado perto do Vigia vem da consulta GET do quadro. O hook useBusca já retenta falhas transitórias e conserva a última resposta da mesma URL. O Dashboard inclui a faixa de período, os indicadores, o quadro e o rodapé. A cena sintética de altura passou na base com o quadro saudável; mantenha essa condição e confira a altura também durante a falha transitória que empurrava o quadro.
 
 A primeira implementação colocou o aviso abaixo do olho. A nova prova mede os limites dos dois no navegador e exige a mesma linha sem sobreposição entre os controles. Use o espaço disponível junto ao olho. Em larguras reduzidas um ícone compacto pode disponibilizar o mesmo texto por nome acessível, sem esconder os controles existentes.
+Com indicadores completos, a primeira tarefa alta de uma coluna fechada pode superar o espaço disponível e empurrar o rodapé. A prova de altura usa um cartão sintético longo. Preserve a leitura e o acesso à tarefa. Se a coluna fechada precisar de rolagem interna em desktop, o conteúdo permanece alcançável. Ao expandir a coluna, preserve a leitura aberta no fluxo da página e a volta ao fechar. Não prenda a altura do documento globalmente.
 
 ## Pedido do dono
 
