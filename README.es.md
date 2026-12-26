@@ -298,6 +298,7 @@ En el botón de tres puntos, al final de la barra, están las páginas que no ca
 - 🤖 **Bots**: qué bots usamos, dónde, cómo y cuánto cuestan.
 - 🧩 **Tipos de Tareas**: cuánto lleva, cuesta y prueba cada tipo de tarea y de etapa, y qué queda fuera de lo normal.
 - 🔗 **Linaje**: de dónde viene cada tabla y columna, y cómo se conectan.
+- 👁️ **Vigía**: lo que hizo, analizó y propuso el Vigía en el período, con las órdenes observadas, el costo de las llamadas y las propuestas.
 
 ### Dentro de una tarea y de un trace
 
