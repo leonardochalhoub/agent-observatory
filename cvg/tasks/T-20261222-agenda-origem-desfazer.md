@@ -14,9 +14,10 @@ supersedes: (none)
 
 touches_paths:
   - src/components/AgendaDaSprint.tsx
+  - tests/e2e/agenda.spec.ts
 creates_paths: []
 source_note: "F18a agenda-origem-desfazer"
-created: 2026-12-26T20:57:08Z
+created: 2026-12-26T20:57:52Z
 tags: []
 owner: (none)
 priority: P1
@@ -53,12 +54,12 @@ O aviso de desfazer conserva a origem da ação de ritual após uma troca de fac
 - **B-2** — A Agenda continua exibindo o recorte atual depois de desfazer uma ação em outra factory. O aviso continua sujeito ao prazo existente. [pedido: "os defeitos confirmados foram corrigidos"]
 
 ## Bordas
-- entrada: aceite normal de um ritual seguido de troca de factory na barra.
-- legado: sem troca de factory, o aviso continua funcionando como antes.
-- colisao: duas factories podem usar a mesma chave de ritual.
-- tempo: relógio de teste fixo e prazo do aviso preservado.
-- falha: erros de POST não devem comunicar sucesso.
-- real: navegador usa duas factories fictícias e intercepta o POST apenas na prova.
+- entrada: aceite normal de um ritual seguido de troca de factory na barra. (eval_2)
+- legado: sem troca de factory, o aviso continua funcionando como antes. (eval_2)
+- colisao: duas factories podem usar a mesma chave de ritual. (eval_2)
+- tempo: relógio de teste fixo e prazo do aviso preservado. (eval_2)
+- falha: erros de POST não devem comunicar sucesso. (eval_2)
+- real: n/a — a prova usa apenas dados fictícios.
 
 ## Success Criteria
 
