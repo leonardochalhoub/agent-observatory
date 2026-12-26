@@ -47,6 +47,13 @@ tests:
 signed_off_by: dono:item-320:e4863
 signed_off_at: 2026-12-26T05:41:52Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:43dc785352ab05072083f0e7e102ac5adaac80907f72910a8a8a0a0480ec469b
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T05:51:50Z
+accepted_tier: 1
+accepted_attempt_id: 4677cf16-e3aa-4d0b-bf45-1d0f5fa51a20
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:43dc785352ab05072083f0e7e102ac5adaac80907f72910a8a8a0a0480ec469b
+acceptance_record_digest: sha256:384ce0a9ef2d3c492ffb1fa9b07474a8b4921f9fadf7ac0c673b4bc76b85a6bd
 ---
 
 # Comentário na tarefa: campo na aba Conversa, textos e documentação
