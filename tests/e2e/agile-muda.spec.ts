@@ -59,7 +59,7 @@ const tarefaJson = () => ({
 const historiaJson = (e: Estado) => ({
   numero: 77, titulo: "Vitrine da Loja Aurora", descricao: null, prontoQuando: null, estado: "in_progress", bot: "Bot Inventado A",
   criadaEm: "2026-12-22T12:00:00Z", comecouEm: "2026-12-22T12:05:00Z", atualizadaEm: AGORA_ISO, terminadaEm: null, notaFinal: null,
-  pergunta: null, espera: null, prs: [],
+  pergunta: null, espera: null, prs: [], marcos: {}, detalhes: null,
   conversa: { completa: true, comentarios: 0, doDono: 0, acontecimentos: e.acontecimentos },
 });
 /** A tarefa 77 na árvore: a factory Padaria, épico `e.epico`, pontos `e.pontos` (chave PAD-77: sigla PAD + número). */
@@ -68,7 +68,7 @@ const historia77 = (e: Estado) => ({
   // R-4: sem valor do dono, `pontos` é null (o nosso não vai ao navegador); com ele, leva a escala, o nosso (3) e o primeiro valor
   pontos: e.dono && e.pontos !== null ? { valor: e.pontos, escala: e.escala, origem: "estimado", porque: null, etapas: null, mudado: { em: AGORA_ISO, factory: 3 }, primeiro: e.primeiro === null ? null : { valor: e.primeiro, escala: "fib" } } : null, ...(e.epico !== "EP-1" ? { epicoMudado: { em: AGORA_ISO, factory: "EP-1" } } : {}), comentarios: 0, comecouEm: "2026-12-22T12:05:00Z", mexidaEm: AGORA_ISO, terminadaEm: null,
 });
-const arvoreJson = (e: Estado) => ({ ...resposta(), ordem: { versao: e.gravacoes?.length ?? 0, lista: [] }, epicos: [...EPICOS, ...e.criados], historias: [...resposta().historias.filter((h) => h.numero !== 77), historia77(e)] });
+const arvoreJson = (e: Estado) => ({ ...resposta(), ordem: { versao: e.gravacoes?.length ?? 0, lista: [] }, faixas: {}, epicos: [...EPICOS, ...e.criados], historias: [...resposta().historias.filter((h) => h.numero !== 77), historia77(e)] });
 const nomeDoEpico = (e: Estado, chave: string | null) => [...EPICOS, ...e.criados].find((x) => x.chave === chave)?.nome ?? chave;
 /** Uma mudança do dono no histórico: `campo` é "pontos" ou "epico"; `de` e `para` são o que a tela mostrava. */
 const mudanca = (e: Estado, campo: "pontos" | "epico", de: string | null, para: string | null, daFactory = false) => ({
@@ -143,6 +143,10 @@ test("AM-1 (A-1, A-2, A-6, R-1, R-2, R-6): 3 pontos abrem os sete valores com o 
   expect(await valores.locator(".agile-pontos").allInnerTexts()).toEqual(ESCALA);
   await expect(l.locator('button[aria-current="true"] .agile-pontos')).toHaveText("3");
   for (const b of await valores.all()) await expect(b.locator(".refere")).not.toBeEmpty();
+  // tarefa 333: onde há uma pronta de referência, o nome dela começa pela sigla
+  const comReferencia = valores.filter({ has: page.locator('[data-testid="sigla"]') });
+  expect(await comReferencia.count()).toBeGreaterThan(0);
+  for (const b of await comReferencia.all()) await expect(b.locator(".refere").locator('xpath=preceding-sibling::*[1][@data-testid="sigla"]')).toHaveText(/^[A-Z]+-\d+$/);
   // clique no 5: a lista fecha, e o selo já diz 5 enquanto a gravação ainda não respondeu
   await l.locator("button", { has: page.locator('.agile-pontos:text-is("5")') }).click();
   await expect(l).toBeHidden();
@@ -190,6 +194,11 @@ test("AM-3 (A-3, R-3): o campo Épico lista só os épicos da Padaria, na ordem 
   await expect(itens.nth(1)).toContainText("Estoque sem pressa"); // a ordem da árvore: EP-1 e depois EP-2
   await expect(l.locator('button[aria-current="true"]')).toContainText("Pão quente na hora certa");
   await expect(l.locator(".fim")).toContainText(TEXTO.pt.novo);
+  // tarefa 333: o nome de cada épico começa pela sigla, na lista e no campo
+  await expect(itens.nth(0).getByTestId("sigla")).toHaveText("EP-1");
+  await expect(itens.nth(1).getByTestId("sigla")).toHaveText("EP-2");
+  await expect(itens.nth(1)).toHaveText(/^\s*EP-2\s*Estoque sem pressa/);
+  await expect(campoEpico(page).getByTestId("sigla")).toHaveText("EP-1");
   await l.locator("button", { hasText: "Estoque sem pressa" }).click();
   await expect(l).toBeHidden();
   await expect(campoEpico(page)).toContainText("Estoque sem pressa");

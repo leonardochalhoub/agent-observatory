@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-26T14:00:00Z
-graph_revision_digest: sha256:dd6d50c86dbea215aa1c9e38ae1a0b085d8197db215b878a23c505c8d17bd57c
+graph_revision_digest: sha256:b0c00e58644b867686828b98aa53bb7568adccfd30caaac69d71ede984e0a1bf
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -2723,6 +2723,12 @@ tasks:
   effort: S
   last_validated: 2026-12-26T14:00:00Z
   validator_version: 2
+- id: T-20261222-sigla-agile
+  path: cvg/tasks/T-20261222-sigla-agile.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-26T14:00:00Z
+  validator_version: 2
 - id: T-20261222-sigla-base-c2
   path: cvg/tasks/T-20261222-sigla-base-c2.md
   status: ready
@@ -3867,6 +3873,7 @@ ready_queue:
   - T-20261222-seletor-cabe-no-botao
   - T-20261222-seletor-sem-corte
   - T-20261222-sem-voltar
+  - T-20261222-sigla-agile
   - T-20261222-sigla-base-c2
   - T-20261222-sigla-listas
   - T-20261222-sobras-do-desenho-d
@@ -3960,8 +3967,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 568
-  ready: 539
+  total: 569
+  ready: 540
   in_progress: 0
   blocked: 0
   done: 0

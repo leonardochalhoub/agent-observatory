@@ -13,14 +13,14 @@ export function useSiglas(ligado = true): Chaves {
 }
 
 /** Vem logo antes do título, num elemento só dele. Chave igual ao número: tarefa sem factory. */
-export function Sigla({ numero, chave }: { numero: number; chave: string | undefined }) {
+export function Sigla({ numero, chave, classe }: { numero?: number; chave: string | undefined; classe?: string }) {
   if (!chave) return null;
   return (
-    <span className="sigla" data-testid="sigla">
+    <span className={classe ? `sigla ${classe}` : "sigla"} data-testid="sigla">
       {chave === String(numero) ? (
         <>
           <span aria-hidden="true">{chave}</span>
-          <span className="sr-only">{t("tarefa {n}, sem factory", { n: numero })}</span>
+          <span className="sr-only">{t("tarefa {n}, sem factory", { n: numero! })}</span>
         </>
       ) : (
         chave
