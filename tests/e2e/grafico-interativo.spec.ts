@@ -68,20 +68,26 @@ async function comBaldes(page: Page, app: Parameters<typeof openFinops>[1], buck
     await route.fulfill({ json: body }).catch(() => {});
   });
   await openFinops(page, app);
-  await page.getByTestId(`period-${period}`).click();
+  await page.getByTestId(`periodo-${period}`).click();
+  await expect(page.getByTestId(`periodo-${period}`)).toHaveAttribute("aria-pressed", "true");
+  await page.waitForLoadState("networkidle"); // o gráfico redesenha quando os baldes chegam: espera a resposta antes de medir
 }
+/** O intervalo que o clique na faixa grava no endereço (aaaa-mm-dd); os campos De e Até só existem no painel Personalizado. */
+const intervalo = (page: Page) => {
+  const q = new URL(page.url()).searchParams;
+  return { de: q.get("de"), ate: q.get("ate") };
+};
 const clica = async (page: Page, p: Painel, i: number, date: string) => {
   const at = await faixa(page, p, i);
   await page.mouse.click(at.x, at.y);
-  await expect(page.getByTestId("period-from")).toHaveValue(date);
-  await expect(page.getByTestId("period-to")).toHaveValue(date);
+  await expect.poll(() => intervalo(page)).toEqual({ de: date, ate: date });
 };
 const legenda = (page: Page) => painel(page, "tokens").getByRole("group", { name: "Séries" });
 
 test("GI-1 passar o mouse na faixa do dia mostra todos os números, os mesmos da linha da tabela", async ({ page, start }) => {
   const app = await start({});
   await openFinops(page, app);
-  await page.getByTestId("period-semana").click();
+  await page.getByTestId("periodo-semana").click();
   const t = await abrirTabelaDeDias(page);
   const linha = t.locator("tbody tr").filter({ has: page.locator("[data-field='input']") }).first();
   const i = await linha.evaluate((tr) => [...tr.parentElement!.children].indexOf(tr));
@@ -99,15 +105,15 @@ test("GI-2 clicar na faixa do dia, em qualquer painel, filtra esse dia e nenhuma
   const app = await start({});
   for (const p of PAINEIS) {
     await openFinops(page, app);
-    await page.getByTestId("period-semana").click();
+    await page.getByTestId("periodo-semana").click();
     const at = await faixa(page, p, 1);
     const bucket = (await linhasDaTabela(page).nth(1).textContent())!.trim(); // rótulo do dia 2 (dd/mm)
     await page.mouse.click(at.x, at.y);
-    const from = await page.getByTestId("period-from").inputValue();
-    expect(from, p).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    expect(await page.getByTestId("period-to").inputValue(), p).toBe(from);
+    await expect.poll(() => intervalo(page).de, p).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    const { de: from, ate: to } = intervalo(page);
+    expect(to, p).toBe(from);
     await expect(page.getByTestId("period-label"), p).toContainText(bucket.slice(0, 5));
-    for (const key of ["dia", "semana", "mes", "6meses"]) await expect(page.getByTestId(`period-${key}`), p).toHaveAttribute("aria-pressed", "false");
+    for (const key of ["dia", "semana", "mes", "6meses"]) await expect(page.getByTestId(`periodo-${key}`), p).toHaveAttribute("aria-pressed", "false");
   }
 });
 
@@ -130,7 +136,7 @@ test("GI-3 a legenda liga e desliga as barras de uma série; o balão continua c
 test("GI-4 com todas as séries desligadas diz que nenhuma está ligada; os outros painéis seguem; religar uma volta o gráfico", async ({ page, start }) => {
   const app = await start({});
   await openFinops(page, app);
-  await page.getByTestId("period-semana").click();
+  await page.getByTestId("periodo-semana").click();
   for (const name of ["Entrada", "Saída", "Escrita de cache"]) await legenda(page).getByRole("button", { name }).click();
   await expect(painel(page, "tokens").getByText("Nenhuma série ligada")).toBeVisible();
   await expect(painel(page, "tokens").locator(".recharts-bar-rectangle")).toHaveCount(0);
@@ -164,7 +170,7 @@ test("GI-6 dia sem execução, dia sem dado e dia zerado continuam na faixa, no 
   await clica(page, "chamadas", 2, "2026-12-10");
   parado = true;
   await page.reload();
-  await page.getByTestId("period-semana").click();
+  await page.getByTestId("periodo-semana").click();
   await hoverNosTres(page, 0, [`08/12 · ${PARADO}`]);
   await clica(page, "usd", 0, "2026-12-08");
 });
@@ -174,7 +180,6 @@ test("GI-2 na divisa entre dois dias e nas bordas do gráfico, o clique filtra o
   const app = await start({});
   const dias = ["06", "07", "08", "09", "10", "11", "12"];
   await comBaldes(page, app, dias.map((d) => dia(`2026-12-${d}`, toks(100, 100, 50, 100), 1_000_000_000, 0, 1))); // mesmos baldes em qualquer período
-  const de = page.getByTestId("period-from");
   const area = async () => {
     await painel(page, "usd").locator(".recharts-wrapper").scrollIntoViewIfNeeded();
     return (await painel(page, "usd").locator(".recharts-cartesian-grid").boundingBox())!;
@@ -193,7 +198,7 @@ test("GI-2 na divisa entre dois dias e nas bordas do gráfico, o clique filtra o
   for (const [nome, ponto] of pontos) {
     const longe = await faixa(page, "usd", 5); // filtra outro dia antes: um clique ignorado não passa por acerto
     await page.mouse.click(longe.x, longe.y);
-    await expect(de).toHaveValue("2026-12-11");
+    await expect.poll(() => intervalo(page).de).toBe("2026-12-11");
     await page.waitForTimeout(150);
     const p = ponto(await area());
     await page.mouse.move(0, 0);
@@ -202,7 +207,7 @@ test("GI-2 na divisa entre dois dias e nas bordas do gráfico, o clique filtra o
     const mostrado = (await tip(page).count()) === 1 ? (await tip(page).locator("strong").innerText()).slice(0, 2) : null;
     await page.mouse.click(p.x, p.y);
     await page.waitForTimeout(150);
-    const filtrado = (await de.inputValue()).slice(8);
+    const filtrado = (intervalo(page).de ?? "").slice(8);
     if (filtrado !== (mostrado ?? "11")) errados.push(`${nome}: balão ${mostrado ?? "fechado"}, filtrou ${filtrado}`);
   }
   expect(errados, "o clique filtra o dia do balão (sem balão, não filtra): as duas coisas saem da mesma fonte").toEqual([]);
@@ -217,7 +222,7 @@ test.describe("toque", () => {
     for (const [p, i] of [["usd", 1], ["chamadas", 4], ["tokens", 2]] as const) {
       const at = await faixa(page, p, i);
       await page.touchscreen.tap(at.x, at.y);
-      await expect(page.getByTestId("period-from"), p).toHaveValue(`2026-12-${dias[i]}`);
+      await expect.poll(() => intervalo(page).de, p).toBe(`2026-12-${dias[i]}`);
       await page.waitForTimeout(150);
     }
   });

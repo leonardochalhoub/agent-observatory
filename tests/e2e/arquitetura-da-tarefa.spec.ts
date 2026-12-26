@@ -58,7 +58,8 @@ test("AT-1: título e estado no topo; abre um supervisor por vez e, em Ver todos
   await expect(ok.getByTestId("despacho-estado")).toHaveText(/✓\s*Concluído/);
   await expect(sem.getByTestId("despacho-estado")).toHaveText(/Concluído/);
   expect(await ok.evaluate((e) => getComputedStyle(e).borderTopStyle)).toBe("solid");
-  await expect(sem).toContainText("Sem registro da conversa deste supervisor");
+  // o papel sai em maiúsculas desde arquitetura-idioma (f9b83265, a tradução pede "SUPERVISOR")
+  await expect(sem).toContainText("Sem registro da conversa deste SUPERVISOR");
   await expect(sem.getByTestId("node")).toHaveCount(0);
 });
 

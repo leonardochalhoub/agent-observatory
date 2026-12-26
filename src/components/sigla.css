@@ -2,6 +2,20 @@
 .sigla { position: relative; margin-inline-end: 6px; font-family: var(--font-geist-mono), ui-monospace, monospace; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--color-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* na lista de tarefas da factory, linha própria na grade */
 .factory-tarefa > .sigla { grid-column: 1 / -1; margin: 0; }
+/* na aba Agile, sigla e nome na mesma linha; quem já tinha .agile-chave continua com ela, na cor muted */
+.sigla.agile-chave { color: var(--color-muted); }
+.sg-nome { display: flex; align-items: baseline; min-width: 0; }
+.sg-nome > :last-child { min-width: 0; overflow-wrap: anywhere; }
+.sg-revisao { flex: 1 1 200px; }
+/* a sigla com a altura da linha do título: centradas na primeira linha, mesmo com o nome quebrado */
+.sg-titulo { align-items: flex-start; margin-top: 8px; }
+.sg-titulo > .sigla { line-height: 32px; }
+.agile .sg-titulo > h1.ep-nome { margin-top: 0; }
+@media (max-width: 700px) { .sg-titulo > .sigla { line-height: 28px; } }
+/* nos relatórios, a coluna da chave sai: a sigla vai junto do nome; no link, a folga é a dele */
+.rel .rel-velhas li { grid-template-columns: minmax(0, 1fr) auto; }
+.rel-falta a > .sigla { margin: 0; }
+
 /* cartões de Tarefas e de Traces e célula de Traces: linha própria, sem margem */
 .tarefa-link > .sigla, .trace-cartao > .sigla { margin: 0; }
 .traces-tabela td > .sigla { display: block; margin: 0; }

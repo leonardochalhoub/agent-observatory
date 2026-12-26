@@ -31,7 +31,7 @@ test("D-1: um card só, com três painéis de cima para baixo, e o título segue
   const card = page.getByTestId("finops-dias");
   await expect(card).toHaveCount(1);
   for (const [periodo, titulo, por] of [["mes", "Dia a dia", "por dia"], ["6meses", "Semana a semana", "por semana"], ["dia", "Hora a hora", "por hora"]] as const) {
-    if (periodo !== "mes") await page.getByTestId(`period-${periodo}`).click();
+    if (periodo !== "mes") await page.getByTestId(`periodo-${periodo}`).click();
     await expect(card.getByRole("heading", { level: 2 })).toHaveText(titulo);
     await expect(card.getByRole("heading", { level: 3 })).toHaveText([`Equivalente em API ${por}`, `Chamadas ${por}`, `Tokens novos ${por}`]);
   }
@@ -120,7 +120,8 @@ test("D-6: o dia de hoje sai hachurado nos três painéis, com a nota; num perí
 
 test("D-7: a tabela começa fechada; aberta, tem sete colunas, os números da API e rola dentro de 320 px", async ({ page, start }) => {
   const app = await start();
-  const api = await app.json("/api/finops?period=mes");
+  // a página abre em Semana (padrão desde 886e40e7, periodo-finops-tokenomics B-2): a conta é da mesma semana
+  const api = await app.json("/api/finops?period=semana");
   await openFinops(page, app);
   const t = page.getByTestId("finops-dias-tabela");
   expect(await t.evaluate((e) => (e as HTMLDetailsElement).open)).toBe(false);

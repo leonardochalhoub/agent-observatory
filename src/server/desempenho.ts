@@ -322,6 +322,33 @@ export function pontosPorTarefa(): Map<number, number> {
   return saida;
 }
 
+/** Minutos previsto e real de cada tarefa, pela conta da aba Desempenho, sem filtro de período. */
+export interface TempoDaTarefa {
+  previstoMin: number | null;
+  realMin: number | null;
+  aberta: boolean;
+}
+
+/** Só com estimativa: aberta e sem real. Sem estimativa nem relógio, a tarefa não entra. */
+export function temposPorTarefa(db: Db, agora: number): Map<number, TempoDaTarefa> {
+  const { fatos } = lerFatos();
+  const fatosDe = porTarefa(fatos);
+  const relogios = relogioPorTarefa(db, agora, comecosDe(fatos));
+  const saida = new Map<number, TempoDaTarefa>();
+  for (const numeroDaTarefa of new Set([...relogios.keys(), ...fatosDe.keys()])) {
+    const dela = fatosDe.get(numeroDaTarefa) ?? [];
+    const r = relogios.get(numeroDaTarefa);
+    if (r) {
+      const { previstoMin, realMin, aberta } = monta({ numero: numeroDaTarefa, titulo: "", factory: null }, r, [], dela);
+      saida.set(numeroDaTarefa, { previstoMin, realMin, aberta });
+    } else {
+      const previstoMin = numero(estimativaQueVale(dela)?.previsto_min);
+      if (previstoMin !== null) saida.set(numeroDaTarefa, { previstoMin, realMin: null, aberta: true });
+    }
+  }
+  return saida;
+}
+
 /** B-7: tarefa → hora da estimativa que vale, só se ela for "antes". */
 function comecosDe(fatos: Fato[]): Map<number, number> {
   const saida = new Map<number, number>();

@@ -22,6 +22,9 @@ const CENA = LEIA("tests/fixtures/agile-epico/cena.json") as { agora: number; ex
 /** esperado.json: a conta de contas.mjs, linha por linha (`tudo`). */
 const ESPERADO = LEIA("tests/fixtures/agile-epico/esperado.json") as { tudo: { factory: string; linhas: Linha[] }[] };
 const TODAS = ESPERADO.tudo.flatMap((f) => f.linhas);
+/** tarefa 333: o nome da linha começa pela sigla do épico ou da história. */
+const CHAVE_DO_NOME = new Map([...EPICOS, ...CENA.extra.epicos].map((e) => [e.nome, e.chave] as const).concat([...HISTORIAS, ...CENA.extra.historias].map((h) => [h.titulo, h.chave] as const)));
+const comSigla = (nomes: string[]) => nomes.map((n) => new RegExp(`^\\s*${CHAVE_DO_NOME.has(n) ? `${CHAVE_DO_NOME.get(n)}\\s*` : ""}${n}\\s*$`));
 const porEpico = (chave: string) => TODAS.find((l) => l.epico === chave)!;
 
 /** Agora: 1798124400000 = 24/12/2026 12:00 de Brasília. */
@@ -36,7 +39,7 @@ const pos = (ms: number, j: { ini: number; fim: number }) => ((ms - j.ini) / (j.
 /** Medida do desenho: 1272 × 649 (como agile-epicos). */
 const ALTURA = 649;
 /** Ordem da R-15 (pt). Só aparece a que já existe; a ordem é a mesma. */
-const ORDEM = ["Épicos", "Quadro", "Backlog", "Linha do tempo", "Relatórios", "Como trabalhamos", "Agenda"];
+const ORDEM = ["Épicos", "Quadro", "Backlog", "Linha do tempo", "Relatórios", "Como trabalhamos", "Agenda", "Pessoas"];
 /** Linhas de cada épico em `tudo`, na ordem de esperado.json: 10 (Padaria 3, Horta 1, Oficina 1, Biblioteca 1, Correio 1, Ateliê 2, Sem factory 1). */
 const NOMES_TUDO = [
   "Pão quente na hora certa", "Estoque sem pressa", "Ainda sem épico",
@@ -118,7 +121,7 @@ test("LT-1 (A-7, R-7, D4): cada épico tem uma linha, na ordem de esperado.json,
   // D4: a legenda diz as quatro situações da faixa, e nenhuma outra
   await expect(page.locator(".lt-legenda li")).toHaveText(["Em andamento", "Esperando", "Planejada", "Sem trabalho aberto"]);
   // 10 linhas, na ordem de `tudo`: factory na ordem de /api/agile, épico pelo primeiro trecho, "Ainda sem épico" por último
-  await expect(linhas(page).locator(".lt-nome")).toHaveText(NOMES_TUDO);
+  await expect(linhas(page).locator(".lt-nome")).toHaveText(comSigla(NOMES_TUDO));
   // cada faixa é um trecho de esperado.json: mesma situação, mesma ordem, e a posição (ms − 01/12 00:00) ÷ 24 dias × 100
   for (const [i, l] of TODAS.entries()) {
     const faixas = await lidas(barras(linhas(page).nth(i)));
@@ -147,7 +150,7 @@ test("LT-2 (A-8, R-8): abrir o épico mostra as histórias; a faixa abre as pass
   await pao.locator("button.agile-abre").focus();
   await page.keyboard.press("Enter");
   await expect(pao.locator("button.agile-abre")).toHaveAttribute("aria-expanded", "true");
-  await expect(page.locator(".lt-linha[data-historia] .lt-nome")).toHaveText(TITULOS_EP1);
+  await expect(page.locator(".lt-linha[data-historia] .lt-nome")).toHaveText(comSigla(TITULOS_EP1));
   // a faixa de EP-2 (Estoque sem pressa), com o teclado: três passagens, a mais nova em cima
   const faixa = page.getByRole("button", { name: "Ver as passagens de Estoque sem pressa" });
   await faixa.focus();
@@ -222,7 +225,7 @@ test("LT-4 (A-11, R-11): com uma factory escolhida, a linha do tempo mostra só 
   await abre(page, app, "/agile?visao=tempo&factory=padaria");
   await expect(page.locator("h2.lt-factory")).toHaveText(["Padaria"]);
   // Padaria: EP-1, EP-2 e "Ainda sem épico", as três linhas dela
-  await expect(linhas(page).locator(".lt-nome")).toHaveText(["Pão quente na hora certa", "Estoque sem pressa", "Ainda sem épico"]);
+  await expect(linhas(page).locator(".lt-nome")).toHaveText(comSigla(["Pão quente na hora certa", "Estoque sem pressa", "Ainda sem épico"]));
   // uma factory a mais, sem nenhuma história: a página diz qual é
   const comVazia = resposta({ factories: [...FACTORIES, { id: "loja-vazia", nome: "Loja Vazia", sigla: "LOJ" }] });
   await abre(page, app, "/agile?visao=tempo&factory=loja-vazia", { agile: comVazia });
@@ -256,7 +259,7 @@ test("LT-6 (A-15, R-15, E): as visões na ordem da R-15, em linha a 1272 px e em
   const botoes = page.locator(".agile-visoes button");
   const nomes = await botoes.allTextContents();
   expect(naOrdem(nomes), nomes.join(" | ")).toBe(true);
-  expect(nomes.at(-1)).toBe("Agenda");
+  expect(nomes.at(-1)).toBe("Pessoas");
   expect(nomes).toContain("Linha do tempo");
   expect(await botoes.evaluateAll((els) => new Set(els.map((e) => Math.round(e.getBoundingClientRect().top))).size)).toBe(1);
   await expect(page.getByRole("button", { name: "Linha do tempo", exact: true })).toHaveAttribute("aria-pressed", "true");

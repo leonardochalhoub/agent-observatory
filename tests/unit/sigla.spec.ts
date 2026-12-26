@@ -59,3 +59,11 @@ describe("sigla no nome da tarefa", () => {
     expect(comAvu).toEqual([]);
   });
 });
+
+describe("sigla nas telas da aba Agile", () => {
+  test("SG-4 as seis telas desenham a sigla por Sigla.tsx", () => {
+    const fora = ["Agile", "Backlog", "PaginaDoEpico", "Relatorios", "LinhaDoTempo", "MudaHistoria"]
+      .filter((n) => !/from "\.\/Sigla"/.test(readFileSync(join(REPO, "src/components", `${n}.tsx`), "utf8")));
+    expect(fora).toEqual([]);
+  });
+});

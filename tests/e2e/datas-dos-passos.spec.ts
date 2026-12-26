@@ -51,9 +51,9 @@ test("DP-E2 em andamento sem ninguém trabalhando diz 'Ociosa desde' com a hora 
   expect(await c.getByTestId("quadro-bot").evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
 });
 
-// BASE_INTEIROS: quantos cartões inteiros cada coluna mostra a 1272 × 649, medidos no base atual (HEAD = painel-v1 + testes desta folha, 25/12).
-// A medida de 24/12 (2, 2, 2, 0, 3) era de antes da pausa de painel-v1: o número que vale é o de hoje.
-const BASE_INTEIROS: number[] = [1, 2, 1, 0, 2];
+// BASE_INTEIROS: quantos cartões inteiros cada coluna mostra a 1272 × 649, medidos no base atual.
+// Em 26/12 o cabeçalho da coluna passou a três linhas de grade (ffb0c094, B-1 e B-9): em Em andamento cabe 1 cartão, e não 2 como em 25/12.
+const BASE_INTEIROS: number[] = [1, 1, 1, 0, 2];
 test("DP-E3 a 1272 × 649 o Dashboard não rola, cada coluna mostra os mesmos cartões inteiros de antes, e cada data fica na linha ou só na dica (o cartão não cresce)", async ({ page, start }) => {
   await page.setViewportSize({ width: 1272, height: 649 });
   await page.clock.setFixedTime(new Date(AGORA_2026));

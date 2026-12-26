@@ -246,10 +246,21 @@ export async function setProject(page: Page, project: string) {
   }
 }
 
+/** O painel Personalizado (De e Até): abre se estiver fechado. A barra antiga de De e Até saiu da faixa (periodo-finops-tokenomics). */
+export async function painelPersonalizado(page: Page) {
+  const painel = page.getByRole("dialog", { name: "Personalizado", exact: true });
+  if (!(await painel.isVisible())) await page.getByTestId("periodo-intervalo").click();
+  return painel;
+}
+
+/** Intervalo pelo painel Personalizado (dd/mm/aaaa). */
 export async function setRange(page: Page, from: string, to: string) {
-  await page.getByTestId("period-from").fill(from);
-  await page.getByTestId("period-to").fill(to);
-  await page.getByTestId("period-to").blur();
+  const br = (iso: string) => iso.split("-").reverse().join("/");
+  const painel = await painelPersonalizado(page);
+  await painel.getByLabel("De", { exact: true }).fill(br(from));
+  await painel.getByLabel("Até", { exact: true }).fill(br(to));
+  await painel.getByRole("button", { name: "Aplicar", exact: true }).click();
+  await expect(painel).toHaveCount(0);
 }
 
 // ---------- valores (pt-BR, São Paulo) calculados do gabarito ----------

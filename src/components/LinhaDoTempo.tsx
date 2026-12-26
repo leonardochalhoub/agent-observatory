@@ -9,6 +9,7 @@ import { conta, Icone, ICONES, NOMES, Sinal, type Historia } from "./agile-pecas
 import { useBatida, useBusca, useLiveCalmo } from "./data";
 import { contagem, dataCurta, int } from "./format";
 import { useIdioma } from "./Idioma";
+import { Sigla } from "./Sigla";
 import { localAtual, t, type Chave } from "@/lib/idioma";
 import { linhas, tempo, trechos, type AgileDaLinha, type EstadoDoTrecho, type FactoryDaLinha, type LinhaDoEpico, type Passagem, type Trecho } from "@/lib/passagens";
 
@@ -154,7 +155,7 @@ export function LinhaDoTempo({ cab, dados, falhou, tentar, factory }: { cab: Rea
   const temGrade = janela.length > 0;
 
   // a faixa aberta acompanha a atualização: o popover lê o que cada faixa mostra agora
-  const mapa = new Map<string, { nome: string; trechos: Trecho[] }>();
+  const mapa = new Map<string, { nome: string; numero?: number; chave: string | undefined; trechos: Trecho[] }>();
 
   useEffect(() => {
     const mede = () => setPxDoDia((diasRef.current?.clientWidth ?? 0) / n);
@@ -226,7 +227,7 @@ export function LinhaDoTempo({ cab, dados, falhou, tentar, factory }: { cab: Rea
     const k = l.epico ?? `sem:${f.factory}`;
     const nome = l.epico === null ? t("Ainda sem épico") : (e?.nome ?? l.epico);
     const aberto = abertos.has(k);
-    mapa.set(`e:${k}`, { nome, trechos: l.trechos });
+    mapa.set(`e:${k}`, { nome, chave: e?.chave, trechos: l.trechos });
     return (
       <Fragment key={k}>
         <div className="lt-linha" data-cor-epico={e?.cor}>
@@ -235,18 +236,24 @@ export function LinhaDoTempo({ cab, dados, falhou, tentar, factory }: { cab: Rea
               <Icone d={ICONES.abre} />
             </button>
             <span className="agile-marca" aria-hidden="true" />
-            {l.epico === null ? <span>{nome}</span> : <a href={`/agile/epicos/${l.epico}`}>{nome}</a>}
+            <span className="sg-nome">
+              <Sigla chave={e?.chave} />
+              {l.epico === null ? <span>{nome}</span> : <a href={`/agile/epicos/${l.epico}`}>{nome}</a>}
+            </span>
           </div>
           <Faixa id={`e:${k}`} nome={nome} trechos={l.trechos} acabou={l.acabou} ini={ini} fim={fim} agora={agora} abre={abre} />
         </div>
         {aberto &&
           historiasDo(l).map((h) => {
             const tr = trechos([passagens[String(h.numero)] ?? []], agora);
-            mapa.set(`h:${h.numero}`, { nome: h.titulo, trechos: tr });
+            mapa.set(`h:${h.numero}`, { nome: h.titulo, numero: h.numero, chave: h.chave, trechos: tr });
             return (
               <div key={`h${h.numero}`} className="lt-linha" data-historia>
                 <div className="lt-nome">
-                  <a href={`/tarefas/${h.numero}`}>{h.titulo}</a>
+                  <span className="sg-nome">
+                    <Sigla numero={h.numero} chave={h.chave} />
+                    <a href={`/tarefas/${h.numero}`}>{h.titulo}</a>
+                  </span>
                 </div>
                 <Faixa id={`h:${h.numero}`} nome={h.titulo} trechos={tr} acabou={h.coluna === "concluida" ? Date.parse(h.terminadaEm ?? "") : null} ini={ini} fim={fim} agora={agora} abre={abre} />
               </div>
@@ -265,7 +272,10 @@ export function LinhaDoTempo({ cab, dados, falhou, tentar, factory }: { cab: Rea
     const texto = (
       <>
         <span className="agile-marca" aria-hidden="true" />
-        <b>{nome}</b>
+        <span className="sg-nome">
+          <Sigla chave={e?.chave} />
+          <b>{nome}</b>
+        </span>
         <span>{`${quadro} · ${t(l.historias.length === 1 ? "{a} de {b} história pronta" : "{a} de {b} histórias prontas", { a: int(l.prontas), b: int(l.historias.length) })}`}</span>
         <BarraDaLista historias={hs} />
       </>
@@ -368,7 +378,10 @@ export function LinhaDoTempo({ cab, dados, falhou, tentar, factory }: { cab: Rea
       <div ref={popover} popover="auto" role="dialog" className="lt-passagens" aria-label={aberta?.nome}>
         {aberta && (
           <>
-            <h3>{aberta.nome}</h3>
+            <h3>
+              <Sigla numero={mapa.get(aberta.id)?.numero} chave={mapa.get(aberta.id)?.chave} />
+              {aberta.nome}
+            </h3>
             <ul>
               {itens.map(([a, b, s], k) => (
                 <li key={k}>

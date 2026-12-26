@@ -92,13 +92,11 @@ export function SinaisDoPapel({ sinais }: { sinais: Sinal[] }) {
   );
 }
 
-/** O que o cartão mostra do papel: a marca "parada" (SM, a partir de 3 dias; o tempo já está em "há quanto"), o seu valor (PO) ou o custo (PM), e a marca de quem entrou depois do começo. */
-export function DadosDoPapel({ papel, dias, seu, custo, depois }: { papel: Papel; dias: number | null; seu: number | null; custo: number | null | undefined; depois: boolean }) {
+/** O que o cartão mostra do papel além do que ele já diz: o seu valor (PO) e a marca de quem entrou depois do começo. */
+export function DadosDoPapel({ papel, seu, depois }: { papel: Papel; seu: number | null; depois: boolean }) {
   return (
     <>
-      {papel === "sm" && dias !== null && dias >= 3 && <span className="sq-dias" data-parada="">{t("parada")}</span>}
       {papel === "po" && <span className="sq-seu">{seu !== null ? t("Você {n}", { n: int(seu) }) : t("seus pontos?")}</span>}
-      {papel === "pm" && <span className="sq-custo">{custo === null || custo === undefined ? t("custo ainda não calculado") : usd(custo)}</span>}
       {depois && <span className="sq-depois">{t("entrou depois do começo")}</span>}
     </>
   );

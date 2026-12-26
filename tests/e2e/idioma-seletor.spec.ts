@@ -265,11 +265,11 @@ test("IS-10: trocar o idioma não recomeça a página: o que está nela continua
     const marca = () => page.evaluate(() => { const es = [...document.querySelectorAll(".shell *")] as (Element & { visto?: true })[]; const novos = es.filter((e) => !e.visto).length; es.forEach((e) => (e.visto = true)); return novos; });
     expect(await marca(), `${rota}: a página tem conteúdo`).toBeGreaterThan(5);
     await expect.poll(marca, { message: `${rota}: parou de mudar`, intervals: [700] }).toBe(0);
-    // folha ao-vivo-em-todas: o aviso do Dashboard é a pílula do quadro (o LiveStatus saiu)
-    if (rota === "/") await expect(page.locator(".quadro-cab .ao-rotulo")).toHaveText(/^Ao vivo$/);
+    // folha ao-vivo-em-todas: o aviso do Dashboard é a pílula da faixa (o LiveStatus saiu; a pílula mora na faixa desde 08f8d847)
+    if (rota === "/") await expect(page.locator("[data-testid=faixa] .ao-rotulo")).toHaveText(/^Ao vivo$/);
     await radio(page, "en").click();
     await barraEm(page, "en", rota);
-    if (rota === "/") await expect(page.locator(".quadro-cab .ao-rotulo")).toHaveText(/^Live$/);
+    if (rota === "/") await expect(page.locator("[data-testid=faixa] .ao-rotulo")).toHaveText(/^Live$/);
     expect(await marca(), `${rota}: elementos criados de novo pela troca`).toBe(0);
     await page.context().close();
   }

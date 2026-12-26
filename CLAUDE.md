@@ -70,7 +70,7 @@ Se o navegador dos testes reclamar de `libasound.so.2`, aponte `LD_LIBRARY_PATH`
 |---|---|---|
 | `src/app` (raiz) | Dashboard; com `?run=` vira a execução | números do alto e o Quadro Kanban |
 | `agentes` | Agentes | lista, rankings e detalhe |
-| `agile` | Agile | sete visões por `?visao=`; abre em Épicos; `agile/epicos/[chave]` é a página de um épico |
+| `agile` | Agile | oito visões por `?visao=`; abre em Épicos; `agile/epicos/[chave]` é a página de um épico; a visão Pessoas é `components/Pessoas.tsx` e as subtarefas da gaveta são `components/Subtarefas.tsx` |
 | `bots` | Bots | menu de três pontos: quatro números e a tabela por bot |
 | `desempenho` | Desempenho | menu de três pontos |
 | `tipos-de-tarefas` | Tipos de Tarefas | menu de três pontos: tabela de tipos, com mediana, p90, p99 e casos |
@@ -85,7 +85,7 @@ Se o navegador dos testes reclamar de `libasound.so.2`, aponte `LD_LIBRARY_PATH`
 
 ### Rotas de `src/app/api`
 
-`agentes`; `agile` (`como`, `epicos`, `historias/[n]`, `rituais`, `sprints`, `trabalho`); `bots`; `caminho`; `dashboard`; `desempenho`; `factories` (`fluxo`); `faixa`; `finops` (`tarefas`); `ingest`; `provenance`; `quadro` (`ordem`, `revisao`); `runs` (`[id]`, `[id]/agentes/[agente]`, `[id]/spans`, `[id]/spans/[passo]`, `[id]/spans/[passo]/io`, `[id]/tree`); `siglas`; `stream`; `tarefas/[n]` (`spec`, `comentarios`); `tipos`; `tokenomics` (`camadas`, `chamadas`); `traces/[id]` (`json`, `passos`); `vigia` (`historico`).
+`agentes`; `agile` (`como`, `epicos`, `historias/[n]`, `pessoas`, `rituais`, `sprints`, `subtarefas`, `trabalho`); `bots`; `caminho`; `dashboard`; `desempenho`; `factories` (`fluxo`); `faixa`; `finops` (`tarefas`); `ingest`; `provenance`; `quadro` (`ordem`, `revisao`); `runs` (`[id]`, `[id]/agentes/[agente]`, `[id]/spans`, `[id]/spans/[passo]`, `[id]/spans/[passo]/io`, `[id]/tree`); `siglas`; `stream`; `tarefas/[n]` (`spec`, `comentarios`); `tipos`; `tokenomics` (`camadas`, `chamadas`); `traces/[id]` (`json`, `passos`); `vigia` (`historico`).
 
 ## Como o dado anda
 
@@ -162,9 +162,12 @@ Procure antes de criar outra. Todo arquivo de `src/server` e dos adapters está 
 | `agile/sprints.ts`, `agile/rituais.ts` | início e revisão das sprints, e a agenda da sprint, em `sprints.jsonl` e `rituais.jsonl` (só cresce) |
 | `agile/conversas.ts` | conversa de cada tarefa do Orca, guardada no painel (nunca escrita no Orca) |
 | `agile/como.ts` | lê `como-trabalhamos.json`, fora do repo, e valida campo a campo |
+| `agile/pessoas.ts` | pessoas das histórias em `pessoas.json` (0600), reescrito inteiro a cada gravação |
+| `agile/subtarefas.ts` | subtarefas das histórias em `subtarefas.jsonl` (só cresce); os pontos delas não somam no épico |
 | `painel-arquivo.ts` | ordem do quadro, tag Revisão, pontos e épicos guardados pelo painel em `painel.jsonl` |
 | `comentarios.ts` | comentário do dono numa tarefa: guarda no painel e, se pedido e ligado, avisa o bot dono pelo Orca (até 10 avisos por hora) |
 
+- Dado de pessoa (nome, papel, contato) mora só em `pessoas.json`, na pasta de `OBS_AGILE`, fora do repositório: não vai para log, outra resposta, outro arquivo nem pedido a agente.
 - Número na tela tem fonte que a pessoa abre (`/api/provenance`, `components/Provenance.tsx`).
 - Falta de dado aparece como falta ("sem dado", "custo não calculado", "parcial"), nunca como zero.
 - Dólar é estimativa em equivalente de API, não é cobrança.

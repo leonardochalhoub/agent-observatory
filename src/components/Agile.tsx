@@ -15,15 +15,19 @@ import { contagem, dataCurta, diaCurto, int, NO_DATA, numero } from "./format";
 import { useIdioma } from "./Idioma";
 import { MUDOU_HISTORIA } from "./MudaHistoria";
 import { NovoEpico } from "./NovoEpico";
+import { Pessoas } from "./Pessoas";
+import { Subtarefas } from "./Subtarefas";
 import { periodoDaFaixa, usePeriodo } from "./FactoryNoTopo";
 import { QuadroAgile, type HistoriaDoQuadro } from "./QuadroAgile";
 import { MUDOU_SPRINT } from "./sprint-quadro";
 import { Backlog } from "./Backlog";
 import { LinhaDoTempo } from "./LinhaDoTempo";
 import { Relatorios } from "./Relatorios";
+import { Sigla } from "./Sigla";
 import { nomeDoAutor } from "@/lib/conversa";
 import { canonico } from "@/lib/endereco";
 import { haQuanto } from "@/lib/factories";
+import type { Escala } from "@/lib/escala-pontos";
 import { datas, t, type Chave } from "@/lib/idioma";
 import { formatDateTime } from "@/lib/period";
 import { proximaSprint, sprintDoAno, type Sprint } from "@/lib/sprint";
@@ -154,8 +158,10 @@ export function LinhaDaHistoria({ h, q }: { h: Historia; q: string }) {
   const dica = [h.terminadaEm && t("Fechada em {data}", { data: dataCurta(h.terminadaEm) }), h.mexidaEm && t("Último movimento em {data}", { data: dataCurta(h.mexidaEm) })].filter(Boolean).join("\n");
   return (
     <div className="agile-historia" data-cancelada={h.coluna === null ? true : undefined}>
-      <span className="agile-chave">{h.chave}</span>
-      <a className="agile-titulo" href={`/tarefas/${h.numero}`}>{realca(h.titulo, q)}</a>
+      <span className="sg-nome">
+        <Sigla numero={h.numero} chave={h.chave} classe="agile-chave" />
+        <a className="agile-titulo" href={`/tarefas/${h.numero}`}>{realca(h.titulo, q)}</a>
+      </span>
       <span className="agile-lado">
         <span className="agile-situacao" data-situacao={s}>
           <Sinal s={s} lado={14} />
@@ -233,25 +239,27 @@ function BlocoDoEpico({ grupo, inteiro, aberto, alterna, medida, q }: { grupo: G
         </button>
         <div className="agile-epico-nome">
           <span className="agile-marca" aria-hidden="true" />
-          <b>
-            {e ? (
-              <a href={`/agile/epicos/${e.chave}`} onClick={(ev) => ev.stopPropagation()}>
-                {realca(e.nome, q)}
-              </a>
-            ) : (
-              nome
-            )}
-            {r.n > 0 && r.q.concluida === r.n && (
-              <span className="agile-pronto">
-                <Sinal s="concluida" lado={12} />
-                {t("pronto")}
-              </span>
-            )}
-          </b>
+          <span className="sg-nome">
+            <Sigla chave={e?.chave} classe="agile-chave" />
+            <b>
+              {e ? (
+                <a href={`/agile/epicos/${e.chave}`} onClick={(ev) => ev.stopPropagation()}>
+                  {realca(e.nome, q)}
+                </a>
+              ) : (
+                nome
+              )}
+              {r.n > 0 && r.q.concluida === r.n && (
+                <span className="agile-pronto">
+                  <Sinal s="concluida" lado={12} />
+                  {t("pronto")}
+                </span>
+              )}
+            </b>
+          </span>
           <p>
             {e ? (
               <>
-                <span className="agile-chave">{e.chave}</span>
                 <span className="agile-estreito">{textoDoPeriodo(inteiro)} · </span> {e.objetivo}
               </>
             ) : (
@@ -436,6 +444,14 @@ export function SprintBarra({ factory, historias, nomes }: { factory: string | n
   const b = a + pontosDe(naoTerminadas);
   const c = pontosDe(passam);
 
+  const chaveDe = new Map(historias.map((h) => [h.numero, h.chave] as const));
+  const nomeComSigla = (h: { numero: number; titulo: string }) => (
+    <span className="sg-nome sg-revisao">
+      <Sigla numero={h.numero} chave={chaveDe.get(h.numero)} />
+      <span className="sprint-nome">{h.titulo}</span>
+    </span>
+  );
+
   /** Um pedido de ação; devolve o que o servidor respondeu, ou `null` com a tela atualizada. Um pedido por vez. */
   const envia = async (corpo: Record<string, unknown>): Promise<unknown> => {
     if (!estado || ocupado.current) return null;
@@ -517,7 +533,7 @@ export function SprintBarra({ factory, historias, nomes }: { factory: string | n
             <ul className="sprint-lista">
               {feitas.map((h) => (
                 <li key={h.numero}>
-                  <span className="sprint-nome">{h.titulo}</span>
+                  {nomeComSigla(h)}
                   <span className="sprint-pts">{ptsDe(h.pontos)}</span>
                 </li>
               ))}
@@ -526,13 +542,13 @@ export function SprintBarra({ factory, historias, nomes }: { factory: string | n
             <ul className="sprint-lista">
               {naoTerminadas.map((h) => (
                 <li key={h.numero}>
-                  <span className="sprint-nome">{h.titulo}</span>
+                  {nomeComSigla(h)}
                   <span className="sprint-pts">{ptsDe(h.pontos)}</span>
                   {revisao ? (
                     <span>{h.destino === "backlog" ? t("Voltar ao backlog") : t("Sprint {n}", { n: numero(proximoNum) })}</span>
                   ) : (
                     <select
-                      aria-label={t("OBS-{n}", { n: h.numero })}
+                      aria-label={chaveDe.get(h.numero) ?? h.titulo}
                       value={h.destino === "backlog" ? "b" : String(proximoNum)}
                       onChange={(ev) => setDestinos((antes) => ({ ...antes, [h.numero]: ev.target.value === "b" ? "backlog" : "proxima" }))}
                     >
@@ -703,6 +719,8 @@ function HistoriaNaGaveta({ dados }: { dados: Resposta | null }) {
       }}
       onPointerDown={(ev) => {
         if (ev.target !== ev.currentTarget || ev.clientX >= ev.currentTarget.getBoundingClientRect().left) return;
+        // sem isto o toque no fundo leva o foco ao `body` depois de ele voltar à história
+        ev.preventDefault();
         engoleOClique();
         ev.currentTarget.close();
         fecha();
@@ -745,20 +763,23 @@ function HistoriaNaGaveta({ dados }: { dados: Resposta | null }) {
               custo: trabalho.data ? (trabalho.data.custos[String(ver)] ?? null) : undefined,
               pediu: criada ? nomeDoAutor(criada.autor) : null,
               corpo: h && (
-                <section className="sec">
-                  <h3>{t("Descrição")}</h3>
-                  {h.descricao ? <Texto texto={h.descricao} termo="" /> : <p>{t("sem dado")}</p>}
-                  <h3>{t("Critério de aceite")}</h3>
-                  {criterios.length ? (
-                    <ul>
-                      {criterios.map((linha, i) => (
-                        <li key={i}>{linha}</li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p>{t("sem dado")}</p>
-                  )}
-                </section>
+                <>
+                  <section className="sec">
+                    <h3>{t("Descrição")}</h3>
+                    {h.descricao ? <Texto texto={h.descricao} termo="" /> : <p>{t("sem dado")}</p>}
+                    <h3>{t("Critério de aceite")}</h3>
+                    {criterios.length ? (
+                      <ul>
+                        {criterios.map((linha, i) => (
+                          <li key={i}>{linha}</li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p>{t("sem dado")}</p>
+                    )}
+                  </section>
+                  <Subtarefas key={ver} numero={ver} pontos={item?.pontos?.valor ?? null} escala={(item?.pontos as { escala?: Escala } | null | undefined)?.escala} />
+                </>
               ),
             }}
           />
@@ -804,7 +825,7 @@ export function Agile() {
     const chave = criado.chave || data?.epicos.find((e) => e.factory === criado.factory && e.nome === criado.nome)?.chave;
     // sem a chave, a linha "Ainda sem épico" (que não tem chave) casaria
     if (!chave) return;
-    const linha = [...document.querySelectorAll(".agile-epico-linha")].find((el) => el.querySelector("p .agile-chave")?.textContent === chave);
+    const linha = [...document.querySelectorAll(".agile-epico-linha")].find((el) => el.querySelector(".agile-epico-nome .agile-chave")?.textContent === chave);
     if (!(linha instanceof HTMLElement)) return;
     linha.tabIndex = -1;
     linha.style.outlineOffset = "-2px";
@@ -875,6 +896,22 @@ export function Agile() {
     );
   }
   if (params.get("visao") === "como") return <ComoTrabalhamos />;
+  if (params.get("visao") === "pessoas") {
+    return (
+      <div className="agile">
+        <Pessoas
+          cab={
+            <>
+              <h1 className="sr-only">{t("Agile")}</h1>
+              <AoVivo dados={certo} />
+              <VisoesDaAgile />
+            </>
+          }
+          dados={data}
+        />
+      </div>
+    );
+  }
   if (params.get("visao") === "relatorios") {
     return (
       <div className="agile">

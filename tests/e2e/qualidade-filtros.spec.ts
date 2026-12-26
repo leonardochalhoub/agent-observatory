@@ -1,5 +1,5 @@
 // F6f qualidade-filtros: aviso do cost-state com uma ação só; filtros valem ao mudar (sem Atualizar), com espera curta.
-import { expect, int, openFinops, setProject, setRange, test } from "./app";
+import { expect, int, openFinops, painelPersonalizado, setProject, setRange, test } from "./app";
 
 const FINOPS = /\/api\/finops\?(?!.*more=)/;
 
@@ -28,13 +28,13 @@ test("QF-2 (guarda): mudar período, datas e projeto muda os números sem outro 
   await openFinops(page, app);
   const calls = page.locator('[data-field="calls"] [data-metric]').first();
   const periodo = await app.json("/api/finops?period=semana");
-  await page.getByTestId("period-semana").click();
-  await expect(page.getByTestId("period-semana")).toHaveAttribute("aria-pressed", "true");
+  await page.getByTestId("periodo-semana").click();
+  await expect(page.getByTestId("periodo-semana")).toHaveAttribute("aria-pressed", "true");
   await expect(calls).toHaveText(int(periodo.total.calls));
   const intervalo = await app.json("/api/finops?period=intervalo&from=2026-12-12&to=2026-12-12");
   await setRange(page, "2026-12-12", "2026-12-12");
   await expect(calls).toHaveText(int(intervalo.total.calls));
-  await page.getByTestId("period-mes").click();
+  await page.getByTestId("periodo-mes").click();
   const projeto = await app.json("/api/finops?period=mes&project=f-tree");
   await setProject(page, "f-tree");
   await expect(calls).toHaveText(int(projeto.total.calls));
@@ -49,12 +49,12 @@ test("QF-3: mudanças rápidas seguidas fazem no máximo 1 busca depois da esper
   });
   // três cliques em sequência rápida (o React refaz a tela entre eles): sem a espera, cada um sairia como um pedido
   await page.evaluate(async () => {
-    for (const id of ["period-dia", "period-semana", "period-6meses"]) {
+    for (const id of ["periodo-dia", "periodo-semana", "periodo-6meses"]) {
       (document.querySelector(`[data-testid="${id}"]`) as HTMLElement).click();
       await new Promise((r) => setTimeout(r, 0));
     }
   });
-  await expect(page.getByTestId("period-6meses")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("periodo-6meses")).toHaveAttribute("aria-pressed", "true");
   await page.waitForTimeout(1_500);
   expect(pedidos).toEqual(["6meses"]);
   await expect(page.getByTestId("loaded-at")).toBeVisible();
@@ -78,9 +78,10 @@ test("QF-4: o aviso do cost-state tem exatamente 1 controle (ver a fonte) e o de
 test("QF-5: os rótulos das datas são só De e Até (F7b, sem formato) e os campos são pt-BR", async ({ page, start }) => {
   const app = await start();
   await openFinops(page, app);
-  for (const [id, nome] of [["period-from", "De"], ["period-to", "Até"]] as const) {
-    const campo = page.getByTestId(id);
+  const painel = await painelPersonalizado(page);
+  for (const nome of ["De", "Até"]) {
+    const campo = painel.getByLabel(nome, { exact: true });
     await expect(campo.locator("xpath=ancestor::label")).toHaveText(new RegExp(`^\\s*${nome}\\s*$`));
-    await expect(campo).toHaveAttribute("lang", "pt-BR");
+    expect(await campo.evaluate((e) => e.closest("[lang]")?.getAttribute("lang"))).toBe("pt-BR");
   }
 });

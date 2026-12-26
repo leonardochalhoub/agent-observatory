@@ -1,5 +1,5 @@
 "use client";
-import { type ReactNode, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Bar, BarChart, Cell, CartesianGrid, LabelList, ResponsiveContainer, Text, Tooltip, XAxis, YAxis } from "recharts";
 import type { Metric } from "@/server/metrics";
 import type { Bucket } from "@/lib/period";
@@ -90,15 +90,30 @@ type Painel = {
   nota?: ReactNode;
 };
 
-/** O valor escrito acima de uma barra, no meio dela: o texto que o balão do mesmo dia usa; sem valor, nada. */
+/** O valor escrito acima de uma barra, no meio dela: o texto que o balão do mesmo dia usa; sem valor, nada. A caixa do texto ganha um fundo do cartão, medido no desenho, para a grade não passar atrás dele. */
 function RotuloDaBarra({ x, y, width, index, linhas, texto }: { x?: number | string; y?: number | string; width?: number | string; index?: number; linhas: Linha[]; texto: (m: Metric) => string | null }) {
+  const grupo = useRef<SVGGElement>(null);
   const linha = linhas[Number(index)];
   const rotulo = linha ? texto(linha.metric) : null;
+  // a caixa do texto só se conhece depois do desenho: o fundo é posto sobre ela a cada pintura
+  useLayoutEffect(() => {
+    const txt = grupo.current?.querySelector("text.rotulo-valor");
+    const fundo = grupo.current?.querySelector("rect.fundo-rotulo");
+    if (!txt || !fundo) return;
+    const b = (txt as SVGGraphicsElement).getBBox();
+    fundo.setAttribute("x", String(b.x - 2));
+    fundo.setAttribute("y", String(b.y - 2));
+    fundo.setAttribute("width", String(b.width + 4));
+    fundo.setAttribute("height", String(b.height + 4));
+  });
   return rotulo ? (
     // o content do LabelList recebe o topo da barra: o texto sobe 6 px para não descer sobre ela
-    <Text x={Number(x) + Number(width) / 2} y={y} dy={-6} textAnchor="middle" verticalAnchor="end" className="rotulo-valor">
-      {rotulo}
-    </Text>
+    <g ref={grupo}>
+      <rect className="fundo-rotulo" />
+      <Text x={Number(x) + Number(width) / 2} y={y} dy={-6} textAnchor="middle" verticalAnchor="end" className="rotulo-valor">
+        {rotulo}
+      </Text>
+    </g>
   ) : null;
 }
 
