@@ -34,6 +34,10 @@ evidence_refs: []
 
 tests:
   na: "testes comitados antes da assinatura: tests/unit/finops-conta-uma-leitura.spec.ts e tests/e2e/finops-grade-rotulos.spec.ts"
+signed_off: true
+signed_off_by: supervisor:Lia
+signed_off_at: 2026-12-26T13:14:43Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:9332c0ce68cdafd362afad3ce2c51c7fc82dcda82c5d7b200882caf3ef52780b
 ---
 
 # FinOps: a conta do topo e do rodapé numa leitura, e a grade fora dos rótulos
