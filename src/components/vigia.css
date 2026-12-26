@@ -9,28 +9,25 @@
 .vigia-olho svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: 0.7; }
 .vigia:is(:hover, :focus-within) .vigia-olho svg { opacity: 1; }
 
-/* a forma, além da palavra: íris cheia (olhando, agindo), vazia (ligando), meia pálpebra pontilhada (sem sinal) e cortada (desligado) */
+/* a forma, além da palavra: íris cheia (olhando, agindo), pálpebra caída (ligando), meia pálpebra pontilhada (sem sinal) e olho fechado (desligado) */
 .vigia-olho svg .iris.cheia { fill: currentColor; }
 .vigia-olho svg .pont { stroke-dasharray: 1 3.2; }
 .vigia-olho svg .meia { fill: currentColor; stroke: none; }
 .vigia[data-estado="sem-sinal"] .vigia-olho svg { color: var(--espera-t); opacity: 1; }
-.vigia-olho svg .vigia-corte { stroke: var(--color-canvas); stroke-width: 6; }
 @media (prefers-reduced-motion: no-preference) {
   .vigia[data-estado="agindo"] .iris { animation: vigia-olha 1.6s ease-in-out infinite; }
   .quadro[data-pausado] .vigia[data-estado="agindo"] .iris { animation-play-state: paused; }
+  .vigia[data-estado="ligando"] .iris.pulsa { animation: vigia-liga 1.2s ease-in-out infinite; }
 }
 @keyframes vigia-olha { 0%, 100% { transform: translateX(-3px); } 50% { transform: translateX(3px); } }
+@keyframes vigia-liga { 50% { opacity: .25; } }
 
-.vg-selo { display: inline-flex; flex: none; align-items: center; gap: 4px; height: 24px; padding: 0 10px 0 4px; border-radius: 12px; background: var(--ao-trilho); color: var(--color-ink); font-size: 12px; white-space: nowrap; }
-.vg-selo b { text-transform: uppercase; letter-spacing: .06em; }
-.vg-falha, .vg-falha .ao-sinal { color: var(--espera-t); }
-.vg-selo.vg-falha { background: var(--color-subtle); }
-.vg-falha .ao-sinal svg.tri { left: 2px; top: 2px; width: 16px; height: 16px; fill: none; }
-.vg-off { font-size: 12px; color: var(--color-muted); }
-
-.vg-dados { display: inline-flex; align-items: center; gap: 8px; min-height: 28px; padding: 0 4px; background: none; border: 0; font-size: 12px; line-height: 16px; color: var(--color-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.vg-dados { display: inline-flex; align-items: center; gap: 16px; letter-spacing: .01em; min-height: 28px; padding: 0 4px; background: none; border: 0; font-size: 12px; line-height: 16px; color: var(--color-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .vg-dados:focus-visible { outline: 2px solid var(--color-strong); outline-offset: 1px; }
-.vg-modelo { padding: 0 6px; border: 1px solid var(--color-control-border); border-radius: var(--radius-sm); font-size: 12px; line-height: 16px; color: var(--color-ink); }
+/* o modelo é só texto; meio transparente ainda acima de 4,5:1, cheio ao apontar ou focar */
+.vg-custo { opacity: .8; }
+.vg-modelo { opacity: .9; font-weight: 500; }
+.vg-dados:is(:hover, :focus-visible) > span { opacity: 1; }
 
 /* cartão e erro: abaixo da linha; o padding de cima é a ponte do mouse até eles */
 .vigia-flutua { position: absolute; left: 0; top: 100%; z-index: 20; display: grid; gap: 4px; width: min(300px, calc(100vw - 16px)); padding-top: 4px; }
@@ -64,11 +61,6 @@
   .vg-texto button { min-height: 44px; }
 }
 
-@media (max-width: 1199px) {
-  .vg-selo { padding: 0 2px; }
-  .vg-selo b, .vg-off { display: none; }
-}
-
 /* até 900 px: custo em cima e modelo embaixo num bloco de 44 px; as margens negativas não deixam a linha engordar */
 @media (max-width: 900px) {
   /* sem mínimo (B-11): a direita da linha não desce */
@@ -76,6 +68,9 @@
   .vigia-olho { height: 44px; margin-block: -13px; margin-inline: -4px; }
   .vg-hora { display: none; }
   /* sem largura, "modelo sem dado" quebra em duas linhas em vez de passar por cima da pílula ao lado */
-  .vg-dados { flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; min-width: 44px; min-height: 44px; margin-block: -10px; white-space: normal; text-align: left; }
-  .vg-custo { white-space: nowrap; }
+  .vg-dados { flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; padding: 0; letter-spacing: 0; line-height: 14px; min-width: 44px; min-height: 44px; margin-block: -10px; white-space: normal; text-align: left; }
+  .vg-custo { white-space: nowrap; line-height: 14px; }
+  /* nome em cima, temperatura embaixo; o " · " some da vista e continua no texto */
+  .vg-modelo { display: flex; flex-direction: column; line-height: 14px; overflow-wrap: anywhere; }
+  .vg-ponto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
