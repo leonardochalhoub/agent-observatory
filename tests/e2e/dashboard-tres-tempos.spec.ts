@@ -146,9 +146,10 @@ test("TD-3 com uma factory escolhida, os bots mostram \"–\" e a parte diz \"s�
   await expect(explicacao(page)).toContainText("aparecem só no total");
   await expect(explicacao(page)).not.toContainText("US$ 2,00");
   await page.keyboard.press("Escape");
-  // fonte (B-8): o número de agentes abre a janela com a regra "Horas de agente"
+  // lista (B-2): o número de agentes é link para a lista das horas dos agentes; a fonte é o "Ver a fonte" da parte (B-3)
   await page.goto(app.url("/"));
-  await numero(page, "agentes").getByRole("button").click();
+  await expect(numero(page, "agentes").getByRole("link")).toHaveAttribute("href", /\/lista\/horas\?parte=agentes/);
+  await bloco(page, "agentes").getByTestId("ver-fonte").click();
   await expect(page.getByTestId("provenance")).toContainText("Horas de agente");
   await page.keyboard.press("Escape");
   // falha: sem total de tempo, as três partes dizem "sem dado" e os cartões seguem
