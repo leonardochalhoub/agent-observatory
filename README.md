@@ -297,6 +297,8 @@ The three-dot button, at the end of the bar, holds the pages that do not fit in 
 
 _Each card is an agent, with model, state and value; the lines show who called whom. Tap to enlarge._
 
+**Comment on a task.** Under the list in **Conversation**, the **Your comment** field keeps your note in the panel, and it is still there after a reload. With **Notify the bot** checked (it starts checked), the panel also sends the note to the task's owner bot through Orca. Uncheck the box to keep one comment from notifying the bot. To turn it off for good, set `avisar_bot` to `false` in `config/observatory.json`. The panel notifies at most 10 times an hour; past that, the comment is still saved and the screen says it was not notified.
+
 **A trace** shows the request and the response at a glance. The rest sits behind buttons, such as **More details**, and the whole trace comes out in **Download JSON**.
 
 ![Each row is a step of the trace. Tap the image to enlarge.](docs/img/trace-en.png)

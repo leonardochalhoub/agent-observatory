@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-26T06:19:31Z
-graph_revision_digest: sha256:f7cff458aab67fc8bd554126b3f2568ef5fd16af8c2c619a139bd29e41e0eed0
+graph_revision_digest: sha256:e5640571f629d673ffdd4cd9abf8b135346b14a7e15d184689c320b869c09e9b
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1615,6 +1615,18 @@ tasks:
   validator_version: 2
 - id: T-20261222-coluna-esperando-texto
   path: cvg/tasks/T-20261222-coluna-esperando-texto.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-26T06:19:31Z
+  validator_version: 2
+- id: T-20261222-comentario-guarda-e-avisa-c2
+  path: cvg/tasks/T-20261222-comentario-guarda-e-avisa-c2.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-26T06:19:31Z
+  validator_version: 2
+- id: T-20261222-comentario-guarda-e-avisa-tela-d
+  path: cvg/tasks/T-20261222-comentario-guarda-e-avisa-tela-d.md
   status: ready
   effort: S
   last_validated: 2026-12-26T06:19:31Z
@@ -3461,6 +3473,8 @@ ready_queue:
   - T-20261222-codigo-por-dia
   - T-20261222-codigo-til
   - T-20261222-coluna-esperando-texto
+  - T-20261222-comentario-guarda-e-avisa-c2
+  - T-20261222-comentario-guarda-e-avisa-tela-d
   - T-20261222-como-copia
   - T-20261222-como-medido
   - T-20261222-como-no-padrao-e
@@ -3701,8 +3715,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 531
-  ready: 502
+  total: 533
+  ready: 504
   in_progress: 0
   blocked: 0
   done: 0

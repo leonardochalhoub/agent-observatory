@@ -23,6 +23,8 @@ export interface Config {
   billing_override: Record<string, "api" | "subscription">;
   /** Registro global de nascimento dos executores (JSON Lines); null desliga. */
   nascimentos: string | null;
+  /** Se um comentário do dono pedido avisa o bot dono pelo Orca; ausente vale verdadeiro. */
+  avisar_bot: boolean;
   /** Registros dos worktrees: só a ingestão preenche; ausente fora dela. */
   livros?: Livro[];
 }
@@ -53,6 +55,8 @@ export function loadConfig(path: string = process.env.OBS_CONFIG || "config/obse
   if (typeof billing !== "object" || Array.isArray(billing)) bad("billing_override");
   if (!Object.values(billing as object).every((v) => v === "api" || v === "subscription")) bad("billing_override");
   if ((o.timezone ?? "America/Sao_Paulo") !== "America/Sao_Paulo") bad("timezone");
+  const avisarBot = o.avisar_bot === undefined ? true : o.avisar_bot;
+  if (typeof avisarBot !== "boolean") bad("avisar_bot");
 
   return {
     port: int("port", process.env.PORT ? Number(process.env.PORT) : (o.port ?? 4317), 65535),
@@ -67,5 +71,6 @@ export function loadConfig(path: string = process.env.OBS_CONFIG || "config/obse
     max_body_bytes: int("max_body_bytes", o.max_body_bytes ?? 32768, Number.MAX_SAFE_INTEGER),
     billing_override: billing as Config["billing_override"],
     nascimentos: optional("nascimentos", "~/.local/state/fabrica/nascimentos.jsonl"),
+    avisar_bot: avisarBot as boolean,
   };
 }

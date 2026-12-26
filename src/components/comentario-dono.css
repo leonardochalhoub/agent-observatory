@@ -1,0 +1,15 @@
+/* o campo do comentário, embaixo da conversa: cor só por token (claro e escuro vêm dos tokens) */
+.comentario-dono { display: grid; gap: 8px; min-width: 0; padding: 14px 16px; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-subtle); }
+.comentario-dono .comentario-rotulo { font-size: 13px; line-height: 20px; font-weight: 600; color: var(--color-ink); }
+.comentario-dono textarea { box-sizing: border-box; width: 100%; min-height: 72px; padding: 8px 10px; border: 1px solid var(--color-control-border); border-radius: 8px; background: var(--color-canvas); color: var(--color-ink); font: inherit; font-size: 14px; line-height: 20px; resize: vertical; }
+.comentario-linha { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.comentario-dono .comentario-caixa { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; line-height: 20px; font-weight: 500; color: var(--color-muted); }
+.comentario-dono .comentario-enviar { height: 32px; padding: 0 14px; border: 1px solid var(--color-control-border); border-radius: 16px; background: var(--color-canvas); color: var(--color-ink); font-size: 13px; font-weight: 600; cursor: pointer; }
+.comentario-dono .comentario-enviar:disabled { opacity: .5; cursor: default; }
+.comentario-resposta { min-height: 20px; font-size: 13px; line-height: 20px; color: var(--color-muted); }
+.comentario-resposta[data-tom="ok"] { color: var(--ok-t); }
+.comentario-resposta[data-tom="aviso"] { color: var(--color-warn); }
+.comentario-resposta[data-tom="erro"] { color: var(--erro-t); }
+@media (max-width: 899px) {
+  .comentario-dono .comentario-enviar { height: 44px; border-radius: 22px; }
+}
