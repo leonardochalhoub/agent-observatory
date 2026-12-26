@@ -29,9 +29,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T20:35:59Z
 evidence_refs: []
 
 tests:
@@ -41,6 +41,10 @@ signed_off: true
 signed_off_by: supervisor:Amélia
 signed_off_at: 2026-12-26T20:25:37Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:374b8a0eea7c2570e45c1d9149e4fea46e34357c3e50f987a7210cdc15d01f1d
+accepted_tier: 1
+accepted_attempt_id: 857c95ba-90e7-466e-a77d-e5cd6a62a250
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:374b8a0eea7c2570e45c1d9149e4fea46e34357c3e50f987a7210cdc15d01f1d
+acceptance_record_digest: sha256:47950e8f3da391b6ead8494c033aa52c654a8e97c8838041d298ce56877493e6
 ---
 Papel: worker Otto | especialista-dados-ts.
 
