@@ -12,6 +12,16 @@ test("TR-1 execução usa primeiro início do grupo e fim coerente", async ({ pa
         n.endedAt = "2026-12-26T17:30:20.876Z";
       });
       tree.nodes[1].startedAt = "2026-12-26T17:18:42.604Z";
+      tree.tempo = {
+        inicio: "2026-12-26T03:35:23.428Z",
+        fim: "2026-12-26T17:30:20.876Z",
+        decorridoMs: 50_097_448,
+        trabalhoMs: 600_000,
+        esperaMs: 49_497_448,
+        pausas: [],
+        reinicios: [],
+        comparacao: { casos: 8, mediana: { trabalhoMs: 300_000, esperaMs: 600_000 }, href: "/desempenho?tarefa=359&periodo=6meses" },
+      };
     },
   });
   const app = await start();
@@ -21,6 +31,7 @@ test("TR-1 execução usa primeiro início do grupo e fim coerente", async ({ pa
   await expect(cabecalho).toContainText("Decorrido");
   const texto = (await cabecalho.innerText()).replace(/\s+/g, " ");
   expect(texto).toContain("Início real: 26/12/2026 00:35:23");
+  expect(texto).toContain("Fim: 26/12/2026 14:30:20");
   expect(texto).toContain("Decorrido: 13 h 54 min");
 });
 

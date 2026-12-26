@@ -129,11 +129,12 @@ test("IA-4: os dados da execução estão escritos no topo, com os números da t
   await expect(folha.locator(".foto-acima")).toHaveText("Agent Observatory · Factory Horta do Bairro · Tarefa Canteiro novo · Execução");
   await expect(folha.locator(".foto-titulo .foto-nome")).toHaveText(titulo);
   await expect(folha.locator(".foto-titulo .foto-etiqueta")).toHaveText(/^\s*✓ Concluído\s*$/);
-  const [inicioComRotulo, duracaoComRotulo] = tempo.split(" · ");
+  const [inicioComRotulo, fimComRotulo, duracaoComRotulo] = tempo.split(" · ");
   const inicio = inicioComRotulo!.replace(/^Início real: /, "");
+  const fim = fimComRotulo!.replace(/^Fim: /, "");
   const duracao = duracaoComRotulo!.replace(/^Decorrido: /, "");
   const [tokens, custo] = [/^([\d.]+) tokens/.exec(total)![1], /Equivalente em API: (.+)$/s.exec(total)![1]!.trim()];
-  const base = [["Projeto", projeto], ["Início", inicio], ["Duração", duracao], ["Equivalente em API", custo], ["Total de tokens", tokens]];
+  const base = [["Projeto", projeto], ["Início", inicio], ["Fim", fim], ["Decorrido", duracao], ["Equivalente em API", custo], ["Total de tokens", tokens]];
   const tela = (id: string) => page.getByTestId(id).innerText();
   const pausaRows = await page.locator('[data-testid="cab-cartao-tempo"] ul').first().locator("li").allTextContents();
   const pausaTexto = pausaRows.map((row) => {
@@ -150,8 +151,8 @@ test("IA-4: os dados da execução estão escritos no topo, com os números da t
     ["Último reinício", reinicio],
   ];
   const valoresDaFoto = await dados(folha);
-  expect(valoresDaFoto.slice(0, 5)).toEqual(base);
-  expect(valoresDaFoto.slice(5, 10)).toEqual(tempos);
+  expect(valoresDaFoto.slice(0, 6)).toEqual(base);
+  expect(valoresDaFoto.slice(6, 11)).toEqual(tempos);
   const equipeEsperada = ["Equipe", "1 SUPERVISOR · 6 WORKERS · 2 JUÍZES"];
   expect(valoresDaFoto.at(-1)).toEqual(equipeEsperada);
   await expect(folha.locator(".foto-ligacao"), "cada tipo de ligação uma vez").toHaveText(["delegou", "retorno", "avaliação"]);
