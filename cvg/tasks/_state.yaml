@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-26T18:00:00Z
-graph_revision_digest: sha256:909cfa7bb5736a5d193300f7919af87f49f1b3b0523b21da0372a694c362dbe8
+graph_revision_digest: sha256:49f4c0ea4e040999a5b695dfc18c1a1cbeb9076ff5f458548855263d230d03e9
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1657,6 +1657,12 @@ tasks:
   validator_version: 2
 - id: T-20261222-chamada-legivel
   path: cvg/tasks/T-20261222-chamada-legivel.md
+  status: ready
+  effort: XS
+  last_validated: 2026-12-26T18:00:00Z
+  validator_version: 2
+- id: T-20261222-codex-precos-355
+  path: cvg/tasks/T-20261222-codex-precos-355.md
   status: ready
   effort: XS
   last_validated: 2026-12-26T18:00:00Z
@@ -3762,6 +3768,7 @@ ready_queue:
   - T-20261222-centavo-designer
   - T-20261222-centavo-primeiro-nivel-c2
   - T-20261222-chamada-legivel
+  - T-20261222-codex-precos-355
   - T-20261222-codigo-por-dia
   - T-20261222-codigo-til
   - T-20261222-coluna-esperando-texto
@@ -4044,8 +4051,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 580
-  ready: 551
+  total: 581
+  ready: 552
   in_progress: 0
   blocked: 0
   done: 0
