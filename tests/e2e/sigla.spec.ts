@@ -43,6 +43,9 @@ test("SG-E1: no quadro do Dashboard a sigla vem antes do título, em linha próp
     expect(await desenho(sigla), `${largura} ${tema}`).toEqual(PEDIDO);
     expect(await emCima(sigla, cartao.getByTestId("quadro-titulo")), "linha própria").toBe(true);
     await expect(cartao).toHaveAccessibleName(/^LAU-511 ?Corrigir o filtro de período da lista/);
+    // a 649 px de altura o 512 pode ficar atrás de "Ver todas": abre a coluna, sem mudar a janela pedida (R-8)
+    const mais = page.getByTestId("coluna-andamento").getByTestId("coluna-mais");
+    if ((await um(page, 512).count()) === 0) await mais.click();
     const sem = um(page, 512).getByTestId("sigla");
     await expect(sem.locator('[aria-hidden="true"]')).toHaveText("512");
     await expect(sem.locator(".sr-only")).toHaveText("tarefa 512, sem factory");
@@ -58,7 +61,8 @@ test("SG-E1: no quadro do Dashboard a sigla vem antes do título, em linha próp
 test("SG-E2: a sigla do cartão com título longo fica inteira e o botão de tirar não passa por cima dela; em es e en o nome falado muda", async ({ browser, start }) => {
   const app = await start();
   for (const [idioma, falado] of [["es", "tarea 512, sin factory"], ["en", "task 512, no factory"]] as const) {
-    const contexto = await browser.newContext({ viewport: { width: 1272, height: 649 } });
+    // aqui não se mede altura: a janela é alta para o 502 e o 512 estarem à vista
+    const contexto = await browser.newContext({ viewport: { width: 1272, height: 1000 } });
     await contexto.addCookies([{ name: "obs-idioma-escolhido", value: idioma, url: app.url("/") }]);
     const page = await contexto.newPage();
     await cena(page);
