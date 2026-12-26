@@ -131,6 +131,8 @@ Textos (es | en):
 - Adicionar pessoa
 
 ## Vermelho na base
+
+- `tests/e2e/agenda.spec.ts` AG-13: já falha no `painel-v1` sem esta tarefa (984 × 662, a página rola 46 px; medido em 26/12); fica fora do `eval_2`.
 - `tests/e2e/pessoas-tela.spec.ts`: PT-6 (colunas, cadeado, largura a 390) e PT-7 (negrito e cor).
 - `tests/e2e/convite.spec.ts`: CV-1 a CV-4 (rótulo novo, caixa e aviso).
 - `tests/unit/pessoas-tela.spec.ts`: PT-U3 (textos).
@@ -157,7 +159,7 @@ eval_1() {
 # eval_2: PT, CV e as duas telas da agenda (a gaveta muda). Build fora da trava.
 eval_2() {
   export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib"
-  cd "$(git rev-parse --show-toplevel)" && set -o pipefail && timeout 300 npm run build 2>&1 | tail -15 && flock /tmp/agent-observatory-e2e.lock timeout 1200 npx playwright test tests/e2e/pessoas-tela.spec.ts tests/e2e/convite.spec.ts tests/e2e/agenda.spec.ts tests/e2e/agenda-edicao.spec.ts --workers=2 --reporter=line 2>&1 | tail -60
+  cd "$(git rev-parse --show-toplevel)" && set -o pipefail && timeout 300 npm run build 2>&1 | tail -15 && flock /tmp/agent-observatory-e2e.lock timeout 1200 npx playwright test tests/e2e/pessoas-tela.spec.ts tests/e2e/convite.spec.ts tests/e2e/agenda.spec.ts tests/e2e/agenda-edicao.spec.ts -g '^(?!.*AG-13 )' --workers=2 --reporter=line 2>&1 | tail -60
 }
 ```
 
