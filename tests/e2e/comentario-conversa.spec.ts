@@ -61,7 +61,7 @@ test("A-1: escreve sem avisar, recarrega e vê o comentário uma vez, depois do 
   const meu = falas(page).filter({ hasText: "Loja Aurora: <b>negrito</b> e 'aspas'." });
   await expect(meu, "uma vez").toHaveCount(1);
   await expect(meu.locator("b").filter({ hasText: "negrito" }), "sem HTML interpretado").toHaveCount(0);
-  await expect(falas(page).last(), "depois do comentário do bot").toContainText("Loja Aurora: <b>negrito</b>");
+  await expect(falas(page).first(), "mais recentes primeiro: o meu vem antes do comentário do bot").toContainText("Loja Aurora: <b>negrito</b>");
   await expect(page.getByTestId("tarefa-trilho").getByRole("tab", { name: /^Conversa/ })).toHaveAccessibleName("Conversa, 2 comentários");
   expect(orca.pedidos(), "sem aviso, nada enviado ao bot").toHaveLength(0);
 });
