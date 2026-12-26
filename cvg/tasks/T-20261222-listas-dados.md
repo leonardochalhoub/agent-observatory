@@ -39,9 +39,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/lista-dados.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Iara
+signed_off_at: 2026-12-26T00:54:01Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:668f31fb737ff156f40d7f991c157be2efb0fed51a028479293fb061f75db8cc
 ---
 Papel: worker Davi | especialista-dados-ts; leia a definição dele e atue como tal.
 
