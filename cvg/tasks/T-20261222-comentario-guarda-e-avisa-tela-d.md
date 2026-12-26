@@ -1,5 +1,5 @@
 ---
-id: T-20261222-comentario-guarda-e-avisa-tela-c2
+id: T-20261222-comentario-guarda-e-avisa-tela-d
 title: "Comentário na tarefa: campo na aba Conversa, textos e documentação"
 titulo: "Comentário na tarefa: campo na aba Conversa, textos e documentação"
 status: ready
@@ -37,16 +37,15 @@ security_class: (none)
 source_action_item: "item 320"
 tracker_ref: (none)
 execution_backend: any
-signed_off: true
+signed_off: false
 evidence_refs:
   - "~/.local/share/factory/specs/320/v1.md"
   - "decomposicao da parte 1 em duas folhas (servidor e tela), porque a lista de arquivos fora de tests passa de 12"
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off_by: dono:item-320:e4863
-signed_off_at: 2026-12-26T05:25:32Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:fa482020594350bab41b19f7d0dc2e61ed21651ac5c7592ed8cb1451d2ff2db4
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 
 # Comentário na tarefa: campo na aba Conversa, textos e documentação
@@ -86,8 +85,8 @@ Spec 320 v1, parte 1, metade da tela. Depende da folha de servidor (rota, `paine
 
 ## Ciclo anterior
 
-- causa: a cena de tela nao trazia o campo ordem, um teste antigo proibe texto novo em conversa.json e o executor nao escreve em .claude
-- correcao: cena e testes corrigidos; textos em comentario.json; o supervisor escreve a excecao nos limites
+- causa: o teste de tela lia a lista na ordem contraria ao padrao da aba
+- correcao: teste le a primeira fala
 - skill: factory-licoes
 
 ## Goal
