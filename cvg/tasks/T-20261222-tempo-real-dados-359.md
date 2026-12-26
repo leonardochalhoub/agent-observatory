@@ -40,8 +40,8 @@ tests:
     - tests/unit/tempo-real-dados359.spec.ts
 signed_off: true
 signed_off_by: supervisor:Leo
-signed_off_at: 2026-12-26T17:50:34Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:cf184e37459cb5ddd448bf8328923d947f268a7ea5b4f24dbeaece0999cf02ef
+signed_off_at: 2026-12-26T17:53:48Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:5c7c7d4e84642f248fc0eb18939acd0c4e00556dae7cc022f8693c43a802f7f8
 ---
 Papel: worker dados | task-architect.
 
