@@ -29,9 +29,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T13:02:54Z
 evidence_refs: []
 
 tests:
@@ -41,6 +41,10 @@ signed_off: true
 signed_off_by: supervisor:Helena
 signed_off_at: 2026-12-26T12:56:35Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:4a24bab4da5699e495a2f3a4ea22f9e895c532c541df5d6ff8ec1395b53d8793
+accepted_tier: 1
+accepted_attempt_id: 7d97c5aa-c83a-4b32-9ecc-1e0abe20f0eb
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:4a24bab4da5699e495a2f3a4ea22f9e895c532c541df5d6ff8ec1395b53d8793
+acceptance_record_digest: sha256:8dfc3a4aacdeaea638b65194d418e0e45f2607f84b0522b7acffaaa1968e4689
 ---
 
 # Criar subtarefa responde na hora, sem travar o site
