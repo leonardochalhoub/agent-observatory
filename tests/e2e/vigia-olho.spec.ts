@@ -186,7 +186,13 @@ test("VE-4 (B-9, B-10, B-12, B-7, B-11): dica por mouse e teclado com Esc; tecla
       return h;
     });
     console.log(`MEDIDA ${w}px com=${linha.height} sem=${sem}`);
-    expect(linha.height, `${w} px: linha do título`).toBeLessThanOrEqual(sem + 0.5);
+    // até 640 px o Vigia tem a sua linha de 44 px (tarefa 339, desenho do Designer)
+    if (w > 640) expect(linha.height, `${w} px: linha do título`).toBeLessThanOrEqual(sem + 0.5);
+    else {
+      const proprio = (await vigia(page).boundingBox())!;
+      expect(proprio.width, `${w} px: o Vigia tem a linha toda`).toBeCloseTo(linha.width, 0);
+      expect(proprio.height, `${w} px: linha do Vigia`).toBeCloseTo(44, 0);
+    }
     if (w > 900) expect(linha.height).toBeCloseTo(altura, 0);
   }
 
@@ -197,7 +203,9 @@ test("VE-4 (B-9, B-10, B-12, B-7, B-11): dica por mouse e teclado com Esc; tecla
     await expect(vigia(page)).toBeVisible();
     await assentada(page);
     const linha = (await page.locator(".quadro-cab").boundingBox())!;
-    expect(linha.height, `${idioma} 390 px: linha do título`).toBeCloseTo(32, 0);
+    const proprio = (await vigia(page).boundingBox())!;
+    expect(proprio.width, `${idioma} 390 px: o Vigia tem a linha toda`).toBeCloseTo(linha.width, 0);
+    expect(proprio.height, `${idioma} 390 px: linha do Vigia`).toBeCloseTo(44, 0);
     const custo = (await page.getByTestId("vigia-custo").boundingBox())!;
     expect(custo.x + custo.width, `${idioma} 390 px: custo dentro da largura`).toBeLessThanOrEqual(390);
     // inteiro, sem reticências: o que o texto mede cabe na caixa que ele tem
