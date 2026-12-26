@@ -23,14 +23,22 @@
 
 /* cartão: 84 px com o conteúdo de uma linha de cada parte; cresce só se um texto quebrar (nada é cortado) */
 .indicador {
-  display: flex; flex-direction: column; min-width: 0; min-height: 84px; box-sizing: border-box;
+  position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 84px; box-sizing: border-box;
   padding: 11px 12px; background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-md);
 }
+/* o número com lista é link que cobre o cartão (::after); "Ver a fonte" (.fonte) fica por cima dele e não é filho do link */
+.indicador:has(a.abre:hover) { border-color: var(--color-strong); }
+a.abre { color: var(--color-ink); text-decoration: none; }
+a.abre::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius-md); }
+.fonte { position: relative; z-index: 1; min-height: 24px; padding: 0 8px; font-size: 12px; line-height: 16px; }
 .indicador h2 { margin: 0; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--color-muted); }
 .indicador-numero { margin: 0; min-height: 28px; font-size: 24px; line-height: 28px; font-weight: 600; color: var(--color-ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .indicador-linha { margin: 0; min-height: 16px; font-size: 12px; line-height: 16px; color: var(--color-muted); }
 .indicador-numero .esqueleto { display: block; width: 60%; height: 20px; margin: 4px 0; }
 .indicador-numero button.num { font: inherit; color: inherit; white-space: nowrap; }
+/* o número e o "Ver a fonte" dividem a linha de 28 px (o cartão não muda de altura); o número ocupa o que sobra, e o botão fica à direita */
+.indicador-numero-linha { display: flex; align-items: center; gap: 8px; min-height: 28px; }
+.indicador-numero-linha .indicador-numero { flex: 1 1 auto; min-width: 0; }
 
 /* de 1200 px para cima o título fica numa linha; se "· período" não cabe nela, o período some (o JS marca data-sem-periodo) */
 @media (min-width: 1200px) {
@@ -52,20 +60,27 @@
 @media (max-width: 1024px) {
   .dashboard-periodos button { min-height: 44px; }
 }
-
-/* faixa "Tempo dos agentes" (B-1, B-10): 40 px, uma linha, em largura toda, 8 px abaixo dos cartões; só tokens do tema.
-   A borda é um contorno interno (não muda a altura), e o conteúdo tem 24 px (40 − 2 × 8). */
-.tempos {
-  position: relative; display: flex; align-items: center; gap: 24px; box-sizing: border-box;
-  height: 40px; margin-top: 8px; padding: 8px 12px; border-radius: var(--radius-md);
-  box-shadow: inset 0 0 0 1px var(--color-border); color: var(--color-ink); white-space: nowrap;
+/* "Ver a fonte" até 900 px: alvo de toque de 44 px */
+@media (max-width: 900px) {
+  .fonte { min-height: 44px; font-size: 13px; }
 }
-.tempos h2 { flex: none; margin: 0; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--color-ink); }
+
+/* faixa "Tempo dos agentes" (a amostra aprovada, tarefa 243): título em cima; as três partes numa grade de três colunas;
+   o nome de cada parte na linha de baixo; "Ver a fonte" na primeira linha, com o número. Só tokens do tema. */
+.tempos {
+  position: relative; box-sizing: border-box; margin-top: 8px; padding: 8px 12px; border-radius: var(--radius-md);
+  background: var(--color-subtle); box-shadow: inset 0 0 0 1px var(--color-border); color: var(--color-ink);
+}
+.tempos h2 { margin: 0 32px 6px 0; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--color-ink); }
 .tempos .esqueleto { display: inline-block; width: 40px; height: 16px; vertical-align: middle; }
-.tempo-partes { display: flex; align-items: center; gap: 24px; min-width: 0; }
-.tempo-bloco { display: flex; align-items: center; gap: 6px; }
+.tempo-partes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+/* a parte é o pai do link que cobre a parte (::after): sem position, o link cobriria a faixa inteira */
+.tempo-bloco { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; min-width: 0; }
+.tempo-bloco .fonte { margin-left: auto; }
+/* 12 px é o mínimo do texto da casa (a spec da amostra diz 11 px; a faixa usa 12 px) */
+.nota-sem-lista { min-width: 0; font-size: 12px; line-height: 16px; color: var(--color-muted); white-space: normal; }
 /* três formas (B-6): agentes círculo cheio; conversas balão, com a cor de custo do FinOps (sem amarelo); só aberto círculo vazio */
-.tempo-marca { flex: none; box-sizing: border-box; width: 8px; height: 8px; }
+.tempo-marca { flex: none; align-self: center; box-sizing: border-box; width: 8px; height: 8px; }
 .tempo-marca.agentes { border-radius: 50%; background: var(--run-t); }
 .tempo-marca.bots { border-radius: 8px 8px 8px 2px; background: var(--serie-custo); }
 .tempo-marca.aberto { border: 1px solid var(--color-muted); border-radius: 50%; background: transparent; }
@@ -74,11 +89,12 @@
 .tempo-barra .aberto { background: var(--color-muted); }
 .tempo-numero { font-size: 20px; line-height: 24px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--color-ink); }
 .tempo-numero button.num { font: inherit; color: inherit; }
-.tempo-unidade, .tempo-nome { font-size: 12px; line-height: 16px; font-weight: 400; color: var(--color-ink); }
+.tempo-unidade { font-size: 12px; line-height: 16px; font-weight: 400; color: var(--color-muted); }
+.tempo-nome { order: 1; flex: 1 1 100%; font-size: 12px; line-height: 16px; font-weight: 400; color: var(--color-muted); }
 
-/* o "?" tem 24 px; abaixo de 1200 px o alvo de toque é de 44 px: o pseudo-elemento parte de dentro da borda (22 px),
-   então inset -11px dá 22 + 22 = 44 px (com -10px seria 42) */
-.tempo-ajuda { flex: none; }
+/* o "?" tem 24 px, no canto de cima à direita; abaixo de 1200 px o alvo de toque é de 44 px: o pseudo-elemento parte de dentro
+   da borda (22 px), então inset -11px dá 22 + 22 = 44 px (com -10px seria 42) */
+.tempo-ajuda { position: absolute; top: 6px; right: 8px; }
 .tempo-explica {
   position: relative; box-sizing: border-box; width: 24px; height: 24px; margin: 0; padding: 0; cursor: pointer;
   border: 1px solid var(--color-control-border); border-radius: 50%; background: transparent; color: var(--color-ink);
@@ -101,11 +117,3 @@
 .tempo-barra { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; display: flex; }
 .tempo-barra span { flex: 1 1 0; min-width: 3px; }
 
-/* de 1140 px para cima: uma linha de 40 px com os rótulos. De 1139 px para baixo, cada tempo numa linha com o seu rótulo
-   visível; a página pode rolar na vertical, nunca de lado (B-1, B-2). */
-@media (max-width: 1139px) {
-  .tempos { flex-direction: column; align-items: stretch; height: auto; gap: 4px; }
-  .tempo-partes { flex-direction: column; align-items: flex-start; gap: 4px; }
-  .tempo-ajuda { align-self: flex-start; }
-  .tempo-barra { position: static; flex: none; }
-}

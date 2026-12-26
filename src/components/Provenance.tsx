@@ -78,10 +78,36 @@ export function ProvenanceProvider({ children }: { children: ReactNode }) {
           </ul>
             )}
           />
-          {!found.items.length && <p>{t("Não registrado pela fonte")}</p>}
+          {/* com nota (Tarefas e Aceitas), a nota diz que as linhas estão na lista: não há "não registrado" */}
+          {!found.items.length && !found.note && <p>{t("Não registrado pela fonte")}</p>}
         </div>
       )}
     </Actions.Provider>
+  );
+}
+
+/** "Ver a fonte": botão à parte do número (nunca dentro de um link). Abre a mesma janela do `Num`, sem navegar. */
+export function VerAFonte({ src, id }: { src: Source; id: string }) {
+  const { open, release } = useContext(Actions);
+  const owner = useId();
+  // como o `Num`: se o recorte muda, a janela desta fonte fecha
+  const shown = JSON.stringify(src);
+  useEffect(() => () => release(owner), [release, owner, shown]);
+  return (
+    <button
+      type="button"
+      className="fonte"
+      data-testid="ver-fonte"
+      data-fonte={id}
+      title={t("Fonte")}
+      onClick={(e) => {
+        e.stopPropagation();
+        open(src, owner);
+      }}
+      onKeyDown={(e) => e.key !== "Escape" && e.stopPropagation()}
+    >
+      {t("Ver a fonte")}
+    </button>
   );
 }
 
