@@ -1,0 +1,128 @@
+{
+  "versao": 1,
+  "medidoEm": "2026-12-24T11:35:00-03:00",
+  "githubEm": "2026-12-24T11:20:00-03:00",
+  "periodo": {
+    "de": "2026-12-18",
+    "ate": "2026-12-24",
+    "dias": 7
+  },
+  "numeros": {
+    "historias": 20,
+    "pararam": 6,
+    "semParar": 12,
+    "mudouNoMeio": 2,
+    "reabertas": 1,
+    "prontas": 18,
+    "comentarios": 4,
+    "perguntas": 30,
+    "respostas": 25,
+    "respostaMin": 2.7,
+    "medianaMin": 1200,
+    "diasComODono": 6,
+    "etapas": 40,
+    "etapasAceitas": 35,
+    "etapasRecusadas": 5,
+    "entregas": 14,
+    "projetos": 2,
+    "diasComEntrega": 5,
+    "madrugadaPct": 25,
+    "ate400Pct": 31,
+    "linhasMediana": 620,
+    "checks": 40,
+    "checksVerdes": 36,
+    "comTime": 12,
+    "licoes": 95,
+    "agentes": 7,
+    "tarefasPorVez": 3
+  },
+  "dora": {
+    "mudanca": [
+      {
+        "projeto": "Aurora",
+        "min": 900
+      },
+      {
+        "projeto": "Boreal",
+        "min": 1300
+      }
+    ],
+    "frequencia": [
+      {
+        "projeto": "Aurora",
+        "porDia": 2
+      },
+      {
+        "projeto": "Boreal",
+        "porDia": 1
+      }
+    ],
+    "recuperacao": {
+      "casos": 5,
+      "horas": 6
+    }
+  },
+  "historia": {
+    "tarefa": 4101,
+    "abre": {
+      "pt": "Uma loja pediu um catálogo de sementes. A Aurora pegou o pedido e a Boreal conferiu o que saiu.",
+      "es": "Una tienda pidió un catálogo de semillas. Aurora tomó el pedido y Boreal revisó lo que salió.",
+      "en": "A shop asked for a seed catalogue. Aurora took the request and Boreal checked what went out."
+    },
+    "cenas": [
+      {
+        "em": "2026-12-22T09:05",
+        "titulo": {
+          "pt": "Pedido",
+          "es": "Pedido",
+          "en": "Request"
+        },
+        "texto": {
+          "pt": "A loja pediu o catálogo.",
+          "es": "La tienda pidió el catálogo.",
+          "en": "The shop asked for the catalogue."
+        }
+      },
+      {
+        "em": "2026-12-22T21:30",
+        "titulo": {
+          "pt": "Primeiro corte",
+          "es": "Primer corte",
+          "en": "First cut"
+        },
+        "texto": {
+          "pt": "Uma página de amostra, ainda sem fotos.",
+          "es": "Una página de muestra, todavía sin fotos.",
+          "en": "A sample page, still without photos."
+        }
+      },
+      {
+        "em": "2026-12-23T08:10",
+        "titulo": {
+          "pt": "Catálogo no ar",
+          "es": "Catálogo en línea",
+          "en": "Catalogue live"
+        },
+        "texto": {
+          "pt": "As sementes entraram na vitrine.",
+          "es": "Las semillas entraron en la vitrina.",
+          "en": "The seeds went into the shop window."
+        }
+      },
+      {
+        "em": "2026-12-23T16:45",
+        "titulo": {
+          "pt": "Entrega",
+          "es": "Entrega",
+          "en": "Delivery"
+        },
+        "texto": {
+          "pt": "O catálogo saiu inteiro, com as conferências verdes.",
+          "es": "El catálogo salió completo, con las comprobaciones en verde.",
+          "en": "The whole catalogue went out, with the checks green."
+        }
+      }
+    ],
+    "nanoUsd": 12350000000
+  }
+}
