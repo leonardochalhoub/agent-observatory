@@ -36,15 +36,7 @@ signed_off: false
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/factories-cartoes-leves.spec.ts
-    - tests/e2e/factories-cartoes-leves.spec.ts
-    - tests/unit/factories-selos.spec.ts
-    - tests/e2e/factories.spec.ts
-    - tests/e2e/atalhos.spec.ts
-    - tests/e2e/factories-periodo.spec.ts
-    - tests/e2e/ao-vivo-base.spec.ts
-    - tests/e2e/factories-e-numeros.spec.ts
+  na: "testes do supervisor, commitados antes do bind"
 signed_off_by: (none)
 signed_off_at: (none)
 ---
