@@ -50,9 +50,10 @@ tests:
   paths:
     - tests/e2e/tempo-real-cabecalho.spec.ts
     - tests/e2e/tempo-real-png.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Leo
+signed_off_at: 2026-12-26T18:24:18Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:52c9233dc9fbf4efc946fb1df4b96b0bdd9bbbe6e6ebf4bdaa4b4509e6679536
 ---
 Papel: worker painel-tempo | especialista-telas.
 
