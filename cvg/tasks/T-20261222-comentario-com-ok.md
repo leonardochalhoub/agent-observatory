@@ -46,6 +46,10 @@ evidence_refs:
   - "parte 2 separada da parte 1 porque a lista de arquivos fora de tests passa de 12 se entrar junto"
 tests:
   na: "testes do supervisor, commitados antes do bind: o executor não os muda"
+signed_off: true
+signed_off_by: dono:item-320:e4863
+signed_off_at: 2026-12-26T14:08:33Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:63ff0edbb69a41e82f60eaaa45d69c9ff4a02c5e92c33cdd2dcdbaa9f0923a5a
 ---
 
 # Rascunho do supervisor: publicar com o seu ok, não publicar, e o aviso da publicação
