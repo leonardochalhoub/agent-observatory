@@ -68,7 +68,7 @@ const FICHAS: Ficha[] = [
   { id: "implementa", cor: "agente", x0: 770, x1: 920, y: 116, icone: "codigo", nome: "Implementa", sub: "com o acesso dado", unidade: ["worker no laço", "workers no laço"] },
   { id: "verifica", cor: "agente", x0: 941, x1: 1067, y: 116, icone: "visto", nome: "Verifica", sub: "ponta a ponta", unidade: ["conferindo", "conferindo"] },
   { id: "evidencia", cor: "gate", x0: 905, x1: 1103, y: 220, icone: "escudo", nome: "Evidência", sub: "testes · juiz · risco do PR", unidade: ["teste rodando", "testes rodando"] },
-  { id: "pr", cor: "humano", x0: 1120, x1: 1292, y: 13, icone: "pessoa", nome: "Aprova o PR", sub: "decide com a evidência", unidade: ["entregando", "entregando"] },
+  { id: "pr", cor: "humano", x0: 1120, x1: 1292, y: 13, icone: "pessoa", nome: "Pull request", sub: "decide com a evidência", unidade: ["entregando", "entregando"] },
   { id: "release", cor: "gate", x0: 1139, x1: 1292, y: 324, cheia: true, icone: "foguete", nome: "Release", sub: "fim do cycle time", unidade: ["no período", "no período"] },
 ];
 
@@ -300,10 +300,15 @@ export function Fluxo({ factory }: { factory?: string }) {
           </div>
         </div>
         <div className="fluxo-pe">
-          <p className="fluxo-frase">
-            <em>{t("Com ele, é uma fábrica.")}</em>
+          <p data-testid="fluxo-frase" className="fluxo-frase">
+            <s>{t("Sem o retorno, é só um pipeline.")}</s> <em>{t("Com ele, é uma fábrica.")}</em>
           </p>
-          <p>{t("Nenhum chega no merge sem evidência.")}</p>
+          <div data-testid="fluxo-resumo">
+            <small>{t("O fluxo · spec → plano → execução → gate → evidência")}</small>
+            <span>
+              {t("Vários pedidos rodam em paralelo.")} {t("Nenhum chega no merge sem evidência.")}
+            </span>
+          </div>
         </div>
       </>
     );
@@ -311,6 +316,9 @@ export function Fluxo({ factory }: { factory?: string }) {
 
   return (
     <section ref={secao} data-testid="fluxo" className="fluxo" aria-label={t("Fluxo da Factory")}>
+      <p data-testid="fluxo-olho" className="fluxo-olho">
+        {t("A fábrica · o fluxo, em alto nível")}
+      </p>
       <div className="fluxo-cab">
         <h2>
           {t("Humano")} <span>{t("nas pontas")}</span>. {t("Agentes")} <span>{t("no meio")}</span>.
