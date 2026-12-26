@@ -37,9 +37,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/comentario-conversa.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Amélia
+signed_off_at: 2026-12-26T20:37:35Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:ee809114c0b2192f3d6d7b84e6db025d8e1df22adec00fb7ae607522fda1be68
 ---
 Papel: worker Eva | especialista-telas.
 
