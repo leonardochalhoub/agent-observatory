@@ -1,12 +1,12 @@
 ---
-id: T-20261222-agenda-origem-desfazer
+id: T-20261222-agenda-origem-desfazer-c2
 title: "Agenda desfaz na factory de origem"
 titulo: "Preserva a factory do aviso de ritual"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -14,7 +14,6 @@ supersedes: (none)
 
 touches_paths:
   - src/components/AgendaDaSprint.tsx
-  - tests/e2e/agenda.spec.ts
 creates_paths: []
 source_note: "F18a agenda-origem-desfazer"
 created: 2026-12-26T20:57:52Z
@@ -35,12 +34,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/e2e/agenda.spec.ts
-signed_off: true
-signed_off_by: supervisor:Amélia
-signed_off_at: 2026-12-26T21:03:17Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:1a522278c8465ceed562231dce2ac59bc105ff0f525c18f6f0e6452c00e9ad45
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Eva | especialista-telas.
 
@@ -49,6 +46,12 @@ Papel: worker Eva | especialista-telas.
 
 ## Context
 A prova focal reproduziu o defeito no SHA da suíte com uma fixture temporária.
+
+## Ciclo anterior
+
+- causa: O eval de navegador exportava um caminho com 042 literal e Chromium não encontrava a biblioteca
+- correcao: Corrigir a string do ambiente e recuperar o patch cuja prova dirigida passou
+- skill: factory-licoes
 
 ## Goal
 O aviso de desfazer conserva a origem da ação de ritual após uma troca de factory na Agenda.
