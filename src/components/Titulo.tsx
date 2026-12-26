@@ -3,12 +3,13 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { PALAVRA, useCaminho } from "./Caminho";
 import { useIdioma } from "./Idioma";
 import { abaDe } from "./ThemeButton";
+import { canonico } from "@/lib/endereco";
 import { t } from "@/lib/idioma";
 
 /** O nome na aba do navegador: primeiro o que a página é, por último o nome do painel. O React leva o `<title>` para o `<head>`, também no HTML do servidor. */
 export function Titulo() {
   useIdioma();
-  const aba = abaDe(usePathname(), useSearchParams().has("run"));
+  const aba = abaDe(canonico(usePathname()), useSearchParams().has("run"));
   const { caminho, lista } = useCaminho();
   const ultimo = caminho?.passos.at(-1);
   const pedacos: string[] = [];

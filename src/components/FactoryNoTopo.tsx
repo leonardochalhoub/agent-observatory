@@ -10,6 +10,7 @@ import { Periodo, type Intervalo } from "./Periodo";
 import { doEndereco, paraEndereco, type Escolha } from "./tokenomics/filtro";
 import { t } from "@/lib/idioma";
 import { periodRange } from "@/lib/period";
+import { canonico } from "@/lib/endereco";
 
 const TODAS = "todas";
 const SEM = "sem-factory";
@@ -68,7 +69,7 @@ export function ordemDaLista(ids: string[]): string[] {
 
 /** A factory escolhida: a da página dela ou a do `?factory=`. Fora do formato, ou com 64 letras, conta como ausente. */
 export function useFactory(): string | null {
-  const [, secao, daPagina] = usePathname().split("/");
+  const [, secao, daPagina] = canonico(usePathname()).split("/");
   const doEndereco = useSearchParams().get("factory");
   const id = secao === "factories" && daPagina ? daPagina : doEndereco;
   return id !== null && id.length < 64 && ID.test(id) ? id : null;
@@ -100,7 +101,7 @@ function useVivas() {
 /** A faixa abaixo da barra do topo: a factory (nome e setinha), o título entregue pela página e o caminho. */
 export function FactoryNoTopo({ fabricas }: { fabricas: Fabrica[] }) {
   useIdioma();
-  const rota = usePathname();
+  const rota = canonico(usePathname());
   const params = useSearchParams();
   const router = useRouter();
   const escolhida = useFactory();
