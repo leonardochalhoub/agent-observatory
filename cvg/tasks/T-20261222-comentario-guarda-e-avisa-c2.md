@@ -1,12 +1,12 @@
 ---
-id: T-20261222-comentario-guarda-e-avisa
+id: T-20261222-comentario-guarda-e-avisa-c2
 title: "Comentário na tarefa: guarda no painel e avisa o bot (servidor)"
 titulo: "Comentário na tarefa: guarda no painel e avisa o bot, no servidor"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -18,11 +18,6 @@ touches_paths:
   - src/server/agile/conversas.ts
   - config/observatory.json
 creates_paths:
-  - tests/unit/comentario-rotas.spec.ts
-  - tests/unit/comentario-aviso.spec.ts
-  - tests/unit/comentario-conversa.spec.ts
-  - tests/unit/comentario-orca-falso.ts
-  - tests/integration/comentario-servidor.spec.ts
   - src/server/comentarios.ts
   - src/app/api/tarefas/[n]/comentarios/route.ts
 source_note: "spec 320 v1, parte 1 (metade do servidor); a tela é a folha T-20261222-comentario-guarda-e-avisa-tela"
@@ -38,7 +33,7 @@ security_class: (none)
 source_action_item: "item 320"
 tracker_ref: (none)
 execution_backend: any
-signed_off: true
+signed_off: false
 evidence_refs:
   - "~/.local/share/factory/specs/320/v1.md"
   - "decomposicao da parte 1 em duas folhas (servidor e tela), porque a lista de arquivos fora de tests passa de 12"
@@ -50,9 +45,8 @@ tests:
     - tests/unit/comentario-conversa.spec.ts
     - tests/unit/comentario-orca-falso.ts
     - tests/integration/comentario-servidor.spec.ts
-signed_off_by: dono:item-320:e4863
-signed_off_at: 2026-12-26T04:05:58Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:d4dc91ae54ab2a861e6795a4038d2fad78db7d99dda1613f137e9d45adda64ab
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 
 # Comentário na tarefa: guarda no painel e avisa o bot (servidor)
@@ -93,6 +87,12 @@ O que o Orca diz (`orca orchestration send --help`): `--subject` é obrigatório
 - `painel-arquivo.ts` não conhece `tipo: "comentario"`; `historia()` não junta comentários do painel.
 - `loadConfig` não conhece `avisar_bot`.
 - `src/server/comentarios.ts` não existe.
+
+## Ciclo anterior
+
+- causa: o supervisor alterou um teste depois de assinado e um caso pedia um motivo que a cena falsa nao produz
+- correcao: testes corrigidos; mesmo contrato e mesmo codigo
+- skill: factory-licoes
 
 ## Goal
 Um comentário do dono fica como linha nova e redigida em `painel.jsonl`, aparece na história da tarefa como fala do dono, e, se pedido e ligado, avisa o bot dono por `orchestration send`, com o texto só pela entrada padrão e com teto de 10 avisos por hora.
@@ -152,7 +152,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 240
 retry_policy:
-  max_iterations: 5
+  max_iterations: 3
   circuit_breaker_no_progress: 3
   on_terminal_failure: park_with_context
 agent_contract:
