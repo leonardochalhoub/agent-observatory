@@ -4,7 +4,11 @@ import { expect as base, test } from "./app";
 import { LANG, type Idioma } from "./idiomas";
 
 const expect = base.configure({ timeout: 15_000 });
-const EXECUCOES: Record<Idioma, string> = { pt: "Execuções", es: "Ejecuciones", en: "Runs" };
+const EXECUCOES: Record<Idioma, { rotulo: string; caminho: string }> = {
+  pt: { rotulo: "Execuções", caminho: "/execucoes" },
+  es: { rotulo: "Ejecuciones", caminho: "/ejecuciones" },
+  en: { rotulo: "Runs", caminho: "/runs" },
+};
 const COOKIE = "obs-idioma-escolhido";
 const radio = (page: Page, i: Idioma) => page.locator(`#idioma-lista input[value="${i}"]`);
 
@@ -17,7 +21,8 @@ const abre = async (browser: Browser, url: string, [width, height] = [1248, 790]
 };
 const emIdioma = async (page: Page, i: Idioma, r: string) => {
   await expect(page.locator("html"), r).toHaveAttribute("lang", LANG[i]);
-  await expect(page.locator('header.top nav a[href^="/execucoes"]'), r).toContainText(EXECUCOES[i]);
+  const { rotulo, caminho } = EXECUCOES[i];
+  await expect(page.locator(`header.top nav a[href^="${caminho}"]`), r).toContainText(rotulo);
   await expect(radio(page, i), r).toBeChecked();
 };
 
