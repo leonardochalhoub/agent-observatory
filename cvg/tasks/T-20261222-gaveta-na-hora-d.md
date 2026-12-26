@@ -40,6 +40,13 @@ tests:
 signed_off_by: supervisor:Heloísa
 signed_off_at: 2026-12-26T04:47:04Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:6c4d406944a365a75cae857b9391c098c068a0dc7c9165f3038fd4db34898ecf
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T04:58:43Z
+accepted_tier: 1
+accepted_attempt_id: cb570e70-cc53-4280-9cf5-5c17507bd388
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:6c4d406944a365a75cae857b9391c098c068a0dc7c9165f3038fd4db34898ecf
+acceptance_record_digest: sha256:8b9f190a7b959d532875aff911f8de801528f24f9a5ce491de6b410579327f26
 ---
 
 Papel: worker Rui | especialista-dados-ts.
