@@ -41,9 +41,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/bots-detalhe.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Bruno
+signed_off_at: 2026-12-26T11:21:19Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:75b977de937c3cd1db861c09817e299232fa7f88a04267615d7c68c7dcf0b415
 ---
 Papel: worker Caio | especialista-telas; leia a definição dele e atue como tal.
 
