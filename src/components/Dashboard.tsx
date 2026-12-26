@@ -8,8 +8,9 @@ import { useBusca, useLiveCalmo } from "./data";
 import { Estado } from "./Estado";
 import { dataCurta, int, modeloCurto, NO_DATA, usd } from "./format";
 import { Quadro as QuadroVivo } from "./Quadro";
-import { Num } from "./Provenance";
-import { TempoDosAgentes, type DadosDaFaixa, type FontesDaFaixa } from "./TempoDosAgentes";
+import { VerAFonte, type Source } from "./Provenance";
+import { TempoDosAgentes, type DadosDaFaixa, type FontesDaFaixa, type ListasDaFaixa } from "./TempoDosAgentes";
+import { qsDaLista } from "./Lista";
 import { useIdioma } from "./Idioma";
 import { comFactory, enderecoDaFactory, useFactory } from "./FactoryNoTopo";
 import { useCaminho, type Numeros } from "./Caminho";
@@ -65,7 +66,8 @@ function atencaoDe(p: Painel, factory: string | null): AvisoCanto[] {
   return avisos;
 }
 
-function Cartao({ id, nome, periodo, numero, linha, title }: { id: string; nome: string; periodo: string; numero: ReactNode; linha: string; title?: string }) {
+/** Um cartão. Com `href`, o número é link para a lista; "Ver a fonte" (`fonte`) fica ao lado do número, nunca dentro do link. */
+function Cartao({ id, nome, periodo, numero, linha, title, href, fonte }: { id: string; nome: string; periodo: string; numero: string | null; linha: string; title?: string; href?: string; fonte?: Source }) {
   const tituloRef = useRef<HTMLHeadingElement>(null);
   // a partir de 1200 px o título não quebra; se "· período" não cabe nele, o período some (como abaixo de 1200 px) e o cartão não muda de altura
   useLayoutEffect(() => {
@@ -86,8 +88,11 @@ function Cartao({ id, nome, periodo, numero, linha, title }: { id: string; nome:
         {nome}
         <span> · {periodo}</span>
       </h2>
-      {/* número ainda não chegou: a mesma altura, com uma barra no lugar */}
-      <p className="indicador-numero">{numero ?? <span className="esqueleto" aria-hidden="true" />}</p>
+      {/* número ainda não chegou: a mesma altura, com uma barra no lugar. "Ver a fonte" fica do lado, fora do <p>: o texto do número é só o número */}
+      <div className="indicador-numero-linha">
+        <p className="indicador-numero">{numero === null ? <span className="esqueleto" aria-hidden="true" /> : href ? <a className="abre" href={href}>{numero}</a> : numero}</p>
+        {fonte && <VerAFonte src={fonte} id={id} />}
+      </div>
       <p className="indicador-linha">{linha}</p>
     </div>
   );
@@ -116,7 +121,9 @@ function dadosDaFaixa(visto: Painel, todas: Painel, factory: string | null): Dad
 }
 
 /** Os quatro números do período. Sem `p` (ainda carregando), a mesma grade com a barra no lugar de cada número. */
-function Indicadores({ p, factory, nomePeriodo, q, quadroFalhou }: { p: Painel | null; factory: string | null; nomePeriodo: string; q: Quadro | null; quadroFalhou: boolean }) {
+function Indicadores({ p, factory, nomePeriodo, q, quadroFalhou, qs }: { p: Painel | null; factory: string | null; nomePeriodo: string; q: Quadro | null; quadroFalhou: boolean; qs: string }) {
+  // a lista de cada cartão: o mesmo período e a mesma factory deste cartão
+  const lista = (caminho: string) => `/lista/${caminho}?${qs}`;
   // a variação só sai com o período anterior: sem ele, a linha fica vazia e o cartão não muda de altura
   const comparar = (agora: number | null, antes: number | null) => (p?.anterior && agora !== null ? (variacao(agora, antes, traduz(datas(p.anterior.rotulo))) ?? "") : "");
 
@@ -132,7 +139,9 @@ function Indicadores({ p, factory, nomePeriodo, q, quadroFalhou }: { p: Painel |
         id="custo"
         nome={t("Equivalente em API")}
         periodo={nomePeriodo}
-        numero={p === null ? null : nano === null ? t("não calculado") : <Num text={usd(nano)} src={fonteDe(p, "usd", factory)} />}
+        numero={p === null ? null : nano === null ? t("não calculado") : usd(nano)}
+        href={p && nano !== null ? lista("custo") : undefined}
+        fonte={p && nano !== null ? fonteDe(p, "usd", factory) : undefined}
         linha={p === null ? "" : nano === null ? (p.execucoes.total > 0 ? faltaPreco(p.custo.modelosSemPreco) : "") : comparar(nano, p.custo.antes ?? 0)}
       />
       <Cartao
@@ -140,6 +149,8 @@ function Indicadores({ p, factory, nomePeriodo, q, quadroFalhou }: { p: Painel |
         nome={t("Tarefas concluídas")}
         periodo={nomePeriodo}
         numero={concluidas !== null ? int(concluidas) : quadroFalhou ? t(NO_DATA) : null}
+        href={concluidas !== null ? lista("tarefas") : undefined}
+        fonte={p && concluidas !== null ? fonteDe(p, "tarefas", factory) : undefined}
         linha={concluidas === null ? "" : comparar(concluidas, concluidasAntes)}
       />
       <Cartao
@@ -147,7 +158,9 @@ function Indicadores({ p, factory, nomePeriodo, q, quadroFalhou }: { p: Painel |
         nome={t("Agentes")}
         periodo={nomePeriodo}
         title={t("Quantos agentes trabalharam: cada sessão conta uma vez")}
-        numero={p === null ? null : <Num text={int(p.execucoes.total)} src={fonteDe(p, "agents", factory)} />}
+        numero={p === null ? null : int(p.execucoes.total)}
+        href={p === null ? undefined : lista("agentes")}
+        fonte={p ? fonteDe(p, "agents", factory) : undefined}
         linha={p === null ? "" : comparar(p.execucoes.total, p.execucoes.antes)}
       />
       <Cartao
@@ -155,6 +168,8 @@ function Indicadores({ p, factory, nomePeriodo, q, quadroFalhou }: { p: Painel |
         nome={t("Aceitas na 1ª tentativa")}
         periodo={nomePeriodo}
         numero={p === null ? null : pct === null ? "–" : `${pct}%`}
+        href={p && pct !== null ? lista("aceite") : undefined}
+        fonte={p && pct !== null ? fonteDe(p, "aceite", factory) : undefined}
         linha={p === null ? "" : linhaDoAceite(p.aceite, p.aceite.antes)}
       />
     </section>
@@ -201,6 +216,9 @@ export function Dashboard({ inicial, linkInvalido }: { inicial: Escolha; linkInv
   // a faixa "Tempo dos agentes" sai da mesma resposta dos cartões, e espera como eles quando a factory ainda não chegou
   const faixa = visto && p ? dadosDaFaixa(visto, p, factory) : null;
   const fontes: FontesDaFaixa | null = visto && p ? { agentes: fonteDe(p, "trabalho", factory), bots: fonteDe(p, "trabalho", SEM_FACTORY), aberto: fonteDe(p, "duracao", factory) } : null;
+  // o período e a factory que cada lista leva no endereço (o intervalo leva de e ate)
+  const qs = qsDaLista({ p: escolhido, de: intervalo?.de, ate: intervalo?.ate }, factory);
+  const listas: ListasDaFaixa = { agentes: `/lista/horas?parte=agentes&${qs}`, bots: factory === null ? `/lista/horas?parte=bots&${qs}` : undefined };
   const q = quadroBusca.data;
   const contas = factory === null ? undefined : q?.porFactory?.[factory];
   const naoExiste = factory !== null && q?.porFactory !== undefined && !contas;
@@ -273,13 +291,12 @@ export function Dashboard({ inicial, linkInvalido }: { inicial: Escolha; linkInv
       )}
       {!naoExiste && (
         <>
+          {/* sem o painel, os cartões ficam com a barra no lugar (B-11); o "Tentar de novo" toma o lugar da faixa */}
+          <Indicadores p={visto} factory={factory} nomePeriodo={nomePeriodo} q={q} quadroFalhou={quadroBusca.falhou} qs={qs} />
           {p === null && painel.falhou ? (
             <Estado tipo="erro" acao={{ rotulo: t("Tentar de novo"), onClick: painel.tentar }} />
           ) : (
-            <>
-              <Indicadores p={visto} factory={factory} nomePeriodo={nomePeriodo} q={q} quadroFalhou={quadroBusca.falhou} />
-              <TempoDosAgentes dados={faixa} fontes={fontes} />
-            </>
+            <TempoDosAgentes dados={faixa} fontes={fontes} listas={listas} />
           )}
           <QuadroVivo dados={quadroVisto} factory={factory} semNada={semNada} pendente={q === null && !quadroBusca.falhou} falhou={quadroBusca.falhou} tentar={quadroBusca.tentar} />
         </>

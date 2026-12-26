@@ -1547,6 +1547,14 @@ export const FIELD_RULES: Record<string, string> = {
   duracao: "Fim − início (tempo de parede, inclui esperas)",
   trabalho: "Horas de agente: o trabalho de cada agente. Pausa de até 10 min conta; pergunta e espera de você ficam de fora.",
   instante: "Timestamp do registro",
+  tarefas: "Cartões da coluna Concluída com término no período",
+  aceite: "Primeira tentativa de cada folha no período, aceita ou não",
+};
+
+/** A nota de Tarefas e de Aceitas na janela "Ver a fonte": não há registro de chamada; as linhas estão na lista. */
+export const NOTA_DA_LISTA: Record<string, string> = {
+  tarefas: "Vêm das tarefas do Orca e do registro da factory (factory/runs.jsonl). As linhas estão na lista; não há registro de chamada para este número.",
+  aceite: "Vêm do registro da factory (factory/runs.jsonl), uma linha por folha. As linhas estão na lista; não há registro de chamada para este número.",
 };
 
 export interface SourceQuery {
@@ -1576,6 +1584,8 @@ function fabricaDasExecucoes(db: Db, factoriaDe?: (repos: Map<number, string>) =
 /** As linhas que explicam UM número: só as do recorte dele. `factoriaDe` é a mesma função que soma "Por factory". */
 export function sources(db: Db, q: SourceQuery, factoriaDe?: (repos: Map<number, string>) => Map<number, string>): { rule: string; note?: string; items: Omit<Provenance, "rule">[] } {
   if (q.field === "especialista" && q.runs?.length) return fieldSources(db, q.runs);
+  // Tarefas e Aceitas: a regra e a nota, sem registros de chamada (as linhas estão na lista)
+  if (q.field === "tarefas" || q.field === "aceite") return { rule: FIELD_RULES[q.field]!, note: NOTA_DA_LISTA[q.field], items: [] };
   const found = new Map<string, [string, number, string]>();
   const put = (path: string | null, line: number | null, readAt: string | null) => {
     if (path !== null && line !== null) found.set(`${path}:${line}`, [path, line, readAt ?? ""]);
