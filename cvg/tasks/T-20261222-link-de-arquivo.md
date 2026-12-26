@@ -31,7 +31,7 @@ tracker_ref: (none)
 execution_backend: any
 signed_off: true
 signed_off_by: supervisor:Lúcia
-signed_off_at: 2026-12-26T10:32:54Z
+signed_off_at: 2026-12-26T10:36:40Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
@@ -40,7 +40,7 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/link-de-arquivo.spec.ts
-signed_off_sig: hmac-sha256-v3:705d1b9b:693674b2276815aba655f4c33932bf58f1155a21f7e246a36d894ce02d0d3fac
+signed_off_sig: hmac-sha256-v3:705d1b9b:15184b92907c0524e656f549ba3b49bd6c8844ab3e74dc4e31e0253b1c92954c
 ---
 
 # Baixar imagem e apresentação funcionam com uma factory escolhida
