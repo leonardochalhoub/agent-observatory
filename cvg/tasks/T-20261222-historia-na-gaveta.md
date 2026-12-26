@@ -67,6 +67,14 @@ Trechos da spec:
 > "título, situação, pontos e épico aparecem sem rolar"
 > "Sem botão Comentar (nenhum botão parado)"
 
+## Context
+
+- Base: `origin/painel-v1` com as folhas `agenda-na-hora` (PR 531) e `quadro-com-cartoes` (PR 533). As peças já existem e são reusadas; nenhuma rota nova.
+
+## Goal
+
+Um clique numa história, em qualquer das cinco visões da aba Agile, abre a história numa gaveta por cima da visão, como na amostra aprovada.
+
 ## Behavior
 - **B-1** — Num clique simples (botão esquerdo, sem Ctrl, Meta, Shift ou Alt) em link de história, nas visões Épicos, Quadro, Backlog, Linha do tempo e Relatórios, abre a gaveta `<dialog class="gaveta">` (`aria-label` "CHAVE: título"), por cima da visão, e a visão continua atrás. Reconhecer o link: `canonico(href)` de `src/lib/endereco.ts` (usado hoje em `QuadroAgile.tsx:164` e `Caminho.tsx:108`), sem a query, igual a `/tarefas/<n>`; a tabela `PAGINAS` já traz `tarefas`, `tareas` e `tasks`. O ouvinte é um só: `document`, fase de bolha, montado por `HistoriaNaGaveta` (peça nova em `Agile.tsx`) e ativo só nas cinco visões. Não ativo em `visao=agenda` nem em `visao=como`. [pedido: "o clique numa história DEVE abrir uma gaveta à direita, por cima da visão, sem sair dela."]
 - **B-2** — A gaveta mostra: chave (link), título, situação (pílula), épico, pontos, responsável, quem pediu, as datas da conversa (Pedida, Começou, Esperando desde, Concluída/Cancelada ou Atualizada, Do pedido ao fim ou Aberta há), custo, descrição (até 6 linhas), critério de aceite (uma linha por linha de `prontoQuando`) e a conversa. Fontes: `GET /api/agile/historias/<n>` (descrição, critério, conversa), `GET /api/agile` (épico, situação, pontos, responsável), `GET /api/agile/trabalho` (`custos[n]`, nano dólar). "Quem pediu" é o `autor` do acontecimento `criada` (dono: "Você"; bot: o nome). Falta de dado aparece como falta: custo sem valor é "sem execução", nunca zero; descrição ou critério vazios é "sem dado". [pedido: "A gaveta DEVE mostrar chave, título, situação, épico, pontos, responsável, quem pediu, datas, tempo do pedido ao fim, custo, descrição, critério de aceite e a conversa."]
