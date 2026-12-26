@@ -29,9 +29,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: true
-signed_off_by: supervisor:Heloísa
-signed_off_at: 2026-12-26T02:01:54Z
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
@@ -39,7 +39,6 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor (tests/unit/agenda-na-hora.spec.ts e tests/integration/agenda-na-hora.spec.ts), commitados antes do bind"
-signed_off_sig: hmac-sha256-v3:705d1b9b:c846d7ad124003c7cf34ceaf85246b6955bc4bcf37f67830ae3f872d928d2dad
 ---
 
 Papel: worker Rui | especialista-dados-ts.
@@ -49,6 +48,10 @@ Papel: worker Rui | especialista-dados-ts.
 ## Pedido do dono
 
 A Agenda precisa sair na hora, e abrir, iniciar, entrar, sair e fechar a sprint não pode segurar as outras respostas do site. Hoje a rota da Agenda monta a árvore inteira a cada pedido, no processo que atende o site. A aba Agile já usa a resposta pronta de `/api/agile`; a Agenda e a sprint devem usar a mesma. Fonte: spec da tarefa 249, parte 1 (fora do repositório).
+
+Trechos da spec:
+
+> "sair em até 0,3 s, na mediana de 10 pedidos"
 
 ## Behavior
 
@@ -69,12 +72,13 @@ A Agenda e a sprint leem a árvore da resposta pronta de `/api/agile`, sem mont�
 
 ## Bordas
 
-- entrada: factory que o registro não tem segue 404, como hoje (RIT-6 e AN-2).
-- legado: sem resposta pronta (nos testes ou antes da primeira conta), a rota monta a árvore uma vez e responde a mesma contagem (RIT-2).
-- colisao: leitura e escrita ao mesmo tempo: a leitura sai da guardada, a escrita espera a conta nova (RIT-4 e RIT-5).
-- tempo: resposta guardada de qualquer idade sai na hora e a conta nova avisa; é a regra da fila, sem mudança aqui (n/a, sem teste novo).
-- falha: se a conta da pronta falha ou a linha sai, a rota monta a árvore aqui e responde igual (RIT-3).
+- entrada: factory que o registro não tem segue 404, como hoje (RIT-6 e AN-2) (eval_1)
+- legado: sem resposta pronta (nos testes ou antes da primeira conta), a rota monta a árvore uma vez e responde a mesma contagem (RIT-2) (eval_1)
+- colisao: leitura e escrita ao mesmo tempo: a leitura sai da guardada, a escrita espera a conta nova (RIT-4 e RIT-5) (eval_1)
+- tempo: n/a — resposta guardada de qualquer idade sai na hora e a conta nova avisa; é a regra da fila, sem mudança aqui
+- falha: se a conta da pronta falha ou a linha sai, a rota monta a árvore aqui e responde igual (RIT-3) (eval_1)
 - real: n/a — o tempo de 0,3 s é medido na prévia com dados reais (A-6 da spec), fora do repositório. O eval usa fixture inventada ("Loja Aurora") e não mede tempo.
+
 
 ## Success Criteria
 
