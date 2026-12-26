@@ -149,3 +149,27 @@ test("PAD-7 (B-2): a barra do gráfico focada pelo teclado mostra o seu valor es
   await page.locator('#camadas [data-grafico="entrou"] [data-dia="2026-12-22"]').focus();
   await expect(valor).toContainText("22/12: entrou 2.000");
 });
+
+test("PAD-8 (B-1, B-2): cartões do beabá alinhados e número de 11 dígitos inteiro, na tela e no papel", async ({ page, start }) => {
+  const app = await start();
+  await abre(page, app);
+  await page.route(/\/api\/tokenomics\/camadas(\?.*)?$/, (r) =>
+    r.fulfill({ json: { nivel: "tudo", caminho: [{ nivel: "tudo", id: "tudo", nome: "Tudo" }], total: soma(2_473_443, 420_622_075, 11_033_821_561, 119_630_352, 19), linhas: [], quantas: 0, pagina: null, paginas: null, noTempo: NO_TEMPO } }),
+  );
+  await page.reload();
+  await expect(num(page, "relida")).toHaveText("11.033.821.561");
+  for (const [largura, papel] of [[1272, false], [984, false], [390, false], [714, true]] as const) {
+    await page.emulateMedia({ media: papel ? "print" : "screen" });
+    await page.setViewportSize({ width: largura, height: 649 });
+    const m = await page.locator("#beaba").evaluate((s) => ({
+      numeros: Array.from(s.querySelectorAll<HTMLElement>(".beaba-num b")).map((b) => {
+        const faixa = document.createRange();
+        faixa.selectNodeContents(b);
+        return { linhas: new Set(Array.from(faixa.getClientRects(), (r) => Math.round(r.top))).size, cabe: b.scrollWidth <= b.clientWidth + 1, alinhado: getComputedStyle(b.parentElement!).textAlign };
+      }),
+      margens: Array.from(s.querySelectorAll(".beaba-grade > .card"), (c) => getComputedStyle(c).marginTop),
+    }));
+    for (const n of m.numeros) expect(n, `${largura} ${papel}`).toEqual({ linhas: 1, cabe: true, alinhado: expect.stringMatching(/^(left|start)$/) });
+    expect(new Set(m.margens), `${largura}`).toEqual(new Set(["0px"]));
+  }
+});
