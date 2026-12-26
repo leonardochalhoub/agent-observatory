@@ -8,6 +8,7 @@ import { canonico, local } from "../../src/lib/endereco";
 const TABELA: [string, string, string][] = [
   ["/", "/", "/"],
   ["/agentes", "/agentes", "/agents"],
+  ["/bots", "/bots", "/bots"],
   ["/desempenho", "/desempeno", "/performance"],
   ["/execucoes", "/ejecuciones", "/runs"],
   ["/ingestao", "/ingesta", "/ingestion"],
