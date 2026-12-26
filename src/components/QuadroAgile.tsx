@@ -13,6 +13,7 @@ import { useBusca } from "./data";
 import { periodoDaFaixa, usePeriodo } from "./FactoryNoTopo";
 import { BotaoDaSprint, ChipForaDaSprint, DadosDoPapel, MUDOU_SPRINT, SeletorDePapel, SinaisDoPapel, SprintVazia } from "./sprint-quadro";
 import "./sprint-quadro.css";
+import { canonico } from "@/lib/endereco";
 import { Fala, iniciais, PontosDaHistoria, semAcento, type Historia } from "./agile-pecas";
 import { diaDeSP, sprintDoAno, type Sprint } from "@/lib/sprint";
 import { diasNaColuna, diasUteisRestantes, sinaisDoPapel, type CartaoDoPapel, type Papel } from "@/lib/papel-quadro";
@@ -160,7 +161,7 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
   // a volta da tarefa: com `historia=`, o cartão dela leva o foco e fica à vista (depois que o quadro e a sprint chegaram)
   useEffect(() => {
     if (historiaPedida === null || !usa) return;
-    const cartaoPedido = raiz.current?.querySelector<HTMLElement>(`a[href="/tarefas/${historiaPedida}"]`);
+    const cartaoPedido = [...(raiz.current?.querySelectorAll<HTMLAnchorElement>("a[href]") ?? [])].find((a) => canonico(a.getAttribute("href")!) === `/tarefas/${historiaPedida}`);
     cartaoPedido?.scrollIntoView({ block: "center" });
     cartaoPedido?.focus();
   }, [historiaPedida, usa !== null, sprints.data !== null]);
