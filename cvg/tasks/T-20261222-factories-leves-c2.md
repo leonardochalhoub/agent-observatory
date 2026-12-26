@@ -40,6 +40,13 @@ tests:
 signed_off_by: supervisor:Marta
 signed_off_at: 2026-12-26T00:13:38Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:6d452055b36db80cd3b58b9279417870158889b8f8316405586f25f2756b39a5
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T01:09:10Z
+accepted_tier: 1
+accepted_attempt_id: 99823e0b-3346-4939-ba38-5414eff4afb5
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:6d452055b36db80cd3b58b9279417870158889b8f8316405586f25f2756b39a5
+acceptance_record_digest: sha256:ab7eb014041b17b89f70045c5a3f6a0b32280c210bc7a1b3249b2f4cdc083a53
 ---
 
 # Cartões das Factories mais leves e claros
