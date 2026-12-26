@@ -5,7 +5,7 @@
 //   total: entrada 1.500.000 + 2.000 = 1.502.000; saída 250.000 + 500 = 250.500; cache lido 4.001.000; escrito 100.000
 //   tokens do resumo: 1.502.000 + 250.500 + 4.001.000 + 100.000 = 5.853.500
 //   bots em uso: Balcão e Estoque = 2 (Vitrine não tem sessão nem chamada); sessões 12 + 3 = 15
-//   ferramentas do Balcão: 4; aparecem 3 e "mais 1"
+//   ferramentas do Balcão: 4; aparecem 3 nomes e "e mais 1"
 //   última vez (São Paulo, UTC-3): 17:30Z = 14:30 de 20/12; 12:00Z = 09:00 de 19/12
 import type { Page } from "@playwright/test";
 import { expect, test } from "./app";
@@ -68,9 +68,8 @@ test("BTL-1: o menu abre a aba, com os 4 números, a tabela na ordem da rota e a
   await expect(numero(page, "custo")).toContainText("10 sem dado");
   await expect.poll(() => linhas(page).evaluateAll((es) => es.map((e) => e.getAttribute("data-bot")))).toEqual(["Balcão Aurora", "Estoque Sol", "Vitrine Parada"]);
 
-  for (const texto of ["Loja Aurora", "3", "1 inferido", "Padaria Sol"]) await expect(celula(page, "Balcão Aurora", "onde")).toContainText(texto);
-  for (const texto of [FERRAMENTA, "40", "Read", "Edit", "mais 1", "2 tarefas"]) await expect(celula(page, "Balcão Aurora", "como")).toContainText(texto);
-  await expect(celula(page, "Balcão Aurora", "como")).not.toContainText("Write");
+  await expect(celula(page, "Balcão Aurora", "onde")).toHaveText("Loja Aurora (1 deduzido), Padaria Sol");
+  await expect(celula(page, "Balcão Aurora", "como")).toHaveText("Loja aurora estoque: consultar prateleiras, Leitura, Edição e mais 1");
   const nomes = celula(page, "Balcão Aurora", "modelos").locator("b");
   await expect(nomes).toHaveText(["Opus 5.6", "Haiku 5.5"]);
   expect(Number(await nomes.first().evaluate((e) => getComputedStyle(e).fontWeight))).toBeGreaterThanOrEqual(600);
