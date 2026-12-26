@@ -29,9 +29,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T21:07:01Z
 evidence_refs: []
 
 tests:
@@ -40,6 +40,10 @@ signed_off: true
 signed_off_by: supervisor:Amélia
 signed_off_at: 2026-12-26T21:00:10Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:76e0660416dafa06a6b867e812891824323fb2bf0e8032a44f250fb0e1f86d3d
+accepted_tier: 1
+accepted_attempt_id: 6d1d54f5-22a4-4ee7-a017-2dbc7e24049f
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:76e0660416dafa06a6b867e812891824323fb2bf0e8032a44f250fb0e1f86d3d
+acceptance_record_digest: sha256:1ae73dc49319ef87f42553dd85029f59f02919759d9523caddc2c90a1fab43ed
 ---
 Papel: worker Hugo | especialista-dados-ts.
 
