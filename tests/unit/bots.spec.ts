@@ -221,8 +221,7 @@ describe("rota GET /api/bots", () => {
     process.env.OBS_DB = banco();
     process.env.OBS_AGILE = join(DIR, "agile");
     process.env.OBS_FACTORIES = join(DIR, "nao-existe.yaml");
-    const rota = "../../src/app/api/bots/route";
-    const { GET } = await import(rota);
+    const { GET } = await import("../../src/app/api/bots/route");
     const pede = (q: string) => GET(new Request(`http://127.0.0.1:4317/api/bots?${q}`));
     const res = await pede("period=intervalo&from=2026-12-01&to=2026-12-31");
     expect(res.status).toBe(200);
