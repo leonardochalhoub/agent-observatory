@@ -62,10 +62,15 @@ test("TA-2 (B-5, B-6, B-7): a letra, a tabela, os cartões e a setinha são os d
   await abre(page, app);
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   expect(await page.evaluate(() => Array.from(document.fonts).filter((f) => /fraunces/i.test(f.family) && f.weight === "600").length)).toBe(0);
-  for (const sel of ["#b6 .gigante", "#b3 .num b", "#b1 h1"]) await expect(page.locator(sel).first(), sel).toHaveCSS("font-variation-settings", '"opsz" 72');
+  // tarefa 325: a letra é a do resto do site, não mais a Fraunces
+  const letra = await page.evaluate(() => getComputedStyle(document.body).fontFamily);
+  for (const sel of ["#b6 .gigante", "#b3 .num b", "#b1 h1"]) await expect(page.locator(sel).first(), sel).toHaveCSS("font-family", letra);
 
-  const gigante = (await page.locator("#b6 .gigante").boundingBox())!;
-  const etq = (await page.locator("#b6 .etq").boundingBox())!;
+  // as duas caixas numa leitura só: o beabá, acima, carrega depois e empurra a página entre duas chamadas
+  const { gigante, etq } = await page.locator("#b6").evaluate((s) => {
+    const caixa = (q: string) => s.querySelector(q)!.getBoundingClientRect().toJSON() as { y: number; height: number };
+    return { gigante: caixa(".gigante"), etq: caixa(".etq") };
+  });
   const meio = etq.y + etq.height / 2;
   expect(meio).toBeGreaterThanOrEqual(gigante.y);
   expect(meio).toBeLessThanOrEqual(gigante.y + gigante.height);
