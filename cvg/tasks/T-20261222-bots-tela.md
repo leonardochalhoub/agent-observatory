@@ -173,7 +173,7 @@ eval_2
 ## Papéis
 - supervisor: Bruno | agentspec:architect:genai-architect
 - worker: Caio | especialista-telas
-- juiz: Bruno | agentspec:python:code-reviewer
+- juiz: Nina | agentspec:python:code-reviewer
 
 ## Rollback Plan
 
