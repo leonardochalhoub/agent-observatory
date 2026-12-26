@@ -221,8 +221,11 @@ export function SeloOrdem({ automatica, volta, desfaz }: { automatica: boolean; 
             </button>
           </>
         ) : (
-          <button type="button" aria-expanded={aberto} onClick={() => setAberto(!aberto)}>
-            {t("Ordem sua")}
+          <button type="button" className="quadro-ordem" aria-expanded={aberto} aria-label={t("Ordem sua. Voltar à ordem automática")} onClick={() => setAberto(!aberto)}>
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+              <circle cx="8" cy="5.5" r="2.75" fill="none" stroke="currentColor" strokeWidth="1.5" />
+              <path d="M2.75 14c.4-2.7 2.5-4.5 5.25-4.5s4.85 1.8 5.25 4.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
           </button>
         )}
       </span>
