@@ -1,12 +1,12 @@
 ---
-id: T-20261222-bots-tela
+id: T-20261222-bots-tela-c2
 title: "Aba Bots, parte 2: a aba no menu e a tabela"
 titulo: "Aba Bots: a tabela"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -25,8 +25,6 @@ creates_paths:
   - src/app/bots/page.tsx
   - src/components/Bots.tsx
   - src/components/bots.css
-  - tests/unit/bots-tela.spec.ts
-  - tests/e2e/bots-tela.spec.ts
 source_note: "F18a bots-tela"
 created: 2026-12-26T08:55:42Z
 tags: []
@@ -46,13 +44,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/bots-tela.spec.ts
-    - tests/e2e/bots-tela.spec.ts
-signed_off: true
-signed_off_by: supervisor:Bruno
-signed_off_at: 2026-12-26T09:02:37Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:46c459c22e4e5a5f1ad25bb5feccca8e7e7264976cac9e84dec72b4fcccb8efe
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Caio | especialista-telas; leia a definição dele e atue como tal.
 
@@ -101,6 +96,12 @@ Testes já no repositório. Novos: `tests/unit/bots-tela.spec.ts` (BU-1 a BU-4),
 
 Já vermelhos no `painel-v1` antes desta folha (medido em 26/12, 16 casos; não são desta folha e ficam fora do eval): `barra-e-menu` A-5 (dois), BO-2, BO-3; `menu-390` MN-1; `menu-da-barra` A-3, A-7 (quatro), BORDA colisao e falha; `r1-abas` R1A-3; `tipos-tela` TT-15; `visual-geral` V4 e V9.
 
+## Ciclo anterior
+
+- causa: a tabela de endereco.spec não tinha a linha de /bots
+- correcao: linha acrescentada no teste
+- skill: factory-licoes
+
 ## Goal
 O dono abre os três pontos, clica em Bots e vê quais bots usa, onde, como, com que modelos, quantos tokens e quanto custou.
 
@@ -148,7 +149,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 180
 retry_policy:
-  max_iterations: 5
+  max_iterations: 3
   circuit_breaker_no_progress: 2
   on_terminal_failure: park_with_context
 agent_contract:
