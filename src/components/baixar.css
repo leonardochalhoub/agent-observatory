@@ -15,8 +15,11 @@
 @media (max-width: 1199px) {
   :root :is(.finops .card.operacoes, .baixar-cab) button.baixar-botao { min-height: 44px; }
 }
-/* Traces: na linha do ao vivo, antes da pílula, à direita */
-.baixar-cab { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px 12px; margin-left: auto; }
+/* Traces: na linha da busca, junto e à esquerda do contador */
+.baixar-cab { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px 12px; margin-left: auto; position: relative; z-index: 4; }
+/* como .traces-sentido: o botão (32 ou 44 px) não faz a fileira crescer */
+@media (min-width: 601px) { .baixar-cab { margin-block: -10px; } }
+.traces-busca-linha .baixar-cab + .contador { margin-left: 0; }
 .baixar-aviso { font-size: 12px; color: var(--color-muted); }
 /* o aviso vazio não ocupa lugar (nem o vão do flex), e segue na árvore para ser anunciado */
 .baixar-aviso:empty { position: absolute; }

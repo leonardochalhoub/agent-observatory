@@ -208,10 +208,12 @@ function Lista({ dialogo, pedido, periodo, fecha }: { dialogo: RefObject<HTMLDia
 type Abre = (pedido: Pedido) => void;
 
 /** Um número que abre a lista; o nome falado diz de que número se trata. */
-function Numero({ texto, rotulo, classe, abre }: { texto: string; rotulo: string; classe: string; abre: () => void }) {
+function Numero({ texto, sufixo, rotulo, classe, abre }: { texto: string; sufixo?: string; rotulo: string; classe: string; abre: () => void }) {
   return (
-    <button type="button" className={`num ${classe}`} data-conta={classe === "conta" ? "" : undefined} aria-label={t("{nome}: {rotulo}", { nome: rotulo, rotulo: texto })} aria-haspopup="dialog" onClick={abre}>
+    <button type="button" className={`num ${classe}`} data-conta={classe === "conta" ? "" : undefined} aria-label={t("{nome}: {rotulo}", { nome: rotulo, rotulo: sufixo ? `${texto} ${sufixo}` : texto })} aria-haspopup="dialog" onClick={abre}>
       {texto}
+      {/* a dica de clique: sai no papel */}
+      {sufixo && <span className="ver-dica"> {sufixo}</span>}
     </button>
   );
 }
@@ -427,7 +429,6 @@ export function TempoECusto({ bloco, periodo, fabrica }: { bloco: BlocoTarefas |
     dialogo.current?.showModal();
   };
   const sem = r?.semRegistro;
-  const textoSem = sem === undefined ? "" : `${quantasTarefas(sem)} ${t("(ver)")}`;
   const explicacoes: [Chave, string][] = [
     ["Tempo de uma tarefa", t(COMO_TEMPO)],
     ["Custo de uma tarefa", t(COMO_CUSTO)],
@@ -455,7 +456,7 @@ export function TempoECusto({ bloco, periodo, fabrica }: { bloco: BlocoTarefas |
           ) : sem === 0 ? (
             quantasTarefas(0)
           ) : (
-            <Numero classe="conta ver" texto={textoSem} rotulo={t("Tarefas sem registro de tempo")}
+            <Numero classe="conta ver" texto={quantasTarefas(sem)} sufixo={t("(ver)")} rotulo={t("Tarefas sem registro de tempo")}
               abre={() => abre({ titulo: t("Tarefas sem registro de tempo"), como: t(COMO_SEM), medidas: ["sem-registro"], completa: ["custo"], colunas: ["custo"], factory: escolhida })} />
           )}
         </p>
