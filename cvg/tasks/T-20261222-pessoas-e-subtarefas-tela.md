@@ -44,9 +44,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: dono:item-335:e4809
+signed_off_at: 2026-12-26T07:09:48Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
@@ -59,6 +59,7 @@ tests:
     - tests/unit/pessoas-tela.spec.ts
     - tests/fixtures/idioma/pessoas.arquivos
     - tests/fixtures/idioma/pessoas.json
+signed_off_sig: hmac-sha256-v3:705d1b9b:cdb0d2d5802965289a38ce09e3449e06597abcd264aa92c3e00944d42c34bea5
 ---
 
 # Visão Pessoas na aba Agile e subtarefas na gaveta da história
