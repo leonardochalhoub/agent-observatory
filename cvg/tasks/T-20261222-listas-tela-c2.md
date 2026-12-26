@@ -1,12 +1,12 @@
 ---
-id: T-20261222-listas-tela
+id: T-20261222-listas-tela-c2
 title: "Cada indicador do Dashboard abre a lista por trás do número"
 titulo: "Cartões abrem a lista"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: [T-20261222-pagina-inicial, T-20261222-idioma-principal]
@@ -19,16 +19,11 @@ touches_paths:
   - src/components/dashboard.css
   - src/lib/idioma.ts
   - src/server/metrics.ts
-  - tests/e2e/pagina-inicial.spec.ts
-  - tests/e2e/dashboard-tres-tempos.spec.ts
-  - tests/e2e/idioma-principal.spec.ts
 creates_paths:
   - src/app/lista/[tipo]/page.tsx
   - src/components/Lista.tsx
   - src/components/lista.css
   - src/i18n/lista.json
-  - tests/e2e/listas.spec.ts
-  - tests/fixtures/idioma/lista.arquivos
 source_note: "F18a listas-tela"
 created: 2026-12-26T01:25:11Z
 tags: []
@@ -48,16 +43,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/e2e/listas.spec.ts
-    - tests/e2e/pagina-inicial.spec.ts
-    - tests/e2e/dashboard-tres-tempos.spec.ts
-    - tests/e2e/idioma-principal.spec.ts
-    - tests/fixtures/idioma/lista.arquivos
-signed_off: true
-signed_off_by: supervisor:Iara
-signed_off_at: 2026-12-26T01:41:22Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:06e2efebd1176a0d7f18f166a1bc9d7c53d595207e7e1fbb7275c1ee97d77af4
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Otto | especialista-telas;
 
@@ -165,6 +154,12 @@ Tamanhos da faixa e dos cartões: não mudam. `.indicador-numero` e `.tempo-nume
 ## Context
 Base `painel-v1`. Dados da lista vêm de `/api/lista` (folha A): `{ linhas, total }`. Contas do cartão em `src/server/dashboard.ts`. Período e factory no endereço; o Dashboard já tem `enderecoDaFactory` e `Periodo`.
 
+## Ciclo anterior
+
+- causa: o executor pôs o Ver a fonte dentro do número, a faixa passou da largura e a tentativa seguinte estourou o tempo
+- correcao: parte do código guardado que passa os 13 casos novos e corrige só os três defeitos: botão na linha de baixo, sem rolagem de lado em 1272 e 390, e a faixa sem o botão cobrindo o '?'
+- skill: factory
+
 ## Goal
 Cada número com lista abre a lista com o mesmo número, o mesmo período e a mesma factory, e cada número tem a sua fonte.
 
@@ -231,7 +226,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 600
 retry_policy:
-  max_iterations: 5
+  max_iterations: 3
   circuit_breaker_no_progress: 2
   on_terminal_failure: park_with_context
 agent_contract:
