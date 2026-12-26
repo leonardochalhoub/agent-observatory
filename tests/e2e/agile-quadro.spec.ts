@@ -158,7 +158,9 @@ function agileDe(e: Estado) {
       if (!revisao && c) lugar += 1;
       return {
         numero: x.numero, chave: x.chave, titulo: x.titulo, epico: x.epico, factory: x.factory, coluna: x.coluna, esperaVoce: x.esperaVoce, bot: x.bot,
-        pontos: null, comentarios: x.comentarios, comecouEm: null, mexidaEm: "2026-12-24T11:22:00-03:00", terminadaEm: null,
+        pontos: null, comentarios: x.comentarios, comecouEm: null, mexidaEm: "2026-12-24T11:22:00-03:00",
+        // a Concluída só mostra a que terminou no período (periodo-tarefas-agile): toda concluída tem a data
+        terminadaEm: c === "concluida" ? "2026-12-24T11:22:00-03:00" : null,
         lugar: revisao || c === null ? null : lugar, revisao, estado: c === null ? null : { codigo: COD[c], texto: TEXTO[c] }, desde: "2026-12-24T11:22:00-03:00", pedidaEm: "2026-12-20T09:00:00-03:00",
       };
     });
@@ -353,6 +355,7 @@ test("AQ-4 (A-8, R-10, R-11): arrastar dentro da faixa muda a ordem no Dashboard
   await expect(um(page, 505)).toBeVisible();
   // quantos cabem à vista depende da altura (no painel-v1 de 25/12 são 2 a 1272 × 649): o que se prova é a ordem, nos que aparecem
   const noDashboard = page.locator('section[data-testid="coluna-planejada"] [data-testid="quadro-cartao"]');
+  await page.locator('section[data-testid="coluna-planejada"]').getByTestId("coluna-mais").click();
   await expect.poll(async () => (await numeros(noDashboard)).slice(0, 2)).toEqual([505, 503]);
 });
 
@@ -490,7 +493,8 @@ test("AQ-9 (A-12, R-18): a 390 px as cinco colunas passam com o dedo, sem cabeç
   // tarefa 305: a amostra aprovada põe a barra da sprint, o seletor de papel e os sinais acima das colunas; o limite de 520 da 280 era da tela sem eles.
   // quadro-no-celular (B-5): a 390 as cinco opções, com o sinal e os nomes em 12 px, quebram em duas linhas de 44 px.
   // conta medida no protótipo: topo das opções 503 + 92 (duas linhas) + 8 (vão) + 61 (cabeçalho das colunas) + 8 (respiro do cartão) = 672; 680 deixa 8 px
-  expect(primeiro.y + rolou).toBeLessThanOrEqual(700);
+  // quadro-com-cartoes (B-1): sem sprint aberta há uma linha que diz isso, acima das colunas: 700 + 16 (linha) + 8 (vão) + folga = 750
+  expect(primeiro.y + rolou).toBeLessThanOrEqual(750);
 });
 
 test("AQ-10 (A-6, R-7): rolando 600 px a 1272 × 649, os nomes das colunas ficam no alto e o nome da faixa logo abaixo deles", async ({ page, start }) => {
@@ -637,7 +641,9 @@ test("A-5 (R-6): o cartão mostra chave, pontos, título inteiro, responsável, 
 
   await um(page, 503).focus();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/tarefas\/503$/);
+  // historia-na-gaveta (B-1, B-8): Enter abre a gaveta por cima da visão, e o link dela leva à página
+  await expect(page).toHaveURL(/visao=quadro&ver=503$/);
+  await expect(page.locator("dialog.gaveta").getByRole("link", { name: "Abrir em página" })).toHaveAttribute("href", /\/tarefas\/503$/);
 });
 
 test("A-13 (R-19): nas larguras 1272, 984, 800, 390 e 360 nada rola para o lado, os botões têm 44 px até 1200 e o contraste passa em 4,5:1", async ({ page, start }) => {
