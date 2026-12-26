@@ -1,12 +1,12 @@
 ---
-id: T-20261222-comentario-guarda-e-avisa-tela
+id: T-20261222-comentario-guarda-e-avisa-tela-c2
 title: "Comentário na tarefa: campo na aba Conversa, textos e documentação"
 titulo: "Comentário na tarefa: campo na aba Conversa, textos e documentação"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on:
@@ -16,16 +16,12 @@ supersedes: (none)
 touches_paths:
   - src/components/Conversa.tsx
   - src/lib/idioma.ts
-  - tests/fixtures/idioma/conversa-na-tarefa.arquivos
   - README.md
   - README.pt-BR.md
   - README.es.md
   - CLAUDE.md
 creates_paths:
   - src/i18n/comentario.json
-  - tests/unit/comentario-tela.spec.ts
-  - tests/e2e/comentario-conversa.spec.ts
-  - tests/e2e/comentario-orca.ts
   - src/components/ComentarioDono.tsx
   - src/components/comentario-dono.css
 source_note: "spec 320 v1, parte 1 (metade da tela); a rota e o aviso são a folha T-20261222-comentario-guarda-e-avisa"
@@ -41,7 +37,7 @@ security_class: (none)
 source_action_item: "item 320"
 tracker_ref: (none)
 execution_backend: any
-signed_off: true
+signed_off: false
 evidence_refs:
   - "~/.local/share/factory/specs/320/v1.md"
   - "decomposicao da parte 1 em duas folhas (servidor e tela), porque a lista de arquivos fora de tests passa de 12"
@@ -52,9 +48,8 @@ tests:
     - tests/e2e/comentario-orca.ts
     - tests/unit/comentario-tela.spec.ts
     - tests/fixtures/idioma/conversa-na-tarefa.arquivos
-signed_off_by: dono:item-320:e4863
-signed_off_at: 2026-12-26T04:54:55Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:ac30153f0ae2811799674b1a07db1334bf34c550eb9ba1fbb56c1701feac6145
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 
 # Comentário na tarefa: campo na aba Conversa, textos e documentação
@@ -91,6 +86,12 @@ Spec 320 v1, parte 1, metade da tela. Depende da folha de servidor (rota, `paine
 - A aba Conversa não tem campo nem caixa "Avisar o bot".
 - `src/i18n/comentario.json` não tem nenhum dos textos de B-2 e B-3.
 - Os README e CLAUDE.md não mencionam comentário do dono nem `avisar_bot`.
+
+## Ciclo anterior
+
+- causa: a cena de tela nao trazia o campo ordem, um teste antigo proibe texto novo em conversa.json e o executor nao escreve em .claude
+- correcao: cena e testes corrigidos; textos em comentario.json; o supervisor escreve a excecao nos limites
+- skill: factory-licoes
 
 ## Goal
 Na aba Conversa, o dono escreve um comentário, vê a resposta certa, e o comentário aparece na lista depois de recarregar; a documentação e as regras dizem a exceção do aviso ao bot.
@@ -151,7 +152,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 600
 retry_policy:
-  max_iterations: 5
+  max_iterations: 3
   circuit_breaker_no_progress: 3
   on_terminal_failure: park_with_context
 agent_contract:
