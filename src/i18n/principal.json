@@ -214,6 +214,7 @@
   "Outras pastas": ["Otras carpetas", "Other folders"],
   "Ordem sua": ["Orden manual", "Your order"],
   "Voltar à ordem automática": ["Volver al orden automático", "Back to automatic order"],
+  "Ordem sua. Voltar à ordem automática": ["Orden manual. Volver al orden automático", "Your order. Back to automatic order"],
   "Ordem automática": ["Orden automático", "Automatic order"],
   "Desfazer": ["Deshacer", "Undo"],
   "Para o topo": ["Al principio", "Move to top"],

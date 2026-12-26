@@ -287,6 +287,7 @@ The three-dot button, at the end of the bar, holds the pages that do not fit in 
 - ⏰ **Performance**: did each task take the estimated time? If it ran over, where and why?
 - 📥 **Ingestion**: were the files read? What was left out?
 - 👥 **Agents**: who they are, how much they work and how much they cost?
+- 🤖 **Bots**: which bots do we use, where, how, and what do they cost?
 - 🧩 **Task Types**: how long, how much and how many tests does each task type take, and what falls outside the norm?
 
 ### Inside a task and a trace
@@ -315,7 +316,7 @@ _The Agile tab opens on the epics tree. Tap the image to enlarge._
 
 _On top, the period's value; below, day by day. Tap to enlarge._
 
-FinOps shows the estimated value of the period, how much came from the subscription and how much was paid per use, and the day by day. Further down the same screen comes the split by model and by project.
+FinOps shows the estimated value of the period, how much came from the subscription and how much was paid per use, and the day by day. Further down the same screen comes the split by model and by project. The **Download PDF** button prints that screen as the FinOps report, in portrait or landscape.
 
 In FinOps (the Latest operations card) and in the Traces tab, the **Download CSV** button downloads every row of the chosen filter, data only, with no title, request or answer.
 

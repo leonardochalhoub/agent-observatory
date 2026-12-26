@@ -143,3 +143,34 @@ test("DS-8 (B-5): o valor fica centrado sobre a sua barra", async ({ page, start
     rotulos.forEach((x, i) => expect(Math.abs(x - barras[i]!), `${id} ${i}`).toBeLessThanOrEqual(2));
   }
 });
+
+test("DS-9 (B-1): o rótulo tem 12 px e contorno de fundo, para a grade não riscar o número", async ({ page, start }) => {
+  const app = await start();
+  await comDias(page, app);
+  const e = await page.getByTestId("finops-grafico-usd").locator(".rotulo-valor").first().evaluate((x) => { const s = getComputedStyle(x); return { fs: s.fontSize, sw: s.strokeWidth, po: s.paintOrder, st: s.stroke }; });
+  expect(e.fs).toBe("12px");
+  expect(e.sw).toBe("4px");
+  expect(e.po).toMatch(/^stroke/);
+  expect(e.st).not.toBe("none");
+});
+
+test("DS-10 (B-2): o total de cada dia aparece acima da pilha de tokens, centrado; com 13 baldes, nenhum", async ({ browser, start }) => {
+  const app = await start();
+  for (const [baldes, esperado] of [[DOZE, DOZE.length], [TREZE, 0]] as const) {
+    const context = await browser.newContext({ viewport: { width: 1248, height: 790 } });
+    const page = await context.newPage();
+    await comDias(page, app, [...baldes]);
+    const caixas = (l: (Element | SVGElement)[]) => l.map((e) => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, cima: r.top, baixo: r.bottom, h: r.height }; });
+    const rotulos = page.getByTestId("finops-grafico-tokens").locator(".rotulo-valor");
+    await expect(rotulos).toHaveCount(esperado);
+    if (esperado) {
+      const barras = (await colunas(page, "finops-grafico-tokens").evaluateAll(caixas)).filter((b) => b.h > 0);
+      for (const r of await rotulos.evaluateAll(caixas)) {
+        const pilha = barras.filter((b) => Math.abs(b.x - r.x) <= 2);
+        expect(pilha.length, "rótulo centrado sobre uma pilha").toBeGreaterThan(0);
+        expect(r.baixo, "acima da pilha").toBeLessThanOrEqual(Math.min(...pilha.map((b) => b.cima)) + 2);
+      }
+    }
+    await context.close();
+  }
+});

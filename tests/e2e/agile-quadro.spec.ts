@@ -158,7 +158,9 @@ function agileDe(e: Estado) {
       if (!revisao && c) lugar += 1;
       return {
         numero: x.numero, chave: x.chave, titulo: x.titulo, epico: x.epico, factory: x.factory, coluna: x.coluna, esperaVoce: x.esperaVoce, bot: x.bot,
-        pontos: null, comentarios: x.comentarios, comecouEm: null, mexidaEm: "2026-12-24T11:22:00-03:00", terminadaEm: null,
+        pontos: null, comentarios: x.comentarios, comecouEm: null, mexidaEm: "2026-12-24T11:22:00-03:00",
+        // a Concluída só mostra a que terminou no período (periodo-tarefas-agile): toda concluída tem a data
+        terminadaEm: c === "concluida" ? "2026-12-24T11:22:00-03:00" : null,
         lugar: revisao || c === null ? null : lugar, revisao, estado: c === null ? null : { codigo: COD[c], texto: TEXTO[c] }, desde: "2026-12-24T11:22:00-03:00", pedidaEm: "2026-12-20T09:00:00-03:00",
       };
     });
@@ -174,8 +176,8 @@ function quadroDe(e: Estado) {
 }
 
 /** Rotas da cena: Agile, Dashboard, gravação da ordem e de Revisão. `falha` responde 500 no pedido que disser. */
-async function prepara(page: Page, opcoes: { falha?: (n: number) => boolean } = {}) {
-  const e: Estado = { versao: 1, lista: [], tirados: new Set(), extras: [] };
+async function prepara(page: Page, opcoes: { falha?: (n: number) => boolean; lista?: number[] } = {}) {
+  const e: Estado = { versao: 1, lista: [...(opcoes.lista ?? [])], tirados: new Set(), extras: [] };
   const pedidos = { ordem: [] as { topo?: number[]; automatica?: number[] }[], revisao: [] as { tarefa: number; posta: boolean }[] };
   // o EventSource falso tem de estar no ar antes do primeiro `goto`
   const aviso = await avisosFalsos(page);
@@ -326,7 +328,8 @@ test("AQ-3 (A-4, R-4, R-5): uma célula com 8 cartões mostra 3 e \"Ver mais 5\"
 test("AQ-4 (A-8, R-10, R-11): arrastar dentro da faixa muda a ordem no Dashboard; soltar em outra faixa não envia nada e o cartão fica na dele", async ({ page, start }) => {
   const app = await start();
   const { pedidos, aviso } = await prepara(page);
-  await abre(page, app, aviso, "/agile?visao=quadro");
+  // 341: a cabeça do Agile tem o filtro em linha própria; a 649 px o 505 (630 a 727) passa da janela e o arrasto não começa
+  await abre(page, app, aviso, "/agile?visao=quadro", 1272, 800);
   await quadroPronto(page);
   const cel = celula(faixaDe(page, EP1), "planejada");
   // as três à vista são 503, 504 e 505 (lugares 1 a 3). 505 vai para cima do 503: solta a 4 px do alto dele
@@ -353,13 +356,15 @@ test("AQ-4 (A-8, R-10, R-11): arrastar dentro da faixa muda a ordem no Dashboard
   await expect(um(page, 505)).toBeVisible();
   // quantos cabem à vista depende da altura (no painel-v1 de 25/12 são 2 a 1272 × 649): o que se prova é a ordem, nos que aparecem
   const noDashboard = page.locator('section[data-testid="coluna-planejada"] [data-testid="quadro-cartao"]');
+  await page.locator('section[data-testid="coluna-planejada"]').getByTestId("coluna-mais").click();
   await expect.poll(async () => (await numeros(noDashboard)).slice(0, 2)).toEqual([505, 503]);
 });
 
 test("AQ-5 (A-8, R-13): com a gravação falhando, o cartão volta ao lugar, o aviso aparece e \"Tentar de novo\" manda o mesmo trecho", async ({ page, start }) => {
   const app = await start();
   const { pedidos, aviso } = await prepara(page, { falha: (n) => n === 1 });
-  await abre(page, app, aviso, "/agile?visao=quadro");
+  // 341: a cabeça do Agile tem o filtro em linha própria; a 649 px o 505 (630 a 727) passa da janela e o arrasto não começa
+  await abre(page, app, aviso, "/agile?visao=quadro", 1272, 800);
   await quadroPronto(page);
   const cel = celula(faixaDe(page, EP1), "planejada");
   const topo503 = (await um(page, 503).boundingBox())!;
@@ -490,7 +495,8 @@ test("AQ-9 (A-12, R-18): a 390 px as cinco colunas passam com o dedo, sem cabeç
   // tarefa 305: a amostra aprovada põe a barra da sprint, o seletor de papel e os sinais acima das colunas; o limite de 520 da 280 era da tela sem eles.
   // quadro-no-celular (B-5): a 390 as cinco opções, com o sinal e os nomes em 12 px, quebram em duas linhas de 44 px.
   // conta medida no protótipo: topo das opções 503 + 92 (duas linhas) + 8 (vão) + 61 (cabeçalho das colunas) + 8 (respiro do cartão) = 672; 680 deixa 8 px
-  expect(primeiro.y + rolou).toBeLessThanOrEqual(700);
+  // medido: 742 com a linha "sem sprint aberta" (quadro-com-cartoes, B-1) e 813 com a cabeça da 341 (filtro em linha própria, alvos de 44 px e o Vigia sem margem negativa)
+  expect(primeiro.y + rolou).toBeLessThanOrEqual(820);
 });
 
 test("AQ-10 (A-6, R-7): rolando 600 px a 1272 × 649, os nomes das colunas ficam no alto e o nome da faixa logo abaixo deles", async ({ page, start }) => {
@@ -637,7 +643,9 @@ test("A-5 (R-6): o cartão mostra chave, pontos, título inteiro, responsável, 
 
   await um(page, 503).focus();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/tarefas\/503$/);
+  // historia-na-gaveta (B-1, B-8): Enter abre a gaveta por cima da visão, e o link dela leva à página
+  await expect(page).toHaveURL(/visao=quadro&ver=503$/);
+  await expect(page.locator("dialog.gaveta").getByRole("link", { name: "Abrir em página" })).toHaveAttribute("href", /\/tarefas\/503$/);
 });
 
 test("A-13 (R-19): nas larguras 1272, 984, 800, 390 e 360 nada rola para o lado, os botões têm 44 px até 1200 e o contraste passa em 4,5:1", async ({ page, start }) => {
@@ -770,4 +778,21 @@ test("QC-9 (B-3, R-14): na Agile a 390 px, sem ninguém esperando, cabeçalho e 
       )
       .toBe(true);
   }
+});
+
+// T341 (R-13, decisão do dono): o Agile tem a cabeça do Dashboard, sem linha de resumo; a ordem é ícone com nome acessível; a seta é pílula de 28 px
+test("AQ-14 (T341, R-13): a cabeça do Agile tem o filtro abaixo do total, a ordem como ícone e a seta em pílula de 28 px", async ({ page, start }) => {
+  const app = await start();
+  const { aviso } = await prepara(page, { lista: [503] });
+  await abre(page, app, aviso, "/agile?visao=quadro");
+  await quadroPronto(page);
+  const col = coluna(page, "planejada");
+  await expect(col.getByTestId("coluna-ordem").getByRole("button"), "ícone com nome acessível").toHaveAccessibleName("Ordem sua. Voltar à ordem automática");
+  await expect(col.getByTestId("coluna-ordem"), "sem texto visível").not.toContainText("Ordem sua");
+  await expect(col.locator(".quadro-resumo"), "sem linha de resumo no Agile").toHaveCount(0);
+  const total = (await col.locator(".quadro-total").boundingBox())!;
+  const campo = (await col.getByTestId("coluna-filtro").boundingBox())!;
+  expect(campo.y, "filtro abaixo do total").toBeGreaterThan(total.y + total.height - 1);
+  const seta = col.locator(".quadro-coluna-cab .quadro-mais");
+  expect(await seta.evaluate((e) => [getComputedStyle(e).borderRadius, (e as HTMLElement).offsetHeight]), "pílula de 28 px").toEqual(["999px", 28]);
 });

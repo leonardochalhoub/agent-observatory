@@ -788,12 +788,10 @@ export function CabecaColuna({ c, periodo, id, texto, muda, filtrados, emUso, se
         <span className="sr-only">{` ${c.total === 1 ? t("tarefa") : t("tarefas")}`}</span>
       </p>
       {(c.cartoes.length > 0 || emUso) && <FiltroColuna coluna={traduz(c.nome)} texto={texto} ficam={filtrados.length} total={c.cartoes.length} muda={muda} emUso={setEmUso} />}
-      <div className="quadro-linha">
-        <p className="quadro-resumo" data-testid="coluna-resumo">
-          {resumo(c, periodo)}
-        </p>
-        {selo !== null && <SeloOrdem automatica={selo} volta={volta} desfaz={desfaz} />}
-      </div>
+      <p className="quadro-resumo" data-testid="coluna-resumo">
+        {resumo(c, periodo)}
+      </p>
+      {selo !== null && <SeloOrdem automatica={selo} volta={volta} desfaz={desfaz} />}
       {(aberta || quantos < filtrados.length) && (
         <button type="button" className="quadro-mais" data-testid="coluna-mais" aria-expanded={aberta} aria-label={aberta ? t("Recolher") : t("Ver todas ({n})", { n: texto ? filtrados.length : c.total })} ref={botao} onClick={alterna}>
           <span className="quadro-mais-texto">{aberta ? t("Recolher") : t("Ver todas")}</span>
@@ -987,7 +985,12 @@ function ColunaQuadro({ c: viva, factory, passa, semNada, periodo, agora, escolh
     acompanha();
     window.addEventListener("scroll", acompanha, { passive: true });
     window.addEventListener("resize", acompanha);
+    // a página muda de altura sem rolar (filtro, dado novo, aviso): o cabeçalho acompanha (B-14)
+    const observa = new ResizeObserver(acompanha);
+    observa.observe(document.body);
+    observa.observe(coluna);
     return () => {
+      observa.disconnect();
       window.removeEventListener("scroll", acompanha);
       window.removeEventListener("resize", acompanha);
       cab.style.transform = "";
@@ -1007,7 +1010,7 @@ function ColunaQuadro({ c: viva, factory, passa, semNada, periodo, agora, escolh
     devolve.current = aberta;
     // globals.css desliga animação e transição: o giro da setinha sai por animate
     if (!pausa && !window.matchMedia("(prefers-reduced-motion: reduce)").matches)
-      botao.current?.querySelector("svg")?.animate([{ transform: `rotate(${aberta ? 180 : 0}deg)` }, { transform: `rotate(${aberta ? 0 : 180}deg)` }], { duration: 200, easing: "ease-out" });
+      botao.current?.querySelector("svg")?.animate([{ transform: `rotate(${aberta ? 180 : 0}deg)` }, { transform: `rotate(${aberta ? 0 : 180}deg)` }], { duration: 150, easing: "ease-out" });
     setAberta(!aberta);
   };
 

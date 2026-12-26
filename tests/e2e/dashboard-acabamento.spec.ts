@@ -78,7 +78,7 @@ test("DA-3: a coluna aberta, rolada, tem o cabeçalho com 8 px em cima e fundo d
   expect(m.dir, "cobre 1 px além da direita dos cartões").toBeGreaterThanOrEqual(1);
 });
 
-test("DA-4: o campo do filtro em uso fica 4 px abaixo do nome, e o cabeçalho mede 63 px antes, durante e depois", async ({ page, start }) => {
+test("DA-4: o campo do filtro em uso fica na linha do resumo, e o cabeçalho não muda de altura antes, durante e depois", async ({ page, start }) => {
   const app = await start();
   await page.setViewportSize({ width: 1272, height: 649 });
   await cena(page);
@@ -87,12 +87,12 @@ test("DA-4: o campo do filtro em uso fica 4 px abaixo do nome, e o cabeçalho me
   const cab = coluna.locator(".quadro-coluna-cab");
   const campo = coluna.getByTestId("coluna-filtro");
   const altura = async () => Math.round((await cab.boundingBox())!.height);
-  expect(await altura(), "antes").toBe(63);
+  const antes = await altura();
   await campo.fill("a");
-  expect(await altura(), "durante").toBe(63);
-  const [h3, c] = [(await coluna.locator("h3").boundingBox())!, (await campo.boundingBox())!];
-  expect(Math.round(c.y - (h3.y + h3.height)), "vão até o nome").toBeGreaterThanOrEqual(4);
+  expect(await altura(), "durante").toBe(antes);
+  const [r, c] = [(await coluna.getByTestId("coluna-resumo").boundingBox())!, (await campo.boundingBox())!];
+  expect(Math.abs(c.y + c.height / 2 - (r.y + r.height / 2)), "na linha do resumo").toBeLessThanOrEqual(4);
   await campo.fill("");
   await campo.blur();
-  expect(await altura(), "depois").toBe(63);
+  expect(await altura(), "depois").toBe(antes);
 });

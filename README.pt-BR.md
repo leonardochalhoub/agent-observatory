@@ -287,6 +287,7 @@ No botão de três pontos, no fim da barra, ficam as páginas que não cabem nel
 - ⏰ **Desempenho**: cada tarefa levou o tempo previsto? Se passou, onde e por quê?
 - 📥 **Ingestão**: os arquivos foram lidos? O que ficou de fora?
 - 👥 **Agentes**: quem são, quanto trabalham e quanto custam?
+- 🤖 **Bots**: quais bots usamos, onde, como e quanto custam?
 - 🧩 **Tipos de Tarefas**: quanto leva, custa e testa cada tipo de tarefa e de etapa, e o que fica fora do normal?
 
 ### Dentro de uma tarefa e de um trace
@@ -315,7 +316,7 @@ _A aba Agile abre na árvore de épicos. Toque na imagem para ampliar._
 
 _Em cima, o valor do período; embaixo, o dia a dia. Toque para ampliar._
 
-O FinOps mostra o valor estimado do período, quanto veio da assinatura e quanto foi pago por uso, e o dia a dia. Mais abaixo, na mesma tela, vem a divisão por modelo e por projeto.
+O FinOps mostra o valor estimado do período, quanto veio da assinatura e quanto foi pago por uso, e o dia a dia. Mais abaixo, na mesma tela, vem a divisão por modelo e por projeto. O botão **Baixar PDF** imprime essa tela como o Relatório de FinOps, em retrato ou paisagem.
 
 No FinOps (cartão Últimas operações) e na aba Traces, o botão **Baixar CSV** baixa todas as linhas do filtro escolhido, só com os dados, sem título, pedido nem resposta.
 
