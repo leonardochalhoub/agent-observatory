@@ -43,7 +43,7 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: false
+signed_off: true
 evidence_refs: []
 
 tests:
@@ -52,6 +52,9 @@ tests:
     - tests/e2e/sigla-agile.spec.ts
     - tests/e2e/agile-tempo.spec.ts
     - tests/e2e/agile-muda.spec.ts
+signed_off_by: supervisor:Clarice
+signed_off_at: 2026-12-26T11:55:01Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:c4ad8b669e43d8e930fed7dbe4a30d1cb8aabcd97ea6662c223d7c56b0105c4f
 ---
 
 # Toda história e todo épico começam pela sigla na aba Agile
