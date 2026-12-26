@@ -72,7 +72,7 @@ function linhasDoCartao(l: Leitura, estado: Estado): [Chave, ReactNode][] {
     [l.ligado ? "Ligado desde" : "Desligado desde", quando(l.desde)],
     ["Modelo", `${modelo}${esforco}`],
     ["Hoje", dinheiro(custo.hoje)],
-    ["Custo por hora", dinheiro(custo.hora)],
+    ["Custo na última hora", dinheiro(custo.hora)],
     ["Total", dinheiro(l.custoTotal)],
     ["Análises hoje", conta(l.analisesHoje, l.pediramOrdem, "{n} pediram ordem")],
     ["Ordens hoje", conta(l.ordensHoje, l.respondidas, "{n} respondidas")],
@@ -297,7 +297,8 @@ export function Vigia() {
               {estado === "ligando" && leitura?.desde ? (
                 <span className="vg-hora">{` · ${t("ligando há {n} s", { n: segundos(leitura.desde) })}`}</span>
               ) : (
-                custo.hora !== null && <span className="vg-hora">{` · ≈ ${dolar(custo.hora)}/h`}</span>
+                // sem gasto na última hora, o olho mostra só o de hoje: o zero da hora não entra
+                custo.hora !== null && custo.hora > 0 && <span className="vg-hora">{` · ≈ ${dolar(custo.hora)}/h`}</span>
               )}
             </>
           )}
