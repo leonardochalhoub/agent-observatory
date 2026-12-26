@@ -30,12 +30,15 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: false
+signed_off: true
 evidence_refs: []
 
 tests:
   paths:
     - tests/e2e/quadro-acabamento-fim.spec.ts
+signed_off_by: supervisor:Teo
+signed_off_at: 2026-12-26T13:39:36Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:c089a8991b429b52d211a3f706d97c7157e5ac0f0fde5ea30fcf4852e221e98f
 ---
 
 # Quadro no celular: abas em linhas iguais, alvos do Vigia e do botão de mover
