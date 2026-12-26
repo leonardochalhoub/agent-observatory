@@ -57,6 +57,13 @@ tests:
 signed_off_by: supervisor:Rui
 signed_off_at: 2026-12-26T09:15:12Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:95f5728ab2f0b435fda4d247819279d2a1fd17d82d30eaa7f53ea7cdbf0c985d
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T10:22:34Z
+accepted_tier: 1
+accepted_attempt_id: 7ebce7a2-192a-4455-b55e-8f8e216cf5bc
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:95f5728ab2f0b435fda4d247819279d2a1fd17d82d30eaa7f53ea7cdbf0c985d
+acceptance_record_digest: sha256:0577665ce9dda6407a9b4db0b110485f1df7da1af300d3079a75434f8828973a
 ---
 
 # Quadros Kanban: filtro no lugar de "Ordem sua" (tarefa 341)
