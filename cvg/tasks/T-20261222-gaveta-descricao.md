@@ -5,7 +5,7 @@ titulo: "Gaveta da história mostra a descrição formatada"
 status: ready
 format_version: 3
 profile: standard
-effort: XS
+effort: M
 budget_iterations: 3
 agent: especialista-telas
 parent: (none)
@@ -158,3 +158,7 @@ Reverter os três arquivos. A descrição volta a sair crua.
 - src/components/TextoDoItem.tsx
 - src/lib/tarefa.ts
 - src/components/conversa.css
+
+## Open Questions
+
+(nenhuma)
