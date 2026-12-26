@@ -77,12 +77,13 @@ export const test = base.extend<{ start: (o?: StartOpts) => Promise<App> }>({
       const vigia = join(tmp, "vigia");
       const { configPath, dir } = makeFixtures(join(tmp, "fx"));
       opts.prepare?.(dir);
+      // F330: o registro da fila também é do computador de quem roda; `fila.log` da pasta temporária não existe
       const port = await freePort();
       const cfg = join(tmp, "observatory.json");
       writeFileSync(cfg, JSON.stringify({ ...JSON.parse(readFileSync(configPath, "utf8")), port }));
       const env: any = {
         ...process.env, NODE_ENV: "production", TZ: "UTC", NEXT_TELEMETRY_DISABLED: "1", PORT: String(port),
-        OBS_CONFIG: cfg, OBS_DB: join(tmp, "obs.db"), OBS_FACTORIES: join(tmp, "factories.yaml"), OBS_AGILE: agile, OBS_NOW: expected.periods.now, FABRICA_VIGIA_DIR: vigia, ...opts.env,
+        OBS_CONFIG: cfg, OBS_DB: join(tmp, "obs.db"), OBS_FACTORIES: join(tmp, "factories.yaml"), OBS_AGILE: agile, OBS_NOW: expected.periods.now, FABRICA_VIGIA_DIR: vigia, OBS_FILA: join(tmp, "fila.log"), OBS_VAGAS: undefined, ...opts.env,
       };
       for (const k of Object.keys(env)) if (env[k] === undefined) delete env[k];
       const [cmd, args] = opts.npm
@@ -245,10 +246,21 @@ export async function setProject(page: Page, project: string) {
   }
 }
 
+/** O painel Personalizado (De e Até): abre se estiver fechado. A barra antiga de De e Até saiu da faixa (periodo-finops-tokenomics). */
+export async function painelPersonalizado(page: Page) {
+  const painel = page.getByRole("dialog", { name: "Personalizado", exact: true });
+  if (!(await painel.isVisible())) await page.getByTestId("periodo-intervalo").click();
+  return painel;
+}
+
+/** Intervalo pelo painel Personalizado (dd/mm/aaaa). */
 export async function setRange(page: Page, from: string, to: string) {
-  await page.getByTestId("period-from").fill(from);
-  await page.getByTestId("period-to").fill(to);
-  await page.getByTestId("period-to").blur();
+  const br = (iso: string) => iso.split("-").reverse().join("/");
+  const painel = await painelPersonalizado(page);
+  await painel.getByLabel("De", { exact: true }).fill(br(from));
+  await painel.getByLabel("Até", { exact: true }).fill(br(to));
+  await painel.getByRole("button", { name: "Aplicar", exact: true }).click();
+  await expect(painel).toHaveCount(0);
 }
 
 // ---------- valores (pt-BR, São Paulo) calculados do gabarito ----------

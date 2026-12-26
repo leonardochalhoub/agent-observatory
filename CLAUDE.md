@@ -37,7 +37,7 @@ Requer Node 22.13 ou mais novo (`node:sqlite`) e `python3` para a conferência.
 
 Conferência completa: `npm run typecheck && npm run build && npm test && npm run e2e`.
 
-Variáveis: `OBS_CONFIG` (padrão `config/observatory.json`), `OBS_DB` (`data/obs.db`), `OBS_FACTORIES` (`~/fabrica/factories.yaml`), `OBS_NOW` (data ISO fixa, para teste), `OBS_REPORT` (`data/reconcile.json`), `FABRICA_DESEMPENHO_DIR` (`~/.local/share/factory`), `OBS_TIPOS` (`~/fabrica/tipos/tipos.json`), `OBS_PRICES` (`config/prices.json`), `OBS_AGENTES` (`~/fabrica/agentes/indice.jsonl`), `OBS_AGILE` (`~/.local/share/factory/agile`), `FACTORY_SPECS_DIR` (`~/.local/share/factory/specs`), `FABRICA_AGORA_DIR` (`~/.local/state/fabrica/agora`), `FABRICA_VIGIA_DIR` (`~/.local/state/fabrica/vigia`), `PORT` (4317).
+Variáveis: `OBS_CONFIG` (padrão `config/observatory.json`), `OBS_DB` (`data/obs.db`), `OBS_FACTORIES` (`~/fabrica/factories.yaml`), `OBS_NOW` (data ISO fixa, para teste), `OBS_REPORT` (`data/reconcile.json`), `FABRICA_DESEMPENHO_DIR` (`~/.local/share/factory`), `OBS_TIPOS` (`~/fabrica/tipos/tipos.json`), `OBS_PRICES` (`config/prices.json`), `OBS_AGENTES` (`~/fabrica/agentes/indice.jsonl`), `OBS_AGILE` (`~/.local/share/factory/agile`), `FACTORY_SPECS_DIR` (`~/.local/share/factory/specs`), `FABRICA_AGORA_DIR` (`~/.local/state/fabrica/agora`), `FABRICA_VIGIA_DIR` (`~/.local/state/fabrica/vigia`), `OBS_FILA` (`~/.local/state/professor/log/vaga-cheia.log`), `OBS_VAGAS` (7), `PORT` (4317).
 
 Se o navegador dos testes reclamar de `libasound.so.2`, aponte `LD_LIBRARY_PATH` para a pasta `lib` do ambiente conda `dev-env`.
 
@@ -70,7 +70,7 @@ Se o navegador dos testes reclamar de `libasound.so.2`, aponte `LD_LIBRARY_PATH`
 |---|---|---|
 | `src/app` (raiz) | Dashboard; com `?run=` vira a execução | números do alto e o Quadro Kanban |
 | `agentes` | Agentes | lista, rankings e detalhe |
-| `agile` | Agile | sete visões por `?visao=`; abre em Épicos; `agile/epicos/[chave]` é a página de um épico |
+| `agile` | Agile | oito visões por `?visao=`; abre em Épicos; `agile/epicos/[chave]` é a página de um épico; a visão Pessoas é `components/Pessoas.tsx` e as subtarefas da gaveta são `components/Subtarefas.tsx` |
 | `bots` | Bots | menu de três pontos: quatro números e a tabela por bot |
 | `desempenho` | Desempenho | menu de três pontos |
 | `tipos-de-tarefas` | Tipos de Tarefas | menu de três pontos: tabela de tipos, com mediana, p90, p99 e casos |
@@ -85,7 +85,7 @@ Se o navegador dos testes reclamar de `libasound.so.2`, aponte `LD_LIBRARY_PATH`
 
 ### Rotas de `src/app/api`
 
-`agentes`; `agile` (`como`, `epicos`, `historias/[n]`, `rituais`, `sprints`, `trabalho`); `bots`; `caminho`; `dashboard`; `desempenho`; `factories` (`fluxo`); `faixa`; `finops` (`tarefas`); `ingest`; `provenance`; `quadro` (`ordem`, `revisao`); `runs` (`[id]`, `[id]/agentes/[agente]`, `[id]/spans`, `[id]/spans/[passo]`, `[id]/spans/[passo]/io`, `[id]/tree`); `siglas`; `stream`; `tarefas/[n]` (`spec`, `comentarios`); `tipos`; `tokenomics` (`camadas`, `chamadas`); `traces/[id]` (`json`, `passos`); `vigia` (`historico`).
+`agentes`; `agile` (`como`, `epicos`, `historias/[n]`, `pessoas`, `rituais`, `sprints`, `subtarefas`, `trabalho`); `bots`; `caminho`; `dashboard`; `desempenho`; `factories` (`fluxo`); `faixa`; `finops` (`tarefas`); `ingest`; `provenance`; `quadro` (`ordem`, `revisao`); `runs` (`[id]`, `[id]/agentes/[agente]`, `[id]/spans`, `[id]/spans/[passo]`, `[id]/spans/[passo]/io`, `[id]/tree`); `siglas`; `stream`; `tarefas/[n]` (`spec`, `comentarios`); `tipos`; `tokenomics` (`camadas`, `chamadas`); `traces/[id]` (`json`, `passos`); `vigia` (`historico`).
 
 ## Como o dado anda
 
@@ -122,6 +122,7 @@ Procure antes de criar outra. Todo arquivo de `src/server` e dos adapters está 
 | `tarefas.ts` | tarefas = itens do Orca; liga cada despacho às execuções pelo `--dispatch-id` |
 | `quadro.ts` | tarefas do Orca em cinco colunas, cada uma uma vez, com motivo e números |
 | `quem-esta.ts` | quem está com a tarefa e desde quando, sem passo gravado, pela mesma conta do quadro |
+| `vagas.ts` | vagas da fila no quadro: limite, ocupadas, desde quando cada uma está livre (`mudanca_situacao`) e o motivo lido do registro da fila (só lê) |
 | `spec.ts` | spec de uma tarefa, do registro ou de `cvg/tasks` (só lê) |
 | `sigla.ts` | a sigla e a chave de cada tarefa (`LAU-202`; sem factory, só o número), de `GET /api/siglas` e da árvore do Agile |
 | `volta.ts` | SUPERVISOR que volta: despacho que o Orca fechou e segue trabalhando |
@@ -161,9 +162,12 @@ Procure antes de criar outra. Todo arquivo de `src/server` e dos adapters está 
 | `agile/sprints.ts`, `agile/rituais.ts` | início e revisão das sprints, e a agenda da sprint, em `sprints.jsonl` e `rituais.jsonl` (só cresce) |
 | `agile/conversas.ts` | conversa de cada tarefa do Orca, guardada no painel (nunca escrita no Orca) |
 | `agile/como.ts` | lê `como-trabalhamos.json`, fora do repo, e valida campo a campo |
+| `agile/pessoas.ts` | pessoas das histórias em `pessoas.json` (0600), reescrito inteiro a cada gravação |
+| `agile/subtarefas.ts` | subtarefas das histórias em `subtarefas.jsonl` (só cresce); os pontos delas não somam no épico |
 | `painel-arquivo.ts` | ordem do quadro, tag Revisão, pontos e épicos guardados pelo painel em `painel.jsonl` |
 | `comentarios.ts` | comentário do dono numa tarefa: guarda no painel e, se pedido e ligado, avisa o bot dono pelo Orca (até 10 avisos por hora) |
 
+- Dado de pessoa (nome, papel, contato) mora só em `pessoas.json`, na pasta de `OBS_AGILE`, fora do repositório: não vai para log, outra resposta, outro arquivo nem pedido a agente.
 - Número na tela tem fonte que a pessoa abre (`/api/provenance`, `components/Provenance.tsx`).
 - Falta de dado aparece como falta ("sem dado", "custo não calculado", "parcial"), nunca como zero.
 - Dólar é estimativa em equivalente de API, não é cobrança.

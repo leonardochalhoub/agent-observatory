@@ -9,6 +9,7 @@ import { NOMES, Sinal, type Historia } from "./agile-pecas";
 import { useBatida, useBusca, useLiveCalmo } from "./data";
 import { contagem, dataCurta, diaCurto, int, NO_DATA, usd } from "./format";
 import { useIdioma } from "./Idioma";
+import { Sigla } from "./Sigla";
 import { localAtual, t, type Chave } from "@/lib/idioma";
 import { tempo } from "@/lib/passagens";
 import { abertas, doPedidoAoFim, grade, oQueFalta, porDia, porSituacao, porTamanho, type Passagens } from "@/lib/relatorios";
@@ -354,8 +355,10 @@ function Abertas({ historias, passagens, agora }: { historias: Historia[]; passa
                 const s = h.coluna!;
                 return (
                   <li key={numero}>
-                    <span className="agile-chave">{h.chave}</span>
-                    <a href={`/tarefas/${numero}`}>{h.titulo}</a>
+                    <span className="sg-nome">
+                      <Sigla numero={numero} chave={h.chave} classe="agile-chave" />
+                      <a href={`/tarefas/${numero}`}>{h.titulo}</a>
+                    </span>
                     <span data-situacao={s} title={t(NOMES[s])}>
                       <Sinal s={s} lado={12} />
                       <span className="sr-only">{t(NOMES[s])}</span>
@@ -388,6 +391,7 @@ function Falta({ historias, epicos }: { historias: Historia[]; epicos: Dados["ep
               <li key={epico} data-cor-epico={e.cor}>
                 <a href={`/agile/epicos/${epico}`}>
                   <span className="agile-marca" aria-hidden="true" />
+                  <Sigla chave={epico} />
                   <span>{e.nome}</span>
                 </a>
                 <Barra historias={historias.filter((h) => h.epico === epico)} medida="pontos" />

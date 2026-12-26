@@ -44,6 +44,21 @@
 .agile .qe-prontos:hover { background: var(--passa); }
 .qe-prontos [data-situacao] { color: var(--tom); }
 
+/* o quadro como projeto (tarefa 333) */
+.qe :is(.quadro-coluna, .quadro-abas button)[data-coluna="andamento"] { --cor: var(--chart-1); }
+.qp-dado { font-size: 12px; line-height: 16px; color: var(--color-muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.qp-sit { display: flex; align-items: center; gap: 6px; color: var(--color-ink); }
+.qp-sit i { display: inline-flex; color: var(--color-muted); }
+.qp-sit[data-sit="planejada"] i { color: var(--criado); }
+.qp-sit[data-sit="andamento"] i { color: var(--chart-1); }
+.qp-sit[data-sit="esperando"] i { color: var(--espera); }
+.qp-sit[data-sit="erro"] i { color: var(--erro); }
+.qp-sit[data-sit="concluida"] i { color: var(--ok); }
+.qp-dado [data-alerta], .qp-dado[data-alerta] { font-weight: 600; color: var(--color-ink); }
+.qe .qp-soma { margin: 4px 0; font-size: 13px; line-height: 20px; color: var(--color-muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.qe .qp-soma b { font-size: 14px; font-weight: 600; color: var(--color-ink); }
+.qp-legenda { margin: 8px 0 0; font-size: 12px; line-height: 16px; color: var(--color-muted); }
+
 /* o cartão: a caixa é a do quadro; a face é a da história */
 .qe .quadro-cartao { gap: 6px; padding: 9px 12px; }
 .qe .quadro-cartao[data-estado="andamento"]::after { border-radius: 10px; }

@@ -14,9 +14,9 @@ test("FI-1 (B-1): trocar o período e a factory de Últimas operações muda as 
   await page.evaluate(() => {
     (window as any).__marca = 1;
   });
-  await page.getByTestId("period-semana").click();
+  await page.getByTestId("periodo-semana").click();
   await expect(grande(page, "tempo"), "semana: típico 30 min").toHaveText("30 min");
-  await page.getByTestId("period-mes").click();
+  await page.getByTestId("periodo-mes").click();
   await expect(grande(page, "tempo"), "mês: típico 1,0 h").toHaveText("1,0 h");
   // a factory é a das Últimas operações: Aurora tem seis tarefas, típico 50 min
   const filtro = page.getByTestId("finops-operacoes").getByRole("combobox", { name: "Factory" });
@@ -35,8 +35,8 @@ test("FI-2 (colisão): a resposta de um período antigo que chega depois não ap
     await route.fallback();
   });
   await openFinops(page, app);
-  await page.getByTestId("period-semana").click();
-  await page.getByTestId("period-mes").click();
+  await page.getByTestId("periodo-semana").click();
+  await page.getByTestId("periodo-mes").click();
   await expect(grande(page, "tempo")).toHaveText("1,0 h");
   // espera a resposta atrasada de "semana" chegar e confere que ela não tomou o lugar
   await page.waitForTimeout(1200);

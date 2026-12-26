@@ -91,13 +91,12 @@
 .agile-pronto { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ok-t); }
 .agile-epico-nome p { grid-column: 2; font-size: 12px; line-height: 16px; color: var(--fraco); }
 .agile-chave { font: 500 12px/16px var(--font-geist-mono), ui-monospace, monospace; white-space: nowrap; color: var(--fraco); }
-.agile-epico-nome .agile-chave { margin-right: 4px; }
 .agile-epico[data-sem] .agile-epico-linha::before { background: none; }
 .agile-epico[data-sem] .agile-marca { border: 1.5px dashed var(--fraco); background: none; }
 .agile-epico[data-sem] b { font-weight: 500; }
 .agile-epico[data-sem] .agile-epico-nome b { color: var(--color-muted); }
 
-.agile-historia { position: relative; display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; min-height: 44px; padding: 8px 16px 8px 48px; border-bottom: 1px solid var(--linha); background: var(--dentro); }
+.agile-historia { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; min-height: 44px; padding: 8px 16px 8px 48px; border-bottom: 1px solid var(--linha); background: var(--dentro); }
 .agile-historia:hover { background: var(--realce); }
 .agile-epico:last-child > :last-child { border-bottom: 0; }
 .agile-titulo { text-decoration: none; color: var(--color-ink); }
@@ -161,7 +160,7 @@
 }
 @media (max-width: 700px) {
   .agile { --cols: 28px minmax(0, 1fr); }
-  .agile-cab { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+  .agile-cab { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
   .agile-busca { grid-column: 1 / -1; order: 3; }
   .agile .agile-busca input { width: 100%; font-size: 16px; }
   .agile-medida { grid-column: 1 / -1; order: 4; }
@@ -178,7 +177,6 @@
   .agile-factory-nome { display: grid; gap: 0; }
   .agile-barra { grid-column: 2; }
   .agile-historia { grid-template-columns: minmax(0, 1fr); padding: 10px 14px 10px 36px; }
-  .agile-historia > .agile-chave { order: -1; }
   .agile-lado { display: flex; flex-wrap: wrap; gap: 6px 10px; }
   .agile-quando { margin-left: auto; }
   .agile-canceladas { padding-left: 36px; }

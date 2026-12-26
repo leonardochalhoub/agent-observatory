@@ -623,22 +623,22 @@ test("A-2 (R-2): com os mesmos dados, cada coluna sem faixa tem os mesmos númer
   }
 });
 
-test("A-5 (R-6): o cartão mostra chave, pontos, título inteiro, responsável, comentários, há quanto tempo e a espera; Enter abre a tarefa", async ({ page, start }) => {
+test("A-5 (R-6): o cartão mostra chave, pontos, título inteiro, comentários, há quantos dias está parado e a espera, sem o responsável; Enter abre a tarefa", async ({ page, start }) => {
   const app = await start();
   const { aviso } = await prepara(page);
   await abre(page, app, aviso, "/agile?visao=quadro");
   await quadroPronto(page);
   const c503 = um(page, 503);
   await expect(c503.locator(".agile-chave")).toHaveText("PAD-3");
-  // sem pontos: travessão, nunca zero
-  await expect(c503.locator(".agile-pontos")).toHaveText("–");
+  // sem pontos: a falta escrita, nunca zero
+  await expect(c503).toContainText("Pontos: sem dado");
   // o título de 90 letras inteiro e sem corte: .quadro-titulo não tem line-clamp (quadro.css:166), então o conteúdo não passa da caixa
   await expect(c503.locator(".quadro-titulo")).toHaveText(TITULO_90);
   expect(await c503.locator(".quadro-titulo").evaluate((x) => x.scrollHeight <= x.clientHeight + 1)).toBe(true);
-  await expect(c503.locator(".agile-bot")).toHaveAttribute("aria-label", "Mestre Padeiro");
+  // tarefa 333 (R-4): o cartão não fala de quem faz
+  await expect(c503.locator(".agile-bot")).toHaveCount(0);
   await expect(c503.locator(".agile-fala")).toHaveText("3");
-  // há quanto tempo: B-6 diz haQuanto(desde) com a data inteira no title; o ensaio usa terminadaEm ?? mexidaEm, e a spec vale. Só se confere o texto.
-  await expect(c503.locator(".quadro-desde")).toHaveText(/\S/);
+  await expect(c503).toContainText("parado há 0 dias");
   await expect(um(page, 521).locator(".qe-voce")).toHaveText("espera você");
 
   await um(page, 503).focus();

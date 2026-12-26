@@ -3,7 +3,7 @@ import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path";
 import type { Page, Route } from "@playwright/test";
 import { formatDuration } from "../../src/lib/period";
-import { abrirTabelaDeDias, type App, asstRow, expect, expected, openFinops, setProject, test, writeRows } from "./app";
+import { abrirTabelaDeDias, type App, asstRow, expect, expected, openFinops, setProject, setRange, test, writeRows } from "./app";
 
 const FINOPS = /\/api\/finops\?(?!.*more=operacoes)/;
 const api = async (app: App, period: string) => ((await app.json(`/api/finops?period=${period}`)) as any).total.calls as number;
@@ -19,7 +19,7 @@ const totalUsd = (page: Page) => page.getByTestId("finops-total").locator("[data
 // F6f: sem botão Atualizar; pedir de novo é trocar de período e voltar no mesmo instante (um pedido só, depois da espera)
 const refresh = (page: Page) =>
   page.evaluate(async () => {
-    for (const id of ["period-semana", "period-mes"]) {
+    for (const id of ["periodo-semana", "periodo-mes"]) {
       (document.querySelector(`[data-testid="${id}"]`) as HTMLElement).click();
       await new Promise((r) => setTimeout(r, 0)); // o React refaz a tela entre os cliques (senão o 2º vê o período antigo e some)
     }
@@ -41,13 +41,13 @@ test("S1 S2 a FinOps não busca sem aviso ao vivo; recarregar (período e volta)
     if (/\/api\/(finops|runs|stream)/.test(r.url())) asked.push(new URL(r.url()).pathname);
   });
   await openFinops(page, app);
-  const before = await api(app, "mes");
+  const before = await api(app, "semana"); // a página abre em Semana (padrão desde 886e40e7)
   await expect(callsOf(page).first()).toHaveText(String(before));
   await expect(loadedAt(page)).toHaveText(/^dados de \d\d\/\d\d\/\d{4},? \d\d:\d\d:\d\d$/);
   const at = await loadedAt(page).innerText();
   const first = asked.length;
   newCall(app);
-  await expect.poll(() => api(app, "mes")).toBe(before + 1);
+  await expect.poll(() => api(app, "semana")).toBe(before + 1);
   await page.waitForTimeout(4_000); // sem sinal de tela para "não mudou sozinha"
   expect(asked.length).toBe(first);
   expect(asked).not.toContain("/api/stream");
@@ -124,16 +124,16 @@ test("D1 trocar de período com pedido pendente: a resposta antiga não aparece 
   for (const down of [false, true]) {
     dayDown = down;
     day = gate();
-    await page.getByTestId("period-dia").click();
+    await page.getByTestId("periodo-dia").click();
     await expect(callsOf(page)).toHaveCount(0); // nada do período anterior sob o filtro novo
-    await page.getByTestId("period-semana").click();
+    await page.getByTestId("periodo-semana").click();
     await expect(callsOf(page).first()).toHaveText(String(await api(app, "semana")));
     const week = await label.innerText();
     day.release();
     await page.waitForTimeout(700); // sem sinal de tela para "não mudou"
     await expect(label).toHaveText(week);
     await expect(retry(page)).toHaveCount(0);
-    await page.getByTestId("period-mes").click();
+    await page.getByTestId("periodo-mes").click();
     await expect(callsOf(page).first()).toHaveText(String(await api(app, "mes")));
   }
 });
@@ -187,7 +187,7 @@ test("F4 fonte aberta ou pendente fecha na troca de filtro ou período", async (
   await expect(dialogOf(page)).toHaveCount(0);
   await totalUsd(page).click();
   await expect(dialogOf(page)).toBeVisible();
-  await page.getByTestId("period-semana").click();
+  await page.getByTestId("periodo-mes").click(); // a página abre em Semana (padrão): trocar de verdade é ir para Mês
   await expect(dialogOf(page)).toHaveCount(0);
 
   const slow = gate();
@@ -255,27 +255,29 @@ test("a fonte mostrada é sempre a do último número clicado", async ({ page, s
   await expect(page.getByText("Soma do tempo de parede das")).toHaveCount(0);
 });
 
-test("F5 intervalo incompleto não é aplicado e a tela diz; apagar uma data volta ao mês", async ({ page, start }) => {
+test("F5 intervalo incompleto não é aplicado e a tela diz; aplicar o intervalo completo muda o período; Mês volta", async ({ page, start }) => {
   const app = await start();
   const empty: string[] = [];
   page.on("request", (r) => {
-    if (/[?&](from|to)=(&|$)/.test(r.url())) empty.push(r.url());
+    if (/[?&](de|ate)=(&|$)/.test(r.url())) empty.push(r.url());
   });
   await openFinops(page, app);
   const label = page.getByTestId("period-label");
-  const month = await label.innerText();
+  const semana = await label.innerText();
   const at = await loadedAt(page).innerText();
-  await page.getByTestId("period-from").fill("2026-12-01");
+  await page.getByTestId("periodo-intervalo").click();
+  const painel = page.getByRole("dialog", { name: "Personalizado", exact: true });
+  await painel.getByLabel("De", { exact: true }).fill("01/12/2026");
+  await painel.getByLabel("Até", { exact: true }).fill(""); // o Até vem preenchido com hoje: apagado, o intervalo fica incompleto
   await page.waitForTimeout(1_500); // incompleto não recarrega
   await expect(loadedAt(page)).toHaveText(at);
-  await expect(page.getByText(/falta/i)).toBeVisible();
-  await expect(label).toHaveText(month);
-  await page.getByTestId("period-to").fill("2026-12-05");
-  await expect(page.getByText(/falta/i)).toHaveCount(0);
-  await expect(label).not.toHaveText(month);
-  await page.getByTestId("period-to").fill("");
-  await expect(label).toHaveText(month);
-  await expect(page.getByTestId("period-mes")).toHaveAttribute("aria-pressed", "true");
+  await expect(painel.getByRole("status")).toHaveText("Preencha De e Até.");
+  await expect(label).toHaveText(semana);
+  await painel.getByLabel("Até", { exact: true }).fill("05/12/2026");
+  await painel.getByRole("button", { name: "Aplicar", exact: true }).click();
+  await expect(label).toHaveText("01/12/2026 a 05/12/2026");
+  await page.getByTestId("periodo-mes").click();
+  await expect(page.getByTestId("periodo-mes")).toHaveAttribute("aria-pressed", "true");
   await expect(retry(page)).toHaveCount(0);
   expect(empty).toEqual([]);
 });
@@ -283,7 +285,7 @@ test("F5 intervalo incompleto não é aplicado e a tela diz; apagar uma data vol
 test("P9 o tempo de parede exibido é o somado que o servidor calcula", async ({ page, start }) => {
   const app = await start();
   await openFinops(page, app);
-  const total = ((await app.json("/api/finops?period=mes")) as any).total.durationMs as number;
+  const total = ((await app.json("/api/finops?period=semana")) as any).total.durationMs as number; // a página abre em Semana
   await expect(page.locator('[data-field="duracao"] [data-metric]')).toHaveText(formatDuration(total));
   await page.locator('[data-field="duracao"] [data-metric]').click();
   await expect(page.getByTestId("provenance")).toContainText("Soma do tempo de parede");
@@ -318,7 +320,7 @@ test("S1 clicar no período já ativo não recarrega", async ({ page, start }) =
   page.on("request", (r) => {
     if (/\/api\/(finops|runs)/.test(r.url())) asked.push(r.url());
   });
-  await page.getByTestId("period-mes").click();
+  await page.getByTestId("periodo-semana").click(); // o período já ativo: a página abre em Semana (padrão)
   await page.waitForTimeout(1_500); // sem sinal de tela para "não recarregou"
   expect(asked).toEqual([]);
   await expect(loadedAt(page)).toHaveText(at);
@@ -487,8 +489,8 @@ for (const [name, period, later] of [
     writeFileSync(preload, `const fs = require("node:fs"); setInterval(() => { process.env.OBS_NOW = fs.readFileSync(${JSON.stringify(clock)}, "utf8") || process.env.OBS_NOW; }, 20).unref();`);
     const app = await start({ env: { NODE_OPTIONS: `--require ${JSON.stringify(preload)}` } });
     await openFinops(page, app);
-    if (period !== "mes") await page.getByTestId(`period-${period}`).click();
-    await expect(page.getByTestId(`period-${period}`)).toHaveAttribute("aria-pressed", "true");
+    await page.getByTestId(`periodo-${period}`).click(); // Mês não é mais o padrão: a página abre em Semana
+    await expect(page.getByTestId(`periodo-${period}`)).toHaveAttribute("aria-pressed", "true");
     await expect(totalUsd(page)).toBeVisible();
 
     const section = (title: string) => page.locator("section").filter({ has: page.getByRole("heading", { name: title, exact: true }) });
@@ -543,14 +545,12 @@ test("F1 projeto chamado Todos não se confunde com a opção sem filtro", async
 
 test("intervalo que cruza anos leva o ano no rótulo; no mesmo ano não", async ({ page, start }) => {
   const app = await start();
+  // o painel não aceita data depois de hoje: o relógio do navegador passa de 2026 para cruzar o ano até 2027
+  await page.clock.setFixedTime(new Date("2027-01-10T15:00:00Z"));
   await openFinops(page, app);
   const day = page.getByTestId("finops-dias-tabela").locator("tbody th").first();
-  const interval = async (from: string, to: string) => {
-    await page.getByTestId("period-from").fill(from);
-    await page.getByTestId("period-to").fill(to);
-  };
-  await interval("2026-12-01", "2026-12-31");
+  await setRange(page, "2026-12-01", "2026-12-31");
   await expect(day).toHaveText(/^\d\d\/\d\d$/);
-  await interval("2026-12-01", "2027-01-05");
+  await setRange(page, "2026-12-01", "2027-01-05");
   await expect(day).toHaveText(/^\d\d\/\d\d\/2026$/);
 });

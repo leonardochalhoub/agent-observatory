@@ -229,6 +229,13 @@ OBS_FACTORIES=~/factories.yaml npm run start
 - Sem o arquivo, a tela avisa `Não encontrei o arquivo factories.yaml.` e tudo fica em "Sem factory".
 - Acima dos cartões, o fluxo da Factory mostra o que há em cada etapa agora; o clique na etapa abre a lista dela. Etapa sem fonte diz "sem dado".
 
+## Vagas da fila 🎟️
+
+O Quadro Kanban diz quantas vagas da fila estão ocupadas e, para cada vaga livre, desde quando e por quê. O motivo vem do registro em texto gravado pelo programa que toca a fila (não faz parte deste projeto); o painel só lê.
+
+- `OBS_FILA`: caminho do registro da fila. Padrão: `~/.local/state/professor/log/vaga-cheia.log`. Sem o arquivo, o motivo aparece como não registrado.
+- `OBS_VAGAS`: número de vagas, um inteiro maior que zero. Padrão: `7`.
+
 ## Privacidade 🔒
 
 - 👀 **Só leitura.** Os arquivos das fontes são abertos para ler, nunca para alterar.
@@ -275,7 +282,8 @@ Sem divergência entre os dois leitores, o comando termina bem. Isso não confir
 - 📊 **Dashboard**: o que está acontecendo agora e como foi o período? Traz o **Quadro Kanban**, com uma coluna para cada estado da tarefa.
 - 🏭 **Factories**: quanto cada equipe de agentes trabalhou e gastou?
 - 🧭 **Agile**: como andam os épicos, as histórias e as sprints?
-  - A aba abre nos **Épicos**. Um botão troca de visão: **Épicos**, **Quadro**, **Backlog**, **Linha do tempo**, **Relatórios**, **Como trabalhamos** e **Agenda**.
+  - A aba abre nos **Épicos**. Um botão troca de visão: **Épicos**, **Quadro**, **Backlog**, **Linha do tempo**, **Relatórios**, **Como trabalhamos**, **Agenda** e **Pessoas**.
+  - **Pessoas** guarda quem faz o trabalho (nome, papel e contato opcional) só no seu computador. A história aberta ao lado aceita **subtarefas** com nome, prazo, pontos, situação e pessoa; os pontos delas não somam na história nem no épico.
 - 📋 **Tarefas**: o que foi pedido, em que estado está e o que espera por mim?
 - 🚀 **Execuções**: quais agentes rodaram e quem chamou quem?
 - 🧵 **Traces**: o que o agente fez, passo a passo?
@@ -374,13 +382,17 @@ Quando falta algo, o painel diz, em vez de mostrar zero. Esses textos saem no id
 
 ## Como funciona por dentro 🧩
 
-```mermaid
-flowchart TB
-  F["Fontes<br>Claude Code, Codex,<br>factory, Orca"] --> L["Leitura<br>e limpeza"]
-  L --> B[("Banco local<br>data/obs.db")]
-  B --> S["Servidor<br>127.0.0.1"]
-  S --> T["Telas<br>no navegador"]
-```
+O painel é construído por uma factory, que segue este fluxo:
+
+![Desenho do fluxo: 1. Humano: pedido. 2. Agentes: spec; o gate humano 1 aprova. 3. Agentes: plano, implementação, verificação. 4. Gate: evidência (testes, juiz, risco do PR); o gate humano 2 decide o PR. 5. Release; o que falhou e o que custou volta como ajuste de skill e de pipeline.](docs/img/arquitetura-fluxo-pt.svg)
+
+1. Humano: pedido.
+2. Agentes: spec; o gate humano 1 aprova.
+3. Agentes: plano, implementação, verificação.
+4. Gate: evidência (testes, juiz, risco do PR); o gate humano 2 decide o PR.
+5. Release; o que falhou e o que custou volta como ajuste de skill e de pipeline.
+
+_Baseado no material de Luan Moreno._
 
 | Pasta | O que tem |
 |---|---|
