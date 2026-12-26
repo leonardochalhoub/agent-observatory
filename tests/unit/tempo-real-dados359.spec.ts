@@ -41,6 +41,17 @@ describe("Dados e intervalo: interfaces temporais de produção", () => {
     });
   });
 
+  it("B-2 expõe agente-horas à parte do intervalo de parede", () => {
+    db.raw.exec("DELETE FROM usage; DELETE FROM event; DELETE FROM edge; DELETE FROM run;");
+    db.raw.prepare("INSERT INTO run (id, external_id, source, name, role, started_at, ended_at, project, outcome) VALUES (1, 'raiz-agente-horas', 'claude-code', 'Grupo sintético', 'supervisor', '2026-12-26T17:00:00.000Z', '2026-12-26T18:00:00.000Z', 'sintetico', 'done')").run();
+    const uso = db.raw.prepare("INSERT INTO usage (source, message_id, run_id, ts, provider, model, input, output, src_path, src_line, read_at, origins) VALUES ('claude-code', ?, 1, ?, 'anthropic', 'claude-haiku-5-5', 10, 5, 'fixture-sintetica.jsonl', 1, 'fixture', '{}')");
+    uso.run("agente-1", "2026-12-26T17:10:00.000Z");
+    uso.run("agente-2", "2026-12-26T17:50:00.000Z");
+    const tempo: any = runTree(db, 1).tempo;
+    expect(tempo.decorridoMs).toBe(50 * min);
+    expect(tempo.agenteHorasMs).toBeGreaterThan(tempo.decorridoMs);
+  });
+
   it("B-2 usa os helpers de atividade de produção para sobreposição e chamada longa", () => {
     const a = trechosDe([0, 5 * min]);
     const b = trechosDe([3 * min, 8 * min]);

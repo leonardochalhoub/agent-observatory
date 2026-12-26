@@ -8,7 +8,7 @@ test("TR-2 PNG de despacho separa janela de 11 s da duração de execução de 2
   await arvore(page, 2, { chefe: ESTADOS[0]! });
   const app = await start();
   const resumo = { tokens: { total: 23 }, nanoUsd: 100, missing: 0, calls: 1, durationMs: 230000, agents: 2 };
-  const d1 = grupo(1, app.runId("tree-main"), { inicio: "2026-12-26T17:18:47.000Z", fim: "2026-12-26T17:18:58.000Z", total: resumo });
+  const d1 = grupo(1, app.runId("tree-main"), { tempo: { inicio: "2026-12-26T17:18:47.000Z", fim: "2026-12-26T17:18:58.000Z", decorridoMs: 11000, trabalhoMs: 7000, esperaMs: 4000, pausas: [{ inicio: "2026-12-26T17:18:51.000Z", fim: "2026-12-26T17:18:55.000Z", duracaoMs: 4000, motivo: "pergunta aberta" }], reinicios: ["2026-12-26T17:18:55.000Z", "2026-12-25T23:00:00.000Z"] }, inicio: "2026-12-26T17:18:47.000Z", fim: "2026-12-26T17:18:58.000Z", total: resumo });
   const d2 = grupo(2, app.runId("sup-main"), { inicio: "2026-12-26T17:00:00.000Z", fim: "2026-12-26T17:00:11.000Z", total: { ...resumo, durationMs: 230000 } });
   await abreTarefa(page, app, [d1, d2]);
   const baixar = page.getByTestId("baixar-imagem").first();
@@ -23,9 +23,18 @@ test("TR-2 PNG de despacho separa janela de 11 s da duração de execução de 2
   expect(texto).toContain("11 s");
   expect(texto).toContain("Duração das execuções");
   expect(texto).toContain("3 min 50 s");
+  expect(texto).toContain("Trabalho");
+  expect(texto).toContain("Espera");
+  expect(texto).toContain("Pausas");
+  expect(texto).toContain("pergunta aberta");
+  expect(texto).toContain("Último reinício");
   const png = lePng(imagem.png);
   const nota = png.campo("exif:UserComment")!;
   expect(nota).toContain("Início: 26/12/2026 14:18:47");
   expect(nota).toContain("Tempo do despacho: 11 s");
   expect(nota).toContain("Duração das execuções: 3 min 50 s");
+  expect(nota).toContain("Trabalho:");
+  expect(nota).toContain("Espera:");
+  expect(nota).toContain("pergunta aberta");
+  expect(nota).toContain("Último reinício:");
 });
