@@ -37,9 +37,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/tokenomics-padrao.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Nara
+signed_off_at: 2026-12-26T02:15:35Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:0a835cc086e34f178b2604213105453aa8f3bf076b3588d98b431a240504175d
 ---
 Papel: worker Bia | especialista-telas; leia a definição dela e atue como tal.
 
