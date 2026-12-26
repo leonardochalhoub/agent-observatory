@@ -174,7 +174,8 @@ eval_1() {
 eval_2() {
   set -o pipefail
   cd "$(git rev-parse --show-toplevel)" || return 1
-  source ~/miniconda3/etc/profile.d/conda.sh && conda activate dev-env || return 1
+  # shellcheck disable=SC1090,SC1091
+  source "$HOME/miniconda3/etc/profile.d/conda.sh" && conda activate dev-env || return 1
   export PATH="$HOME/.local/state/obs-f18a/bin:$PATH"
   export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib:${LD_LIBRARY_PATH:-}"
   export FABRICA_VAGAS=8 FABRICA_VAGAS_PROJETO=8
