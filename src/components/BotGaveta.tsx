@@ -1,7 +1,7 @@
 "use client";
 // A gaveta de um bot: só o que /api/bots já traz.
 import { useEffect, useId, useRef, type ReactNode } from "react";
-import { contagem, dataCurta, int, modeloCurto, NO_DATA, porcento, usd } from "./format";
+import { contagem, dataComAno, dataCurta, duration, int, modeloCurto, NO_DATA, porcento, usd } from "./format";
 import { somaFerramentas } from "@/lib/bots-tela";
 import { t, type Chave } from "@/lib/idioma";
 import { estadoDaTarefa } from "@/lib/tarefa";
@@ -36,15 +36,31 @@ export function BotGaveta({ linha, aoFechar }: { linha: LinhaDoBot; aoFechar: ()
     if (!d.open) d.showModal();
   }, []);
 
-  const { proprio, modelos, onde, ferramentas, tarefas } = linha;
+  const { proprio, modelos, onde, ferramentas, tarefas, duracao, semFim, semProjeto, recentes } = linha;
   const custoTotal = modelos.reduce((soma, m) => soma + (m.nanoUsd ?? 0), 0);
   const como = somaFerramentas(ferramentas);
   const maior = como[0]?.chamadas ?? 0;
+  // a barra do Onde é sobre a maior, contando o "deduzido"
+  const maiorOnde = Math.max(0, semProjeto, ...onde.map((o) => o.agentes));
   const situacoes = new Map<string, LinhaDoBot["tarefas"]>();
   for (const tarefa of tarefas) {
     const { texto } = estadoDaTarefa(tarefa.estado);
     situacoes.set(texto, [...(situacoes.get(texto) ?? []), tarefa]);
   }
+  const textoDuracao =
+    duracao === null
+      ? t("sem dado: nenhuma sessão com início e fim")
+      : duracao.p90 !== null && duracao.p99 !== null
+        ? t("mediana {m} · p90 {p} · p99 {q} · {n} casos", { m: duration(duracao.mediana), p: duration(duracao.p90), q: duration(duracao.p99), n: int(duracao.casos) })
+        : t("mediana {m} · maior {x} · poucos dados (n={n})", { m: duration(duracao.mediana), x: duration(duracao.maior), n: int(duracao.casos) });
+  // o que falta nos números: cada lacuna com a quantidade; sem lacuna, o bloco não aparece
+  const semNome = modelos.find((m) => m.modelo === null)?.chamadas ?? 0;
+  const lacunas = [
+    proprio.semPreco > 0 && contagem(proprio.semPreco, "{n} chamada sem preço", "{n} chamadas sem preço"),
+    semFim > 0 && contagem(semFim, "{n} sessão sem hora de fim", "{n} sessões sem hora de fim"),
+    semProjeto > 0 && contagem(semProjeto, "{n} agente sem projeto declarado", "{n} agentes sem projeto declarado"),
+    semNome > 0 && contagem(semNome, "{n} chamada sem nome de modelo", "{n} chamadas sem nome de modelo"),
+  ].filter((lacuna): lacuna is string => typeof lacuna === "string");
   const numeros: [string, Chave, string][] = [
     ["sessoes", "Sessões", proprio.sessoes === 0 && proprio.chamadasModelo === 0 ? t(NO_DATA) : int(proprio.sessoes)],
     ["tokens", "Tokens", int(totalDeTokens(proprio.tokens))],
@@ -56,8 +72,8 @@ export function BotGaveta({ linha, aoFechar }: { linha: LinhaDoBot; aoFechar: ()
     <dialog ref={dialogo} className="bots-gaveta" aria-labelledby={id} onClose={aoFechar}>
       <header>
         <h2 id={id}>{linha.nome}</h2>
-        <button type="button" className="bots-fecha" aria-label={t("Fechar")} onClick={() => dialogo.current!.close()}>
-          <span aria-hidden="true">✕</span>
+        <button type="button" className="bots-fecha" onClick={() => dialogo.current!.close()}>
+          <span aria-hidden="true">✕</span> {t("Fechar")}
         </button>
       </header>
       <dl>
@@ -68,6 +84,10 @@ export function BotGaveta({ linha, aoFechar }: { linha: LinhaDoBot; aoFechar: ()
           </div>
         ))}
       </dl>
+      <p data-duracao className="bots-duracao">
+        <b>{t("Duração das sessões")}</b>
+        {textoDuracao}
+      </p>
       <Bloco nome="modelos" titulo="Por modelo" vazio={!modelos.length}>
         <ul>
           {modelos.map((m) => {
@@ -88,7 +108,7 @@ export function BotGaveta({ linha, aoFechar }: { linha: LinhaDoBot; aoFechar: ()
           })}
         </ul>
       </Bloco>
-      <Bloco nome="onde" titulo="Onde" vazio={!onde.length}>
+      <Bloco nome="onde" titulo="Onde" vazio={!onde.length && !semProjeto}>
         <ul>
           {onde.map((o) => (
             <li key={o.projeto}>
@@ -97,8 +117,18 @@ export function BotGaveta({ linha, aoFechar }: { linha: LinhaDoBot; aoFechar: ()
                 <span>{contagem(o.agentes, "{n} agente", "{n} agentes")}</span>
                 {o.inferidos > 0 && <span>{contagem(o.inferidos, "{n} deduzido", "{n} deduzidos")}</span>}
               </span>
+              <Barra parte={o.agentes / maiorOnde} />
             </li>
           ))}
+          {semProjeto > 0 && (
+            <li data-sem-projeto>
+              <b>{t("deduzido")}</b>
+              <span className="bots-detalhes">
+                <span>{contagem(semProjeto, "{n} agente", "{n} agentes")}</span>
+              </span>
+              <Barra parte={semProjeto / maiorOnde} />
+            </li>
+          )}
         </ul>
       </Bloco>
       <Bloco nome="como" titulo="Como" vazio={!como.length}>
@@ -110,6 +140,24 @@ export function BotGaveta({ linha, aoFechar }: { linha: LinhaDoBot; aoFechar: ()
             </li>
           ))}
         </ul>
+      </Bloco>
+      <Bloco nome="ultimas" titulo="Últimas sessões" vazio={!recentes.length}>
+        <ul>
+          {recentes.map((s, i) => (
+            <li key={i} data-sessao>
+              <b>{s.inicio === null ? t(NO_DATA) : dataComAno(s.inicio)}</b>
+              <span className="bots-detalhes">
+                <span>{duration(s.duracaoMs)}</span>
+                <span>
+                  {modeloCurto(s.modelo) ?? t(NO_DATA)}
+                  {s.modelos > 1 && ` ${t("e mais {n}", { n: int(s.modelos - 1) })}`}
+                </span>
+                <span>{usd(s.nanoUsd, s.semPreco)}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+        {proprio.sessoes > recentes.length && <p>{t("e mais {n}", { n: int(proprio.sessoes - recentes.length) })}</p>}
       </Bloco>
       <Bloco nome="tarefas" titulo="Tarefas" vazio={!tarefas.length}>
         {[...situacoes].map(([texto, lista]) => (
@@ -129,6 +177,16 @@ export function BotGaveta({ linha, aoFechar }: { linha: LinhaDoBot; aoFechar: ()
           </div>
         ))}
       </Bloco>
+      {lacunas.length > 0 && (
+        <details data-bloco="semdado">
+          <summary>{t("Sem dado ({n})", { n: int(lacunas.length) })}</summary>
+          <ul>
+            {lacunas.map((lacuna) => (
+              <li key={lacuna}>{lacuna}</li>
+            ))}
+          </ul>
+        </details>
+      )}
     </dialog>
   );
 }

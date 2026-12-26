@@ -94,17 +94,39 @@ test("BC-3: se uma página falha, avisa e não baixa arquivo pela metade", async
   expect(baixou).toBe(false);
 });
 
-test("BC-4: nos Traces o botão mora na linha do ao vivo, sem linha própria empurrando a tabela", async ({ page, start }) => {
+test("BC-4: nos Traces o botão mora na linha da busca; a linha do ao vivo volta a ter só o ao vivo", async ({ page, start }) => {
   const app = await start();
   await cenaDeTraces(page, []);
   await page.setViewportSize({ width: 1248, height: 790 });
   await page.goto(app.url("/traces"));
   await expect(page.getByTestId("traces-contador")).toHaveText("30 de 900 traces");
-  await expect(page.locator(".ao-cab").getByTestId("baixar-csv")).toBeVisible();
+  await expect(page.locator(".traces-filtros .traces-busca-linha").getByTestId("baixar-csv")).toBeVisible();
+  await expect(page.locator(".ao-cab").getByTestId("baixar-csv")).toHaveCount(0);
   await expect(page.locator(".baixar-linha")).toHaveCount(0);
-  const linha = (await page.locator(".ao-cab").boundingBox())!;
-  expect(linha.height, "a linha do ao vivo não cresce").toBeLessThanOrEqual(32);
-  const [csv, aoVivo] = [(await botao(page).boundingBox())!, (await page.locator(".ao-cab .ao-pilula").boundingBox())!];
-  expect(csv.x + csv.width, "o botão antes do ao vivo").toBeLessThanOrEqual(aoVivo.x);
-  expect(csv.x, "os dois à direita").toBeGreaterThan(linha.x + linha.width / 2);
+  // a pílula "ao vivo" sobe para a faixa e a linha pode ficar vazia (sem caixa): mede pelo elemento
+  expect(await page.locator(".ao-cab").evaluate((e) => e.getBoundingClientRect().height)).toBeLessThanOrEqual(32);
+});
+
+test("BC-5: o botão fica junto do contador, na linha da busca, e a tabela não desce por causa dele", async ({ page, start }) => {
+  const app = await start();
+  await cenaDeTraces(page, []);
+  const primeira = () => page.getByTestId("trace-linha").first().boundingBox();
+  for (const [width, height] of [[1248, 790], [984, 662]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto(app.url("/traces"));
+    await expect(page.getByTestId("traces-contador")).toHaveText("30 de 900 traces");
+    const busca = (await page.getByRole("searchbox").boundingBox())!;
+    const conta = (await page.getByTestId("traces-contador").boundingBox())!;
+    const csv = (await botao(page).boundingBox())!;
+    const meio = (c: { y: number; height: number }) => c.y + c.height / 2;
+    expect(Math.abs(meio(conta) - meio(busca)), `${width}: contador na linha da busca`).toBeLessThanOrEqual(3);
+    expect(Math.abs(meio(csv) - meio(busca)), `${width}: botão na linha da busca`).toBeLessThanOrEqual(3);
+    expect(csv.x, `${width}: botão depois da busca`).toBeGreaterThanOrEqual(busca.x + busca.width);
+    expect(conta.x - (csv.x + csv.width), `${width}: botão junto do contador`).toBeGreaterThanOrEqual(0);
+    expect(conta.x - (csv.x + csv.width), `${width}: botão junto do contador`).toBeLessThanOrEqual(24);
+    expect(Math.round(conta.x + conta.width), `${width}: contador encostado à direita`).toBe(width - 24);
+    const com = (await primeira())!.y;
+    await botao(page).evaluate((b) => ((b.closest(".baixar-cab") as HTMLElement).style.display = "none"));
+    expect(com, `${width}: a primeira linha não desce`).toBeLessThanOrEqual((await primeira())!.y + 0.5);
+  }
 });
