@@ -1,6 +1,6 @@
 "use client";
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { Bar, BarChart, Cell, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, Cell, CartesianGrid, LabelList, ResponsiveContainer, Text, Tooltip, XAxis, YAxis } from "recharts";
 import type { Metric } from "@/server/metrics";
 import type { Bucket } from "@/lib/period";
 import { eixo3, emCurso, fatia, NOME_DO_BALDE, rotuloUsd } from "@/lib/dias";
@@ -16,13 +16,21 @@ type Serie = { f: string; cor: string };
 type Balao = (p: { active?: boolean; payload?: readonly { payload?: Linha }[] }) => ReactNode;
 
 const NO_THROTTLE: [] = [];
+// a área das colunas, igual nos três painéis: 168 px em 1248 e 130 px em 390; a margem e o eixo de datas somam o resto
+const PLOTAGEM = [168, 130] as const;
+const EIXO_X = 22;
 const MARGEM = { top: 8, right: 8, bottom: 0, left: 0 };
 // sem eixo de datas, o "0" do eixo de valor desce meio rótulo para fora do desenho: a margem o guarda
 const MARGEM_SEM_EIXO = { ...MARGEM, bottom: 8 };
+// o valor escrito acima da barra mais alta precisa de espaço em cima
+const MARGEM_COM_ROTULO = { ...MARGEM_SEM_EIXO, top: 20 };
+// valor escrito acima das barras só até este número de baldes
+const ROTULOS_ATE = 12;
 const TOKENS = ["input", "output", "cache_write", "cache_read"] as const;
 const COR: Record<string, string> = {
-  usd: "var(--serie-custo)",
-  calls: "var(--serie-chamadas)",
+  // neutras: a tinta do tema, em 78 % para US$ e 52 % para chamadas
+  usd: "var(--color-ink-78)",
+  calls: "var(--color-ink-52)",
   input: "var(--serie-entrada)",
   output: "var(--serie-saida)",
   cache_write: "var(--serie-escrita)",
@@ -39,12 +47,18 @@ const chartNumber = (m: Metric, field: string) => {
   return field === "input" ? tk.input : field === "output" ? tk.output : field === "cache_read" ? tk.cacheRead : tk.cacheWriteShort === null && tk.cacheWriteLong === null ? null : (tk.cacheWriteShort ?? 0) + (tk.cacheWriteLong ?? 0);
 };
 
-const estreitoAgora = () => window.matchMedia("(max-width: 600px)").matches;
-const assina = (fn: () => void) => {
-  const mq = window.matchMedia("(max-width: 600px)");
-  mq.addEventListener("change", fn);
-  return () => mq.removeEventListener("change", fn);
-};
+/** Um corte de largura da tela: a assinatura que avisa a mudança e a leitura do momento. */
+const corte = (query: string) =>
+  [
+    (fn: () => void) => {
+      const mq = window.matchMedia(query);
+      mq.addEventListener("change", fn);
+      return () => mq.removeEventListener("change", fn);
+    },
+    () => window.matchMedia(query).matches,
+  ] as const;
+const [assinaEstreito, estreitoAgora] = corte("(max-width: 600px)");
+const [assinaAte984, ate984Agora] = corte("(max-width: 984px)");
 
 const custoDoDia = (m: Metric) => (m.nanoUsd === null ? t(SEM_CUSTO) : usd(m.nanoUsd).replace(/ /g, "\u00a0"));
 const semExecucao = () => t("nenhuma execução · {custo}", { custo: dolar(0) });
@@ -55,17 +69,34 @@ type Painel = {
   linhas: Linha[];
   series: Serie[];
   tipo: "usd" | "contagem";
-  altura: [number, number];
   arredonda?: boolean;
   x?: boolean;
+  /** o valor escrito acima de cada barra; sem ele, nenhuma. Devolve `null` quando o dia não tem valor */
+  rotulo?: (m: Metric) => string | null;
   extra?: ReactNode;
   nota?: ReactNode;
 };
 
+/** O valor escrito acima de uma barra: o texto que o balão do mesmo dia usa; sem valor, nada. */
+function RotuloDaBarra({ x, y, index, linhas, texto }: { x?: number | string; y?: number | string; index?: number; linhas: Linha[]; texto: (m: Metric) => string | null }) {
+  const linha = linhas[Number(index)];
+  const rotulo = linha ? texto(linha.metric) : null;
+  return rotulo ? (
+    <Text x={x} y={y} textAnchor="middle" verticalAnchor="end" className="rotulo-valor">
+      {rotulo}
+    </Text>
+  ) : null;
+}
+
 export function DiaADia({ buckets, bucket, total, label, source, onDay }: { buckets: Balde[]; bucket: Bucket; total: Metric; label: (k: string) => string; source: (k: string) => Source; onDay: (day: string) => void }) {
   const nome = NOME_DO_BALDE[bucket];
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
-  const estreito = useSyncExternalStore(assina, estreitoAgora, () => false);
+  const estreito = useSyncExternalStore(assinaEstreito, estreitoAgora, () => false);
+  const ate984 = useSyncExternalStore(assinaAte984, ate984Agora, () => false);
+  const barra = ate984 ? 18 : 22;
+  const comRotulo = buckets.length <= ROTULOS_ATE;
+  // a coluna sob o ponteiro: as outras ficam mais claras; o índice é o mesmo nos três painéis (syncId)
+  const [sobPonteiro, setSobPonteiro] = useState<number | null>(null);
   // só a leitura de cache (quase tudo) começa desligada
   const [off, setOff] = useState<string[]>(["cache_read"]);
   const [foco, setFoco] = useState<string | null>(null);
@@ -114,15 +145,14 @@ export function DiaADia({ buckets, bucket, total, label, source, onDay }: { buck
   };
 
   const paineis: Painel[] = [
-    { id: "usd", titulo: t(nome.usd), linhas, series: [{ f: "usd", cor: COR.usd! }], tipo: "usd", altura: [210, 170], arredonda: true },
-    { id: "chamadas", titulo: t(nome.chamadas), linhas, series: [{ f: "calls", cor: COR.calls! }], tipo: "contagem", altura: [110, 100], arredonda: true },
+    { id: "usd", titulo: t(nome.usd), linhas, series: [{ f: "usd", cor: COR.usd! }], tipo: "usd", arredonda: true, rotulo: comRotulo ? (m) => (m.calls === 0 || m.nanoUsd === null ? null : custoDoDia(m)) : undefined },
+    { id: "chamadas", titulo: t(nome.chamadas), linhas, series: [{ f: "calls", cor: COR.calls! }], tipo: "contagem", arredonda: true, rotulo: comRotulo ? (m) => (m.calls === 0 ? null : int(m.calls)) : undefined },
     {
       id: "tokens",
       titulo: t(nome.tokens),
       linhas,
       series: ligadas.map((f) => ({ f, cor: COR[f]! })),
       tipo: "contagem",
-      altura: [140, 130],
       x: true,
       nota: leitura && <span className="nota" data-testid="finops-nota-leitura">{t("a leitura de cache, {p} dos tokens, começa desligada", { p: leitura })}</span>,
       extra: (
@@ -174,7 +204,7 @@ export function DiaADia({ buckets, bucket, total, label, source, onDay }: { buck
     <section className="card dias" data-testid="finops-dias">
       <h2>{t(nome.titulo)}</h2>
       {paineis.map((p) => (
-        <Grafico key={p.id} p={p} uid={uid} estreito={estreito} onDay={onDay} balao={balao(p.id)} onFoco={() => setFoco(p.id)} />
+        <Grafico key={p.id} p={p} uid={uid} estreito={estreito} barra={barra} onDay={onDay} balao={balao(p.id)} onFoco={() => setFoco(p.id)} sob={sobPonteiro} setSob={setSobPonteiro} />
       ))}
       {algumCurso && <p className="muted nota-curso">{t(nome.curso)}</p>}
       <details data-testid="finops-dias-tabela" className="dias-tabela">
@@ -185,8 +215,9 @@ export function DiaADia({ buckets, bucket, total, label, source, onDay }: { buck
   );
 }
 
-function Grafico({ p, uid, estreito, onDay, balao, onFoco }: { p: Painel; uid: string; estreito: boolean; onDay: (d: string) => void; balao: Balao; onFoco: () => void }) {
-  const altura = p.altura[estreito ? 1 : 0];
+function Grafico({ p, uid, estreito, barra, onDay, balao, onFoco, sob, setSob }: { p: Painel; uid: string; estreito: boolean; barra: number; onDay: (d: string) => void; balao: Balao; onFoco: () => void; sob: number | null; setSob: (i: number | null) => void }) {
+  const margem = p.x ? MARGEM : p.rotulo ? MARGEM_COM_ROTULO : MARGEM_SEM_EIXO;
+  const altura = PLOTAGEM[estreito ? 1 : 0] + margem.top + margem.bottom + (p.x ? EIXO_X : 0);
   const maxTotal = p.linhas.reduce((m, r) => Math.max(m, p.series.reduce((s, { f }) => s + (Number(r[f]) || 0), 0)), 0);
   const ticks = eixo3(maxTotal, p.tipo);
   const topo = ticks[2];
@@ -219,7 +250,17 @@ function Grafico({ p, uid, estreito, onDay, balao, onFoco }: { p: Painel; uid: s
       ) : (
         <div className="grafico" style={{ cursor: "pointer" }}>
           <ResponsiveContainer width="100%" height={altura}>
-            <BarChart data={p.linhas} margin={p.x ? MARGEM : MARGEM_SEM_EIXO} barCategoryGap="18%" accessibilityLayer={false} throttledEvents={NO_THROTTLE} syncId="finops-dias" onClick={pick}>
+            <BarChart
+              data={p.linhas}
+              margin={margem}
+              barCategoryGap="18%"
+              accessibilityLayer={false}
+              throttledEvents={NO_THROTTLE}
+              syncId="finops-dias"
+              onClick={pick}
+              onMouseMove={({ isTooltipActive, activeTooltipIndex }) => setSob(isTooltipActive && activeTooltipIndex != null ? Number(activeTooltipIndex) : null)}
+              onMouseLeave={() => setSob(null)}
+            >
               <defs>
                 {p.series.map(({ f, cor }) => (
                   <pattern key={f} id={padrao(f)} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -228,16 +269,17 @@ function Grafico({ p, uid, estreito, onDay, balao, onFoco }: { p: Painel; uid: s
                 ))}
               </defs>
               <CartesianGrid stroke="var(--color-border)" strokeWidth={1} vertical={false} />
-              <XAxis dataKey="label" hide={!p.x} tick={{ fill: "var(--color-muted)", fontSize: 12 }} tickLine={false} axisLine={{ stroke: "var(--color-border)" }} interval="preserveStartEnd" minTickGap={8} height={22} />
+              <XAxis dataKey="label" hide={!p.x} tick={{ fill: "var(--color-muted)", fontSize: 12 }} tickLine={false} axisLine={{ stroke: "var(--color-border)" }} interval="preserveStartEnd" minTickGap={8} height={EIXO_X} />
               {/* o espaço do rótulo não quebra: "US$ 400 mi" fica numa linha só */}
               <YAxis width={76} domain={[0, topo]} ticks={ticks} interval={0} tickLine={false} axisLine={false} tickFormatter={(v: number) => (p.tipo === "usd" ? rotuloUsd(v, topo) : curto(v)).replace(/ /g, "\u00a0")} tick={{ fill: "var(--color-muted)", fontSize: 12 }} />
               {/* sem filterNull={false} o dia sem dado perde o payload e o balão some */}
-              <Tooltip content={balao} cursor={{ fill: "var(--color-muted)", fillOpacity: 0.18 }} filterNull={false} isAnimationActive={false} />
+              <Tooltip content={balao} cursor={{ fill: "var(--color-ink)", fillOpacity: 0.06, radius: 6 }} filterNull={false} isAnimationActive={false} />
               {p.series.map(({ f, cor }) => (
-                <Bar key={f} dataKey={f} name={t(LABELS[f]!)} stackId="a" fill={cor} maxBarSize={36} radius={p.arredonda ? [2, 2, 0, 0] : 0} isAnimationActive={false}>
-                  {p.linhas.map((r) => (
-                    <Cell key={r.key} fill={r.curso ? `url(#${padrao(f)})` : cor} />
+                <Bar key={f} dataKey={f} name={t(LABELS[f]!)} stackId="a" fill={cor} barSize={barra} radius={p.arredonda ? [4, 4, 0, 0] : 0} isAnimationActive={false}>
+                  {p.linhas.map((r, i) => (
+                    <Cell key={r.key} fill={r.curso ? `url(#${padrao(f)})` : cor} fillOpacity={sob === null || sob === i ? 1 : 0.55} />
                   ))}
+                  {p.rotulo && <LabelList position="top" content={<RotuloDaBarra linhas={p.linhas} texto={p.rotulo} />} />}
                 </Bar>
               ))}
             </BarChart>

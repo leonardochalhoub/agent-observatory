@@ -40,7 +40,7 @@ test("D-1: um card só, com três painéis de cima para baixo, e o título segue
   await expect(card.locator(".recharts-wrapper")).toHaveCount(3);
 });
 
-for (const [w, alturas] of [[1248, [210, 110, 140]], [390, [170, 100, 130]]] as const)
+for (const [w, alturas] of [[1248, 168], [390, 130]] as const)
   test(`D-2: a ${w} px os três painéis têm a mesma área de dias e as alturas combinadas; só o último mostra as datas`, async ({ browser, start }) => {
     const app = await start();
     const context = await browser.newContext({ viewport: { width: w, height: 790 } });
@@ -51,8 +51,7 @@ for (const [w, alturas] of [[1248, [210, 110, 140]], [390, [170, 100, 130]]] as 
       expect(Math.abs(c.x - caixas[0]!.x), "mesma borda esquerda").toBeLessThanOrEqual(1);
       expect(Math.abs(c.width - caixas[0]!.width), "mesma largura").toBeLessThanOrEqual(1);
     }
-    const h = await Promise.all(PAINEIS.map((id) => page.getByTestId(id).locator(".recharts-responsive-container").evaluate((e) => Math.round(e.getBoundingClientRect().height))));
-    expect(h).toEqual([...alturas]);
+    for (const c of caixas) expect(Math.abs(c.height - alturas), "mesma área de plotagem").toBeLessThanOrEqual(4);
     const datas = PAINEIS.map((id) => page.getByTestId(id).locator(".recharts-xAxis-tick-labels .recharts-cartesian-axis-tick-value"));
     expect(await datas[0]!.count(), "custo sem datas").toBe(0);
     expect(await datas[1]!.count(), "chamadas sem datas").toBe(0);
