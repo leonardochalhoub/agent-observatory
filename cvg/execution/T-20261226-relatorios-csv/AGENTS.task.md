@@ -4,7 +4,7 @@
 
 - **Spec (canonical):** `cvg/tasks/T-20261226-relatorios-csv.md`
 - **Contract:** `cvg/execution/T-20261226-relatorios-csv/execution-profile.yaml`
-- **Epoch:** `T-20261226-relatorios-csv@4d52defc1f90`
+- **Epoch:** `T-20261226-relatorios-csv@7bdb9e387bb1`
 - **Project conventions:** `CLAUDE.md` (read it once; it is the router)
 
 ## Goal
