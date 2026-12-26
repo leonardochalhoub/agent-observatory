@@ -22,7 +22,7 @@ test("MN-1: a 390 e a 360 a barra não rola e todos os itens e o Tema ficam dent
       const alvos = [...h.querySelectorAll("nav a, button")].map((e) => { const r = e.getBoundingClientRect(); return { nome: e.textContent || e.getAttribute("aria-label"), esq: r.left, dir: r.right, larg: r.width }; });
       return { scroll: h.scrollWidth, client: h.clientWidth, janela: window.innerWidth, alvos };
     });
-    expect(m.alvos.map((a) => a.nome), `${w}: itens da barra`).toEqual(["Dashboard", "Factories", "Agile", "Tarefas", "Execuções", "Traces", "FinOps", "Tokenomics", "Mais páginas: Desempenho, Ingestão, Agentes e Tipos de Tarefas", "PT-BR", "Modo escuro"]);
+    expect(m.alvos.map((a) => a.nome), `${w}: itens da barra`).toEqual(["Dashboard", "Factories", "Agile", "Tarefas", "Execuções", "Traces", "FinOps", "Tokenomics", "Mais páginas: Desempenho, Ingestão, Agentes, Bots e Tipos de Tarefas", "PT-BR", "Modo escuro"]);
     expect(m.scroll, `${w}: scrollWidth da barra ${m.scroll} > clientWidth ${m.client}`).toBeLessThanOrEqual(m.client);
     for (const a of m.alvos) {
       expect(a.larg, `${w}: ${a.nome} visível`).toBeGreaterThan(0);

@@ -346,7 +346,7 @@ export function LinhaDoTempo({ cab, dados, falhou, tentar, factory }: { cab: Rea
       <div className="agile-cab">
         {cab}
         <div className="lt-barra">
-          <div className="agile-medida" role="group" aria-label={t("Período")}>
+          <div className="agile-medida" role="group" aria-label={t("Linha do tempo")}>
             {PERIODOS.map(([valor, rotulo]) => (
               <button key={valor || "tudo"} type="button" aria-pressed={dias7 === (valor === "7")} onClick={() => muda(valor)}>
                 {t(rotulo)}
