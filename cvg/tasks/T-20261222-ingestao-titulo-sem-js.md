@@ -40,9 +40,10 @@ tests:
   paths:
     - tests/e2e/menu-da-barra.spec.ts
     - tests/e2e/faixa-da-factory.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Amélia
+signed_off_at: 2026-12-26T19:50:45Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:4a0b94b31e5b85512f0d63dfa8d640a7a9a97109b3cabc2b35be9e17fddaa7fa
 ---
 Papel: worker Lia | especialista-telas.
 
