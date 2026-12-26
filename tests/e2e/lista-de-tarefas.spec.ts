@@ -12,6 +12,7 @@ function tarefa(numero: number, inicio: number, over: Record<string, unknown> = 
   const execucoes = [numero * 10, numero * 10 + 1, numero * 10 + 2];
   return {
     numero, titulo: `Tarefa sintética ${numero}`, resumo: `Resumo sintético ${numero}`, estado: "done", bot: "bot-a", criadaEm: iso(inicio), atualizadaEm: iso(inicio),
+    marcos: { pedida: iso(inicio), comecou: null, esperandoVoce: null, esperando: null, ultimoSinal: null, concluida: iso(inicio), cancelada: null },
     despachos: [{ ref: `ctx_${numero}a`, latest: null, titulo: `Despacho ${numero}`, estado: "completed", inicio: iso(inicio), fim: iso(inicio + HORA / 2), execucoes, semSessao: false }],
     execucoes, total: total(6_980_000_000, 32_100_000, 49 * 60_000), ...over,
   };
@@ -42,7 +43,7 @@ test("LT-2: o cartão traz título, estado em texto, bot, período, tempo, execu
   const c = cartoes(page).filter({ hasText: "Tarefa sintética 101" });
   await expect(c.getByTestId("tarefa-titulo")).toHaveText("Tarefa sintética 101");
   await expect(c.getByTestId("tarefa-estado")).toHaveText(/✓\s*Concluída/);
-  await expect(c.getByTestId("tarefa-meta")).toHaveText(/^bot-a · \d\d\/\d\d\/\d{4}( a \d\d\/\d\d\/\d{4})? · 49 min 00 s$/);
+  await expect(c.getByTestId("tarefa-meta")).toHaveText(/^bot-a · 49 min 00 s$/);
   await expect(c.getByTestId("tarefa-numeros")).toContainText("≈ US$ 6,98");
   await expect(cartoes(page).filter({ hasText: "Tarefa sintética 102" }).getByTestId("tarefa-estado")).toHaveText(/●\s*Em andamento/);
   await expect(page.locator("main")).not.toContainText("Sem resumo");

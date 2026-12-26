@@ -15,7 +15,7 @@ import { livreDaColuna, quantosCabem } from "@/lib/quadro-cabe";
 import { AoVivo } from "./AoVivo";
 import { Estado } from "./Estado";
 import { FiltroColuna } from "./FiltroColuna";
-import { contagem, dataCurta, int, usd } from "./format";
+import { contagem, dataCurta, diaDoMarco, dicaDoMarco, int, ROTULO_DO_MARCO, usd } from "./format";
 import { useIdioma } from "./Idioma";
 import { usePausa } from "./giro";
 import { gravaNoQuadro, mostraVazia, TAG, textoDoPe } from "./revisao";
@@ -166,7 +166,10 @@ function Meta({ c, agora, marcas, passo }: { c: Item; agora: number; marcas: Ach
   ] as const;
   const linha = useRef<HTMLSpanElement>(null);
   const semPasso = c.desde === null ? null : ha(c.desde, agora);
-  // com o passo, a linha não passa da altura que teria sem ele: saem workers, duração e custo, nesta ordem, para a dica do cartão.
+  // o passo com o dia de Brasília ("Começou 22/12"); a hora e o fuso ficam na dica (folha datas-dos-passos, B-9)
+  const marco = c.marco === null ? null : { texto: `${t(ROTULO_DO_MARCO[c.marco.passo])} ${diaDoMarco(c.marco.em, agora)}`, dica: dicaDoMarco(c.marco.passo, c.marco.em) };
+  const depois = passo ? cartaoDoPasso(passo, agora, t) : semPasso;
+  // com o passo, a linha não passa da altura que teria sem ele: saem workers, duração e custo, nesta ordem, e por último a data (B-9), para a dica do cartão.
   // Sem lista de dependências: o texto muda com o dado e com o minuto.
   useLayoutEffect(() => {
     const meta = linha.current;
@@ -177,27 +180,31 @@ function Meta({ c, agora, marcas, passo }: { c: Item; agora: number; marcas: Ach
       const todas = [...meta.querySelectorAll<HTMLElement>("[data-parte]")];
       for (const el of todas) el.hidden = false;
       const desde = meta.querySelector<HTMLElement>(".quadro-desde")!;
-      const icone = desde.querySelector<SVGElement>(".passo-icone")!;
-      // o molde: a própria linha escrita como sem o passo, medida e desfeita antes de pintar
-      const texto = desde.lastChild as Text;
-      const comPasso = texto.data;
-      texto.data = semPasso ?? "";
-      icone.style.display = "none";
+      const icone = desde.querySelector<SVGElement>(".passo-icone");
+      const marcoEl = parte("marco");
+      // o molde: a própria linha escrita como sem o passo e sem a data, medida e desfeita antes de pintar
+      const texto = desde.lastChild instanceof Text ? desde.lastChild : null;
+      const comPasso = texto?.data ?? "";
+      if (marcoEl) marcoEl.hidden = true;
+      if (texto) texto.data = semPasso ?? "";
+      if (icone) icone.style.display = "none";
       desde.hidden = semPasso === null;
       const teto = meta.offsetHeight;
-      texto.data = comPasso;
-      icone.style.display = "";
+      if (texto) texto.data = comPasso;
+      if (icone) icone.style.display = "";
       desde.hidden = false;
-      for (const id of ["workers", "tempo", "custo"]) {
+      if (marcoEl) marcoEl.hidden = false;
+      for (const id of ["workers", "tempo", "custo", "marco"]) {
         if (meta.offsetHeight <= teto) break;
         const el = parte(id);
         if (el) el.hidden = true;
       }
-      const fora = todas.filter((el) => el.hidden).map((el) => el.textContent);
+      // o que sai da linha vai para a dica do cartão; a da data é a dica do próprio marco
+      const fora = todas.filter((el) => el.hidden).map((el) => (el.dataset.parte === "marco" ? (el.querySelector<HTMLElement>('[data-testid="quadro-marco"]')?.title ?? "") : el.textContent));
       if (fora.length > 0) cartao.title = fora.join(" · ");
       else cartao.removeAttribute("title");
     };
-    if (!passo) return;
+    if (!passo && !marco) return;
     ajusta();
     // a largura do cartão muda com a janela, e a linha escondida (outra aba, até 900 px) só mede quando aparece
     const observa = new ResizeObserver(ajusta);
@@ -213,15 +220,23 @@ function Meta({ c, agora, marcas, passo }: { c: Item; agora: number; marcas: Ach
       {partes.map(
         ([id, texto]) =>
           texto !== null && (
-            <span key={id} data-parte={passo ? id : undefined}>
+            <span key={id} data-parte={id} data-testid={id === "bot" ? "quadro-bot" : undefined}>
               {id === "custo" && !marcas.custo ? partesDoCusto(c) : <Marcado texto={texto} faixas={marcas[id]} />}
             </span>
           ),
       )}
-      {(passo || semPasso !== null) && (
-        <span className="quadro-desde" title={c.desde === null ? undefined : t(quando, { quando: dataCurta(c.desde) })}>
+      {(passo || semPasso !== null || marco !== null) && (
+        <span className="quadro-desde" title={marco === null && c.desde !== null ? t(quando, { quando: dataCurta(c.desde) }) : undefined}>
           {passo && <PassoIcone etapa={passo.etapa} tamanho={12} />}
-          {passo ? cartaoDoPasso(passo, agora, t) : semPasso}
+          {marco && (
+            <span data-parte="marco">
+              <span data-testid="quadro-marco" title={marco.dica}>
+                {marco.texto}
+              </span>
+              {depois && " · "}
+            </span>
+          )}
+          {depois}
         </span>
       )}
     </span>

@@ -84,7 +84,7 @@ Se o navegador dos testes reclamar de `libasound.so.2`, aponte `LD_LIBRARY_PATH`
 
 ### Rotas de `src/app/api`
 
-`agentes`; `agile` (`como`, `epicos`, `historias/[n]`, `rituais`, `sprints`, `trabalho`); `caminho`; `dashboard`; `desempenho`; `factories`; `faixa`; `finops` (`tarefas`); `ingest`; `provenance`; `quadro` (`ordem`, `revisao`); `runs` (`[id]`, `[id]/agentes/[agente]`, `[id]/spans`, `[id]/spans/[passo]`, `[id]/spans/[passo]/io`, `[id]/tree`); `stream`; `tarefas/[n]` (`spec`); `tipos`; `tokenomics` (`camadas`, `chamadas`); `traces/[id]` (`json`, `passos`); `vigia` (`historico`).
+`agentes`; `agile` (`como`, `epicos`, `historias/[n]`, `rituais`, `sprints`, `trabalho`); `caminho`; `dashboard`; `desempenho`; `factories` (`fluxo`); `faixa`; `finops` (`tarefas`); `ingest`; `provenance`; `quadro` (`ordem`, `revisao`); `runs` (`[id]`, `[id]/agentes/[agente]`, `[id]/spans`, `[id]/spans/[passo]`, `[id]/spans/[passo]/io`, `[id]/tree`); `stream`; `tarefas/[n]` (`spec`); `tipos`; `tokenomics` (`camadas`, `chamadas`); `traces/[id]` (`json`, `passos`); `vigia` (`historico`).
 
 ## Como o dado anda
 
@@ -114,6 +114,7 @@ Procure antes de criar outra. Todo arquivo de `src/server` e dos adapters está 
 | `spans.ts`, `trace-passos.ts` | passos de uma execução (raiz, agentes, chamadas, ferramentas) e a história em passos, com as ferramentas de cada resposta |
 | `traces.ts` | lista de traces: uma linha por sessão, filtros, ordem, página e totais |
 | `faixa.ts` | listas de cada factory (tarefas, execuções, traces) e quem trabalha agora |
+| `fluxo.ts` | o que há em cada etapa do fluxo da Factory (quadro, passos, concluídas e lições); sem prova, `null` |
 | `recorte.ts` | recorte (run, tarefa ou factory) das listas e o caminho de um alvo até a factory |
 | `factories.ts` | lê `factories.yaml`; junta execuções e tarefas a cada factory por prova do banco |
 | `tarefas.ts` | tarefas = itens do Orca; liga cada despacho às execuções pelo `--dispatch-id` |
