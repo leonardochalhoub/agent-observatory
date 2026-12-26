@@ -25,11 +25,31 @@ export interface Painel {
   mudancas: Mudanca[];
   /** os comentários do dono, já redigidos, na ordem do arquivo; `le()` sempre põe a lista, quem monta um Painel à mão pode deixar de fora */
   comentarios?: ComentarioDoDono[];
+  /** os rascunhos do supervisor (já redigidos), na ordem do arquivo; `le()` sempre põe a lista */
+  rascunhos?: RascunhoDoSupervisor[];
+  /** as decisões do dono sobre um rascunho, na ordem do arquivo; `le()` sempre põe a lista */
+  decisoes?: DecisaoDoDono[];
 }
 export interface ComentarioDoDono {
   id: string;
   tarefa: number;
   texto: string;
+  em: string;
+}
+export type Decisao = "publicar" | "nao-publicar";
+export const ehDecisao = (v: unknown): v is Decisao => v === "publicar" || v === "nao-publicar";
+export interface RascunhoDoSupervisor {
+  id: string;
+  tarefa: number;
+  texto: string;
+  em: string;
+}
+export interface DecisaoDoDono {
+  id: string;
+  tarefa: number;
+  /** id do rascunho decidido */
+  rascunho: string;
+  decisao: Decisao;
   em: string;
 }
 export type Mudanca = { tarefa: number; em: string } & (
@@ -107,6 +127,14 @@ function entra(painel: Painel, linha: string): void {
     const { id, tarefa, texto: corpo, em } = l;
     if (typeof id !== "string" || !numeroDeTarefa(tarefa) || typeof corpo !== "string" || corpo.trim() === "" || !hora(em)) return;
     (painel.comentarios ??= []).push({ id, tarefa, texto: corpo, em });
+  } else if (l.tipo === "rascunho") {
+    const { id, tarefa, texto: corpo, em } = l;
+    if (typeof id !== "string" || !numeroDeTarefa(tarefa) || l.quem !== "supervisor" || typeof corpo !== "string" || corpo.trim() === "" || !hora(em)) return;
+    (painel.rascunhos ??= []).push({ id, tarefa, texto: corpo, em });
+  } else if (l.tipo === "decisao") {
+    const { id, tarefa, rascunho, decisao, em } = l;
+    if (typeof id !== "string" || !numeroDeTarefa(tarefa) || l.quem !== "dono" || typeof rascunho !== "string" || !ehDecisao(decisao) || !hora(em)) return;
+    (painel.decisoes ??= []).push({ id, tarefa, rascunho, decisao, em });
   } else return;
   painel.versao += 1;
 }
@@ -122,7 +150,7 @@ function texto(): string {
 }
 
 function le(conteudo: string): Painel {
-  const painel: Painel = { versao: 0, lista: [], revisao: new Map(), pontos: new Map(), primeiros: new Map(), epicoDaTarefa: new Map(), epicos: new Map(), mudancas: [], comentarios: [] };
+  const painel: Painel = { versao: 0, lista: [], revisao: new Map(), pontos: new Map(), primeiros: new Map(), epicoDaTarefa: new Map(), epicos: new Map(), mudancas: [], comentarios: [], rascunhos: [], decisoes: [] };
   for (const linha of conteudo.split("\n")) if (linha.trim()) entra(painel, linha);
   return painel;
 }
@@ -166,6 +194,16 @@ export function gravaPontos(tarefa: number, valor: number | null, escala: Escala
 /** Uma linha nova com o texto do comentário (já aparado e redigido pela quem chama). Nada é apagado. */
 export function gravaComentario(tarefa: number, texto: string): number {
   return grava(() => [{ tipo: "comentario", tarefa, texto }]);
+}
+
+/** Uma linha nova com o rascunho do supervisor (redigido e validado antes, pelo comando). Nada é apagado. */
+export function gravaRascunho(tarefa: number, texto: string): number {
+  return grava(() => [{ tipo: "rascunho", tarefa, texto, quem: "supervisor" }]);
+}
+
+/** A decisão do dono sobre um rascunho. Quem chama confere antes que o rascunho existe e que não foi decidido. */
+export function gravaDecisao(tarefa: number, rascunho: string, decisao: Decisao): number {
+  return grava(() => [{ tipo: "decisao", tarefa, rascunho, decisao }]);
 }
 
 export function gravaEpicoDaTarefa(tarefa: number, valor: string | null, antes: string | null, depois: string | null): number {

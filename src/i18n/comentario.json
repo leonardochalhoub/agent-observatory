@@ -14,5 +14,16 @@
   "Não guardado: o texto vai de 1 a 2.000 letras.": ["No guardado: el texto va de 1 a 2.000 letras.", "Not saved: the text must be 1 to 2,000 characters."],
   "Não guardado: passou de 16 KB.": ["No guardado: se pasó de 16 KB.", "Not saved: over 16 KB."],
   "Não guardado: o painel recusou o pedido.": ["No guardado: el panel rechazó la solicitud.", "Not saved: the panel refused the request."],
-  "Não guardado: não foi possível gravar.": ["No guardado: no fue posible grabar.", "Not saved: it could not be saved."]
+  "Não guardado: não foi possível gravar.": ["No guardado: no fue posible grabar.", "Not saved: it could not be saved."],
+  "Aguardando seu ok": ["Esperando tu ok", "Waiting for your OK"],
+  "Publicar": ["Publicar", "Publish"],
+  "Não publicar": ["No publicar", "Don't publish"],
+  "Em espera (não publicado)": ["En espera (no publicado)", "On hold (not published)"],
+  "Publicado e avisado ao bot.": ["Publicado y avisado al bot.", "Published and the bot was notified."],
+  "Publicado, não avisado: {motivo}.": ["Publicado, no avisado: {motivo}.", "Published, bot not notified: {motivo}."],
+  "Em espera: o rascunho não foi publicado.": ["En espera: el borrador no se publicó.", "On hold: the draft was not published."],
+  "Não publicado: o painel recusou o pedido.": ["No publicado: el panel rechazó la solicitud.", "Not published: the panel refused the request."],
+  "Não publicado: o rascunho não foi encontrado.": ["No publicado: no se encontró el borrador.", "Not published: the draft was not found."],
+  "Não publicado: ele já foi decidido.": ["No publicado: ya se decidió.", "Not published: it was already decided."],
+  "Não publicado: não foi possível gravar.": ["No publicado: no fue posible grabar.", "Not published: it could not be saved."]
 }
