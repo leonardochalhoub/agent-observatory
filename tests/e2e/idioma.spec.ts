@@ -18,8 +18,8 @@ test("E-PT lang pt-BR e rótulos principais em português", async ({ page, start
 
   await openFinops(page, app);
   await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
-  for (const [key, label] of [["dia", "Dia"], ["semana", "Semana"], ["mes", "Mês"], ["6meses", "6 meses"]])
-    await expect(page.getByTestId(`period-${key}`)).toHaveText(label!);
+  for (const [key, label] of [["dia", "Hoje"], ["semana", "Semana"], ["mes", "Mês"], ["6meses", "6 meses"]])
+    await expect(page.getByTestId(`periodo-${key}`)).toHaveText(label!);
   await expect(page.locator("body")).toContainText("Equivalente em API (estimativa)");
 
   await page.goto(app.url("/ingestao"));

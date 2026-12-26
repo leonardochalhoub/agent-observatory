@@ -79,7 +79,7 @@ test("TO-4: Mais números e Qualidade do dado nascem recolhidos, e o que foi abe
   // aberto, os números são células do próprio cartão: cartão não fica dentro de cartão
   expect(await page.locator(".card .card").count()).toBe(0);
   const antes = await page.getByTestId("period-label").innerText();
-  await page.getByTestId("period-6meses").click();
+  await page.getByTestId("periodo-6meses").click();
   await expect(page.getByTestId("period-label")).not.toHaveText(antes);
   await expect(page.getByTestId("kpi-tokens")).toBeVisible();
   await expect(avisos(page).locator("ul")).toBeHidden();

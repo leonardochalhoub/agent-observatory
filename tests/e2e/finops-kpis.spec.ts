@@ -26,7 +26,8 @@ test("K-1: o custo no topo; tokens, chamadas, agentes e tempo somado em Mais nú
   await expect(page.getByTestId("finops-kpis").getByTestId("kpi-custo")).toBeVisible();
   await expect(page.getByTestId("finops-mais-numeros").locator('[data-testid^="kpi-"]')).toHaveCount(4);
   const kpis = page.locator("main");
-  const api = await app.json("/api/finops?period=mes");
+  // a página abre em Semana (padrão desde 886e40e7): a conta é da mesma semana
+  const api = await app.json("/api/finops?period=semana");
   for (const [id, titulo] of KPIS) {
     const c = kpis.getByTestId(id);
     await expect(c, id).toBeVisible();
@@ -62,7 +63,7 @@ test("K-3: sem execução no recorte o cartão de custo diz isso, o de tokens n�
   const app = await start();
   await openFinops(page, app);
   await setProject(page, "f-tree");
-  await page.getByTestId("period-dia").click();
+  await page.getByTestId("periodo-dia").click();
   await expect(page.getByTestId("kpi-custo").getByTestId("finops-total")).toHaveText("nenhuma execução · US$ 0,00");
   await expect(page.getByTestId("kpi-tokens")).toHaveCount(0);
   await expect(page.getByTestId("kpi-chamadas")).toBeVisible();
