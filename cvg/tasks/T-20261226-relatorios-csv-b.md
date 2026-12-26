@@ -32,14 +32,18 @@ execution_backend: any
 signed_off: true
 signed_off_by: supervisor:Lia
 signed_off_at: 2026-12-26T08:42:07Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T08:59:36Z
 evidence_refs: []
 
 tests:
   na: "teste comitado antes da assinatura"
 signed_off_sig: hmac-sha256-v3:705d1b9b:59cbca879c0fd560f256a8cef6ffffad210e316a0e13fba778238a9686c810c9
+accepted_tier: 1
+accepted_attempt_id: 29c4caba-f8c8-4b7e-a430-4961a5525633
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:59cbca879c0fd560f256a8cef6ffffad210e316a0e13fba778238a9686c810c9
+acceptance_record_digest: sha256:2d42bcfd6d82f8575c437c01b7cc443501fa519c581bbd1a891b7979e54ade0f
 ---
 
 # Botão do CSV dos Traces na linha do ao vivo
