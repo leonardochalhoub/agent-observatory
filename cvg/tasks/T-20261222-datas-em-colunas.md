@@ -40,9 +40,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/datas-em-colunas.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Teo
+signed_off_at: 2026-12-26T03:11:19Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:479822a85b06e46518dcca0491429929289a65b8a585cfecda7b92ef1e51b009
 ---
 Papel: worker Davi | especialista-telas.
 
