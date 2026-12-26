@@ -22,7 +22,46 @@ export interface EntradaEstado {
   emTeste?: boolean;
   /** início (ms) do comando em segundo plano que espera o GitHub, sem aviso de fim e com até 60 min; `null` sem espera */
   githubDesde?: number | null;
+  /** executor Codex cujo SUPERVISOR registrou o término da pasta dele (`terminouNaPasta`, pareado por `call_id`) */
+  terminouLaco?: boolean;
   origem: string;
+}
+
+/** Pasta exata de um executor do `cvg loop` (a última `cvg-wt-*` do caminho); fora disso, `null`. */
+export function pastaDoLaco(cwd: string | null): string | null {
+  return cwd?.match(/^(.*\/cvg-wt-[^/]+)/)?.[1] ?? null;
+}
+
+/**
+ * Texto `output` de cada linha JSON que vem depois do cabeçalho `Output:` do resultado do Codex. Sem o cabeçalho, ou com
+ * linha que não é JSON, essa linha não conta.
+ */
+export function saidasDoCodex(body: string): string[] {
+  const linhas = body.split(/\r?\n/);
+  const inicio = linhas.indexOf("Output:");
+  if (inicio === -1) return [];
+  const saida: string[] = [];
+  for (const linha of linhas.slice(inicio + 1)) {
+    if (linha.trim() === "") continue;
+    try {
+      const texto = JSON.parse(linha)?.output;
+      if (typeof texto === "string") saida.push(texto);
+    } catch {
+      // linha que não é JSON: não prova nada
+    }
+  }
+  return saida;
+}
+
+/**
+ * Término do laço: a linha `accept-task: <pasta exata>/cvg/tasks/<folha>.md` e, no mesmo resultado, `TASK_LOOP=LOCAL_SETTLED`
+ * e `worktree removed` (este pode vir em outra linha). Término de outra pasta não vale.
+ */
+export function terminouNaPasta(saidas: string[], pasta: string): boolean {
+  const texto = saidas.join("\n");
+  const exata = pasta.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const aceite = new RegExp(String.raw`^accept-task: ${exata}/cvg/tasks/T-\d{8}-[\p{L}\p{N}_-]+\.md[ \t\r]*$`, "mu");
+  return aceite.test(texto) && texto.includes("TASK_LOOP=LOCAL_SETTLED") && texto.includes("worktree removed");
 }
 
 const MIN_MS = 60_000;
@@ -65,7 +104,7 @@ export function calcularEstado(e: EntradaEstado): EstadoAgente {
   if (e.resultadoPai === "erro") return monta("falhou", e.origem, "o pai recebeu erro deste agente");
 
   // 3. Concluído: só com registro de sucesso (fim de turno não basta).
-  if (e.aceita === true || e.despacho === "completed" || e.resultadoPai === "ok") return monta("concluido", e.origem);
+  if (e.aceita === true || e.despacho === "completed" || e.resultadoPai === "ok" || e.terminouLaco === true) return monta("concluido", e.origem);
 
   // 4. Esperando: tem worker ativo e este agente está parado, ou já encerrou o turno.
   if (e.filhosAtivos && (!e.turnoAberto || caladoHaMs(e) > LIMITE_ESPERA_MS)) return monta("esperando", e.origem);

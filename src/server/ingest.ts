@@ -5,6 +5,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { claudeCode } from "./adapters/claude-code";
 import { codex } from "./adapters/codex";
 import { fabrica, nomeDoProjeto, registroDaPasta } from "./adapters/fabrica";
+import { sincronizarWorkerShow } from "./adapters/orca-worker-show";
 import { botsDaLeve, comHistorico, conservaHistorico, itensDaPagina, mergeOrca, readOrca, type OrcaItem, type OrcaState } from "./adapters/orca";
 import { dirs, obj, sha, type Row, type SourceAdapter } from "./adapters/types";
 import type { Config, Livro } from "./config";
@@ -782,16 +783,18 @@ export async function ingestAll(db: Db, config: Config, adapters?: SourceAdapter
   // o registro de nascimento muda o que é derivado sem arquivo de sessão novo: vale o conteúdo lido
   const nascimentosFrom = sha(JSON.stringify(lerNascimentos(config.nascimentos)));
   const nascimentosMudou = nascimentosFrom !== getMeta(db, "nascimentos_sha");
+  // Consulta a fonte oficial antes de decidir se há derive; uma prova nova pode chegar com transcripts quietos.
+  const workerProvasMudaram = config.orca_bin ? await sincronizarWorkerShow(db, config.orca_bin) : false;
   const ultimo = derivados.get(db);
   const every = opts.deriveEvery ?? 0;
   // só linhas novas em sessões Claude Code que já existiam esperam o intervalo; execução nova, Codex, Fábrica, Orca, configuração ou nascimento não
-  const soSessoesAntigas = () => !orcaChanged && !configMudou && !nascimentosMudou && maxRunId(db) === ultimo?.maxId && [...changed].every((id) => fonteDe(db, id) === "claude-code");
-  if (changed.size || orcaChanged || configMudou || nascimentosMudou || ultimo?.pendente) {
+  const soSessoesAntigas = () => !orcaChanged && !configMudou && !nascimentosMudou && !workerProvasMudaram && maxRunId(db) === ultimo?.maxId && [...changed].every((id) => fonteDe(db, id) === "claude-code");
+  if (changed.size || orcaChanged || configMudou || nascimentosMudou || workerProvasMudaram || ultimo?.pendente) {
     // sem `deriveEvery` nada espera; com ele, espera o intervalo se só há sessões antigas, senão só o que a volta cara pede
     const espera = every > 0 && ultimo ? esperaDoDerive(ultimo.ms, soSessoesAntigas() ? every : 0) : 0;
     if (ultimo && Date.now() - ultimo.at < espera) {
       // a novidade fica pendente e deriva sozinha quando a espera passa; as linhas já estão no banco
-      if (changed.size) ultimo.pendente = true;
+      if (changed.size || workerProvasMudaram) ultimo.pendente = true;
       // enquanto o derive espera, o registro e as execuções novas valem já; roda só quando a marca desde o último derive mudou
       const marca = marcaDaDeclaracao(db, nascimentosFrom, ultimo.maxId);
       if (marca !== ultimo.marca) {

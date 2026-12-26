@@ -298,6 +298,7 @@ The three-dot button, at the end of the bar, holds the pages that do not fit in 
 - 🤖 **Bots**: which bots do we use, where, how, and what do they cost?
 - 🧩 **Task Types**: how long, how much and how many tests does each task type take, and what falls outside the norm?
 - 🔗 **Lineage**: where each table and column comes from, and how they connect.
+- 👁️ **Vigia**: what Vigia did, analyzed and proposed in the period, with the orders it watched, the cost of the calls and the proposals.
 
 ### Inside a task and a trace
 

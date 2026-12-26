@@ -1,6 +1,8 @@
 // O que o Vigia fez, só leitura: ações, análises, lições propostas e o que parou de cobrar. Sessão, comando e caminho não saem.
 import { join } from "node:path";
-import { conta, leLinhas, lePropostas, pastaDoVigia, texto } from "./vigia";
+import { periodRange, type PeriodKey } from "@/lib/period";
+import { estadoDoOlho, type Estado } from "@/lib/vigia";
+import { conta, leLinhas, lePropostas, leVigia, pastaDoVigia, texto } from "./vigia";
 
 export interface Acao {
   hora: string | null;
@@ -29,49 +31,150 @@ export interface Parado {
   de: number | null;
   causa: string | null;
 }
-/** `null` é arquivo que não existe. */
-export interface Historico {
+export interface Resumo {
+  acoes: { total: number };
+  desfechos: { ajudou: number; naoMudou: number; atrapalhou: number; semResposta: number };
+  custo: { estado: "calculado" | "sem-dado"; valor: number | null };
+}
+export interface RecorteComparacao {
+  intervalo: string;
+  total: number | null;
+  parcial: boolean;
+}
+export interface HistoricoLegado {
   acoes: Acao[] | null;
   analises: Analise[] | null;
   licoes: Licao[] | null;
   parados: Parado[] | null;
 }
+export interface Historico extends HistoricoLegado {
+  resumo: Resumo;
+  comparacoes: {
+    diaAtual: RecorteComparacao;
+    diaAnterior: RecorteComparacao;
+    semanaAtual: RecorteComparacao;
+    semanaAnterior: RecorteComparacao;
+  };
+  casosAjudaram: Acao[] | null;
+  sinal: { estado: Estado; batida: string | null };
+}
+
+export interface OpcoesHistorico {
+  periodo: PeriodKey;
+  agora: Date;
+  intervalo?: { from: string; to: string };
+}
 
 const LIMITE = 100;
+const DIA = 86_400_000;
 const tarefa = (v: unknown) => (typeof v === "number" ? String(v) : texto(v));
 const instante = (v: string | null) => (v && Date.parse(v)) || 0;
-/** O mais novo primeiro, até o limite. */
+const tempoValido = (v: string | null): number | null => (v !== null && Number.isFinite(Date.parse(v)) ? Date.parse(v) : null);
+/** O mais novo primeiro, até o limite visual. */
 const recentes = <T>(lista: T[], hora: (x: T) => string | null): T[] => lista.sort((a, b) => instante(hora(b)) - instante(hora(a))).slice(0, LIMITE);
+const dentro = (v: string | null, from: Date, to: Date): boolean => {
+  const ms = tempoValido(v);
+  return ms !== null && ms >= from.getTime() && ms < to.getTime();
+};
+const contaNoRecorte = (lista: Acao[] | null, from: Date, to: Date): number | null =>
+  lista === null ? null : lista.reduce((n, a) => n + (dentro(a.hora, from, to) ? 1 : 0), 0);
 
-/** Lança se um arquivo que existe não puder ser lido. */
-export function leHistorico(pasta: string = pastaDoVigia()): Historico {
-  const acoes = leLinhas(join(pasta, "historico.jsonl"))?.map((l) => ({
+function recorte(
+  lista: Acao[] | null,
+  intervalo: { from: Date; to: Date; label: string },
+  agora: Date,
+): RecorteComparacao {
+  return {
+    intervalo: intervalo.label,
+    total: contaNoRecorte(lista, intervalo.from, intervalo.to),
+    parcial: agora >= intervalo.from && agora < intervalo.to,
+  };
+}
+
+/**
+ * Lê o histórico do Vigia. Sem opções preserva a leitura geral antiga; com período, agrega a janela inteira antes de limitar as listas a 100.
+ */
+export function leHistorico(pasta?: string): HistoricoLegado;
+export function leHistorico(pasta: string | undefined, opcoes: OpcoesHistorico): Historico;
+export function leHistorico(pasta: string = pastaDoVigia(), opcoes?: OpcoesHistorico): Historico | HistoricoLegado {
+  const acoesTodas = leLinhas(join(pasta, "historico.jsonl"))?.map((l) => ({
     hora: texto(l.hora_ordem),
     tarefa: tarefa(l.tarefa),
     motivos: Array.isArray(l.motivos) ? l.motivos.flatMap((m) => texto(m) ?? []) : [],
     resposta: texto(l.resposta),
     efeito: texto(l.efeito),
-  }));
-  const analises = leLinhas(join(pasta, "chamadas.jsonl"))?.map((l) => ({
+  })) ?? null;
+  const analisesTodas = leLinhas(join(pasta, "chamadas.jsonl"))?.map((l) => ({
     hora: texto(l.hora),
     tarefa: tarefa(l.tarefa),
     modelo: texto(l.modelo),
     custo: conta(l.custo),
     motivo: texto(l.motivo),
     necessario: typeof l.necessario === "boolean" ? l.necessario : null,
-  }));
-  const parados = leLinhas(join(pasta, "parados.jsonl"))?.map((l) => ({
+  })) ?? null;
+  const paradosTodos = leLinhas(join(pasta, "parados.jsonl"))?.map((l) => ({
     hora: texto(l.hora),
     tipo: texto(l.tipo),
     ajudas: conta(l.ajudas),
     de: conta(l.de),
     causa: texto(l.causa),
-  }));
-  const licoes = lePropostas(pasta);
+  })) ?? null;
+  const licoesTodas = lePropostas(pasta);
+  if (!opcoes) {
+    return {
+      acoes: acoesTodas === null ? null : recentes([...acoesTodas], (a) => a.hora),
+      analises: analisesTodas === null ? null : recentes([...analisesTodas], (a) => a.hora),
+      licoes: licoesTodas === null ? null : recentes([...licoesTodas], (l) => l.quando),
+      parados: paradosTodos === null ? null : recentes([...paradosTodos], (p) => p.hora),
+    };
+  }
+  const alcance = opcoes ? periodRange(opcoes.periodo, opcoes.agora, opcoes.intervalo) : null;
+  const filtra = <T,>(linhas: T[] | null, hora: (linha: T) => string | null): T[] | null =>
+    linhas === null ? null : alcance ? linhas.filter((linha) => dentro(hora(linha), alcance.from, alcance.to)) : linhas;
+
+  const acoesInteiras = filtra(acoesTodas, (a) => a.hora);
+  const analisesInteiras = filtra(analisesTodas, (a) => a.hora);
+  const paradosInteiros = filtra(paradosTodos, (p) => p.hora);
+  const licoesInteiras = filtra(licoesTodas, (l) => l.quando);
+  const desfechos = { ajudou: 0, naoMudou: 0, atrapalhou: 0, semResposta: 0 };
+  for (const a of acoesInteiras ?? []) {
+    if (a.efeito === "ajudou") desfechos.ajudou++;
+    else if (a.efeito === "nada") desfechos.naoMudou++;
+    else if (a.efeito === "atrapalhou") desfechos.atrapalhou++;
+    else if (a.efeito === "fechada" && a.resposta === null) desfechos.semResposta++;
+  }
+
+  const chamadasDoPeriodo = analisesInteiras ?? [];
+  const custos = chamadasDoPeriodo.flatMap((a) => (a.custo !== null && a.custo >= 0 ? [a.custo] : []));
+  const custo = custos.length
+    ? { estado: "calculado" as const, valor: custos.reduce((soma, valor) => soma + valor, 0) }
+    : { estado: "sem-dado" as const, valor: null };
+
+  const agora = opcoes?.agora ?? new Date();
+  const hoje = periodRange("dia", agora);
+  const ontem = periodRange("ontem", agora);
+  const semana = periodRange("semana", agora);
+  const semanaAnterior = periodRange("semana", new Date(agora.getTime() - 7 * DIA));
+  const comparacoes = {
+    diaAtual: recorte(acoesTodas, hoje, agora),
+    diaAnterior: recorte(acoesTodas, ontem, agora),
+    semanaAtual: recorte(acoesTodas, semana, agora),
+    semanaAnterior: recorte(acoesTodas, semanaAnterior, agora),
+  };
+  const ajudaram = acoesInteiras === null ? null : [...new Map(
+    acoesInteiras.filter((a) => a.efeito === "ajudou").map((a) => [JSON.stringify(a), a]),
+  ).values()];
+  const olho = leVigia(agora, pasta);
+  const estado = olho.batida === null ? "sem-sinal" : estadoDoOlho(olho);
+
   return {
-    acoes: acoes ? recentes(acoes, (a) => a.hora) : null,
-    analises: analises ? recentes(analises, (a) => a.hora) : null,
-    licoes: licoes ? recentes(licoes, (l) => l.quando) : null,
-    parados: parados ? recentes(parados, (p) => p.hora) : null,
+    acoes: acoesInteiras === null ? null : recentes([...acoesInteiras], (a) => a.hora),
+    analises: analisesInteiras === null ? null : recentes([...analisesInteiras], (a) => a.hora),
+    licoes: licoesInteiras === null ? null : recentes([...licoesInteiras], (l) => l.quando),
+    parados: paradosInteiros === null ? null : recentes([...paradosInteiros], (p) => p.hora),
+    resumo: { acoes: { total: acoesInteiras?.length ?? 0 }, desfechos, custo },
+    comparacoes,
+    casosAjudaram: ajudaram,
+    sinal: { estado, batida: olho.batida },
   };
 }

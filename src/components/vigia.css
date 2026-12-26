@@ -88,3 +88,32 @@
   /* tarefa 339, última etapa: o alvo de 44 px a 390 px; o -4px de até 900 px encolhia o olho para 36 px */
   .vigia-olho { width: 44px; margin-inline: 0; }
 }
+
+/* leitura resumida de /vigia; blocos separados e uma coluna em celular */
+.vg-pagina { min-width: 0; }
+.vg-pagina > :is(.vg-destaque, .vg-placar-bloco, .vg-leitura, .vg-historico) { min-width: 0; margin-block: 16px; }
+.vg-pagina :is(.vg-destaque, .vg-placar-bloco, .vg-leitura) { padding: 12px; background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+.vg-pagina :is(h2, h3) { overflow-wrap: anywhere; }
+.vg-pagina h2 { margin: 0 0 8px; font-size: 16px; line-height: 22px; }
+.vg-pagina h3 { margin: 0 0 6px; font-size: 14px; line-height: 20px; }
+.vg-destaque p, .vg-leitura p { margin: 6px 0; overflow-wrap: anywhere; }
+.vg-fonte { color: var(--color-muted); font-size: 12px; line-height: 18px; }
+.vg-placar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.vg-metrica { min-width: 0; padding: 8px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); }
+.vg-metrica dt { overflow-wrap: anywhere; color: var(--color-muted); font-size: 12px; }
+.vg-metrica dd { margin: 4px 0 0; overflow-wrap: anywhere; font-size: 18px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.vg-placar-bloco > .vg-fonte { margin: 8px 0 0; }
+.vg-comparacoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.vg-comparacao { min-width: 0; padding: 10px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); }
+.vg-comparacao p { margin: 5px 0; overflow-wrap: anywhere; }
+.vg-comparacao-total strong { font-size: 20px; font-variant-numeric: tabular-nums; }
+.vg-casos, .vg-lacunas { display: grid; gap: 8px; margin: 8px 0 0; padding-inline-start: 20px; }
+.vg-casos li { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.vg-casos li > span { color: var(--color-muted); }
+.vg-historico { display: grid; gap: 16px; min-width: 0; }
+.vg-historico > h2 { margin-bottom: 0; }
+.vg-historico > section { min-width: 0; }
+.vg-custo-periodo > p[data-testid] { margin: 0; font-size: 20px; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) {
+  .vg-placar, .vg-comparacoes { grid-template-columns: minmax(0, 1fr); }
+}

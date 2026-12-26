@@ -2,10 +2,12 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { OrcaState } from "./adapters/orca";
+import { provasWorkerShow } from "./adapters/orca-worker-show";
 import type { Config } from "./config";
 import { TIPO_JUIZ, tipoDoPedido } from "../lib/papel";
 import type { Db } from "./db";
 import { repoOf } from "./label";
+import { saidasDoCodex } from "./estado";
 import { deriveAgentes } from "./papel";
 import { redact } from "./redact";
 import { type EventoDaFabrica, sessoesRecusadas } from "./recusadas";
@@ -137,6 +139,7 @@ function despachados(primeiras: Primeira[], byId: Map<number, Run>): Despacho[] 
  */
 function deriveDispatch(db: Db, byId: Map<number, Run>, edge: Link, orca: OrcaState | null, primeiras: Primeira[]): Map<number, PedidoDaOrca> {
   const pedidos = new Map<number, PedidoDaOrca>();
+  const provas = new Map(provasWorkerShow(db).map((p) => [p.childRunId, p]));
   const results = (db.raw.prepare(READY_RESULTS).all() as any[]).filter((r) => !isJudge(byId.get(Number(r.run_id))!));
   // comandos de cada sessão, lidos uma vez por leitura: vários workers do mesmo bot não repetem a consulta
   const bash = db.raw.prepare(BASH_CALLS);
@@ -153,6 +156,7 @@ function deriveDispatch(db: Db, byId: Map<number, Run>, edge: Link, orca: OrcaSt
   for (const { child, id, preamble, nasceu: born, pedido } of despachados(primeiras, byId)) {
     // worker da Orca só liga pelo despacho: sem candidato único, nem a pasta-mãe adivinha um criador
     pedidos.set(child.id, pedido);
+    const official = provas.get(child.id);
     const own = new RegExp(`(?<![\\w])dispatchId=${id}(?![0-9a-f])`);
     const parents = new Set<number>();
     for (const r of results) {
@@ -161,7 +165,9 @@ function deriveDispatch(db: Db, byId: Map<number, Run>, edge: Link, orca: OrcaSt
     }
     if (parents.size === 1) {
       edge(byId.get([...parents][0]!)!, child, "spawn", "dispatch", `${id}: \`state=ready\` no resultado de uma ferramenta e preâmbulo do worker`);
-    } else if (parents.size === 0 && orca) {
+    } else if (official && official.childDispatchId === id && official.parentRunId !== child.id && byId.has(official.parentRunId)) {
+      edge(byId.get(official.parentRunId)!, child, "spawn", "worker-show", `${official.childDispatchId} criado por ${official.parentDispatchId}; prova oficial worker-show, run ${official.runId}`);
+    } else if (parents.size === 0 && orca && child.source !== "codex") {
       const sessao = sessaoDoBot(comandosDe, sessoesDe, orca, preamble, born);
       if (sessao) edge(sessao, child, "spawn", "conversa", "conversa do bot citada no pedido: a única sessão da pasta dele com comando em curso quando o worker nasceu; chamada não provada", true);
     }
@@ -235,6 +241,12 @@ const PROVAS = `SELECT tr.run_id, tc.ts AS called, tr.ts AS returned, tr.body,
 const LOOP_CALLS = `SELECT tc.run_id, tc.ts AS called, tr.ts AS returned, tc.body FROM event tc
   LEFT JOIN event tr ON tr.ref = tc.ref AND +tr.run_id = tc.run_id AND tr.type = 'tool_result'
   WHERE tc.type = 'tool_call' AND tc.name = 'Bash' AND tc.body LIKE '%cvg loop%'`;
+/** Resultados de `exec` do Codex que citam isolamento de worktree, só com a chamada pareada pelo `call_id`. */
+const ISOLAMENTO_EXEC = `SELECT tr.run_id, tr.ts AS returned, tr.body FROM event tr
+  JOIN event tc ON tc.ref = tr.ref AND +tc.run_id = tr.run_id AND tc.type = 'tool_call' AND tc.name = 'exec'
+  WHERE tr.type = 'tool_result' AND tr.body LIKE '%isolation: worktree %'`;
+/** Até quando, depois do início do executor Codex, o primeiro resultado de isolamento pode chegar. */
+const ISOLAMENTO_JANELA_MS = 10_000;
 
 const PARECER = "reasoning    ";
 /** Começo de um bloco de parecer que serve de chave; o menor bloco possível tem 34 letras. */
@@ -394,8 +406,8 @@ function proveByLoop(judge: Run, verdict: string, indice: Indice, byId: Map<numb
   }
 }
 
-/** Executor do `cvg loop`: sessão Claude na `cvg-wt-*`, nem subagente. */
-const isLoopExecutor = (r: Run) => r.source === "claude-code" && r.kind !== "subagent" && /\/cvg-wt-[^/]+/.test(r.cwd ?? "");
+/** Candidato a executor do `cvg loop`: Claude ou Codex na `cvg-wt-*`, nem subagente. */
+const isLoopExecutor = (r: Run) => (r.source === "claude-code" || r.source === "codex") && r.kind !== "subagent" && /\/cvg-wt-[^/]+/.test(r.cwd ?? "");
 
 /**
  * Liga o executor do loop ao supervisor: aresta `loop`, e o `project` do executor passa a ser o repositório do
@@ -523,10 +535,43 @@ function lerExecutores(repos: string[]): ExecutorDeclarado[] {
   });
 }
 
+/** Linhas de nascimento aplicáveis a uma sessão Codex: id explícito vence; pasta só vale se há sessão única nela. */
+function linhasCodexAplicaveis(byId: Map<number, Run>, linhas: Nascimento[]): Map<number, Nascimento[]> {
+  const pastaDe = (run: Run) => run.cwd?.match(/^(.*\/cvg-wt-[^/]+)/)?.[1];
+  const porPasta = new Map<string, Run[]>();
+  const porSessao = new Map<string, Nascimento[]>();
+  const linhasPorPasta = new Map<string, Nascimento[]>();
+  for (const run of byId.values()) {
+    const pasta = pastaDe(run);
+    if (run.source === "codex" && run.kind !== "subagent" && pasta)
+      porPasta.set(pasta, [...(porPasta.get(pasta) ?? []), run]);
+  }
+  for (const linha of linhas) {
+    if (linha.papel !== "executor") continue;
+    if (linha.sessao) porSessao.set(linha.sessao, [...(porSessao.get(linha.sessao) ?? []), linha]);
+    else linhasPorPasta.set(linha.pasta, [...(linhasPorPasta.get(linha.pasta) ?? []), linha]);
+  }
+  const aplicaveis = new Map<number, Nascimento[]>();
+  for (const run of byId.values()) {
+    if (run.source !== "codex" || run.kind === "subagent") continue;
+    const exatas = porSessao.get(run.external_id);
+    if (exatas?.length) {
+      aplicaveis.set(run.id, exatas);
+      continue;
+    }
+    const pasta = pastaDe(run);
+    if (pasta && porPasta.get(pasta)?.length === 1) {
+      const encontradas = linhasPorPasta.get(pasta);
+      if (encontradas?.length) aplicaveis.set(run.id, encontradas);
+    }
+  }
+  return aplicaveis;
+}
+
 /**
- * Especialista que o registro declara para cada execução (fonte 5), só para executor `cvg-wt-*`: a linha de papel
- * `executor` do nascimento, pela pasta; e o `executores` do runs.jsonl, pela sessão ou, sem ela, pela pasta única de
- * executor. Dois valores diferentes para a mesma execução não escolhem: ela fica sem especialista.
+ * Especialista que o registro declara para cada execução (fonte 5), só para executor `cvg-wt-*`: Claude mantém a linha de
+ * nascimento pela pasta; Codex usa só as linhas aplicáveis à sessão (id explícito ou pasta com uma sessão única). O
+ * `executores` do runs.jsonl continua ligado pela sessão ou, sem ela, pela pasta única. Valores conflitantes não escolhem.
  */
 function especialistasRegistrados(byId: Map<number, Run>, nascimentos: Nascimento[], executores: ExecutorDeclarado[]): Map<number, string> {
   const execucoes = [...byId.values()].filter(isLoopExecutor);
@@ -538,9 +583,15 @@ function especialistasRegistrados(byId: Map<number, Run>, nascimentos: Nasciment
     if (l.papel !== "executor" || l.especialista === null || l.especialista.trim() === "") continue;
     nascidos.set(l.pasta, (nascidos.get(l.pasta) ?? new Set<string>()).add(l.especialista));
   }
+  const codexLinhas = linhasCodexAplicaveis(byId, nascimentos);
   for (const run of execucoes) {
     const pasta = pastaDe(run.cwd);
-    if (pasta) for (const v of nascidos.get(pasta) ?? []) declara(run, v);
+    if (pasta && run.source === "claude-code") for (const v of nascidos.get(pasta) ?? []) declara(run, v);
+    if (run.source === "codex") {
+      const linhas = codexLinhas.get(run.id) ?? [];
+      if (new Set(linhas.map((l) => l.pai)).size === 1)
+        for (const l of linhas) if (l.especialista?.trim()) declara(run, l.especialista);
+    }
   }
   for (const ex of executores) {
     const alvos = ex.sessao !== null
@@ -592,12 +643,31 @@ function deriveNascimentos(db: Db, byId: Map<number, Run>, byExt: Map<string, Ru
   const fillEffort = db.raw.prepare("UPDATE usage SET effort = ? WHERE run_id = ? AND effort IS NULL");
   const claimed = new Set<number>();
   const motivos = new Map<number, string>();
-  const codexPais = new Set([...supervisoresDoRegistro(byExt, linhas).supervisores]
-    .map((id) => byId.get(id)?.external_id).filter((id): id is string => typeof id === "string"));
+  const { supervisores } = supervisoresDoRegistro(byExt, linhas);
+  const codexPais = new Set([...supervisores].map((id) => byId.get(id)?.external_id).filter((id): id is string => typeof id === "string"));
+  const codexLinhas = linhasCodexAplicaveis(byId, linhas);
+  const paiRegistrado = (pai: string): Run | undefined => {
+    const candidatos = new Map<number, Run>();
+    const direto = byExt.get(pai);
+    if (direto && (direto.source === "claude-code" || (direto.source === "codex" && direto.kind === "main" && codexPais.has(direto.external_id))))
+      candidatos.set(direto.id, direto);
+    for (const linha of linhas) {
+      if (linha.papel !== "supervisor" || linha.motor !== "codex" || linha.orca !== pai || !linha.sessao) continue;
+      const supervisor = byExt.get(linha.sessao);
+      if (supervisor?.source === "codex" && supervisor.kind === "main" && codexPais.has(supervisor.external_id)) candidatos.set(supervisor.id, supervisor);
+    }
+    return candidatos.size === 1 ? [...candidatos.values()][0] : undefined;
+  };
   for (const run of byId.values()) {
     const pasta = run.cwd?.match(/^(.*\/cvg-wt-[^/]+)/)?.[1];
-    const ps = pasta && isLoopExecutor(run) ? pais.get(pasta) : undefined;
+    let ps = pasta && isLoopExecutor(run) ? pais.get(pasta) : undefined;
     if (!pasta || !ps || dispatchClaimed.has(run.id)) continue;
+    if (run.source === "codex") {
+      const linhasAplicaveis = codexLinhas.get(run.id) ?? [];
+      const paisAplicaveis = new Set(linhasAplicaveis.map((l) => l.pai));
+      if (!linhasAplicaveis.length || paisAplicaveis.size !== 1) continue;
+      ps = paisAplicaveis;
+    }
     claimed.add(run.id);
     const es = esforcos.get(pasta);
     if (es?.size === 1) fillEffort.run([...es][0]!, run.id);
@@ -605,9 +675,8 @@ function deriveNascimentos(db: Db, byId: Map<number, Run>, byExt: Map<string, Ru
       motivos.set(run.id, "dois candidatos");
       continue;
     }
-    const sup = byExt.get([...ps][0]!);
-    const paiCodexComProva = sup?.source === "codex" && sup.kind === "main" && codexPais.has([...ps][0]!);
-    if (!sup || sup.kind === "subagent" || (sup.source !== "claude-code" && !paiCodexComProva)) {
+    const sup = paiRegistrado([...ps][0]!);
+    if (!sup || sup.kind === "subagent") {
       motivos.set(run.id, PAI_DESCONHECIDO);
       continue;
     }
@@ -752,7 +821,8 @@ function deriveExecutors(db: Db, byId: Map<number, Run>, edge: Link, claimed: Se
   const folhas = folhasDaFabrica(byId);
   const supervisoresDe = supervisoresPorRepositorio(byId);
   for (const run of byId.values()) {
-    if (isJudge(run) || run.kind === "subagent" || claimed.has(run.id)) continue;
+    // Codex só recebe vínculo do registro de nascimento. As provas temporais do loop pertencem às sessões Claude.
+    if (run.source !== "claude-code" || isJudge(run) || run.kind === "subagent" || claimed.has(run.id)) continue;
     // a última `cvg-wt-*` do caminho: worktree aninhada é a do executor
     const [, path, dir] = run.cwd?.match(/^(.*\/(cvg-wt-[^/]+))/) ?? [];
     if (!path || !dir) continue;
@@ -769,6 +839,35 @@ function deriveExecutors(db: Db, byId: Map<number, Run>, edge: Link, claimed: Se
     // `T-AAAAMMDD-fol-c2-1235` → folha `fol`, ciclo `c2`; sem sufixo de ciclo é `c1`; sem task_id não há folha para nomear
     const [, folha, ciclo] = run.task_id?.replace(/-\d+$/, "").match(/^T-\d{8}-(.+?)(?:-(c\d+|d))?$/) ?? [];
     if (folha) rename.run(`executor ${folha} · ${ciclo ?? "c1"}`, run.id);
+  }
+}
+
+/**
+ * Executor Codex do `cvg loop` sem nascimento global: liga ao único supervisor Codex cujo `exec`, pareado pelo `call_id`,
+ * devolveu `isolation: worktree <pasta exata>` no `output` decodificado. O primeiro desse resultado tem de chegar até
+ * 10 s depois do início do executor; confirmações repetidas do mesmo supervisor não mudam a prova. Dois supervisores que
+ * isolam a pasta não ligam. Texto genérico de script, pasta parecida ou chamada sem par não provam nada.
+ */
+function deriveCodexExecutors(db: Db, byId: Map<number, Run>, edge: Link, claimed: Set<number>) {
+  const execs = [...byId.values()].filter((r) => r.source === "codex" && !isJudge(r) && isLoopExecutor(r) && !claimed.has(r.id));
+  if (!execs.length) return;
+  const isolamentos = (db.raw.prepare(ISOLAMENTO_EXEC).all() as any[]).flatMap((r) => {
+    const sup = byId.get(Number(r.run_id));
+    return sup?.source === "codex" && !isJudge(sup) && r.returned ? [{ sup, returned: Date.parse(r.returned), body: String(r.body) }] : [];
+  });
+  for (const run of execs) {
+    const [, path, dir] = run.cwd?.match(/^(.*\/(cvg-wt-[^/]+))/) ?? [];
+    const from = run.started_at ? Date.parse(run.started_at) : NaN;
+    if (!path || !dir || Number.isNaN(from)) continue;
+    const linha = new RegExp(String.raw`^isolation: worktree ${literal(path)}(?=[ \t\r]|$)`, "mu");
+    // o próprio executor e as sessões de dentro da pasta não são supervisores
+    const provas = isolamentos.filter((i) => i.sup.id !== run.id && !`${i.sup.cwd ?? ""}/`.startsWith(`${path}/`) && saidasDoCodex(i.body).some((s) => linha.test(s)));
+    if (!provas.length) continue;
+    const primeiro = Math.min(...provas.map((i) => i.returned));
+    if (!(from <= primeiro && primeiro <= from + ISOLAMENTO_JANELA_MS)) continue;
+    const supervisores = new Set(provas.map((i) => i.sup.id));
+    if (supervisores.size !== 1) continue;
+    ligaExecutor(db, edge, byId.get([...supervisores][0]!)!, run, `isolation: worktree ${dir} no resultado do exec pareado pelo call_id; chamada provada`, false);
   }
 }
 
@@ -905,6 +1004,7 @@ export function derive(db: Db, config: Config, orca: OrcaState | null) {
   const claimed = deriveRegistro(db, byId, byExt, edge, nascimento.claimed);
   for (const id of nascimento.claimed) claimed.add(id);
   deriveExecutors(db, byId, edge, claimed, provas.filter((r) => r.executor));
+  deriveCodexExecutors(db, byId, edge, claimed);
   // o que o Orca prova como criado, com ou sem aresta: a reconciliação lê daqui quando não o alcança
   const proven = orca ? deriveOrca(db, runs, orca, edge, spawned, dispatched) : [];
   db.raw.prepare("INSERT OR REPLACE INTO meta VALUES ('orca_proven', ?)").run(JSON.stringify(proven));
