@@ -22,8 +22,8 @@ const EIXO_X = 22;
 const MARGEM = { top: 8, right: 8, bottom: 0, left: 0 };
 // sem eixo de datas, o "0" do eixo de valor desce meio rótulo para fora do desenho: a margem o guarda
 const MARGEM_SEM_EIXO = { ...MARGEM, bottom: 8 };
-// o valor escrito acima da barra mais alta precisa de espaço em cima
-const MARGEM_COM_ROTULO = { ...MARGEM_SEM_EIXO, top: 20 };
+// o valor escrito acima da barra mais alta precisa de espaço em cima, com ou sem eixo de datas
+const TOPO_COM_ROTULO = 20;
 // valor escrito acima das barras só até este número de baldes
 const ROTULOS_ATE = 12;
 const TOKENS = ["input", "output", "cache_write", "cache_read"] as const;
@@ -45,6 +45,16 @@ const chartNumber = (m: Metric, field: string) => {
   if (field === "calls") return m.calls;
   const tk = m.tokens;
   return field === "input" ? tk.input : field === "output" ? tk.output : field === "cache_read" ? tk.cacheRead : tk.cacheWriteShort === null && tk.cacheWriteLong === null ? null : (tk.cacheWriteShort ?? 0) + (tk.cacheWriteLong ?? 0);
+};
+
+/** O total das séries ligadas, escrito acima da pilha. Sai só da série de cima com valor naquele dia (segmento zero não é desenhado). Sem total (dado faltando, dia sem execução ou total zero), `null`: nada escrito. */
+const totalDaPilha = (m: Metric, fs: string[], serie: string) => {
+  if (m.calls === 0) return null;
+  const ns = fs.map((f) => chartNumber(m, f));
+  if (ns.some((n) => n === null)) return null;
+  const soma = ns.reduce<number>((s, n) => s + (n ?? 0), 0);
+  const acima = fs.filter((_, i) => (ns[i] ?? 0) > 0);
+  return soma > 0 && acima[acima.length - 1] === serie ? curto(soma).replace(/ /g, "\u00a0") : null;
 };
 
 /** Um corte de largura da tela: a assinatura que avisa a mudança e a leitura do momento. */
@@ -71,8 +81,8 @@ type Painel = {
   tipo: "usd" | "contagem";
   arredonda?: boolean;
   x?: boolean;
-  /** o valor escrito acima de cada barra; sem ele, nenhuma. Devolve `null` quando o dia não tem valor */
-  rotulo?: (m: Metric) => string | null;
+  /** o valor escrito acima de cada barra; sem ele, nenhuma. Devolve `null` quando o dia não tem valor ou a série não é a de cima naquele dia */
+  rotulo?: (m: Metric, serie: string) => string | null;
   extra?: ReactNode;
   nota?: ReactNode;
 };
@@ -82,7 +92,8 @@ function RotuloDaBarra({ x, y, width, index, linhas, texto }: { x?: number | str
   const linha = linhas[Number(index)];
   const rotulo = linha ? texto(linha.metric) : null;
   return rotulo ? (
-    <Text x={Number(x) + Number(width) / 2} y={y} textAnchor="middle" verticalAnchor="end" className="rotulo-valor">
+    // o content do LabelList recebe o topo da barra: o texto sobe 6 px para não descer sobre ela
+    <Text x={Number(x) + Number(width) / 2} y={y} dy={-6} textAnchor="middle" verticalAnchor="end" className="rotulo-valor">
       {rotulo}
     </Text>
   ) : null;
@@ -154,6 +165,7 @@ export function DiaADia({ buckets, bucket, total, label, source, onDay }: { buck
       series: ligadas.map((f) => ({ f, cor: COR[f]! })),
       tipo: "contagem",
       x: true,
+      rotulo: comRotulo ? (m, serie) => totalDaPilha(m, ligadas, serie) : undefined,
       nota: leitura && <span className="nota" data-testid="finops-nota-leitura">{t("a leitura de cache, {p} dos tokens, começa desligada", { p: leitura })}</span>,
       extra: (
         <div role="group" aria-label={t("Séries")} className="serie-legenda">
@@ -216,7 +228,9 @@ export function DiaADia({ buckets, bucket, total, label, source, onDay }: { buck
 }
 
 function Grafico({ p, uid, estreito, barra, onDay, balao, onFoco, sob, setSob }: { p: Painel; uid: string; estreito: boolean; barra: number; onDay: (d: string) => void; balao: Balao; onFoco: () => void; sob: number | null; setSob: (i: number | null) => void }) {
-  const margem = p.x ? MARGEM : p.rotulo ? MARGEM_COM_ROTULO : MARGEM_SEM_EIXO;
+  const { rotulo } = p;
+  const base = p.x ? MARGEM : MARGEM_SEM_EIXO;
+  const margem = rotulo ? { ...base, top: TOPO_COM_ROTULO } : base;
   const altura = PLOTAGEM[estreito ? 1 : 0] + margem.top + margem.bottom + (p.x ? EIXO_X : 0);
   const maxTotal = p.linhas.reduce((m, r) => Math.max(m, p.series.reduce((s, { f }) => s + (Number(r[f]) || 0), 0)), 0);
   const ticks = eixo3(maxTotal, p.tipo);
@@ -279,7 +293,8 @@ function Grafico({ p, uid, estreito, barra, onDay, balao, onFoco, sob, setSob }:
                   {p.linhas.map((r, i) => (
                     <Cell key={r.key} fill={r.curso ? `url(#${padrao(f)})` : cor} fillOpacity={sob === null || sob === i ? 1 : 0.55} />
                   ))}
-                  {p.rotulo && <LabelList position="top" content={<RotuloDaBarra linhas={p.linhas} texto={p.rotulo} />} />}
+                  {/* o valor fica sobre a pilha inteira: cada série tem o seu rótulo, e só a de cima com valor naquele dia escreve */}
+                  {rotulo && <LabelList position="top" content={<RotuloDaBarra linhas={p.linhas} texto={(m) => rotulo(m, f)} />} />}
                 </Bar>
               ))}
             </BarChart>
