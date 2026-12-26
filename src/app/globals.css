@@ -827,6 +827,8 @@ input[type="checkbox"]:checked::before { content: "✓"; background: var(--accen
 .dias .recharts-cartesian-grid line { stroke: color-mix(in srgb, var(--color-muted) 20%, transparent); }
 /* o valor escrito acima da barra: 12 px, números alinhados, a cor do texto do tema */
 .dias .rotulo-valor { font-size: 12px; fill: var(--color-body); font-variant-numeric: tabular-nums; paint-order: stroke; stroke: var(--color-subtle); stroke-width: 4px; stroke-linejoin: round; }
+/* fundo do rótulo: a cor do cartão, sobre a grade e sob o texto; sem ele a grade cruza a caixa das letras */
+.dias .fundo-rotulo { fill: var(--color-subtle); pointer-events: none; }
 /* blocos recolhidos do topo: o título é o alvo de 44 px, com seta (▸ fechado, ▾ aberto); o número dentro segue o cartão do topo sem caixa própria */
 .finops details.recolhido { margin: 16px 0 0; }
 .finops .recolhido > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; list-style: none; }

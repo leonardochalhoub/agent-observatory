@@ -1,4 +1,5 @@
 import { CHAVES_DE_PERIODO, type PeriodKey } from "@/lib/period";
+import type { Db } from "@/server/db";
 import { donasDe, lerDeclaracao } from "@/server/factories";
 import { A_VISTA, blocoDasTarefas, daFoto, finops, paginaFinops } from "@/server/metrics";
 import { lerRecorte } from "@/server/recorte";
@@ -9,6 +10,19 @@ const PERIODS: readonly string[] = CHAVES_DE_PERIODO;
 const MAIS = ["agent", "costState", "operacoes"];
 /** identificador da foto que a primeira carga devolveu (um UUID); só caracteres seguros */
 const FOTO = /^[\w-]{1,64}$/;
+
+/** Toda a resposta lê uma só foto do banco: uma gravação da ingestão no meio não entra pela metade. Só leitura; erro desfaz. */
+function numaLeitura<T>(db: Db, fn: () => T): T {
+  db.raw.exec("BEGIN");
+  try {
+    const r = fn();
+    db.raw.exec("COMMIT");
+    return r;
+  } catch (e) {
+    db.raw.exec("ROLLBACK");
+    throw e;
+  }
+}
 
 export function GET(request: Request) {
   const q = new URL(request.url).searchParams;
@@ -23,7 +37,7 @@ export function GET(request: Request) {
   const recorte = lerRecorte({ factory: q.get("factory") });
   if (recorte === null) return badRequest();
   const factory = recorte?.tipo === "factory" ? recorte.id : undefined;
-  return reply((db) => {
+  return reply((db) => numaLeitura(db, () => {
     const params = { period: period as PeriodKey, from, to, project: q.get("project") || undefined, factory, now: now() };
     // a declaração do factories.yaml: a factory de cada execução e o nome que a tela mostra (sem o prefixo "Factory ")
     const declaradas = lerDeclaracao().declaradas;
@@ -35,5 +49,5 @@ export function GET(request: Request) {
     if (more === "agent") return { rows: r.byAgent.slice(A_VISTA) };
     if (more === "costState") return { rows: r.quality.costState.rows.slice(A_VISTA) };
     return { ...paginaFinops(r), tarefas: blocoDasTarefas(db, params) };
-  }, request);
+  }), request);
 }
