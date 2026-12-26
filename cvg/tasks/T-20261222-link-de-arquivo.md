@@ -32,15 +32,19 @@ execution_backend: any
 signed_off: true
 signed_off_by: supervisor:Lúcia
 signed_off_at: 2026-12-26T10:36:40Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T10:55:17Z
 evidence_refs: []
 
 tests:
   paths:
     - tests/e2e/link-de-arquivo.spec.ts
 signed_off_sig: hmac-sha256-v3:705d1b9b:15184b92907c0524e656f549ba3b49bd6c8844ab3e74dc4e31e0253b1c92954c
+accepted_tier: 1
+accepted_attempt_id: bf9f4410-2d8f-4d6b-a075-d7d495f8cebc
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:15184b92907c0524e656f549ba3b49bd6c8844ab3e74dc4e31e0253b1c92954c
+acceptance_record_digest: sha256:290125e1ee25759990c7810eaa90ec49d125a0cf76a69e851cc341bc3f0af892
 ---
 
 # Baixar imagem e apresentação funcionam com uma factory escolhida
