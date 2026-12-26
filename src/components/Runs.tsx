@@ -5,6 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import type { GrupoDeSoltos, ListedRun } from "@/server/metrics";
 import type { TarefaComTotais } from "@/server/tarefas";
 import { t, type Chave } from "@/lib/idioma";
+import { canonico } from "@/lib/endereco";
 import { Estado } from "./Estado";
 import { RecorteDaLista, useCaminho, type Numeros } from "./Caminho";
 import { enderecoDaFactory } from "./FactoryNoTopo";
@@ -82,7 +83,7 @@ export function Runs() {
   const [limite, setLimite] = useState(PAGINA);
   const urlAtual = useSearchParams();
   const { alvo, lista, mostraTitulo, mostraNumeros, fabricas } = useCaminho();
-  const rota = usePathname();
+  const rota = canonico(usePathname());
   // ao lado de uma execução aberta (?run=) o endereço é da execução: a tarefa escolhida fica aqui, num state, e o endereço não muda
   const lateral = lista === null;
   const [tarefaLocal, setTarefaLocal] = useState<string | null>(null);

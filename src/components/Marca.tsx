@@ -5,12 +5,13 @@ import { useState } from "react";
 import { abaDe } from "./ThemeButton";
 import { comFactory, useFactory } from "./FactoryNoTopo";
 import { COOKIE_LOGO } from "@/lib/tema";
+import { canonico } from "@/lib/endereco";
 import "./marca.css";
 
 /** O ícone do painel (o mesmo desenho de `app/icon.svg`) e o nome, que levam ao começo. Os desenhos são enfeite: o nome já diz o que é. O mouse em cima acende o logo, e ele fica aceso, também nas outras páginas (o cookie), até um clique. O `Link` troca de página sem recarregar: recarregada com o mouse ainda em cima, a página acenderia de novo o logo que o clique apagou. */
 export function Marca({ inicial }: { inicial: boolean }) {
   const [acesa, setAcesa] = useState(inicial);
-  const noDashboard = abaDe(usePathname(), useSearchParams().has("run")) === "Dashboard";
+  const noDashboard = abaDe(canonico(usePathname()), useSearchParams().has("run")) === "Dashboard";
   const inicio = comFactory("/", useFactory());
   const muda = (agora: boolean) => {
     document.cookie = `${COOKIE_LOGO}=1; path=/; max-age=${agora ? 31536000 : 0}; samesite=lax`;
