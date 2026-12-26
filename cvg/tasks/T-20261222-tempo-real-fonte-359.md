@@ -40,9 +40,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/tempo-real-cabecalho.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Leo
+signed_off_at: 2026-12-26T20:12:53Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:9d430959aa6587eafebca7f16387eb254518711c418efae9938fdc875fb12080
 ---
 Papel: worker fonte-unica | task-architect.
 
