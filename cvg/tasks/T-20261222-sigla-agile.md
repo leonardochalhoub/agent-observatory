@@ -55,6 +55,13 @@ tests:
 signed_off_by: supervisor:Clarice
 signed_off_at: 2026-12-26T13:09:16Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:200a83fe3585994a2ab3694429b51f413ed33223500d31698e80ca39799996f2
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T13:44:03Z
+accepted_tier: 1
+accepted_attempt_id: b2be50c5-a47f-4889-b5dd-c00d78a56baf
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:200a83fe3585994a2ab3694429b51f413ed33223500d31698e80ca39799996f2
+acceptance_record_digest: sha256:20dd3e5cf6f0d8b3dd9457836a101a255cdbfdc6174cc3db6df8e5d5701930f8
 ---
 
 # Toda história e todo épico começam pela sigla na aba Agile
