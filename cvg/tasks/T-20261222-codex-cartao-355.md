@@ -16,13 +16,16 @@ touches_paths:
   - src/server/
   - tests/
 creates_paths: []
-signed_off: false
+signed_off: true
 accepted: false
 tests:
   paths:
     - tests/unit/supervisor-codex-nascimento.spec.ts
     - tests/unit/dispatch-escaped.spec.ts
     - tests/e2e/supervisor-codex.spec.ts
+signed_off_by: supervisor:Ada
+signed_off_at: 2026-12-26T16:54:29Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:2dd4d223be32bf84ee40a8975c2ce33cf2ea4d902ebc2454758eaa6f9dc44022
 ---
 
 # Cartão do supervisor Codex
