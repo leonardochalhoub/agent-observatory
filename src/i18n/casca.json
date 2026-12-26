@@ -7,6 +7,8 @@
   "Traces": ["Traces", "Traces"],
   "FinOps": ["FinOps", "FinOps"],
   "Ingestão": ["Ingesta", "Ingestion"],
+  "Mais páginas: Desempenho, Ingestão, Agentes, Bots, Tipos de Tarefas, Linhagem e Vigia": ["Más páginas: Desempeño, Ingesta, Agentes, Bots, Tipos de Tareas, Linaje y Vigía", "More pages: Performance, Ingestion, Agents, Bots, Task Types, Lineage and Vigia"],
+  "{pagina}. Mais páginas: Desempenho, Ingestão, Agentes, Bots, Tipos de Tarefas, Linhagem e Vigia": ["{pagina}. Más páginas: Desempeño, Ingesta, Agentes, Bots, Tipos de Tareas, Linaje y Vigía", "{pagina}. More pages: Performance, Ingestion, Agents, Bots, Task Types, Lineage and Vigia"],
   "Mais páginas: Desempenho, Ingestão, Agentes, Bots, Tipos de Tarefas e Linhagem": ["Más páginas: Desempeño, Ingesta, Agentes, Bots, Tipos de Tareas y Linhagem", "More pages: Performance, Ingestion, Agents, Bots, Task Types and Lineage"],
   "{pagina}. Mais páginas: Desempenho, Ingestão, Agentes, Bots, Tipos de Tarefas e Linhagem": ["{pagina}. Más páginas: Desempeño, Ingesta, Agentes, Bots, Tipos de Tareas y Linhagem", "{pagina}. More pages: Performance, Ingestion, Agents, Bots, Task Types and Lineage"],
   "Bots": ["Bots", "Bots"],
