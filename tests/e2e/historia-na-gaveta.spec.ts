@@ -446,7 +446,9 @@ test("HG-11 (B-5, B-6, B-7, B-8, B-9, B-10, B-11, R-5, R-6, R-7, R-8, R-9, R-10,
       expect(a.deco, `${idioma} ${tema}`).toBe("none");
       // (e) a chave do épico (EP-1) fica no alto da gaveta, na mesma linha do nome do épico
       const chave = (await g.getByText("EP-1", { exact: true }).first().boundingBox())!;
-      const nome = (await g.getByText("Pão quente na hora certa", { exact: true }).first().boundingBox())!;
+      const linha = g.locator(".g-epico");
+      await expect(linha, `${idioma} ${tema}`).toContainText("Pão quente na hora certa");
+      const nome = (await linha.boundingBox())!;
       const topo = (await g.boundingBox())!;
       expect(chave.y, `${idioma} ${tema}: chave no alto`).toBeLessThan(topo.y + 120);
       expect(Math.abs(chave.y + chave.height / 2 - (nome.y + nome.height / 2)), `${idioma} ${tema}: mesma linha`).toBeLessThanOrEqual(12);
