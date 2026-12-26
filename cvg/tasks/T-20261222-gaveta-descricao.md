@@ -5,7 +5,7 @@ titulo: "Gaveta da história mostra a descrição formatada"
 status: ready
 format_version: 3
 profile: standard
-effort: M
+effort: S
 budget_iterations: 3
 agent: especialista-telas
 parent: (none)
