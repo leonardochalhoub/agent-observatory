@@ -71,9 +71,14 @@ type Conteudo =
   | { tipo: "pontos"; tarefa: number; valor: number | null; escala: Escala | null; antes: number | null; depois: number | null }
   | { tipo: "epico-da-tarefa"; tarefa: number; valor: string | null; antes: string | null; depois: string | null }
   | ({ tipo: "epico"; chave: string } & EpicoNovo)
-  | { tipo: "comentario"; tarefa: number; texto: string };
-/** A linha inteira de `painel.jsonl`, como é gravada. Campo novo pede texto em `catalogo.ts`. */
-export type LinhaDoPainel = { v: 1; id: string; em: string; quem: "dono" } & Conteudo;
+  | { tipo: "comentario"; tarefa: number; texto: string }
+  | { tipo: "rascunho"; quem: "supervisor"; tarefa: number; texto: string }
+  | { tipo: "decisao"; tarefa: number; rascunho: string; decisao: Decisao };
+/** A linha inteira de `painel.jsonl`, como é gravada: quem grava é o dono, salvo o rascunho, que é do supervisor. Campo novo pede texto em `catalogo.ts`. */
+export type LinhaDoPainel = { v: 1; id: string; em: string } & (
+  | ({ quem: "dono" } & Exclude<Conteudo, { quem: "supervisor" }>)
+  | ({ quem: "supervisor" } & Extract<Conteudo, { quem: "supervisor" }>)
+);
 
 const NOME = "painel.jsonl";
 
