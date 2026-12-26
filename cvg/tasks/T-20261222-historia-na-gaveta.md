@@ -5,7 +5,7 @@ titulo: "História na gaveta da Agile"
 status: ready
 format_version: 3
 profile: standard
-effort: M
+effort: S
 budget_iterations: 5
 agent: any
 parent: (none)
@@ -53,6 +53,16 @@ Papel: worker Bruna | especialista-jira.
 
 ## Pedido do dono
 Spec de Agile, folha 3, requisitos R-1 a R-7 e R-12, e critérios A-1 a A-4 e A-7 (a amostra aprovada é a referência visual). A folha não traz os números de tarefa nem o texto do chat: só o que a spec exige.
+
+Trechos da spec:
+
+> "o clique numa história DEVE abrir uma gaveta à direita, por cima da visão, sem sair dela."
+> "A gaveta DEVE mostrar chave, título, situação, épico, pontos, responsável, quem pediu, datas, tempo do pedido ao fim, custo, descrição, critério de aceite e a conversa."
+> "Pontos e épico DEVEM mudar ali com um clique, como já mudam na página da tarefa."
+> "O endereço DEVE guardar a história aberta. Esc, o X, o clique fora e o Voltar do navegador DEVEM fechar, com o foco de volta na história."
+> "Abrir e fechar NÃO DEVE mudar a visão por baixo: rolagem, busca, filtros e épicos abertos ficam como estavam. Arrastar um cartão NÃO DEVE abrir a gaveta."
+> "O clique fora NÃO DEVE acionar o que está embaixo, nem no celular."
+> "Tudo DEVE funcionar nos três idiomas, nos dois temas, pelo teclado e a 1272, 984 e 390 px."
 
 ## Behavior
 - **B-1** — Num clique simples (botão esquerdo, sem Ctrl, Meta, Shift ou Alt) em link de história, nas visões Épicos, Quadro, Backlog, Linha do tempo e Relatórios, abre a gaveta `<dialog class="gaveta">` (`aria-label` "CHAVE: título"), por cima da visão, e a visão continua atrás. Reconhecer o link: `canonico(href)` de `src/lib/endereco.ts` (usado hoje em `QuadroAgile.tsx:164` e `Caminho.tsx:108`), sem a query, igual a `/tarefas/<n>`; a tabela `PAGINAS` já traz `tarefas`, `tareas` e `tasks`. O ouvinte é um só: `document`, fase de bolha, montado por `HistoriaNaGaveta` (peça nova em `Agile.tsx`) e ativo só nas cinco visões. Não ativo em `visao=agenda` nem em `visao=como`. [pedido: "o clique numa história DEVE abrir uma gaveta à direita, por cima da visão, sem sair dela."]
@@ -110,10 +120,11 @@ Só `.agile .gaveta` e `.g-topo` são novos. Cor só por `var(--...)` no CSS; na
 ## Bordas
 - entrada: história sem descrição ou sem critério mostra "sem dado" (eval_2, HG-2); `ver` que não é dígitos não abre a gaveta (n/a: sem teste novo, o ouvinte ignora o parâmetro; o juiz confere o código).
 - legado: link `/tarefas/<n>` sem query, o de Ctrl+clique e o de página sem `ver`, continuam como hoje (eval_3, HG-4).
-- colisao: dois cliques seguidos: vale o último `ver` (n/a: sem teste novo, o `pushState` do último substitui; o juiz confere).
-- tempo: história sem resposta ainda mostra "carregando" dentro da gaveta, sem travar a visão (n/a: sem teste novo).
-- falha: `GET /api/agile/historias/<n>` que responde 404 mostra o erro da conversa com "Tentar de novo"; POST de pontos que falha volta o valor de antes (n/a: o caminho de falha já é coberto por `agile-muda.spec.ts` AM-6).
-- real: nada real vai ao repositório; a fixture é a "Padaria" inventada da cena de `agile-epicos-cena.ts`, com "Avisar quando a fornada sair" e "Mestre Padeiro" (todos os testes).
+- colisao: dois cliques seguidos: vale o último `ver` (eval_1)
+- tempo: história sem resposta ainda mostra "carregando" dentro da gaveta, sem travar a visão (eval_1)
+- falha: `GET /api/agile/historias/<n>` que responde 404 mostra o erro da conversa com "Tentar de novo"; POST de pontos que falha volta o valor de antes (eval_1)
+- real: nada real vai ao repositório; a fixture é a "Padaria" inventada da cena de `agile-epicos-cena.ts`, com "Avisar quando a fornada sair" e "Mestre Padeiro" (todos os testes) (eval_1)
+
 
 ## Success Criteria
 
