@@ -1,0 +1,73 @@
+// Aba Bots: o nome humano das ferramentas e a ordem das linhas (puro).
+import { t, type Chave } from "./idioma";
+
+/** Ferramentas com nome em português; Bash e as que não estão aqui ficam como vieram. */
+const FERRAMENTAS: Record<string, Chave> = {
+  Read: "Leitura",
+  Write: "Escrita",
+  Edit: "Edição",
+  Grep: "Busca",
+  Glob: "Busca",
+  WebSearch: "Busca na web",
+  WebFetch: "Página da web",
+  Agent: "Agente",
+  ToolSearch: "Busca de ferramentas",
+  Skill: "Habilidade",
+  TaskStop: "Parar tarefa",
+  ReadNotifications: "Ler notificações",
+  AskUserQuestion: "Pergunta ao dono",
+};
+const ACOES: Record<string, Chave> = {
+  execute_sql: "executar SQL",
+  query_logs: "consultar registros",
+  list_tables: "listar tabelas",
+  get_issues: "ver problemas",
+  send_message: "enviar mensagem",
+  search_docs: "buscar na documentação",
+  get_doc: "ver documento",
+};
+const espacos = (s: string) => s.replace(/_/g, " ");
+
+function servidor(bruto: string): string {
+  const nome = bruto.startsWith("claude_ai_") ? bruto.slice("claude_ai_".length).split("-")[0]! : (/^plugin_[^_]+_(.+)$/.exec(bruto)?.[1] ?? bruto);
+  const limpo = espacos(nome);
+  return limpo.charAt(0).toUpperCase() + limpo.slice(1);
+}
+
+export function nomeDaFerramenta(nome: string): string {
+  if (Object.hasOwn(FERRAMENTAS, nome)) return t(FERRAMENTAS[nome]!);
+  const mcp = /^mcp__(.+?)__(.+)$/.exec(nome);
+  if (!mcp) return nome;
+  const acao = mcp[2]!;
+  return `${servidor(mcp[1]!)}: ${Object.hasOwn(ACOES, acao) ? t(ACOES[acao]!) : espacos(acao)}`;
+}
+
+/** As três mais chamadas, somando as de mesmo nome humano, e quantas sobram. */
+export function tresFerramentas(lista: { nome: string; chamadas: number }[]): { nomes: string[]; sobra: number } {
+  const somas = new Map<string, number>();
+  for (const f of lista) {
+    const nome = nomeDaFerramenta(f.nome);
+    somas.set(nome, (somas.get(nome) ?? 0) + f.chamadas);
+  }
+  const nomes = [...somas].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "pt")).map(([nome]) => nome);
+  return { nomes: nomes.slice(0, 3), sobra: Math.max(0, nomes.length - 3) };
+}
+
+export type Ordem = { campo: "custo" | "sessoes" | "ultima"; sentido: "ascending" | "descending" };
+type Ordenavel = { nome: string; proprio: { nanoUsd: number | null; sessoes: number; chamadasModelo: number }; ultimaVez: string | null };
+
+const VALOR: Record<Ordem["campo"], (l: Ordenavel) => number | null> = {
+  custo: (l) => l.proprio.nanoUsd,
+  sessoes: (l) => (l.proprio.sessoes === 0 && l.proprio.chamadasModelo === 0 ? null : l.proprio.sessoes),
+  ultima: (l) => (l.ultimaVez === null ? null : Date.parse(l.ultimaVez)),
+};
+
+/** Lista nova na ordem pedida; o que falta fica no fim nos dois sentidos e o empate vai pelo nome. */
+export function ordenaBots<L extends Ordenavel>(linhas: readonly L[], { campo, sentido }: Ordem): L[] {
+  const sinal = sentido === "ascending" ? 1 : -1;
+  return [...linhas].sort((a, b) => {
+    const [x, y] = [VALOR[campo](a), VALOR[campo](b)];
+    const porValor = x === null || y === null ? Number(x === null) - Number(y === null) : (x - y) * sinal;
+    return porValor || a.nome.localeCompare(b.nome, "pt");
+  });
+}
