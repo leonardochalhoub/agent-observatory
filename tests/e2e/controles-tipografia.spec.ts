@@ -76,7 +76,8 @@ test("CT-4: escala de 3 níveis: título da tela 20/600, título de cartão 14/5
       const dados = (sel: string) => [...document.querySelectorAll(sel)].filter(vis).map((e) => { const s = getComputedStyle(e); return { quem: `${e.tagName.toLowerCase()}[${e.getAttribute("data-testid") ?? e.className}]`, px: parseFloat(s.fontSize), peso: Number(s.fontWeight), cor: s.color, tab: s.fontVariantNumeric, fam: s.fontFamily }; });
       return {
         h1: dados("main h1"),
-        titulo: dados(".card :is(h2, h3):not(.finops .kpi h3, .dias .painel h3), .zona-detalhe :is(h2, h3):not(.detalhe-cab h2)"),
+        // o bloco "Quanto leva e quanto custa" tem o título do molde (16/600, cor forte: tempo-e-custo.css, 183cf2bf), não o de cartão
+        titulo: dados(".card :is(h2, h3):not(.finops .kpi h3, .dias .painel h3, .tq-topo h2), .zona-detalhe :is(h2, h3):not(.detalhe-cab h2)"),
         numero: dados('.big, .kpi [data-field="total"] dd, .kpi [data-field="calls"] dd, .kpi [data-field="agents"] dd, [data-testid="ingest-kpis"] dd:not([data-testid="kpi-ultima"] dd)'),
         mono: dados('code, pre, [data-testid="cab-projeto"]'),
       };

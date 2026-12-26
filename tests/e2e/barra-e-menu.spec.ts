@@ -145,11 +145,12 @@ test("BO-2: a partir de 1200 px só as três bandeiras, com o nome para o leitor
   const radio = (i: Idioma) => page.getByRole("radio", { name: NOMES[i], exact: true });
   const opcoes = page.locator(".idioma-trilho .idioma-opcao");
   await calma(opcoes).toHaveCount(3);
+  // em repouso (sem escolha) a sigla não aparece: cada bandeira tem 34 px; a sigla só abre depois de uma escolha (160287ee, Idioma.tsx, SIGLA_MS)
   expect(await opcoes.evaluateAll((l) => l.map((e) => ({ texto: (e as HTMLElement).innerText.trim(), tamanho: [e.getBoundingClientRect().width, e.getBoundingClientRect().height], bandeira: e.querySelector(".bandeira")!.getBoundingClientRect().width }))))
-    .toEqual(IDIOMAS.map((i) => ({ texto: "", tamanho: [i === "pt" ? 80 : 34, 26], bandeira: 18 })));
+    .toEqual(IDIOMAS.map(() => ({ texto: "", tamanho: [34, 26], bandeira: 18 })));
   /** o pino: tamanho e distância da borda do trilho */
   const pino = () => page.locator(".idioma-pino").evaluate((p) => { const [a, t] = [p, p.parentElement!].map((e) => e.getBoundingClientRect()); return [a!.width, a!.height, Math.round(a!.left - t!.left), getComputedStyle(p).backgroundColor !== getComputedStyle(p.parentElement!).backgroundColor]; });
-  await calma.poll(pino).toEqual([80, 26, 3, true]);
+  await calma.poll(pino).toEqual([34, 26, 3, true]);
   // o botão de três pontos fica antes do idioma: o Tab sai dele para as bandeiras
   await page.locator("header.top nav .mais").focus();
   await page.keyboard.press("Tab");
