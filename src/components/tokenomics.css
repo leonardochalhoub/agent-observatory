@@ -6,6 +6,12 @@
 }
 :root[data-theme="dark"] .tk, :root[data-theme="dark"] #b2q { --tk-piso-dentro: 50; --tk-piso-fora: 67; }
 
+/* no papel (PDF), os tokens que mudam com o tema voltam aos valores claros; o resto está em tokenomics/pdf.css */
+@media print {
+  :root:root:root .tk { --tk-piso-dentro: 72; --tk-piso-fora: 86; }
+  :root:root:root .tk .camadas { --tk-gravado: color-mix(in srgb, var(--tk-fact) 60%, var(--tk-ink)); --tk-relido: color-mix(in srgb, var(--tk-fact) 45%, var(--tk-paper)); }
+}
+
 /* a aba vai de borda a borda */
 .shell:has(.tk) { width: 100%; max-width: none; margin: 0; }
 .tk { background: var(--tk-paper); color: var(--tk-ink); min-height: 100%; font-size: 14px; line-height: 20px; }

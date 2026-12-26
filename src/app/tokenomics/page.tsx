@@ -27,6 +27,7 @@ import { Equipe, type Terceira } from "@/components/tokenomics/equipe";
 import { cenaDe, chaveDaTarefa, doEndereco, factoryDoAlto, INICIO, paraEndereco, type CenaFactory, type Escolha } from "@/components/tokenomics/filtro";
 import { Horas24 } from "@/components/tokenomics/horas24";
 import { Onde } from "@/components/tokenomics/onde";
+import { PdfBotao, PdfCabecalho } from "@/components/tokenomics/pdf";
 import { Risco } from "@/components/tokenomics/risco";
 import { ConteudoDaJanela, fontesDaPagina, Saiu, tituloDaJanela, type Janela } from "@/components/tokenomics/saiu";
 import config from "../../../config/tokenomics.json";
@@ -195,8 +196,10 @@ export default function Page() {
               {tk("Até")} <input id="f-ate" type="date" lang={IDIOMAS[idioma].lang} value={ate} onChange={(ev) => { if (ev.target.value) muda({ ...e, p: "intervalo", de: de > ev.target.value ? ev.target.value : de, ate: ev.target.value }); }} />
             </label>
             <ApresentacaoBotao c={c} dados={dados} cena={cena} cfg={CONFIG} e={e} de={de} ate={ate} />
+            <PdfBotao />
           </div>
         </div>
+        <PdfCabecalho de={de} ate={ate} factory={e.f ? nomeF(e.f) : null} />
         <div className="vivo">
           <p className="leg" role="status" data-testid="recorte">{tk("Mostrando {quem}.", { quem })}</p>
           <label className="busca-tarefa">
