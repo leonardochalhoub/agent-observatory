@@ -29,10 +29,10 @@ afterAll(() => rmSync(DIR, { recursive: true, force: true }));
 const PERIODO = { period: "intervalo" as const, from: "2026-12-01", to: "2026-12-31", now: new Date("2026-12-25T12:00:00.000Z") };
 const FRASE = "FRASE-DE-CONVERSA-AURORA";
 
-// execuções 1, 2, 3, 5 e 6 na factory-a; 9 na factory-b; a 4 sem factory
+// execuções 1, 2, 3, 5 e 6 na factory-a; 9 na factory-b; a 4 sem factory e sem projeto declarado
 const DONA = new Map<number, string>([[1, "factory-a"], [2, "factory-a"], [3, "factory-a"], [5, "factory-a"], [6, "factory-a"], [9, "factory-b"]]);
 const PROJETOS = new Map<number, string>([
-  [1, "bot balcao"], [2, "bot balcao"], [3, "Loja Aurora"], [4, "Padaria Sol"], [5, "Loja Aurora"], [6, "bot estoque"], [7, "bot balcao"], [8, "Loja Aurora"], [9, "bot estoque"],
+  [1, "bot balcao"], [2, "bot balcao"], [3, "Loja Aurora"], [5, "Loja Aurora"], [6, "bot estoque"], [7, "bot balcao"], [8, "Loja Aurora"], [9, "bot estoque"],
 ]);
 const tarefa = (numero: number, bot: string, atualizadaEm: string, despachos: number) => ({
   numero, bot, titulo: `Loja Aurora: tarefa ${numero}`, estado: "in_progress", criadaEm: "2026-11-01T10:00:00.000Z", atualizadaEm,
@@ -52,16 +52,18 @@ function banco(comOrca = true): string {
   const run = db.raw.prepare(
     "INSERT INTO run (id, external_id, source, kind, role, name, title, project, parent_ext, billing, started_at, ended_at, inferred) VALUES (?, ?, 'claude-code', ?, ?, ?, ?, '', ?, 'unknown', ?, ?, 0)",
   );
-  const sessao = (id: number, kind: string, role: string | null, pai: string | null, inicio: string) => run.run(id, `ext-${id}`, kind, role, FRASE, FRASE, pai, inicio, inicio);
-  sessao(1, "bot", "Balcão Aurora", null, "2026-12-10T10:00:00.000Z");
+  // o fim da sessão é `fim` (padrão: o próprio início, duração zero); `null` = a sessão não tem hora de fim
+  const sessao = (id: number, kind: string, role: string | null, pai: string | null, inicio: string, fim: string | null = inicio) =>
+    run.run(id, `ext-${id}`, kind, role, FRASE, FRASE, pai, inicio, fim);
+  sessao(1, "bot", "Balcão Aurora", null, "2026-12-10T10:00:00.000Z", "2026-12-10T10:40:00.000Z");
   sessao(2, "subagent", null, "ext-1", "2026-12-10T10:05:00.000Z");
   sessao(3, "main", null, null, "2026-12-10T10:06:00.000Z");
   sessao(4, "main", null, null, "2026-12-10T10:07:00.000Z");
   sessao(5, "main", null, null, "2026-12-10T10:08:00.000Z");
-  sessao(6, "bot", "Estoque Sol", null, "2026-12-11T09:00:00.000Z");
+  sessao(6, "bot", "Estoque Sol", null, "2026-12-11T09:00:00.000Z", "2026-12-11T09:20:00.000Z");
   sessao(7, "bot", "Balcão Aurora", null, "2026-11-05T10:00:00.000Z");
   sessao(8, "main", null, null, "2026-12-11T12:00:00.000Z");
-  sessao(9, "bot", "Estoque Sol", null, "2026-12-12T09:00:00.000Z");
+  sessao(9, "bot", "Estoque Sol", null, "2026-12-12T09:00:00.000Z", null);
   const aresta = db.raw.prepare("INSERT INTO edge (from_id, to_id, kind, evidence, inferred, origin) VALUES (?, ?, 'spawn', 'teste', ?, 'teste')");
   for (const [de, para, inferida] of [[1, 2, 0], [1, 3, 0], [1, 4, 1], [3, 5, 0], [6, 5, 1]]) aresta.run(de!, para!, inferida!);
   const uso = db.raw.prepare(
@@ -153,23 +155,22 @@ describe("conta dos bots", () => {
     expect(total.chamou.tokens).toMatchObject({ input: 90, output: 45 });
   });
 
-  test("BT-4 por modelo: chamadas, tokens e custo do gasto próprio; sem preço fica sem custo", () => {
+  test("BT-4 por modelo: chamadas, tokens e custo do gasto próprio, do maior custo para o menor; sem preço fica sem custo, no fim", () => {
     const { modelos } = linha(conta(), "Balcão Aurora");
+    // o opus custa mais que o haiku (da subagente 2); o modelo sem preço vai por último, mesmo com a mesma chamada
     expect(modelos.map((m: any) => [m.modelo, m.chamadas, m.tokens.input, m.semPreco])).toEqual([
-      ["claude-haiku-5-5", 1, 10, 0],
       ["claude-opus-5-6", 1, 100, 0],
+      ["claude-haiku-5-5", 1, 10, 0],
       ["modelo-sem-preco", 1, 7, 1],
     ]);
+    expect(modelos[0].nanoUsd).toBeGreaterThan(modelos[1].nanoUsd);
     expect(modelos[2].nanoUsd).toBeNull();
   });
 
-  test("BT-5 onde: os projetos dos agentes chamados direto, separando provado de inferido", () => {
+  test("BT-5 onde: os projetos dos agentes chamados direto, separando provado de inferido; sem projeto, fica fora (BT-14)", () => {
     const r = conta();
-    // a 2 (subagente) não é agente chamado em outro lugar; a 5 é chamada pela 3, não direto pelo Balcão
-    expect(linha(r, "Balcão Aurora").onde).toEqual([
-      { projeto: "Loja Aurora", agentes: 1, provados: 1, inferidos: 0 },
-      { projeto: "Padaria Sol", agentes: 1, provados: 0, inferidos: 1 },
-    ]);
+    // a 2 (subagente) não é agente chamado em outro lugar; a 5 é chamada pela 3, não direto pelo Balcão; a 4 não tem projeto
+    expect(linha(r, "Balcão Aurora").onde).toEqual([{ projeto: "Loja Aurora", agentes: 1, provados: 1, inferidos: 0 }]);
     expect(linha(r, "Estoque Sol").onde).toEqual([{ projeto: "Loja Aurora", agentes: 1, provados: 0, inferidos: 1 }]);
   });
 
@@ -188,6 +189,7 @@ describe("conta dos bots", () => {
       proprio: { sessoes: 0, chamadasModelo: 0, tokens: null, nanoUsd: null, semPreco: 0 },
       chamou: { sessoes: 0, chamadasModelo: 0, tokens: null, nanoUsd: null, semPreco: 0, inferidas: 0 },
       modelos: [], ultimaVez: null, onde: [], ferramentas: [], tarefas: [],
+      duracao: null, semFim: 0, semProjeto: 0, recentes: [],
     });
     expect(r.orcaLido).toBe(true);
     // maior custo próprio primeiro; quem não tem custo, no fim
@@ -212,6 +214,38 @@ describe("conta dos bots", () => {
 
   test("BT-10 nenhum texto de conversa sai na resposta", () => {
     expect(JSON.stringify(conta())).not.toContain(FRASE);
+  });
+
+  test("BT-12 duração: fim menos início de cada sessão própria; sem fim não entra e a conta diz quantas faltaram", () => {
+    const r = conta();
+    // Balcão: a 1 dura 40 min (a 2, subagente, não conta). Estoque: a 6 dura 20 min; a 9 não tem fim
+    expect(linha(r, "Balcão Aurora").duracao).toEqual({ casos: 1, mediana: 2_400_000, p90: null, p99: null, maior: 2_400_000 });
+    expect(linha(r, "Balcão Aurora").semFim).toBe(0);
+    expect(linha(r, "Estoque Sol").duracao).toEqual({ casos: 1, mediana: 1_200_000, p90: null, p99: null, maior: 1_200_000 });
+    expect(linha(r, "Estoque Sol").semFim).toBe(1);
+    expect(linha(r, "Vitrine Parada").duracao).toBeNull();
+  });
+
+  test("BT-13 últimas sessões: a mais nova primeiro, com os subagentes da sessão; sem chamada, custo e modelo sem dado", () => {
+    const r = conta();
+    // a 1 e a 2 (subagente): modelo do primeiro de "Por modelo" (opus, o de maior custo); três modelos distintos; custo = o do bot inteiro aqui
+    expect(linha(r, "Balcão Aurora").recentes).toEqual([
+      { inicio: "2026-12-10T10:00:00.000Z", duracaoMs: 2_400_000, modelo: "claude-opus-5-6", modelos: 3, nanoUsd: custo(1, 2), semPreco: 1 },
+    ]);
+    // a 9 (sem fim, com chamada de haiku) vem antes da 6 (20 min); a 7 é de novembro e não entra
+    const estoque = linha(r, "Estoque Sol").recentes;
+    expect(estoque.map((s: any) => s.inicio)).toEqual(["2026-12-12T09:00:00.000Z", "2026-12-11T09:00:00.000Z"]);
+    expect(estoque[0]).toMatchObject({ duracaoMs: null, modelo: "claude-haiku-5-5", modelos: 1 });
+    expect(estoque[1]).toMatchObject({ duracaoMs: 1_200_000, modelo: "claude-haiku-5-5", modelos: 1, nanoUsd: custo(6), semPreco: 0 });
+    // a sessão da Vitrine não existe: lista vazia, nunca zero
+    expect(linha(r, "Vitrine Parada").recentes).toEqual([]);
+  });
+
+  test("BT-14 agente sem projeto declarado: conta à parte (semProjeto), fora da lista de projetos", () => {
+    const r = conta();
+    // a 4 é chamada direta do Balcão e não tem projeto no registro; a 5 (do Estoque) tem projeto, por aresta inferida
+    expect(linha(r, "Balcão Aurora").semProjeto).toBe(1);
+    expect(linha(r, "Estoque Sol").semProjeto).toBe(0);
   });
 });
 

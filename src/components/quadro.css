@@ -315,3 +315,39 @@
   .quadro-item:has(> .quadro-link):not([data-arrastando]) { flex-wrap: wrap; }
   .quadro-item > .quadro-link { flex-basis: 100%; order: 1; }
 }
+
+/* tarefa 339, celular. Só o quadro das cinco colunas: o da Agile (.qe) não muda, e a lista do Backlog não tem .quadro-coluna */
+@media (max-width: 640px) {
+  /* uma coluna por tela: o vão é o recuo da faixa, e a vizinha fica fora da tela */
+  .quadro:not(.qe) .quadro-grade { gap: 16px; }
+  .quadro:not(.qe) .quadro-grade > * { flex-basis: 100%; }
+  .quadro:not(.qe) .quadro-grade::after { content: none; }
+
+  /* o Vigia tem a sua linha, depois do título e dos controles */
+  .quadro:not(.qe) .quadro-cab .vigia { order: 1; flex: 0 0 100%; min-width: 0; height: 44px; }
+
+  /* cabeçalho em linhas: nome, número e setinha; resumo; filtro */
+  .quadro:not(.qe) .quadro-coluna:not([data-vazia]) .quadro-coluna-cab { grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; column-gap: 8px; }
+  .quadro:not(.qe) .quadro-coluna-cab > h3 { grid-area: 1 / 1; }
+  .quadro:not(.qe) .quadro-coluna-cab > .quadro-total { grid-area: 1 / 2; }
+  .quadro:not(.qe) .quadro-coluna-cab > .quadro-mais { grid-area: 1 / 4; align-self: center; }
+  .quadro:not(.qe) .quadro-coluna-cab > .quadro-resumo { grid-area: 2 / 1 / auto / -1; }
+  .quadro:not(.qe) .quadro-coluna-cab > .quadro-filtro { grid-area: 3 / 1 / auto / 4; justify-self: stretch; height: 44px; }
+  .quadro:not(.qe) .quadro-coluna-cab > .quadro-selo { grid-area: 3 / 4; align-self: center; }
+  .quadro:not(.qe) .quadro-coluna-cab .quadro-filtro input { width: 100%; margin: 0; }
+
+  /* cartão na largura toda; o botão de posição fica a 8 px da borda, numa coluna que o pé do cartão deixa livre (48 px) */
+  .quadro:not(.qe) .quadro-coluna .quadro-item { display: block; }
+  .quadro:not(.qe) .quadro-coluna .quadro-posicao { position: absolute; right: 9px; bottom: 9px; }
+  .quadro:not(.qe) .quadro-coluna .quadro-item:has(> :is([data-estado="falhou"], [data-estado="sem-sinal"])) > .quadro-posicao { right: 10px; bottom: 10px; }
+  .quadro:not(.qe) .quadro-coluna .quadro-tirar { right: 0; }
+  /* claro: cartão branco. --creme é o do desenho do Designer; o tema não tem token para ele */
+  .quadro:not(.qe) .quadro-coluna .quadro-cartao { --creme: #fff4e6; --fundo: light-dark(var(--color-subtle), var(--color-canvas)); padding: 9px 12px 10px 30px; }
+  .quadro:not(.qe) .quadro-coluna .quadro-confirma { background: light-dark(var(--color-subtle), var(--color-canvas)); }
+  .quadro:not(.qe) .quadro-coluna .quadro-cartao[data-espera] { padding-left: 28px; background: light-dark(var(--creme), color-mix(in srgb, var(--espera) 12%, var(--color-canvas))); }
+  /* o ícone em coluna fixa, a 6 px do título; a borda de 4 px de quem espera tira 2 px do recuo */
+  .quadro:not(.qe) .quadro-coluna .quadro-icone { left: 12px; }
+  .quadro:not(.qe) .quadro-coluna .quadro-cartao[data-espera] .quadro-icone { left: 10px; }
+  .quadro:not(.qe) .quadro-coluna .quadro-meta { align-content: flex-end; min-height: 42px; padding-right: 48px; }
+  .quadro:not(.qe) .quadro-coluna .quadro-meta > .quadro-desde { flex-basis: 100%; margin-left: 0; }
+}

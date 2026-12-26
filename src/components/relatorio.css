@@ -1,5 +1,5 @@
 /* FinOps em PDF (tarefa 346): o botão na linha do "ao vivo" e a folha impressa. */
-.rel-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 12px; }
+.rel-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 12px; margin-left: auto; }
 .rel-barra .pdf-botao { min-height: 32px; min-width: 136px; padding: 0 12px; background: transparent; border: 1px solid var(--color-control-border); border-radius: var(--radius-md); font-size: 13px; font-weight: 500; }
 .rel-barra .pdf-botao:hover { background: color-mix(in srgb, var(--color-ink) 7%, transparent); }
 .rel-barra .pdf-folha { display: flex; gap: 12px; margin: 0; padding: 0; border: 0; }
@@ -43,4 +43,18 @@ body:has(.finops) main { page: rel; }
   :root .dias .recharts-bar-rectangle path { stroke: #fff; stroke-width: 1px; }
   /* Ctrl+P não espera o redesenho: o desenho encolhe junto */
   :root main.finops:not([data-impressao]) :is(.dias .recharts-wrapper, .dias svg.recharts-surface) { width: 100% !important; height: auto !important; }
+  /* acabamento: blocos inteiros numa folha, e nada que peça clique */
+  :root .finops :is(.dias, .tq) { break-inside: avoid; }
+  :root .finops .nota-curso { break-before: avoid; }
+  :root .finops .barras-par > .card { break-inside: avoid; }
+  :root .serie-legenda button { border: 0 !important; background: none !important; box-shadow: none !important; }
+  :root .finops summary { list-style: none !important; }
+  :root .finops summary::-webkit-details-marker { display: none; }
+  :root .finops summary::marker { content: ""; }
+  :root .finops summary::before { content: none !important; }
+  :root .finops button.num { text-decoration: none !important; border: 0 !important; }
+  :root .finops .tq .ver-dica { display: none; }
+  /* em preto e branco, a Saída se distingue da Escrita de cache por listras deitadas */
+  :root .dias .recharts-bar-rectangle path[fill="var(--serie-saida)"] { fill: url(#rel-hachura-saida) !important; }
+  :root .serie-legenda button:nth-of-type(2) i { background: repeating-linear-gradient(0deg, var(--serie-saida) 0 3px, var(--color-canvas) 3px 5px) !important; }
 }

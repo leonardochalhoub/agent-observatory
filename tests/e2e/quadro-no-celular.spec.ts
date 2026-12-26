@@ -56,21 +56,97 @@ test("QC-1 (B-1, R-13): a 390 px, cada opção do quadro tem a cor da coluna e u
   }
 });
 
-test("QC-2 (B-2, R-14): a 390 px, as cinco colunas ficam lado a lado numa faixa que passa com o dedo: a escolhida inteira, a ponta da seguinte à vista, sem a página rolar de lado", async ({ browser, start }) => {
+test("QC-2 (B-2, R-14): a 390 px, as cinco colunas ficam numa faixa que passa com o dedo, uma por tela, sem a vizinha aparecer e sem a página rolar de lado", async ({ browser, start }) => {
   const app = await start();
   const page = await abre(browser, app.url("/"), 390, 844, "dark");
   const faixaDeColunas = faixa(page);
   expect(await faixaDeColunas.evaluate((e) => getComputedStyle(e).scrollSnapType), "a faixa encaixa cada coluna").toBe("x mandatory");
   expect(await faixaDeColunas.evaluate((e) => e.scrollWidth > e.clientWidth), "a faixa é mais larga que a tela").toBe(true);
-  const caixas = await Promise.all(ORDEM.map((id) => coluna(page, id).boundingBox()));
-  // quem espera você abre escolhida: 16 + 326 + 8 de vão; a seguinte começa a 350 e mostra 40 px
-  const escolhida = caixas[ORDEM.indexOf("esperando")]!;
-  const seguinte = caixas[ORDEM.indexOf("erro")]!;
-  expect(escolhida.x, "a escolhida começa dentro da tela").toBeGreaterThanOrEqual(0);
-  expect(escolhida.x + escolhida.width, "a escolhida inteira à vista").toBeLessThanOrEqual(390);
-  expect(seguinte.x, "a ponta da seguinte com pelo menos 24 px à vista").toBeLessThan(390 - 24);
-  expect(seguinte.x + seguinte.width, "a seguinte passa da borda: é a ponta").toBeGreaterThan(390);
+  const caixa = async (id: string) => (await coluna(page, id).boundingBox())!;
+  const escolhida = await caixa("esperando");
+  // 390 - 2 × 16 de recuo = 358
+  expect(Math.round(escolhida.width), "a coluna toma a tela").toBe(358);
+  expect((await caixa("erro")).x, "a seguinte fica fora da tela").toBeGreaterThanOrEqual(390);
+  const anterior = await caixa("andamento");
+  expect(anterior.x + anterior.width, "a anterior fica fora da tela").toBeLessThanOrEqual(0);
   expect(await semRolagem(page), "a página não rola de lado").toBe(true);
+});
+
+test("QC-10 (B-3 a B-5): a 390 px, cabeçalho em linhas, cartão na largura toda e o Vigia sem cobrir nada", async ({ browser, start }) => {
+  const app = await start();
+  const page = await abre(browser, app.url("/"), 390, 844, "light");
+  const col = coluna(page, "esperando");
+  const nome = (await col.locator("h3").boundingBox())!;
+  const total = (await col.locator(".quadro-total").boundingBox())!;
+  const filtro = (await col.locator(".quadro-filtro").boundingBox())!;
+  expect(Math.abs(nome.y - total.y), "nome e número na mesma linha").toBeLessThanOrEqual(4);
+  expect(filtro.height, "o filtro tem alvo de 44").toBeGreaterThanOrEqual(44);
+  expect(filtro.y, "o filtro fica abaixo do nome").toBeGreaterThan(nome.y + nome.height);
+  const item = (await col.getByTestId("quadro-item").first().boundingBox())!;
+  const cartao = (await col.getByTestId("quadro-cartao").first().boundingBox())!;
+  expect(cartao.width, "o cartão toma o item inteiro").toBeGreaterThanOrEqual(item.width - 1);
+  const vigia = page.locator('[data-testid="quadro"] .vigia');
+  if (await vigia.count()) {
+    const v = (await vigia.boundingBox())!;
+    const dentro = await vigia.locator("*").evaluateAll((es) => es.filter((e) => e.getClientRects().length && !e.closest(".vigia-flutua")).map((e) => e.getBoundingClientRect()).map((r) => [r.top, r.bottom]));
+    for (const [t, f] of dentro) {
+      expect(t, "nada do Vigia sobe além da sua linha").toBeGreaterThanOrEqual(v.y - 1);
+      expect(f, "nada do Vigia desce além da sua linha").toBeLessThanOrEqual(v.y + v.height + 1);
+    }
+    const abas = (await page.locator('[data-testid="quadro"] .quadro-abas').boundingBox())!;
+    expect(v.y + v.height, "o Vigia termina antes das opções").toBeLessThanOrEqual(abas.y);
+  }
+});
+
+test("QC-11 (tarefa 339): a 390 px, o botão de posição tem a sua coluna, a data fica à esquerda, o cartão tem recuo com o ícone em coluna fixa e só quem espera você é creme no claro", async ({ browser, start }) => {
+  const app = await start();
+  const page = await abre(browser, app.url("/"), 390, 844, "light");
+  const col = coluna(page, "esperando");
+  await col.getByTestId("coluna-mais").click();
+  await expect(col.getByTestId("quadro-cartao")).toHaveCount(17); // 11 esperam você + 6 esperam outra coisa
+  const medidas = await col.getByTestId("quadro-item").evaluateAll((itens) =>
+    itens.slice(0, 3).concat(itens.slice(-1)).map((li) => {
+      const cartao = li.querySelector<HTMLElement>(".quadro-cartao")!;
+      const r = (e: Element) => e.getBoundingClientRect();
+      const c = r(cartao), s = getComputedStyle(cartao);
+      const botao = r(li.querySelector('[data-testid="cartao-posicao"]')!);
+      const meta = cartao.querySelector<HTMLElement>(".quadro-meta")!;
+      const icone = r(cartao.querySelector(".quadro-icone")!);
+      const titulo = r(cartao.querySelector(".quadro-titulo")!);
+      return {
+        espera: cartao.hasAttribute("data-espera"),
+        direita: c.right - parseFloat(s.borderRightWidth) - botao.right,
+        baixo: c.bottom - parseFloat(s.borderBottomWidth) - botao.bottom,
+        folga: botao.left - (r(meta).right - parseFloat(getComputedStyle(meta).paddingRight)),
+        acima: botao.top - r(meta).top,
+        data: r(meta.querySelector(".quadro-desde")!).left - r(meta).left,
+        recuo: icone.left - c.left - parseFloat(s.borderLeftWidth),
+        coluna: icone.left - c.left,
+        aposIcone: titulo.left - icone.right,
+        texto: [".quadro-motivo", ".quadro-meta"].map((q) => r(cartao.querySelector(q)!).left - titulo.left),
+        fundo: s.backgroundColor,
+      };
+    }),
+  );
+  expect(medidas.map((m) => m.espera), "três que esperam você e um que espera outra coisa").toEqual([true, true, true, false]);
+  for (const m of medidas) {
+    // coluna do botão: 8 px da borda (right e bottom 9 = 1 de borda + 8); o pé tem 48 de recuo: 1 + 12 + 48 = 61, menos 9 + 44 do botão = 8
+    expect(m.direita, "botão a 8 px da borda direita").toBeCloseTo(8, 0);
+    expect(m.baixo, "botão a 8 px da borda de baixo").toBeCloseTo(8, 0);
+    expect(m.folga, "o texto do pé para 8 px antes do botão").toBeCloseTo(8, 0);
+    // pé: botão sobe 9 + 44 = 53 e o pé começa a 1 + 10 + 42 = 53: o botão não entra no texto de cima
+    expect(m.acima, "o botão cabe na altura do pé").toBeGreaterThanOrEqual(-0.5);
+    expect(m.data, "data alinhada à esquerda").toBeCloseTo(0, 0);
+    // recuo: 12 px da borda; 10 px em quem tem a borda de 4 (assim o ícone cai quase no mesmo lugar: 13 e 14 px)
+    expect(m.recuo).toBeGreaterThanOrEqual(10);
+    expect(m.recuo).toBeLessThanOrEqual(12);
+    expect(Math.abs(m.coluna - medidas[0]!.coluna), "ícone em coluna fixa").toBeLessThanOrEqual(1);
+    // 30 - 12 - 12 = 6 (e 28 - 10 - 12 = 6)
+    expect(m.aposIcone, "título a 6 px do ícone").toBeCloseTo(6, 0);
+    for (const x of m.texto) expect(x, "motivo e pé na mesma coluna do título").toBeCloseTo(0, 0);
+    // claro: creme #fff4e6 em quem espera você; branco (--color-subtle) no resto
+    expect(m.fundo).toBe(m.espera ? "rgb(255, 244, 230)" : "rgb(255, 255, 255)");
+  }
 });
 
 test("QC-3 (B-3, R-14): a 390 px, tocar numa opção leva a faixa até a coluna, e passar a faixa troca a opção marcada", async ({ browser, start }) => {
@@ -164,5 +240,20 @@ test("QC-9 (B-3, R-14): a 390 px, sem ninguém esperando, a faixa abre alinhada 
       )
       .toBe(true);
     expect(await semRolagem(page), "a página não rola de lado").toBe(true);
+  }
+});
+
+test("QC-12 (tarefa 339): a 390 px, no cabeçalho da coluna o resumo fica abaixo do nome e o filtro abaixo do resumo, sem um cobrir o outro", async ({ browser, start }) => {
+  const app = await start();
+  const page = await abre(browser, app.url("/"), 390, 844, "light");
+  for (const id of ["andamento", "esperando"]) {
+    await opcao(page, id).click();
+    const cab = coluna(page, id).locator(".quadro-coluna-cab");
+    const caixa = async (q: string) => (await cab.locator(q).boundingBox())!;
+    const [nome, total, resumo, filtro] = [await caixa("h3"), await caixa(".quadro-total"), await caixa(".quadro-resumo"), await caixa(".quadro-filtro")];
+    expect(resumo.y, `${id}: resumo abaixo do nome`).toBeGreaterThanOrEqual(nome.y + nome.height - 0.5);
+    expect(filtro.y, `${id}: filtro abaixo do resumo`).toBeGreaterThanOrEqual(resumo.y + resumo.height - 0.5);
+    // nome e número lado a lado: o vão da grade é de 8 px
+    expect(total.x - (nome.x + nome.width), `${id}: número junto do nome`).toBeCloseTo(8, 0);
   }
 });

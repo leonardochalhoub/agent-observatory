@@ -24,6 +24,33 @@
 .bots-num { font-variant-numeric: tabular-nums; }
 .bots-lista td:is([data-col="tokens"], [data-col="custo"], [data-col="sessoes"]) > div { text-align: right; font-variant-numeric: tabular-nums; }
 
+.bots-lista .bots-nome { max-width: 100%; min-height: 24px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: underline; overflow-wrap: anywhere; }
+
+/* a gaveta de um bot, à direita */
+.bots-gaveta { position: fixed; inset: 0 0 0 auto; margin: 0; padding: 0 16px 24px; border: 0; border-left: 1px solid var(--color-border); width: min(560px, 100vw); height: 100dvh; max-width: none; max-height: none; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; overflow-wrap: anywhere; background: var(--color-canvas); color: var(--color-body); }
+.bots-gaveta header { display: flex; align-items: flex-start; gap: 12px; padding: 16px 0; }
+.bots-gaveta h2 { flex: 1; min-width: 0; margin: 0; color: var(--color-ink); }
+.bots-fecha { flex: none; display: inline-flex; align-items: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 0 12px; border: 1px solid var(--color-control-border); border-radius: var(--radius-sm); background: none; color: inherit; white-space: nowrap; }
+.bots-gaveta dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.bots-gaveta dt { font-size: 12px; color: var(--color-muted); }
+.bots-gaveta dd { margin: 0; font-size: 18px; font-weight: 600; color: var(--color-ink); text-align: right; font-variant-numeric: tabular-nums; }
+.bots-gaveta h3 { margin: 24px 0 8px; font-size: 14px; color: var(--color-ink); }
+.bots-gaveta h4 { margin: 12px 0 4px; font-size: 12px; color: var(--color-muted); }
+.bots-gaveta ul { list-style: none; margin: 0; padding: 0; }
+.bots-gaveta li { padding: 6px 0; border-top: 1px solid var(--color-border); }
+.bots-gaveta b { color: var(--color-ink); }
+.bots-gaveta a { display: inline-block; min-height: 24px; }
+.bots-detalhes { display: flex; flex-wrap: wrap; justify-content: flex-end; column-gap: 12px; font-variant-numeric: tabular-nums; }
+[data-bloco="como"] .bots-num { float: right; }
+.bots-barra { display: block; clear: both; height: 6px; margin-top: 4px; background: var(--color-border); }
+.bots-barra > i { display: block; height: 100%; background: var(--color-muted); }
+/* o "deduzido": agentes sem projeto declarado, em hachura para não parecer um projeto */
+.bots-gaveta li[data-sem-projeto] .bots-barra > i { background: repeating-linear-gradient(45deg, var(--color-muted) 0 2px, transparent 2px 6px); }
+.bots-duracao { margin: 12px 0 0; }
+.bots-duracao > b { display: block; font-size: 12px; font-weight: 400; color: var(--color-muted); }
+.bots-gaveta details[data-bloco="semdado"] { margin-top: 24px; }
+.bots-gaveta details[data-bloco="semdado"] summary { display: flex; align-items: center; min-height: 44px; color: var(--color-muted); cursor: pointer; }
+
 @media (max-width: 599px) {
   .bots-longo { display: none; }
   .bots-curto { display: inline; }
@@ -40,6 +67,9 @@
   .bots-lista thead th { display: none; }
   .bots-lista thead th:is([data-col="custo"], [data-col="sessoes"], [data-col="ultima"]) { display: block; padding: 0; }
   .bots-lista thead th button { min-height: 44px; min-width: 44px; padding: 0 12px; border: 1px solid var(--color-control-border); border-radius: var(--radius-sm); font-size: 12px; }
+  .bots-lista .bots-nome, .bots-gaveta a { min-height: 44px; min-width: 44px; }
+  /* sem isto o botão centraliza o nome e ele desalinha do custo, no topo do cartão */
+  .bots-lista .bots-nome { display: flex; align-items: flex-start; }
   /* o cartão: nome e custo no topo; cada campo com o rótulo à esquerda, o valor à direita e um filete */
   .bots-lista tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; }
   .bots-lista tbody th { grid-area: 1 / 1; padding: 0 0 8px; }
