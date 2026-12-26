@@ -37,9 +37,10 @@ evidence_refs: []
 
 tests:
   na: "prova textual no eval_1 da folha"
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Amélia
+signed_off_at: 2026-12-26T21:22:37Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:1b7445769f821add6828063917d5263d504462fe47f09a76c0707e230fd3e3f3
 ---
 Papel: worker Otto | especialista-dados-ts.
 
