@@ -11,7 +11,7 @@
         "epoch_change"
       ]
     },
-    "epoch": "T-20261222-tempo-real-tela-359@65b96f38ea8e",
+    "epoch": "T-20261222-tempo-real-tela-359@ff66eb5f72c4",
     "grants": [
       {
         "capability": "fs.read",
@@ -319,7 +319,7 @@
     "id": "T-20261222-tempo-real-tela-359",
     "spec_ref": {
       "path": "cvg/tasks/T-20261222-tempo-real-tela-359.md",
-      "sha256": "65b96f38ea8eeb01f882ec9030c27e2ef8817cfc6834c8dcb7020afff9557d8c"
+      "sha256": "ff66eb5f72c4c529578374df23ffda7d472e9796959962d3b750bc29f7d2c053"
     }
   },
   "topology": {

@@ -4,12 +4,12 @@
 
 - **Spec (canonical):** `cvg/tasks/T-20261222-tempo-real-tela-359.md`
 - **Contract:** `cvg/execution/T-20261222-tempo-real-tela-359/execution-profile.yaml`
-- **Epoch:** `T-20261222-tempo-real-tela-359@65b96f38ea8e`
+- **Epoch:** `T-20261222-tempo-real-tela-359@ff66eb5f72c4`
 - **Project conventions:** `CLAUDE.md` (read it once; it is the router)
 
 ## Goal
 
-Concluir a segunda folha da tarefa 359: apresentar o cabeçalho temporal coerente e a exportação legível na execução e na tarefa, reutilizando resumo comum e agrupamento existente.
+O comando rápido fornecido ao executor roda apenas eval_1 e deve passar na base. Implemente B-1 a B-7 mesmo se esse comando estiver verde.
 
 ## You may write ONLY these paths
 
