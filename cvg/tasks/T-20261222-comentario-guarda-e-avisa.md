@@ -102,6 +102,13 @@ Um comentário do dono fica como linha nova e redigida em `painel.jsonl`, aparec
 - falha: `orca` sai com erro, passa do tempo, falta item, falta bot, `bin` nulo, painel sem gravar (500, nada chamado) (eval_1, B-7 e B-2; eval_2 cobre a recusa pelo servidor real).
 - real: o Orca de verdade não é chamado em nenhum teste; o falso de `tests/unit/comentario-orca-falso.ts` grava argv e entrada padrão e sai com 1 se existir o arquivo `falha` no diretório dele (eval_1 e eval_2).
 
+## Vermelho na base
+A rota, o módulo, o campo de configuração e a junção na história ainda não existem:
+- tests/unit/comentario-rotas.spec.ts
+- tests/unit/comentario-aviso.spec.ts
+- tests/unit/comentario-conversa.spec.ts
+- tests/integration/comentario-servidor.spec.ts
+
 ## Success Criteria
 
 ```bash
