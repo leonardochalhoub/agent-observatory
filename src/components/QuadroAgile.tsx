@@ -328,16 +328,19 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
   const comFiltro = Boolean(q) || factory !== null || end.epico !== null || end.bots.length > 0 || COLUNAS.some((id) => textos[id] !== "");
   const aVista = COLUNAS.flatMap((id) => final[id]);
 
-  const soma = (hs: HistoriaDoQuadro[], rotulo: string, testid: "soma-epico" | "soma-total", epico?: string) => {
+  /** `noCabecalho`: a soma do épico que vai na linha do nome, dentro do botão da faixa (um botão não tem `p`). */
+  const soma = (hs: HistoriaDoQuadro[], rotulo: string, testid: "soma-epico" | "soma-total", epico?: string, noCabecalho = false) => {
     const s = somaDoProjeto(hs.map((h) => ({ nanoUsd: custosDe[String(h.numero)] ?? null, pontos: h.pontos?.valor ?? null, parcial: parciais.has(h.numero) })));
     const semDado = (n: number) => `(${t("parcial: {n} sem dado", { n: int(n) })})`;
     const valor = s.nanoUsd === null ? t("valor: sem dado") : `${usd(s.nanoUsd)}${s.semValor > 0 ? ` ${semDado(s.semValor)}` : s.parciais > 0 ? ` (${t("parcial")})` : ""}`;
     const pontos = s.pontos === null ? t("pontos: sem dado") : `${contagem(s.pontos, "{n} ponto", "{n} pontos")}${s.semPontos > 0 ? ` ${semDado(s.semPontos)}` : ""}`;
+    const Quem = noCabecalho ? "span" : "p";
     return (
-      <p key={epico ?? "total"} className="qp-soma" data-testid={testid} data-epico={epico}>
+      <Quem key={epico ?? "total"} className="qp-soma" data-testid={testid} data-epico={epico}>
+        {noCabecalho && " · "}
         {rotulo && `${rotulo}: `}
-        {contagem(s.historias, "1 história", "{n} histórias")} · <b data-testid="soma-valor">{valor}</b> · {pontos}
-      </p>
+        {contagem(s.historias, "1 história", "{n} histórias")} · <span className="qp-soma-valor" data-testid="soma-valor">{valor}</span> · {pontos}
+      </Quem>
     );
   };
   const epicoDe = (h: HistoriaDoQuadro): string => h.epico ?? SEM;
@@ -477,7 +480,8 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
     const tempo = custos.data?.tempos?.[String(h.numero)];
     const previsto = tempo?.previstoMin ?? null;
     const real = tempo?.realMin ?? null;
-    const aberto = real !== null && tempo!.aberta ? ` ${t("(em aberto)")}` : "";
+    // concluída não está em aberto, mesmo que o servidor mande `aberta` (a causa dele é outra folha)
+    const aberto = real !== null && tempo!.aberta && id !== "concluida" ? ` ${t("(em aberto)")}` : "";
     const dataPrevista = previstos.get(h.numero) ?? null;
     const terminada = id === "concluida" && h.terminadaEm ? diaDeSP(new Date(h.terminadaEm)) : null;
     const dataReal = id !== "concluida" ? t("real em aberto") : t("real {r}", { r: terminada ? dataDe(terminada) : t("sem dado") });
@@ -550,11 +554,10 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
             <span className="quadro-titulo" data-testid="quadro-titulo">
               {/* o lugar do botão de tirar: um float, só na primeira linha */}
               <span className="quadro-tirar-vao" data-testid="cartao-controle" aria-hidden="true" />
+              {/* a sigla começa o nome, na primeira linha, com um espaço de texto antes do título */}
+              <span className="agile-chave">{h.chave}</span>{" "}
               <Marcado texto={h.titulo} faixas={achados.get(h.numero)?.marcas.titulo} />
             </span>
-          </span>
-          <span className="qe-linha qe-alto">
-            <span className="agile-chave">{h.chave}</span>
           </span>
           <span className="qp-dado qp-sit" data-testid="cartao-situacao" data-sit={id}>
             <i aria-hidden="true">
@@ -633,6 +636,8 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
     const k = chaveDe(l.faixa);
     const nome = l.faixa.tipo === "tudo" ? "" : l.faixa.tipo === "epico" ? (l.faixa.chave === null ? t("Ainda sem épico") : (nomeDo.get(l.faixa.chave) ?? l.faixa.chave)) : (l.faixa.chave ?? "");
     const abertas = l.faixa.hs.filter((h) => h.coluna !== null && h.coluna !== "concluida").length;
+    // a soma do épico vai na linha do nome; sem história à vista ela não aparece (não há zero para dizer)
+    const daFaixa = aVista.filter((h) => epicoDe(h) === k);
     return (
       <section key={`${l.pronta ? "p" : "v"}${k}`} className="qe-faixa" data-faixa={k}>
         {modo !== "nada" && (
@@ -648,7 +653,10 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
                 <path d="M4 2.5 8 6 4 9.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
               </svg>
             </span>
+            {/* a sigla do épico vem antes do nome; "Ainda sem épico" e as faixas de pessoa não têm sigla */}
+            {l.faixa.tipo === "epico" && l.faixa.chave !== null && <span className="agile-chave">{l.faixa.chave}</span>}{" "}
             <b>{nome}</b>
+            {modo === "epico" && daFaixa.length > 0 && soma(daFaixa, "", "soma-epico", k, true)}
           </button>
         )}
         {l.aberta && (
@@ -656,11 +664,6 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
             {COLUNAS.map((id) => celula(l, id))}
           </div>
         )}
-        {modo === "epico" &&
-          (() => {
-            const hs = aVista.filter((h) => epicoDe(h) === k);
-            return hs.length > 0 && soma(hs, "", "soma-epico", k);
-          })()}
       </section>
     );
   };
@@ -718,6 +721,8 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
           <a className="quadro-link" data-testid="ver-tarefas" href={linkDoQuadro("/", periodoDoLink, factory)}>
             {t("Ver nas tarefas")}
           </a>
+          {/* o total fica no alto, junto do título: vê-se sem rolar, em qualquer largura */}
+          {usa && historias.length > 0 && total}
         </div>
         {!usa && !falhou && (
           <div className="quadro-grade" aria-hidden="true">
@@ -744,7 +749,6 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
             {falhaTirar && <FalhaTirar titulo={falhaTirar.titulo} tentar={() => void tira(falhaTirar.numero, falhaTirar.titulo)} />}
             {/* sem filtro, a linha diz por que todas estão à vista; sem a resposta de sprints (estadoS nulo), não afirma nada (QS-4) */}
             {estadoS && !filtra && <SprintVazia n={estadoS.aberta ? estadoS.aberta.numero : null} />}
-            {estreito && total}
             <div className="qe-cabs">
               <div className="quadro-grade" data-erro={erroVazia ? "vazia" : "cheia"}>
                 {COLUNAS.map((id) => {
@@ -793,7 +797,6 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
             )}
             {linhasProntas.map((l) => faixa(l))}
             {somasSoltas}
-            {!estreito && total}
             {pe && (
               <a className="quadro-revisao" data-testid="coluna-revisao" href={`/tarefas?tag=${TAG}`}>
                 {t(pe.chave, { n: int(pe.n) })}
