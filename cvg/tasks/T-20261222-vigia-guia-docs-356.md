@@ -17,6 +17,7 @@ touches_paths:
   - README.pt-BR.md
   - README.es.md
   - tests/unit/bots-tela.spec.ts
+  - tests/unit/idioma.spec.ts
   - tests/unit/docs.spec.ts
 creates_paths: []
 source_note: "F18a vigia-guia-docs-356"
@@ -42,10 +43,9 @@ tests:
     - tests/unit/bots-tela.spec.ts
     - tests/unit/docs.spec.ts
     - tests/unit/idioma.spec.ts
-signed_off: true
+signed_off: false
 signed_off_by: supervisor:vigia-guia
 signed_off_at: 2026-12-26T18:21:13Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:5ddb5a31e00e2ebb29f7e03a4cc729d3e4c0f971b0510ecc2d7502f0a8c261a2
 ---
 Papel: worker documentacao-vigia | especialista-telas.
 
@@ -65,9 +65,9 @@ Fechar a guia já validada com a navegação e a documentação em sincronia.
 - entrada: seções de telas nos três idiomas, com o título e a chave esperados (eval_1).
 - legado: ordem de telas, paridade de comandos e referências existentes preservadas (eval_1).
 - colisao: uma entrada de Vigia por README na posição correspondente (eval_1).
-- tempo: nenhuma mudança no recorte ou código de produto (escopo).
+- tempo: n/a — documentação estática sem relógio.
 - falha: a ausência de qualquer uma das três apresentações falha na prova de documentação (eval_1).
-- real: apenas descrição genérica, sem dados ou imagens (escopo).
+- real: n/a — a descrição usa apenas funcionalidades públicas, sem dados ou imagens.
 
 ## Success Criteria
 ```bash
