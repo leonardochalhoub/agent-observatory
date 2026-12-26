@@ -113,7 +113,7 @@ eval_2() {
   npm run build 2>&1 | tail -40 || return 1
   git checkout -q -- next-env.d.ts 2>/dev/null || true
   flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/agile-quadro-sprint.spec.ts -g "QU-2|QS-|SQ-2" 2>&1 | tail -40 || return 1
-  flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/agile-quadro.spec.ts -g "AQ-1" 2>&1 | tail -40
+  flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/agile-quadro.spec.ts -g "AQ-1 \(" 2>&1 | tail -40
 }
 
 # eval_1: tipos, textos nos três idiomas e varreduras do repositório
