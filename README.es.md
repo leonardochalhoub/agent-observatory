@@ -288,6 +288,7 @@ En el botón de tres puntos, al final de la barra, están las páginas que no ca
 - ⏰ **Desempeño**: ¿cada tarea tardó lo previsto? ¿Si se pasó, dónde y por qué?
 - 📥 **Ingesta**: ¿se leyeron los archivos? ¿Qué quedó fuera?
 - 👥 **Agentes**: quiénes son, cuánto trabajan y cuánto cuestan.
+- 🤖 **Bots**: qué bots usamos, dónde, cómo y cuánto cuestan.
 - 🧩 **Tipos de Tareas**: cuánto lleva, cuesta y prueba cada tipo de tarea y de etapa, y qué queda fuera de lo normal.
 
 ### Dentro de una tarea y de un trace
@@ -316,7 +317,7 @@ _La pestaña Agile se abre en el árbol de épicas. Toca la imagen para ampliarl
 
 _Arriba, el valor del período; abajo, día por día. Toca para ampliar._
 
-FinOps muestra el valor estimado del período, cuánto vino de la suscripción y cuánto se pagó por uso, y el día a día. Más abajo, en la misma pantalla, está el reparto por modelo y por proyecto.
+FinOps muestra el valor estimado del período, cuánto vino de la suscripción y cuánto se pagó por uso, y el día a día. Más abajo, en la misma pantalla, está el reparto por modelo y por proyecto. El botón **Descargar PDF** imprime esa pantalla como el Informe de FinOps, en vertical u horizontal.
 
 En FinOps (tarjeta Últimas operaciones) y en la pestaña Traces, el botón **Descargar CSV** descarga todas las líneas del filtro elegido, solo con los datos, sin título, pedido ni respuesta.
 

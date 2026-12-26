@@ -14,6 +14,7 @@ const PAGINAS: Record<string, Record<Idioma, string>> = {
   "/traces": { pt: "Traces", es: "Traces", en: "Traces" },
   "/finops": { pt: "FinOps", es: "FinOps", en: "FinOps" },
   "/tokenomics": { pt: "Tokenomics", es: "Tokenomics", en: "Tokenomics" },
+  "/bots": { pt: "Bots", es: "Bots", en: "Bots" },
   "/ingestao": { pt: "Ingestão", es: "Ingesta", en: "Ingestion" },
 };
 /** Os títulos da página, sem os dos desenhos (SVG): tem de haver um só. */

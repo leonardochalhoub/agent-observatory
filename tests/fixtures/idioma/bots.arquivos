@@ -1,0 +1,3 @@
+src/components/Bots.tsx
+src/app/bots/page.tsx
+src/lib/bots-tela.ts

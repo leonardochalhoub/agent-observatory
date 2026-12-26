@@ -1,0 +1,4 @@
+/* a sigla antes do nome da tarefa: inteira, sem reticências. relative segura o texto só do leitor de tela */
+.sigla { position: relative; margin-inline-end: 6px; font-family: var(--font-geist-mono), ui-monospace, monospace; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--color-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* na lista de tarefas da factory, linha própria na grade */
+.factory-tarefa > .sigla { grid-column: 1 / -1; margin: 0; }

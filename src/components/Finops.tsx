@@ -21,6 +21,8 @@ import { fatia } from "@/lib/dias";
 import { type Operacao, SEM_FABRICA } from "@/lib/operacoes";
 import { ESCOLHAS, type Escolhas, UltimasOperacoes } from "./UltimasOperacoes";
 import { TempoECusto } from "./TempoECusto";
+import { RelatorioBarra, RelatorioCabecalho, useImpressao } from "./RelatorioFinops";
+import { blocosDoRelatorio } from "@/lib/relatorio";
 
 type Result = FinopsPagina & { tarefas?: BlocoTarefas };
 type Row = { key: string; metric: Metric };
@@ -221,6 +223,7 @@ export function Finops() {
   // os blocos recolhidos guardam o que a pessoa abriu: a carga desmonta a página, o estado fica aqui
   const [maisAberto, setMaisAberto] = useState(false);
   const [avisosAbertos, setAvisosAbertos] = useState(false);
+  const { imprimindo, quando } = useImpressao();
   // a faixa aberta embaixo dos cartões (uma por vez, pelo id do card): segue de um período para o outro
   const [faixa, setFaixa] = useState<string | null>(null);
   const daFaixa = (id: string) => ({ id, aberta: faixa === id, muda: (abre: boolean) => setFaixa(abre ? id : null) });
@@ -356,7 +359,8 @@ export function Finops() {
         {t("Há linhas ignoradas na leitura: ver")} <a href="/ingestao">{t("Ingestão")}</a>.
       </Aviso>,
     );
-  if (q && costTotal > 0) avisos.push(<CostState key="custo" diff={q.costState} more={() => resto<CostStateDiff>("costState")} />);
+  // o cost-state lista execuções: não vai ao papel
+  if (q && costTotal > 0 && !imprimindo) avisos.push(<CostState key="custo" diff={q.costState} more={() => resto<CostStateDiff>("costState")} />);
   // uma forma só repetiria o número do custo: o cartão só existe quando há mais de uma com chamada
   const formas = data
     ? FORMAS.flatMap((f) => {
@@ -366,11 +370,23 @@ export function Finops() {
     : [];
   const unica = formas.length === 1 ? formas[0] : undefined;
   const cartoes = formas.length > 1 ? formas : [];
+  // os filtros são os do pedido que gerou o que está na tela
+  const filtroDaPagina = { factory: mostrado?.query.factory ?? "", projeto: mostrado?.query.project ?? "" };
+  const blocos = blocosDoRelatorio({ ...filtroDaPagina, factoryDoCartao: escolhas.filtro.factory ?? "" });
   return (
-    <main className="page finops">
+    <main className="page finops" data-por-factory={blocos.porFactory ? undefined : "fora"} data-tempo={blocos.tempo}>
       <div className="ao-cab">
+        {data && !naoExiste && current && <RelatorioBarra semFiltro={blocos.semFiltro} />}
         <AoVivo dados={mostrado?.certo ?? null} />
       </div>
+      {data && !naoExiste && (
+        <RelatorioCabecalho
+          periodo={datas(traduz(data.range.label))}
+          factory={filtroDaPagina.factory ? fabricaDe(filtroDaPagina.factory) : undefined}
+          projeto={filtroDaPagina.projeto ? projetoDe(filtroDaPagina.projeto) : undefined}
+          quando={quando}
+        />
+      )}
       <p className="muted">{t("Equivalente em API (estimativa): tokens × preço de tabela. É ≈, não é cobrança.")}</p>
       {fontes.length > 0 && (
         <p className="muted" data-testid="finops-fontes">
@@ -528,7 +544,7 @@ export function Finops() {
           </details>
           {/* qualidade do dado: avisos sem número solto; as linhas ignoradas estão em /ingestao. Sem aviso, o bloco não existe; é o último da página */}
           {avisos.length > 0 && (
-            <details className="card recolhido avisos" data-testid="finops-avisos" open={avisosAbertos} onToggle={(e) => setAvisosAbertos(e.currentTarget.open)}>
+            <details className="card recolhido avisos" data-testid="finops-avisos" open={avisosAbertos || imprimindo} onToggle={(e) => !imprimindo && setAvisosAbertos(e.currentTarget.open)}>
               <summary>
                 <h2>{t(avisos.length === 1 ? "Qualidade do dado: {n} aviso" : "Qualidade do dado: {n} avisos", { n: avisos.length })}</h2>
               </summary>

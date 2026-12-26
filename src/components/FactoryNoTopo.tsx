@@ -132,7 +132,7 @@ export function FactoryNoTopo({ fabricas }: { fabricas: Fabrica[] }) {
   // o grupo Período da faixa vale para Factories (a lista e a página de uma), Desempenho, FinOps, Tokenomics, Agentes, Tipos e as listas de Tarefas e Agile;
   // Dashboard, Execuções e Traces desenham o deles, que também vai para a faixa
   const listaDeTarefasOuAgile = (secao === "tarefas" || secao === "agile") && sub === undefined;
-  const comPeriodo = comoTrabalhamos || (!leitura && (["factories", "desempenho", "finops", "tokenomics", "agentes", "tipos-de-tarefas"].includes(secao) || listaDeTarefasOuAgile));
+  const comPeriodo = comoTrabalhamos || (!leitura && (["factories", "desempenho", "bots", "finops", "tokenomics", "agentes", "tipos-de-tarefas"].includes(secao) || listaDeTarefasOuAgile));
   // a pílula ao vivo fica na faixa só na página de uma tarefa, à direita do nome da factory
   const naTarefa = secao === "tarefas" && sub !== undefined && !leitura;
   // os nomes vêm no HTML; o anel de quem trabalha entra quando /api/faixa responder
@@ -195,11 +195,14 @@ export function FactoryNoTopo({ fabricas }: { fabricas: Fabrica[] }) {
     const completados = new WeakMap<HTMLAnchorElement, { de: string; para: string }>();
     const completa = (e: MouseEvent) => {
       const a = (e.target as Element).closest<HTMLAnchorElement>("a[href]");
-      if (!a || a.origin !== window.location.origin) return;
+      // de outra origem, com download ou blob: (a origem de um blob: é a do site) o endereço fica como veio
+      if (!a || a.origin !== window.location.origin || a.hasAttribute("download") || a.protocol === "blob:") return;
       const escrito = a.getAttribute("href")!;
       const antes = completados.get(a);
       const original = antes?.para === escrito ? antes.de : escrito;
       const url = new URL(original, window.location.href);
+      // um arquivo (com `download`) ou um endereço que não é http nem https (`blob:`) sai como veio: completá-lo cancela o download
+      if (a.hasAttribute("download") || (url.protocol !== "http:" && url.protocol !== "https:")) return;
       const aba = canonico(url.pathname);
       // a mesma tela (limpar um filtro), a execução (`?run=`) e o link que já diz o período ficam como vieram
       if (aba === canonico(window.location.pathname) || ["periodo", "de", "run"].some((c) => url.searchParams.has(c))) return;
