@@ -1184,6 +1184,14 @@ export function repositorios(db: Db): Map<number, string> {
   return new Map(rows(db, "SELECT id, project, cwd, name, title FROM run").map((r): [number, string] => [r.id as number, repoDaExecucao(r, pedidos.get(r.id) ?? null, fabrica)]));
 }
 
+/** Nome de cada execução pedida (id → nome): o mesmo `nomeDaExecucao` da lista de Execuções, numa consulta só. */
+export function nomesDasExecucoes(db: Db, ids: number[]): Map<number, string> {
+  if (ids.length === 0) return new Map<number, string>();
+  const pedidos = primeirosPedidos(db, ids);
+  const fabrica = dadosDaFabrica(db);
+  return new Map(rows(db, `SELECT * FROM run WHERE id IN (${marks(ids)})`, ...ids).map((r): [number, string] => [r.id as number, nomeDaExecucao(r, pedidos.get(r.id) ?? null, fabrica).label]));
+}
+
 /** Métricas das chamadas de [from, to) por grupo; `grupoDe` diz o grupo de cada execução. As mesmas `calls` e `metric` do FinOps, lidas uma vez. */
 export function metricasPorGrupo(db: Db, { from, to }: { from: Date; to: Date }, grupoDe: (runId: number) => string): Map<string, Metric> {
   const list = calls(db, "ts >= ? AND ts < ?", from.toISOString(), to.toISOString());
