@@ -1,5 +1,5 @@
 import { expect, test } from "./app";
-import { AGORA, avisosFalsos, cena, colunas, dashboardFalso, quadroFalso, prontas } from "./dashboard-cena";
+import { AGORA, avisosFalsos, cartao, cena, colunas, dashboardFalso, PERGUNTA, quadroFalso, prontas, RELATO, TITULO_LONGO } from "./dashboard-cena";
 
 const dashboardComAvisoDeCusto = (periodo: string) =>
   dashboardFalso(periodo, {
@@ -8,6 +8,13 @@ const dashboardComAvisoDeCusto = (periodo: string) =>
   });
 
 const quadroSintetico = (periodo: string) => quadroFalso(periodo, colunas({ concluida: prontas(3) }));
+const quadroAltoSintetico = (periodo: string) => quadroFalso(periodo, colunas({
+  esperando: [cartao(571, `${TITULO_LONGO}. ${TITULO_LONGO}`, "esperando", "Esperando você", 5, {
+    esperaVoce: true, motivo: `${PERGUNTA} ${PERGUNTA}`, relato: `${RELATO} ${RELATO}`,
+  }), cartao(572, TITULO_LONGO, "esperando", "Esperando", 20, { motivo: RELATO, relato: PERGUNTA })],
+  erro: [cartao(573, TITULO_LONGO, "falhou", "Com erro", 2, { motivo: RELATO, relato: PERGUNTA })],
+  concluida: prontas(3),
+}));
 
 const medidas = (page: import("@playwright/test").Page) =>
   page.evaluate(() => {
@@ -102,7 +109,7 @@ test("VQ-2: Hoje com o aviso de custo aberto mostra o rodapé dentro de 1272 × 
   await page.clock.setFixedTime(new Date(AGORA));
   await page.addInitScript(() => localStorage.removeItem("obs-avisos-fechados"));
   const app = await start();
-  await cena(page, { dashboard: dashboardComAvisoDeCusto, quadro: quadroSintetico });
+  await cena(page, { dashboard: dashboardComAvisoDeCusto, quadro: quadroAltoSintetico });
   await page.goto(app.url("/?periodo=dia"));
 
   const avisos = page.getByTestId("aviso-canto");
