@@ -32,15 +32,19 @@ execution_backend: any
 signed_off: true
 signed_off_by: supervisor:Teo
 signed_off_at: 2026-12-26T09:16:40Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T09:30:01Z
 evidence_refs: []
 
 tests:
   paths:
     - tests/e2e/espera-do-expect.spec.ts
 signed_off_sig: hmac-sha256-v3:705d1b9b:bae6213f51a6294ae219074b431f15b7a5421538005e5ac7fb9d9a5810c27384
+accepted_tier: 1
+accepted_attempt_id: 905f4418-5710-459e-a447-d07df9b4ee4a
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:bae6213f51a6294ae219074b431f15b7a5421538005e5ac7fb9d9a5810c27384
+acceptance_record_digest: sha256:5f5497a87176459a5cf9dec87e74d82526ab4d237fa7a4951c9c0675d6ff99df
 ---
 
 # Testes de tela esperam até 15 s por resposta
