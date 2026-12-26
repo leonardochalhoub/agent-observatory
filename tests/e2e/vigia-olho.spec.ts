@@ -216,7 +216,7 @@ test("VE-5 (B-7, B-11): a 390 px, com o botão de pausa na linha, o custo e o no
   for (const idioma of ["pt", "es", "en"] as const) {
     await page.context().addCookies([{ name: "obs-idioma-escolhido", value: idioma, url: app.origin }]);
     await page.goto(app.url("/"));
-    await expect(page.locator(".quadro-cab .ao-vivo > button")).toBeVisible();
+    await expect(page.locator("[data-testid=faixa] .ao-vivo > button")).toBeVisible();
     await expect(page.getByTestId("vigia-custo")).toContainText("US$");
     await assentada(page);
     const texto = page.getByTestId("vigia-custo");

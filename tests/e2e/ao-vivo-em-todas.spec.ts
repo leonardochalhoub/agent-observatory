@@ -70,16 +70,16 @@ test.describe("ao vivo em todas as telas", () => {
     let hora = H1;
     await page.route(/\/api\/quadro\?/, com(pedidos, () => hora));
     await page.goto(app.url("/"));
-    await expect(page.locator(".quadro-cab .ao-pilula")).toBeVisible();
-    await expect(page.locator(".quadro-cab .ao-hora")).toHaveText("11:59:00");
-    await expect(page.locator(".quadro-cab .ao-pilula .ao-pref")).toHaveText(/dados de/);
+    await expect(page.locator("[data-testid=faixa] .ao-pilula")).toBeVisible();
+    await expect(page.locator("[data-testid=faixa] .ao-hora")).toHaveText("11:59:00");
+    await expect(page.locator("[data-testid=faixa] .ao-pilula .ao-pref")).toHaveText(/dados de/);
     expect(await rolaPagina(page), "o Dashboard não rola").toBeLessThanOrEqual(0);
     await page.evaluate(() => ((window as any).__mesma = true));
     const antes = pedidos.de("/api/quadro");
     hora = H2;
     await manda(page);
     await page.clock.runFor(2_200);
-    await expect(page.locator(".quadro-cab .ao-hora")).toHaveText("12:00:00");
+    await expect(page.locator("[data-testid=faixa] .ao-hora")).toHaveText("12:00:00");
     expect(pedidos.de("/api/quadro")).toBeGreaterThan(antes);
     expect(await page.evaluate(() => (window as any).__mesma), "sem recarregar").toBe(true);
   });
@@ -91,18 +91,18 @@ test.describe("ao vivo em todas as telas", () => {
     let hora = H1;
     await page.route(/\/api\/traces\?/, com(pedidos, () => hora));
     await page.goto(app.url("/traces"));
-    await expect(page.locator(".ao-cab .ao-pilula")).toBeVisible();
-    const pilulaAqui = await page.locator(".ao-cab .ao-pilula").boundingBox();
+    await expect(page.locator("[data-testid=faixa] .ao-pilula")).toBeVisible();
+    const pilulaAqui = await page.locator("[data-testid=faixa] .ao-pilula").boundingBox();
     const filtros = await page.locator(".traces-filtros").boundingBox();
     expect(pilulaAqui!.y, "a pílula antes dos filtros").toBeLessThan(filtros!.y);
-    await expect(page.locator(".ao-cab .ao-hora")).toHaveText("11:59:00");
+    await expect(page.locator("[data-testid=faixa] .ao-hora")).toHaveText("11:59:00");
     await page.evaluate(() => ((window as any).__mesma = true));
     const antes = pedidos.de("/api/traces?");
     hora = H2;
     await manda(page);
     // a lista de Traces se atualiza no mínimo de 15 s (ver o contrato): com 15,5 s de relógio o aviso já sobe
     await page.clock.runFor(15_500);
-    await expect(page.locator(".ao-cab .ao-hora")).toHaveText("12:00:00");
+    await expect(page.locator("[data-testid=faixa] .ao-hora")).toHaveText("12:00:00");
     expect(pedidos.de("/api/traces?")).toBeGreaterThan(antes);
     expect(await page.evaluate(() => (window as any).__mesma), "sem recarregar").toBe(true);
   });
@@ -130,8 +130,8 @@ test.describe("ao vivo em todas as telas", () => {
     await expect(page.getByText(/0 de 0/)).toHaveCount(0);
   });
 
-  // AT-4 [R-1, R-2, R-4]: a pílula da página de um trace fica à direita do nome; duas falhas dizem "Sem atualizar" com a última hora boa, sem deslocar o conteúdo
-  test("AT-4 página de um trace: a pílula à direita do nome; duas falhas dizem Sem atualizar com a hora dos dados, sem deslocar o conteúdo", async ({ page, start }) => {
+  // AT-4 [R-1, R-2, R-4]: a pílula da página de um trace fica na faixa; duas falhas dizem "Sem atualizar" com a última hora boa, sem deslocar o conteúdo
+  test("AT-4 página de um trace: a pílula na faixa; duas falhas dizem Sem atualizar com a hora dos dados, sem deslocar o conteúdo", async ({ page, start }) => {
     const app = await start();
     await prepara(page);
     let falha = false;
@@ -143,11 +143,11 @@ test.describe("ao vivo em todas as telas", () => {
     await page.route(/\/api\/traces\/9400\/passos$/, (route) => (falha ? route.fulfill({ status: 500, body: "falhou" }) : route.fulfill({ json: passos, headers: { "x-dados-de": H1 } })));
     await page.goto(app.url("/traces/9400"));
     const nome = page.locator(".tno-topo h1");
-    const na = page.locator(".tno-topo .ao-pilula");
+    const na = page.locator("[data-testid=faixa] .ao-pilula");
     await expect(na).toBeVisible();
     const titulo = await nome.boundingBox();
-    expect((await na.boundingBox())!.x, "à direita do nome").toBeGreaterThan(titulo!.x);
-    await expect(page.locator(".tno-topo .ao-hora")).toHaveText("11:59:00");
+    expect((await na.boundingBox())!.y, "na faixa, acima do nome").toBeLessThan(titulo!.y);
+    await expect(page.locator("[data-testid=faixa] .ao-hora")).toHaveText("11:59:00");
     const antes = await nome.boundingBox();
     falha = true;
     // o pedido dela espera o minimo da tela (10 s); a primeira falha e a nova tentativa (2 s) dão duas falhas
@@ -156,7 +156,7 @@ test.describe("ao vivo em todas as telas", () => {
     await page.clock.runFor(2_500);
     await expect(na).toHaveAttribute("data-estado", "parado");
     await expect(na.locator(".ao-rotulo")).toHaveText("Sem atualizar");
-    await expect(page.locator(".tno-topo .ao-hora")).toHaveText("11:59:00");
+    await expect(page.locator("[data-testid=faixa] .ao-hora")).toHaveText("11:59:00");
     const depois = await nome.boundingBox();
     expect(depois!.y, "o título não sai do lugar").toBe(antes!.y);
     expect(depois!.x, "o título não sai do lugar").toBe(antes!.x);
@@ -170,14 +170,14 @@ test.describe("ao vivo em todas as telas", () => {
     let hora = H1;
     await page.route(/\/api\/finops\?/, com(pedidos, () => hora));
     await page.goto(app.url("/finops"));
-    await expect(page.locator(".ao-cab .ao-pilula")).toBeVisible();
-    await expect(page.locator(".ao-cab .ao-hora")).toHaveText("11:59:00");
+    await expect(page.locator("[data-testid=faixa] .ao-pilula")).toBeVisible();
+    await expect(page.locator("[data-testid=faixa] .ao-hora")).toHaveText("11:59:00");
     await page.evaluate(() => ((window as any).__mesma = true));
     const antes = pedidos.de("/api/finops?");
     hora = H2;
     await manda(page);
     await page.clock.runFor(30_500);
-    await expect(page.locator(".ao-cab .ao-hora")).toHaveText("12:00:00");
+    await expect(page.locator("[data-testid=faixa] .ao-hora")).toHaveText("12:00:00");
     expect(pedidos.de("/api/finops?")).toBeGreaterThan(antes);
     expect(await page.evaluate(() => (window as any).__mesma), "sem recarregar").toBe(true);
   });
@@ -187,12 +187,12 @@ test.describe("ao vivo em todas as telas", () => {
     const app = await start();
     await prepara(page);
     await page.goto(app.url("/desempenho"));
-    await expect(page.locator(".desempenho-cab .ao-pilula")).toBeVisible();
-    await page.locator(".desempenho-cab .ao-vivo > button").click();
+    await expect(page.locator("[data-testid=faixa] .ao-pilula")).toBeVisible();
+    await page.locator("[data-testid=faixa] .ao-vivo > button").click();
     await expect(painel(page)).toBeVisible();
     await page.getByRole("radio", { name: /^(✓ )?30 s$/ }).click();
     await page.reload();
-    await page.locator(".desempenho-cab .ao-vivo > button").click();
+    await page.locator("[data-testid=faixa] .ao-vivo > button").click();
     await expect(page.getByRole("radio", { name: /30 s/ })).toHaveAttribute("aria-checked", "true");
   });
 
@@ -201,10 +201,10 @@ test.describe("ao vivo em todas as telas", () => {
     const app = await start();
     const pedidos = await prepara(page);
     await page.goto(app.url("/"));
-    await expect(page.locator(".quadro-cab .ao-pilula")).toBeVisible();
+    await expect(page.locator("[data-testid=faixa] .ao-pilula")).toBeVisible();
     await expect(page.getByTestId("quadro-pausa")).toHaveCount(0);
     await expect(page.getByText("Pausar movimento")).toHaveCount(0);
-    await page.locator(".quadro-cab .ao-vivo > button").click();
+    await page.locator("[data-testid=faixa] .ao-vivo > button").click();
     await page.locator(".ao-pausa").click();
     await expect(pilula(page)).toHaveAttribute("data-estado", "pausado");
     await expect(page.getByTestId("quadro")).toHaveAttribute("data-pausado", "");
@@ -253,7 +253,7 @@ test.describe("ao vivo em todas as telas", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     const pedidos = await prepara(page);
     await page.goto(app.url("/"));
-    await expect(page.locator(".quadro-cab .ao-pilula")).toHaveAttribute("data-estado", "vivo");
+    await expect(page.locator("[data-testid=faixa] .ao-pilula")).toHaveAttribute("data-estado", "vivo");
     expect(await page.evaluate(() => document.documentElement.hasAttribute("data-pausado")), "a página não começa pausada").toBe(false);
     await expect.poll(() => andando(page)).toBe(0);
     const antes = pedidos.de("/api/quadro");
@@ -268,13 +268,13 @@ test.describe("ao vivo em todas as telas", () => {
     const app = await start();
     await prepara(page);
     await page.goto(app.url("/"));
-    await expect(page.locator(".quadro-cab .ao-pilula")).toBeVisible();
+    await expect(page.locator("[data-testid=faixa] .ao-pilula")).toBeVisible();
     const antes = await page.getByTestId("quadro").boundingBox();
     await page.route(/\/api\/quadro\?/, (route) => route.fulfill({ status: 500, body: "falhou" }));
     await manda(page);
     await page.clock.runFor(2_200);
     await page.clock.runFor(2_200);
-    await expect(page.locator(".quadro-cab .ao-rotulo")).toHaveText("Sem atualizar");
+    await expect(page.locator("[data-testid=faixa] .ao-rotulo")).toHaveText("Sem atualizar");
     await expect(page.locator(".stale")).toHaveCount(0);
     const depois = await page.getByTestId("quadro").boundingBox();
     expect(depois!.y, "o quadro não sai do lugar").toBe(antes!.y);
@@ -291,7 +291,7 @@ test.describe("ao vivo em todas as telas", () => {
       await route.continue();
     });
     await page.goto(app.url("/traces"));
-    const na = page.locator(".ao-cab .ao-pilula");
+    const na = page.locator("[data-testid=faixa] .ao-pilula");
     await expect(na).toBeVisible();
     await page.clock.runFor(1_000);
     const primeira = (await na.boundingBox())!;

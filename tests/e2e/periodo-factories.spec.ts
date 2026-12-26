@@ -104,7 +104,7 @@ test("PF-6 (B-4, B-3): a página de uma factory com o intervalo no endereço mos
   const app = await start();
   const pedidos = await abre(page, app, "/factories/horta?periodo=intervalo&de=2026-12-01&ate=2026-12-10");
   await expect(personalizado(page, "pt")).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByText("01/12/2026 a 10/12/2026, vale para as abas")).toBeVisible();
+  await expect(grupo(page, "pt")).toHaveAttribute("title", "01/12/2026 a 10/12/2026, vale para as abas");
   await expect.poll(() => pedidos.at(-1)?.get("from")).toBe("2026-12-01");
   expect(pedidos.at(-1)?.get("to")).toBe("2026-12-10");
 });

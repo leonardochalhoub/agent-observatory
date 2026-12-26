@@ -26,7 +26,7 @@ test("PB-1 o grupo Período tem Hoje, Semana, Mês, 6 meses e Personalizado; a 1
   await page.goto(app.url("/"));
   await expect(grupo(page).getByRole("button")).toHaveText(["24 h", "Hoje", "Ontem", "Semana", "Mês", "6 meses", "12 meses", "Geral", "Personalizado"]);
   await expect(botao(page, "Semana")).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByText("Semana, vale para as abas")).toBeVisible();
+  await expect(grupo(page)).toHaveAttribute("title", "Semana, vale para as abas");
   const caixas = () => grupo(page).getByRole("button").evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => ({ topo: r.top, esquerda: r.left, direita: r.right, altura: r.height })));
   const largo = await caixas();
   // 1248 px: os cinco na mesma linha (mesmo topo) e dentro da janela

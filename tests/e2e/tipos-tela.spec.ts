@@ -224,14 +224,14 @@ test("TT-13: o aviso sem contrato tem ícone e a linha Sem tipo dentro dele", as
   await expect(aviso.getByTestId("sem-tipo")).toHaveAttribute("data-etapa", "3");
 });
 
-test("TT-14: o período mostra o intervalo, e Personalizado pede as datas", async ({ page, start }) => {
+test("TT-14: Personalizado, o da faixa, pede as datas e mantém a factory", async ({ page, start }) => {
   const app = await start();
   const pedidos = await abre(page, app.url("/tipos-de-tarefas?factory=horta"));
-  await expect(page.getByTestId("intervalo")).toContainText("21/12");
-  await expect(page.getByTestId("intervalo")).toContainText("27/12");
   await page.getByRole("button", { name: "Personalizado", exact: true }).click();
-  await page.getByLabel("De", { exact: true }).fill("2026-12-01");
-  await page.getByLabel("Até", { exact: true }).fill("2026-12-05");
+  const painel = page.getByRole("dialog", { name: "Personalizado", exact: true });
+  await painel.getByLabel("De", { exact: true }).fill("01/12/2026");
+  await painel.getByLabel("Até", { exact: true }).fill("05/12/2026");
+  await painel.getByRole("button", { name: "Aplicar", exact: true }).click();
   await expect.poll(() => pedidos.map(String)).toContain("periodo=intervalo&factory=horta&from=2026-12-01&to=2026-12-05");
 });
 

@@ -217,7 +217,7 @@ test("QT-5: só quem está em andamento gira, devagar e no sentido horário; dá
   await expect.poll(() => girando(page), "os dois cartões com alguém, e o anel da coluna deles").toEqual(["511", "512", "andamento"]);
   for (const g of await giros(page)) expect([g.nome, g.ms, /rotate\(360deg\)/.test(g.fim)]).toEqual(["quadro-gira", 10_000, true]);
   // a pausa é a da pílula do quadro (folha ao-vivo-em-todas): para dados e movimento juntos
-  await page.locator(".quadro-cab .ao-vivo > button").click();
+  await page.locator("[data-testid=faixa] .ao-vivo > button").click();
   await page.locator(".ao-pausa").click();
   await expect(page.locator(".quadro-cab .ao-pilula")).toHaveAttribute("data-estado", "pausado");
   await page.keyboard.press("Escape");
@@ -284,14 +284,14 @@ test("QT-10: Em andamento e Com erro têm em volta o anel dos cartões: girando 
     // o anel e o brilho do primeiro erro acendem em 240 ms; pausar o movimento não deixa o anel apagado
     const camadas = () => coluna(page, "erro").evaluate((e) => [getComputedStyle(e, "::before"), getComputedStyle(e.querySelector(".quadro-anel")!, "::before")].map((s) => [s.animationName, s.animationDuration, s.opacity]));
     await expect.poll(camadas).toEqual([["quadro-acende", "0.24s", "1"], ["quadro-acende, quadro-gira", "0.24s, 10s", "1"]]);
-    await page.locator(".quadro-cab .ao-vivo > button").click();
+    await page.locator("[data-testid=faixa] .ao-vivo > button").click();
     await page.locator(".ao-pausa").click();
     await page.keyboard.press("Escape");
     await expect.poll(() => girando(page), "com algo girando, dá para pausar").toEqual([]);
     await page.reload();
     await expect(um(page, 551)).toBeVisible();
     if ((await girando(page)).length > 0) {
-      await page.locator(".quadro-cab .ao-vivo > button").click();
+      await page.locator("[data-testid=faixa] .ao-vivo > button").click();
       await page.locator(".ao-pausa").click();
       await page.keyboard.press("Escape");
     }

@@ -1,4 +1,4 @@
-// F6b ao-vivo-titulo: o estado ("ao vivo" / "dados de hh:mm:ss") fica na linha do título do cabeçalho da execução, que tem até 3 linhas e até 120 px a 1280x720.
+// F6b ao-vivo-titulo: o estado ("ao vivo" / "dados de hh:mm:ss") fica na faixa (tarefa 327); o cabeçalho da execução tem até 3 linhas e até 120 px a 1280x720.
 import type { Page } from "@playwright/test";
 import { expect, test } from "./app";
 
@@ -12,14 +12,12 @@ const abrir = async (browser: any, app: any, w: number, h: number) => {
 };
 const PORTES = [[1280, 720], [1440, 900]] as const;
 
-test("AT-1: a 1280 e a 1440 o estado fica na mesma linha visual do título (mesmo topo, 4 px de folga)", async ({ browser, start }) => {
+test("AT-1: a 1280 e a 1440 o estado fica na faixa, fora do cabeçalho da execução, com a hora dos dados", async ({ browser, start }) => {
   const app = await start();
   for (const [w, h] of PORTES) {
     const page = await abrir(browser, app, w, h);
-    const t = (await page.getByTestId("cab-titulo").boundingBox())!;
-    const a = (await page.locator(".ao-vivo").boundingBox())!;
-    expect(Math.abs(a.y - t.y), `${w}: topo do estado ${a.y} x topo do título ${t.y}`).toBeLessThanOrEqual(4);
-    await expect(page.locator(".ao-pilula"), `${w}: texto do estado`).toHaveText(/Ao vivo.*dados de \d{2}:\d{2}:\d{2}/);
+    await expect(page.locator("[data-testid=faixa] .ao-pilula"), `${w}: texto do estado`).toHaveText(/Ao vivo.*dados de \d{2}:\d{2}:\d{2}/);
+    await expect(page.getByTestId("run-cabecalho").locator(".ao-vivo")).toHaveCount(0);
   }
 });
 
@@ -37,23 +35,9 @@ test("AT-2: a 1280 e a 1440 o cabeçalho tem no máximo 3 linhas visuais", async
   }
 });
 
-test("AT-3: a 1280x720 o cabeçalho tem até 120 px e o estado cabe dentro dele", async ({ browser, start }) => {
+test("AT-3: a 1280x720 o cabeçalho tem até 120 px", async ({ browser, start }) => {
   const app = await start();
   const page = await abrir(browser, app, 1280, 720);
   const c = (await page.getByTestId("run-cabecalho").boundingBox())!;
   expect(c.height, `altura do cabeçalho ${c.height}`).toBeLessThanOrEqual(120);
-  const a = (await page.locator(".ao-vivo").boundingBox())!;
-  expect(a.y).toBeGreaterThanOrEqual(c.y);
-  expect(a.y + a.height).toBeLessThanOrEqual(c.y + c.height + 0.5);
-  expect(a.x + a.width).toBeLessThanOrEqual(c.x + c.width + 0.5);
-});
-
-test("AT-4: o estado fica à direita do título, sem cobrir as abas", async ({ browser, start }) => {
-  const app = await start();
-  const page = await abrir(browser, app, 1280, 720);
-  const t = (await page.getByTestId("cab-titulo").boundingBox())!;
-  const a = (await page.locator(".ao-vivo").boundingBox())!;
-  const abas = (await page.getByRole("tablist").boundingBox())!;
-  expect(a.x, "estado à direita do título").toBeGreaterThanOrEqual(t.x + 1);
-  expect(a.x + a.width, "estado termina antes das abas").toBeLessThanOrEqual(abas.x + 0.5);
 });
