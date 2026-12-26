@@ -7,6 +7,7 @@ import { type Chave, t } from "@/lib/idioma";
 import { SEM_FABRICA } from "@/lib/operacoes";
 import { contagem, dolar, duracaoTarefa, int, porcento } from "./format";
 import { Estado } from "./Estado";
+import { useImpressao } from "./RelatorioFinops";
 import "./tempo-e-custo.css";
 
 type Recorte = BlocoTarefas["atual"];
@@ -336,12 +337,14 @@ function Fabricas({ linhas, escolhida, estreito, abre }: { linhas: Recorte[]; es
   const largo = useMidia("(min-width: 1200px)");
   const [aberto, setAberto] = useState(largo);
   useEffect(() => setAberto(largo), [largo]);
+  // no papel a lista vai aberta, sem mudar o que a pessoa deixou na tela
+  const { imprimindo } = useImpressao();
   const ordenadas = [...linhas].sort((a, b) => Number(a.factory === SEM_FABRICA) - Number(b.factory === SEM_FABRICA));
   const maximo = (m: Coluna) => Math.max(0, ...linhas.filter((r) => r[m].n >= POUCAS).map((r) => r[m].p90 ?? 0));
   const max = { tempo: maximo("tempo"), custo: maximo("custo") };
   const pouco = (m: Medida) => m.n > 0 && m.n < POUCAS;
   return (
-    <details data-testid="tempo-fabricas" open={aberto} onToggle={(e) => setAberto(e.currentTarget.open)}>
+    <details data-testid="tempo-fabricas" open={aberto || imprimindo} onToggle={(e) => !imprimindo && setAberto(e.currentTarget.open)}>
       <summary>{t("Por factory")}</summary>
       <div className="fab cab" aria-hidden="true">
         <span>{t("Factory")}</span>
