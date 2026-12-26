@@ -45,9 +45,10 @@ tests:
     - tests/unit/tokenomics-pdf.spec.ts
     - tests/e2e/tokenomics-pdf.spec.ts
     - tests/fixtures/idioma/tokenomics-pdf.arquivos
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Nara
+signed_off_at: 2026-12-26T00:55:36Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:3794a43efbd8252ec13ac600641a000216d72d700acf7158403470403e7e6fd9
 ---
 Papel: worker Bia | especialista-telas; leia a definição dela e atue como tal.
 
