@@ -39,9 +39,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T18:15:23Z
 evidence_refs: []
 
 tests:
@@ -54,6 +54,10 @@ signed_off: true
 signed_off_by: supervisor:vigia-guia
 signed_off_at: 2026-12-26T17:55:15Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:edee9cd72bfa8842f02bd9ae896aeb277641b82f88f8b9042837a7c8db837094
+accepted_tier: 1
+accepted_attempt_id: 405b7197-6e13-47ff-be21-2c929590664d
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:edee9cd72bfa8842f02bd9ae896aeb277641b82f88f8b9042837a7c8db837094
+acceptance_record_digest: sha256:d1338480406249f81b14d9daa9f780dc3711911c857f5bbb2d84aaddd6da69be
 ---
 Papel: worker guia-qualidade | especialista-telas.
 
