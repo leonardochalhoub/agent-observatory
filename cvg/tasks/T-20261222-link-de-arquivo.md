@@ -29,9 +29,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Lúcia
+signed_off_at: 2026-12-26T10:32:54Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
@@ -40,6 +40,7 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/link-de-arquivo.spec.ts
+signed_off_sig: hmac-sha256-v3:705d1b9b:693674b2276815aba655f4c33932bf58f1155a21f7e246a36d894ce02d0d3fac
 ---
 
 # Baixar imagem e apresentação funcionam com uma factory escolhida
