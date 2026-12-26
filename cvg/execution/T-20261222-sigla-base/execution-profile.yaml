@@ -11,7 +11,7 @@
         "epoch_change"
       ]
     },
-    "epoch": "T-20261222-sigla-base@685663be284b",
+    "epoch": "T-20261222-sigla-base@56178a403cff",
     "grants": [
       {
         "capability": "fs.read",
@@ -323,7 +323,7 @@
     "id": "T-20261222-sigla-base",
     "spec_ref": {
       "path": "cvg/tasks/T-20261222-sigla-base.md",
-      "sha256": "685663be284b062f34cde7f72b77d6b158573a92751e88deedb181758d1f67d9"
+      "sha256": "56178a403cff6ef8389b2f199f623f8ba1c9f48bcfab3dee3ea0409ac5491ff4"
     }
   },
   "topology": {

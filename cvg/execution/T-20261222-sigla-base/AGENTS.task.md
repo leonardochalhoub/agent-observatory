@@ -4,7 +4,7 @@
 
 - **Spec (canonical):** `cvg/tasks/T-20261222-sigla-base.md`
 - **Contract:** `cvg/execution/T-20261222-sigla-base/execution-profile.yaml`
-- **Epoch:** `T-20261222-sigla-base@685663be284b`
+- **Epoch:** `T-20261222-sigla-base@56178a403cff`
 - **Project conventions:** `CLAUDE.md` (read it once; it is the router)
 
 ## Goal
