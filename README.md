@@ -287,6 +287,7 @@ The three-dot button, at the end of the bar, holds the pages that do not fit in 
 - ⏰ **Performance**: did each task take the estimated time? If it ran over, where and why?
 - 📥 **Ingestion**: were the files read? What was left out?
 - 👥 **Agents**: who they are, how much they work and how much they cost?
+- 🤖 **Bots**: which bots do we use, where, how, and what do they cost?
 - 🧩 **Task Types**: how long, how much and how many tests does each task type take, and what falls outside the norm?
 
 ### Inside a task and a trace
