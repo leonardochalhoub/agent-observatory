@@ -43,9 +43,9 @@ execution_backend: any
 signed_off: true
 signed_off_by: supervisor:Lia
 signed_off_at: 2026-12-26T09:44:28Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T10:02:50Z
 evidence_refs: []
 
 tests:
@@ -53,6 +53,10 @@ tests:
     - tests/unit/relatorio.spec.ts
     - tests/e2e/relatorio-finops.spec.ts
 signed_off_sig: hmac-sha256-v3:705d1b9b:8e9053819444c766beb49fca4c30b7d576fc13e5b25b9d56402316d0afa750db
+accepted_tier: 1
+accepted_attempt_id: 12fec66e-c772-4a8f-acc5-577cc66587be
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:8e9053819444c766beb49fca4c30b7d576fc13e5b25b9d56402316d0afa750db
+acceptance_record_digest: sha256:b239ba04b0bfdc9e0d7a849033b1f35104eb5e2efd23f65bbe6f287ea3bed859
 ---
 
 # Baixar o relatório do FinOps em PDF
