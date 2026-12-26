@@ -30,7 +30,7 @@
 .bots-gaveta { position: fixed; inset: 0 0 0 auto; margin: 0; padding: 0 16px 24px; border: 0; border-left: 1px solid var(--color-border); width: min(560px, 100vw); height: 100dvh; max-width: none; max-height: none; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; overflow-wrap: anywhere; background: var(--color-canvas); color: var(--color-body); }
 .bots-gaveta header { display: flex; align-items: flex-start; gap: 12px; padding: 16px 0; }
 .bots-gaveta h2 { flex: 1; min-width: 0; margin: 0; color: var(--color-ink); }
-.bots-fecha { flex: none; min-width: 44px; min-height: 44px; border: 1px solid var(--color-control-border); border-radius: var(--radius-sm); background: none; color: inherit; }
+.bots-fecha { flex: none; display: inline-flex; align-items: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 0 12px; border: 1px solid var(--color-control-border); border-radius: var(--radius-sm); background: none; color: inherit; white-space: nowrap; }
 .bots-gaveta dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; }
 .bots-gaveta dt { font-size: 12px; color: var(--color-muted); }
 .bots-gaveta dd { margin: 0; font-size: 18px; font-weight: 600; color: var(--color-ink); text-align: right; font-variant-numeric: tabular-nums; }
@@ -44,6 +44,12 @@
 [data-bloco="como"] .bots-num { float: right; }
 .bots-barra { display: block; clear: both; height: 6px; margin-top: 4px; background: var(--color-border); }
 .bots-barra > i { display: block; height: 100%; background: var(--color-muted); }
+/* o "deduzido": agentes sem projeto declarado, em hachura para não parecer um projeto */
+.bots-gaveta li[data-sem-projeto] .bots-barra > i { background: repeating-linear-gradient(45deg, var(--color-muted) 0 2px, transparent 2px 6px); }
+.bots-duracao { margin: 12px 0 0; }
+.bots-duracao > b { display: block; font-size: 12px; font-weight: 400; color: var(--color-muted); }
+.bots-gaveta details[data-bloco="semdado"] { margin-top: 24px; }
+.bots-gaveta details[data-bloco="semdado"] summary { display: flex; align-items: center; min-height: 44px; color: var(--color-muted); cursor: pointer; }
 
 @media (max-width: 599px) {
   .bots-longo { display: none; }
