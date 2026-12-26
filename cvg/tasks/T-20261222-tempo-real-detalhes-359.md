@@ -52,10 +52,10 @@ tests:
     - tests/e2e/tempo-real-cabecalho.spec.ts
     - tests/e2e/tempo-real-png.spec.ts
     - tests/unit/tempo-real-dados359.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
-signed_off_sig: hmac-sha256-v3:705d1b9b:9b6325a3c46acc0d5961d29604a99c90078582c10537c23b1425a0ea5b64a961
+signed_off: true
+signed_off_by: supervisor:Leo
+signed_off_at: 2026-12-26T18:43:49Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:f7f2ecf79c551036cac746b78ffcac7c737501a94788c0c7bae7353280732e21
 ---
 Papel: worker painel-detalhes | task-architect.
 
