@@ -15,7 +15,8 @@ const gravado = JSON.parse(readFileSync(new URL("../fixtures/traces-na-hora.json
 const INTERNO = "http://painel/interno/traces";
 const loja = globalThis as any;
 /** O corpo como a tela o recebe: a tabela e a página passam por JSON. */
-const json = <T>(v: T): T => JSON.parse(JSON.stringify(v));
+// `tarefaNumero` (sigla nas listas) é campo novo de cada linha, fora do gabarito gravado
+const json = <T>(v: T): T => JSON.parse(JSON.stringify(v), (k, x) => (k === "tarefaNumero" ? undefined : x));
 const tabela = (db: any) => {
   expect(typeof traces.tabelaDeTraces, "tabelaDeTraces exportada").toBe("function");
   expect(typeof traces.paginaDeTraces, "paginaDeTraces exportada").toBe("function");
@@ -96,7 +97,7 @@ describe("TNH-1 as mesmas linhas, somas e opções de antes", () => {
 
   test("TNH-1d a rota responde o gravado nos quinze pedidos, com uma conta só", async () => {
     const s = site();
-    for (const c of [...COMBINACOES, ...RECORTES]) expect(semPorFactory((await s.pede(c.url)).corpo), c.nome).toEqual(gravado[c.nome]);
+    for (const c of [...COMBINACOES, ...RECORTES]) expect(json(semPorFactory((await s.pede(c.url)).corpo)), c.nome).toEqual(gravado[c.nome]);
     expect(s.chamadas).toEqual([INTERNO]);
   });
 });
@@ -203,7 +204,7 @@ describe("TNH-4 a conta da tabela falha", () => {
     for (const nome of ["03 página seguinte", "14 recorte por tarefa"]) {
       const { url } = [...COMBINACOES, ...RECORTES].find((c) => c.nome === nome)!;
       const r = await s.pede(url);
-      expect([r.status, semPorFactory(r.corpo)], nome).toEqual([200, gravado[nome]]);
+      expect([r.status, json(semPorFactory(r.corpo))], nome).toEqual([200, gravado[nome]]);
     }
     expect(s.chamadas[0]).toBe(INTERNO);
   });
