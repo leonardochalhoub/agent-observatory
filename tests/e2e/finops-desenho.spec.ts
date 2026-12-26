@@ -15,7 +15,10 @@ const TREZE = Array.from({ length: 13 }, (_, i) => balde(`2026-12-${String(i + 1
 
 async function comDias(page: Page, app: App, buckets: unknown[] = DOZE) {
   await page.route(/\/api\/finops\?(?!.*more=operacoes)/, async (route) => {
-    const body = await (await route.fetch()).json();
+    // o clique no dia pede de novo, e o pedido pode chegar com o servidor do teste já fechando
+    const res = await route.fetch().catch(() => null);
+    if (!res) return;
+    const body = await res.json();
     body.buckets = buckets;
     await route.fulfill({ json: body }).catch(() => {});
   });
