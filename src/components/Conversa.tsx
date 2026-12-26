@@ -5,10 +5,10 @@ import "./agile.css";
 import "./muda.css";
 import "./conversa.css";
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type FocusEvent, type ReactNode } from "react";
-import { Icone, Sinal, iniciais } from "./Agile";
+import { Icone, Sinal, iniciais } from "./agile-pecas";
 import { useBusca, useLiveCalmo } from "./data";
 import { Estado } from "./Estado";
-import { dataCurta, dataDoPasso, dateTime, duration, int, intervaloDeMarcos } from "./format";
+import { dataCurta, dataDoPasso, dateTime, duration, int, intervaloDeMarcos, NO_DATA, usd } from "./format";
 import { CampoEpico, CampoPontos } from "./MudaHistoria";
 import { PainelPontos } from "./PainelPontos";
 import { AUTOR } from "./Rodape";
@@ -24,6 +24,8 @@ export type BuscaDaConversa = { data: HistoriaDaConversa | null; falhou: boolean
 /** A árvore do Agile que a aba lê: o painel de Pontos e os campos da coluna de detalhes leem a mesma busca. */
 type BuscaDaArvore = { data: Agile | null; falhou: boolean; tentar: () => void };
 type Comentario = Extract<Ac, { tipo: "comentario" }>;
+/** O que a gaveta da Agile acrescenta à conversa. `custo`: `null` sem execução; `undefined` enquanto não chegou. */
+export type NaGaveta = { custo: number | null | undefined; pediu: string | null; corpo: ReactNode };
 
 const LINHAS = 20;
 const CELULAR = "(max-width: 899px)";
@@ -408,7 +410,7 @@ function Prs({ prs }: { prs: HistoriaDaConversa["prs"] }) {
 }
 
 /** Chave, pontos, épico, factory e responsável: o que vem da árvore do Agile. */
-function DoAgile({ h, agile, item }: { h: HistoriaDaConversa; agile: BuscaDaArvore; item: HistoriaDaArvore | undefined }) {
+function DoAgile({ h, agile, item, gaveta }: { h: HistoriaDaConversa; agile: BuscaDaArvore; item: HistoriaDaArvore | undefined; gaveta?: NaGaveta }) {
   const factory = item && (item.factory === "sem-factory" ? t("Sem factory") : agile.data!.factories.find((f) => f.id === item.factory)?.nome.replace(/^Factory /, ""));
   const [chave, rotuloEpico, responsavel] = partes("Chave · Épico · Responsável");
   const bloco = useRef<HTMLDListElement>(null);
@@ -421,7 +423,7 @@ function DoAgile({ h, agile, item }: { h: HistoriaDaConversa; agile: BuscaDaArvo
     <>
       {!agile.data && (agile.falhou ? <Estado tipo="erro" acao={{ rotulo: t("Tentar de novo"), onClick: agile.tentar }} /> : <Estado tipo="carregando" />)}
       <dl ref={bloco}>
-        {item && <Linha rotulo={chave!}><span className="agile-chave">{item.chave}</span></Linha>}
+        {item && !gaveta && <Linha rotulo={chave!}><span className="agile-chave">{item.chave}</span></Linha>}
         {agile.data && (
           <>
             <Linha rotulo={t("Pontos")}>
@@ -439,6 +441,7 @@ function DoAgile({ h, agile, item }: { h: HistoriaDaConversa; agile: BuscaDaArvo
             {h.bot}
           </span>
         </Linha>
+        {gaveta && <Linha rotulo={t("Quem pediu")}>{gaveta.pediu ?? t(NO_DATA)}</Linha>}
       </dl>
     </>
   );
@@ -483,8 +486,31 @@ function Datas({ h }: { h: HistoriaDaConversa }) {
   );
 }
 
+/** As datas da gaveta, uma por linha: saem dos campos da própria conversa. */
+function DatasDaGaveta({ h }: { h: HistoriaDaConversa }) {
+  const [pedida, comecou, esperando, atualizada] = partes("Pedida · Começou · Esperando desde · Atualizada");
+  const [doPedido, abertaHa] = partes("Do pedido ao fim · Aberta há");
+  const desde = h.marcos?.esperandoVoce ?? h.marcos?.esperando;
+  const data = (iso: string | null) => (iso ? <time dateTime={iso} title={dateTime(iso)}>{dataCurta(iso)}</time> : t(NO_DATA));
+  return (
+    <dl>
+      <Linha rotulo={pedida!}>{data(h.criadaEm)}</Linha>
+      <Linha rotulo={comecou!}>{data(h.comecouEm)}</Linha>
+      {desde && <Linha rotulo={esperando!}>{data(desde)}</Linha>}
+      {h.terminadaEm ? (
+        <Linha rotulo={t(h.estado === "canceled" ? "Cancelada" : "Concluída")}>{data(h.terminadaEm)}</Linha>
+      ) : (
+        <Linha rotulo={atualizada!}>{data(h.atualizadaEm)}</Linha>
+      )}
+      <Linha rotulo={(h.terminadaEm ? doPedido : abertaHa)!}>
+        {h.criadaEm ? duration((h.terminadaEm ? Date.parse(h.terminadaEm) : Date.now()) - Date.parse(h.criadaEm)).replace(/ \d+ s$/, "") : t(NO_DATA)}
+      </Linha>
+    </dl>
+  );
+}
+
 /** A partir de 900 px ficam sempre abertos; no celular nascem fechados. */
-function Detalhes({ h, agile, item }: { h: HistoriaDaConversa; agile: BuscaDaArvore; item: HistoriaDaArvore | undefined }) {
+function Detalhes({ h, agile, item, gaveta }: { h: HistoriaDaConversa; agile: BuscaDaArvore; item: HistoriaDaArvore | undefined; gaveta?: NaGaveta }) {
   const [celular, setCelular] = useState(() => matchMedia(CELULAR).matches);
   const [aberto, setAberto] = useState(!celular);
   useEffect(() => {
@@ -502,8 +528,17 @@ function Detalhes({ h, agile, item }: { h: HistoriaDaConversa; agile: BuscaDaArv
         {t("Detalhes")}
         <Icone d={IC.abre} />
       </summary>
-      <DoAgile h={h} agile={agile} item={item} />
-      <Datas h={h} />
+      <DoAgile h={h} agile={agile} item={item} gaveta={gaveta} />
+      {gaveta ? (
+        <>
+          <DatasDaGaveta h={h} />
+          <dl>
+            <Linha rotulo={t("Custo")}>{gaveta.custo === undefined ? t(NO_DATA) : gaveta.custo === null ? t("sem execução") : usd(gaveta.custo)}</Linha>
+          </dl>
+        </>
+      ) : (
+        <Datas h={h} />
+      )}
       <Prs prs={h.prs} />
     </details>
   );
@@ -582,7 +617,7 @@ function Lista({ h }: { h: HistoriaDaConversa }) {
   );
 }
 
-export function Conversa({ busca }: { busca: BuscaDaConversa }) {
+export function Conversa({ busca, gaveta }: { busca: BuscaDaConversa; gaveta?: NaGaveta }) {
   const h = busca.data;
   // a página pede a árvore com a tarefa: sem o valor do dono, o servidor não manda o nosso (D8). Sem história, não pede
   const agile = useBusca<Agile>(h ? `/api/agile?tarefa=${h.numero}` : null, useLiveCalmo(2_000));
@@ -592,10 +627,11 @@ export function Conversa({ busca }: { busca: BuscaDaConversa }) {
     <div className="agile conversa">
       <div className="conversa-coluna">
         <Espera h={h} />
-        {agile.data && item && <PainelPontos key={h.numero} numero={h.numero} dados={agile.data} item={item} reler={agile.tentar} />}
+        {gaveta?.corpo}
+        {!gaveta && agile.data && item && <PainelPontos key={h.numero} numero={h.numero} dados={agile.data} item={item} reler={agile.tentar} />}
         <Lista h={h} />
       </div>
-      <Detalhes h={h} agile={agile} item={item} />
+      <Detalhes h={h} agile={agile} item={item} gaveta={gaveta} />
     </div>
   );
 }
