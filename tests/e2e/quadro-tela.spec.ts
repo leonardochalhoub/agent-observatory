@@ -72,7 +72,8 @@ test("QT-1: cinco colunas na ordem, com o total e o que ele soma; o cartão diz 
   await expect(quadro.getByTestId("coluna-resumo")).toHaveText(["na fila", "2 com alguém · 1 entre etapas", "11 esperam você · 6 outra coisa", "parou com falha, ninguém refaz", "nesta semana"]);
   // o mesmo número do indicador, da mesma resposta
   await expect(page.getByTestId("indicador-tarefas").locator(".indicador-numero")).toHaveText("31");
-  await expect(quadro.locator(".ao-rotulo")).toHaveText(/^ao vivo$/i);
+  // a pílula é uma por tela e mora na faixa (folha r1-barra)
+  await expect(page.locator("[data-testid=faixa] .ao-rotulo")).toHaveText(/^ao vivo$/i);
 
   const t = um(page, 511);
   await expect(t).toHaveAttribute("href", "/tarefas/511");
@@ -121,7 +122,8 @@ test("QT-2: a lista começa curta, abre inteira no lugar, e Esc fecha devolvendo
 test("QT-3: Com erro vazia é um cartão baixo, com o nome na horizontal; com erro, as cinco têm a mesma largura e o motivo está escrito", async ({ page, start }) => {
   const app = await start();
   const cenario = await cena(page);
-  await page.setViewportSize({ width: 1248, height: 790 });
+  // o caso mede larguras e a coluna vazia, não quantos cabem: a janela é alta o bastante para três cartões
+  await page.setViewportSize({ width: 1248, height: 900 });
   await page.goto(app.url("/"));
   await expect(cartoes(page, "planejada")).toHaveCount(3);
   const vazia = (await caixas(page)).map((b) => Math.round(b.largura));

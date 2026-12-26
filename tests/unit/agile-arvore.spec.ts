@@ -183,12 +183,12 @@ test("AR-9 C.7 e C.8 factories: mais histórias primeiro, Sem factory no fim, se
   expect(r.factories.map((f) => f.id)).toEqual(["loja-aurora", "horta", "sem-factory"]);
   expect(r.factories.find((f) => f.id === "loja-aurora")).toEqual({ id: "loja-aurora", nome: "Loja Aurora", sigla: "LAU" });
   expect(r.factories.find((f) => f.id === "horta")?.sigla, "sem sigla no registro: três primeiras letras").toBe("HOR");
-  expect(r.factories.find((f) => f.id === "sem-factory")?.sigla).toBe("AVU");
+  expect(r.factories.find((f) => f.id === "sem-factory")?.sigla, "sem factory: sem sigla").toBe("");
   expect(r.factories.some((f) => f.id === "vazia"), "factory sem história não aparece").toBe(false);
-  // chave: sigla da factory da história + número; sem-factory é AVU; sem sigla no registro, três letras (horta: HOR)
+  // chave: sigla da factory da história + número; sem factory, só o número; sem sigla no registro, três letras (horta: HOR)
   expect(achada(r, 501).chave).toBe("LAU-501");
   expect(achada(r, 504).chave).toBe("HOR-504");
-  expect(achada(r, 506).chave).toBe("AVU-506");
+  expect(achada(r, 506).chave).toBe("506");
 });
 
 test("AR-10 C.7 épicos: com andamento, esperando, por fazer e prontos; dentro do grupo, pela chave", () => {

@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-26T12:00:00Z
-graph_revision_digest: sha256:f811a95fcf65036f1cecb1330960a073ad0ea429435fd5a385f5eda91a3cb7c5
+graph_revision_digest: sha256:41e907cfd5cd99186c03d3c9712c73b3c382d03f65936a0e8b9a5a93bd5666ad
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -2651,6 +2651,12 @@ tasks:
   effort: S
   last_validated: 2026-12-26T12:00:00Z
   validator_version: 2
+- id: T-20261222-sigla-base-c2
+  path: cvg/tasks/T-20261222-sigla-base-c2.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-26T12:00:00Z
+  validator_version: 2
 - id: T-20261222-sobras-do-desenho-d
   path: cvg/tasks/T-20261222-sobras-do-desenho-d.md
   status: ready
@@ -3747,6 +3753,7 @@ ready_queue:
   - T-20261222-seletor-cabe-no-botao
   - T-20261222-seletor-sem-corte
   - T-20261222-sem-voltar
+  - T-20261222-sigla-base-c2
   - T-20261222-sobras-do-desenho-d
   - T-20261222-spec-acabamento
   - T-20261222-spec-le-as-reais
@@ -3834,8 +3841,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 550
-  ready: 521
+  total: 551
+  ready: 522
   in_progress: 0
   blocked: 0
   done: 0

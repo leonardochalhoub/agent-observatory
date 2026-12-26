@@ -85,7 +85,7 @@ Se o navegador dos testes reclamar de `libasound.so.2`, aponte `LD_LIBRARY_PATH`
 
 ### Rotas de `src/app/api`
 
-`agentes`; `agile` (`como`, `epicos`, `historias/[n]`, `rituais`, `sprints`, `trabalho`); `bots`; `caminho`; `dashboard`; `desempenho`; `factories` (`fluxo`); `faixa`; `finops` (`tarefas`); `ingest`; `provenance`; `quadro` (`ordem`, `revisao`); `runs` (`[id]`, `[id]/agentes/[agente]`, `[id]/spans`, `[id]/spans/[passo]`, `[id]/spans/[passo]/io`, `[id]/tree`); `stream`; `tarefas/[n]` (`spec`, `comentarios`); `tipos`; `tokenomics` (`camadas`, `chamadas`); `traces/[id]` (`json`, `passos`); `vigia` (`historico`).
+`agentes`; `agile` (`como`, `epicos`, `historias/[n]`, `rituais`, `sprints`, `trabalho`); `bots`; `caminho`; `dashboard`; `desempenho`; `factories` (`fluxo`); `faixa`; `finops` (`tarefas`); `ingest`; `provenance`; `quadro` (`ordem`, `revisao`); `runs` (`[id]`, `[id]/agentes/[agente]`, `[id]/spans`, `[id]/spans/[passo]`, `[id]/spans/[passo]/io`, `[id]/tree`); `siglas`; `stream`; `tarefas/[n]` (`spec`, `comentarios`); `tipos`; `tokenomics` (`camadas`, `chamadas`); `traces/[id]` (`json`, `passos`); `vigia` (`historico`).
 
 ## Como o dado anda
 
@@ -123,6 +123,7 @@ Procure antes de criar outra. Todo arquivo de `src/server` e dos adapters está 
 | `quadro.ts` | tarefas do Orca em cinco colunas, cada uma uma vez, com motivo e números |
 | `quem-esta.ts` | quem está com a tarefa e desde quando, sem passo gravado, pela mesma conta do quadro |
 | `spec.ts` | spec de uma tarefa, do registro ou de `cvg/tasks` (só lê) |
+| `sigla.ts` | a sigla e a chave de cada tarefa (`LAU-202`; sem factory, só o número), de `GET /api/siglas` e da árvore do Agile |
 | `volta.ts` | SUPERVISOR que volta: despacho que o Orca fechou e segue trabalhando |
 | `risco.ts`, `recusadas.ts` | tempo do supervisor até a primeira chamada de um especialista; sessões que a Fábrica recusou |
 | `desempenho.ts` | estimativa e realidade de cada tarefa, onde foi o excesso e o que se aprendeu |
