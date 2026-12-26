@@ -29,8 +29,8 @@ const ROTULOS_ATE = 12;
 const TOKENS = ["input", "output", "cache_write", "cache_read"] as const;
 const COR: Record<string, string> = {
   // neutras: a tinta do tema, em 78 % para US$ e 52 % para chamadas
-  usd: "color-mix(in srgb, var(--color-ink) 78%, transparent)",
-  calls: "color-mix(in srgb, var(--color-ink) 52%, transparent)",
+  usd: "var(--color-ink-78)",
+  calls: "var(--color-ink-52)",
   input: "var(--serie-entrada)",
   output: "var(--serie-saida)",
   cache_write: "var(--serie-escrita)",
