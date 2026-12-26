@@ -13,7 +13,7 @@ import { fechaSprint, iniciaSprint, pertencer, type Feita, type LinhaDeSprint, t
 import { criaSubtarefa, type Subtarefa } from "../../src/server/agile/subtarefas";
 import { CATALOGO, type Campo } from "../../src/server/catalogo";
 import { openDb } from "../../src/server/db";
-import { gravaComentario, gravaEpico, gravaEpicoDaTarefa, gravaOrdem, gravaPontos, gravaRevisao, type LinhaDoPainel } from "../../src/server/painel-arquivo";
+import { gravaComentario, gravaDecisao, gravaEpico, gravaEpicoDaTarefa, gravaOrdem, gravaPontos, gravaRascunho, gravaRevisao, type LinhaDoPainel } from "../../src/server/painel-arquivo";
 import { gravaLigado, type Ligado } from "../../src/server/vigia";
 import type { Campos } from "../../src/lib/rituais";
 import { campoBom, textoBom } from "./catalogo-comum";
@@ -32,6 +32,8 @@ export function presoAosTipos(c: typeof CATALOGO) {
   const p4: Texto<Chave<Do<LinhaDoPainel, "epico-da-tarefa">>> = painel["epico-da-tarefa"];
   const p5: Texto<Chave<Do<LinhaDoPainel, "epico">>> = painel.epico;
   const p6: Texto<Chave<Do<LinhaDoPainel, "comentario">>> = painel.comentario;
+  const p7: Texto<Chave<Do<LinhaDoPainel, "rascunho">>> = painel.rascunho;
+  const p8: Texto<Chave<Do<LinhaDoPainel, "decisao">>> = painel.decisao;
   const sprints = c.arquivos["sprints.jsonl"].tipos;
   const s0: Record<LinhaDeSprint["tipo"], object> = sprints;
   const s1: Texto<Chave<Do<LinhaDeSprint, "sprint-iniciou">>> = sprints["sprint-iniciou"];
@@ -51,7 +53,7 @@ export function presoAosTipos(c: typeof CATALOGO) {
   const v: Texto<Chave<Ligado>> = c.arquivos["ligado.json"].tipos.linha;
   const e: Texto<Chave<Relatorio> | `diffs[].${Chave<Divergencia>}` | `external[].${Chave<Conferido>}` | `checked[].${Chave<Conferido>}`> = c.arquivos["reconcile.json"].tipos.linha;
   const h: Texto<Chave<Horas>> = c.arquivos["horas.json"].tipos.linha;
-  return [p0, p1, p2, p3, p4, p5, p6, s0, s1, s2, s3, s4, r0, r1, r2, r3, r4, r5, u, g, v, e, h];
+  return [p0, p1, p2, p3, p4, p5, p6, p7, p8, s0, s1, s2, s3, s4, r0, r1, r2, r3, r4, r5, u, g, v, e, h];
 }
 
 type Arquivo = { porque: string; tipos: Record<string, Record<string, Campo>> };
@@ -94,7 +96,7 @@ function pastaDoRegistro(): string {
 
 /** O que o painel calcula em cada arquivo: texto simples não basta. */
 const DERIVADOS: Record<string, Record<string, string>> = {
-  "painel.jsonl": { ordem: "id em moveu lista", tag: "id em", pontos: "id em antes depois", "epico-da-tarefa": "id em antes depois", epico: "id em chave", comentario: "id em texto" },
+  "painel.jsonl": { ordem: "id em moveu lista", tag: "id em", pontos: "id em antes depois", "epico-da-tarefa": "id em antes depois", epico: "id em chave", comentario: "id em texto", rascunho: "id em quem texto", decisao: "id em rascunho decisao" },
   "sprints.jsonl": { "sprint-iniciou": "ano numero em", "historia-entrou": "ano numero em", "historia-saiu": "ano numero em", "sprint-fechou": "ano numero em feitas naoTerminadas" },
   "rituais.jsonl": Object.fromEntries(["aceito", "cancelado", "apagado", "desfeito", "editado"].map((t) => [`ritual-${t}`, "ano numero chave em"])),
   "subtarefas.jsonl": { linha: "id" },
@@ -126,6 +128,8 @@ describe("catálogo dos arquivos", () => {
     gravaEpicoDaTarefa(601, "EP-7", null, "EP-7");
     gravaEpico({ factory: FACTORY, nome: "Vitrine", objetivo: "Objetivo inventado", cor: "terracota" }, null);
     gravaComentario(601, "Comentário inventado");
+    gravaRascunho(601, "Rascunho inventado");
+    gravaDecisao(601, "rascunho-inventado", "publicar");
     expect(catalogado("painel.jsonl")).toEqual(formas(jsonl(join(dir, "painel.jsonl")), true));
   });
 

@@ -15,6 +15,7 @@ supersedes: (none)
 
 touches_paths:
   - src/server/painel-arquivo.ts
+  - src/server/catalogo.ts
 creates_paths: []
 source_note: "spec 320 v1, parte 2 (rascunho, publicar e recusar; R-10 a R-13 e A-7, A-8)"
 created: 2026-12-26T12:00:00Z
@@ -56,8 +57,11 @@ Os tipos compilam e as linhas gravadas continuam iguais.
 ## Behavior
 - **B-1** — `Conteudo` e `LinhaDoPainel` de `src/server/painel-arquivo.ts` incluem a linha `rascunho` (quem "supervisor", tarefa, texto) e a linha `decisao` (quem "dono", tarefa, rascunho, decisao). O que se grava não muda. [pedido: "Com ok, publica e a tarefa acaba; sem ok, fica em espera"]
 
+- **B-2** — `src/server/catalogo.ts` tem em `painel.jsonl` as entradas `rascunho` e `decisao`, com um texto para cada campo gravado. O `quem` do rascunho é "supervisor", não o `dono` das outras linhas. Os campos que `DERIVADOS` de `tests/unit/catalogo-arquivos.spec.ts` lista são `{porque, de, para}`, citando arquivo que usa o nome do campo. O `porque` do arquivo cita também o rascunho do supervisor. [pedido: "Com ok, publica e a tarefa acaba; sem ok, fica em espera"]
+
 ## Onde mexer
-- Só os tipos em `painel-arquivo.ts`.
+- Os tipos em `painel-arquivo.ts`.
+- As duas entradas em `catalogo.ts`, ao lado de `comentario`.
 
 ## Bordas
 - entrada: n/a — só tipos
@@ -76,7 +80,7 @@ Os tipos compilam e as linhas gravadas continuam iguais.
 eval_1() {
   cd "$(git rev-parse --show-toplevel)" || return 1
   npm run typecheck || return 1
-  npx vitest run tests/unit/comentario-rascunho.spec.ts tests/unit/comentario-decisao.spec.ts tests/unit/comentario-rotas.spec.ts
+  npx vitest run tests/unit/comentario-rascunho.spec.ts tests/unit/comentario-decisao.spec.ts tests/unit/comentario-rotas.spec.ts tests/unit/catalogo-arquivos.spec.ts tests/unit/catalogo-escritores.spec.ts
 }
 eval_2() {
   cd "$(git rev-parse --show-toplevel)" || return 1
@@ -95,7 +99,7 @@ success_criteria:
     description: "tipos e linhas do painel"
     runnable: bash
     check_type: deterministic
-    verifies: [B-1]
+    verifies: [B-1, B-2]
     terminal: true
     expected_duration_sec: 100
   - id: eval_2
@@ -138,7 +142,7 @@ eval_2
 (nenhuma)
 
 ## Rollback Plan
-Reverter o arquivo.
+Reverter os dois arquivos.
 
 ## Observability Hooks
 (none)
