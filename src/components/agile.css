@@ -160,7 +160,7 @@
 }
 @media (max-width: 700px) {
   .agile { --cols: 28px minmax(0, 1fr); }
-  .agile-cab { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+  .agile-cab { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
   .agile-busca { grid-column: 1 / -1; order: 3; }
   .agile .agile-busca input { width: 100%; font-size: 16px; }
   .agile-medida { grid-column: 1 / -1; order: 4; }

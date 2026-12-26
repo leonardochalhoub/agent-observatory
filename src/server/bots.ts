@@ -1,5 +1,6 @@
 // A conta dos bots (T345, parte 1): uma linha por bot, com as mesmas chamadas e somas do FinOps.
 // Só lê. De `event` saem só `run_id`, `name` e a contagem: nenhum texto de conversa entra na resposta.
+import { medidas, type Medida } from "../lib/medidas";
 import { periodRange } from "../lib/period";
 import type { PerguntaDaConta, TokensDaLinha } from "./agentes";
 import type { Db } from "./db";
@@ -16,6 +17,16 @@ export interface GastoDosBots {
 export interface Chamado extends GastoDosBots {
   inferidas: number;
 }
+export interface SessaoRecente {
+  inicio: string | null;
+  duracaoMs: number | null;
+  /** o primeiro de "Por modelo" daquela sessão */
+  modelo: string | null;
+  /** nomes de modelo distintos, sem o `null` */
+  modelos: number;
+  nanoUsd: number | null;
+  semPreco: number;
+}
 export interface LinhaDoBot {
   nome: string;
   proprio: GastoDosBots;
@@ -25,6 +36,14 @@ export interface LinhaDoBot {
   onde: { projeto: string; agentes: number; provados: number; inferidos: number }[];
   ferramentas: { nome: string; chamadas: number }[];
   tarefas: { numero: number; titulo: string; estado: string | null; despachos: number }[];
+  /** duração (ms) das sessões próprias com início e fim; `null` sem nenhuma */
+  duracao: Medida | null;
+  /** sessões próprias sem início ou fim válidos */
+  semFim: number;
+  /** agentes chamados direto, sem projeto declarado */
+  semProjeto: number;
+  /** até dez sessões próprias, a mais nova primeiro */
+  recentes: SessaoRecente[];
 }
 export interface ContaDosBots {
   linhas: LinhaDoBot[];
@@ -46,6 +65,7 @@ interface Sessao {
   role: string | null;
   parent_ext: string | null;
   started_at: string | null;
+  ended_at: string | null;
 }
 interface Aresta {
   from_id: number;
@@ -72,6 +92,32 @@ const tokensDe = (list: Call[]): TokensDaLinha => {
   return { input, output, cacheWriteShort, cacheWriteLong, cacheRead };
 };
 
+/** Por modelo: maior custo primeiro, sem custo no fim; empate, mais chamadas e depois o nome. É a ordem da tela e da tabela. */
+function modelosDe(list: Call[]): LinhaDoBot["modelos"] {
+  const custo = (m: { nanoUsd: number | null }) => m.nanoUsd ?? -1;
+  return [...group(list, (c) => c.model)]
+    .map(([modelo, g]) => {
+      const m = metric(g);
+      return { modelo, chamadas: m.calls, tokens: tokensDe(g), nanoUsd: m.nanoUsd, semPreco: m.missing };
+    })
+    .sort((a, b) => custo(b) - custo(a) || b.chamadas - a.chamadas || (a.modelo ?? "").localeCompare(b.modelo ?? ""));
+}
+
+/** Duração da sessão em ms: fim menos início; sem um dos dois, ou com fim antes do início, `null`. */
+function duracaoDe(s: Sessao): number | null {
+  if (s.started_at === null || s.ended_at === null) return null;
+  const ms = Date.parse(s.ended_at) - Date.parse(s.started_at);
+  return Number.isFinite(ms) && ms >= 0 ? ms : null;
+}
+
+/** A mais nova primeiro; sem início, por último. */
+function maisNovaPrimeiro(a: string | null, b: string | null): number {
+  if (a === b) return 0;
+  if (a === null) return 1;
+  if (b === null) return -1;
+  return Date.parse(b) - Date.parse(a);
+}
+
 /** O bot está no cadastro do Orca (`meta.orca`, campo `bots`); `null` = o cadastro não foi lido. */
 function cadastro(db: Db): string[] | null {
   const valor = (db.raw.prepare("SELECT value FROM meta WHERE key = 'orca'").get() as { value: string } | undefined)?.value;
@@ -87,8 +133,12 @@ export function contaDosBots(db: Db, q: PerguntaDaConta, apoio: ApoioDosBots): C
     return ms >= range.from.getTime() && ms < range.to.getTime();
   };
 
-  const sessoes = db.raw.prepare("SELECT id, external_id, kind, role, parent_ext, started_at FROM run ORDER BY id").all() as unknown as Sessao[];
+  const sessoes = db.raw.prepare("SELECT id, external_id, kind, role, parent_ext, started_at, ended_at FROM run ORDER BY id").all() as unknown as Sessao[];
   const porId = new Map(sessoes.map((s) => [s.id, s]));
+  const subagentesDe = group(
+    sessoes.filter((s) => s.parent_ext !== null),
+    (s) => s.parent_ext!,
+  );
   const doPeriodo = group(calls(db, "ts >= ? AND ts < ?", de, ate), (c) => c.runId);
   const arestas = db.raw.prepare("SELECT from_id, to_id, inferred FROM edge WHERE kind = 'spawn'").all() as unknown as Aresta[];
   const filhos = group(arestas, (a) => a.from_id);
@@ -156,8 +206,10 @@ export function contaDosBots(db: Db, q: PerguntaDaConta, apoio: ApoioDosBots): C
     const fixo = q.factory === undefined && (doCadastro?.includes(nome) ?? false);
     if (!fixo && !proprio.length && !chamados.length && !doBot.length) continue;
 
-    const principais = proprio.filter((id) => porId.get(id)!.kind === "bot").length;
+    const sessoesBot = proprio.map((id) => porId.get(id)!).filter((s) => s.kind === "bot");
+    const principais = sessoesBot.length;
     sessoesDeBot += principais;
+    const duracoes = sessoesBot.map(duracaoDe);
     for (const id of proprio) totalProprio.add(id);
     for (const id of chamados) {
       totalChamado.add(id);
@@ -178,6 +230,7 @@ export function contaDosBots(db: Db, q: PerguntaDaConta, apoio: ApoioDosBots): C
         diretos.set(a.to_id, (diretos.get(a.to_id) ?? false) || a.inferred === 0);
       }
     }
+    const semProjeto = [...diretos.keys()].filter((id) => apoio.projetos.get(id) === undefined).length;
     const onde = [...group([...diretos], ([id]) => apoio.projetos.get(id))]
       .flatMap(([projeto, agentes]) => {
         if (projeto === undefined) return [];
@@ -194,18 +247,34 @@ export function contaDosBots(db: Db, q: PerguntaDaConta, apoio: ApoioDosBots): C
       nome,
       proprio: gasto(proprio, principais),
       chamou: { ...gasto(chamados, chamados.length), inferidas: chamados.filter((id) => !provado.has(id)).length },
-      modelos: [...group(list, (c) => c.model)]
-        .map(([modelo, g]) => {
-          const m = metric(g);
-          return { modelo, chamadas: m.calls, tokens: tokensDe(g), nanoUsd: m.nanoUsd, semPreco: m.missing };
-        })
-        .sort((a, b) => b.chamadas - a.chamadas || (a.modelo ?? "").localeCompare(b.modelo ?? "")),
+      modelos: modelosDe(list),
       ultimaVez,
       onde,
       ferramentas,
       tarefas: doBot
         .map((t) => ({ numero: t.numero, titulo: t.titulo, estado: t.estado, despachos: t.despachos.length }))
         .sort((a, b) => b.numero - a.numero),
+      duracao: medidas(duracoes.filter((d): d is number => d !== null)),
+      semFim: duracoes.filter((d) => d === null).length,
+      semProjeto,
+      // a sessão do bot com as chamadas dos subagentes dela (os que entram no período)
+      recentes: [...sessoesBot]
+        .sort((a, b) => maisNovaPrimeiro(a.started_at, b.started_at))
+        .slice(0, 10)
+        .map((s) => {
+          const ids = [s.id, ...(subagentesDe.get(s.external_id) ?? []).map((x) => x.id).filter(entra)];
+          const chamadas = chamadasDe(ids);
+          const m = metric(chamadas);
+          const modelos = modelosDe(chamadas);
+          return {
+            inicio: s.started_at,
+            duracaoMs: duracaoDe(s),
+            modelo: modelos[0]?.modelo ?? null,
+            modelos: modelos.filter((x) => x.modelo !== null).length,
+            nanoUsd: chamadas.length ? m.nanoUsd : null,
+            semPreco: m.missing,
+          };
+        }),
     });
   }
 

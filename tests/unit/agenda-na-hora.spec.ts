@@ -7,7 +7,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { GET, POST as POST_RITUAIS } from "../../src/app/api/agile/rituais/route";
 import { POST as POST_SPRINTS } from "../../src/app/api/agile/sprints/route";
 import { estadoDosRituais } from "../../src/server/agile/rituais";
-import { BASE } from "../../src/server/prontas";
+import { BASE, ESPERA_MS } from "../../src/server/prontas";
 
 // as contas da árvore e a fila de respostas prontas, trocadas por fakes: cada caso diz quem foi chamado
 const fakes = vi.hoisted(() => ({ arvore: vi.fn(), naHora: undefined as any, prontas: undefined as any }));
@@ -48,8 +48,11 @@ const ARVORE = {
     historia(201, "horta", "planejada", null),
   ],
 };
+// a 106 nasceu depois da resposta guardada: só a árvore nova a tem
+const ARVORE_NOVA = { ...ARVORE, historias: [...ARVORE.historias, historia(106, FABRICA, "planejada", null)] };
 
 const pronta = (arvore: unknown) => ({ status: 200, corpo: JSON.stringify(arvore), em: Date.now(), versao: 1 });
+const atraso = (ms: number) => new Promise<void>((ok) => setTimeout(ok, ms));
 const agenda = () => new Request(`${ORIGEM}/api/agile/rituais?factory=${FABRICA}`);
 const pede = (rota: string, corpo: unknown) =>
   new Request(`${ORIGEM}${rota}`, { method: "POST", headers: { origin: ORIGEM, "content-type": "application/json" }, body: JSON.stringify(corpo) });
@@ -66,7 +69,7 @@ beforeEach(() => {
   fakes.arvore.mockReset();
   fakes.arvore.mockReturnValue(ARVORE);
   fakes.naHora = { pede: vi.fn(async () => pronta(ARVORE)) };
-  fakes.prontas = { pede: vi.fn(async () => pronta(ARVORE)) };
+  fakes.prontas = { pede: vi.fn(async () => pronta(ARVORE)), atualiza: vi.fn(async () => pronta(ARVORE)) };
 });
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -103,8 +106,8 @@ test("RIT-3 falha: se a resposta pronta não sai, a Agenda monta a árvore aqui 
   expect(await r.json()).toEqual(estadoDosRituais(FABRICA, new Date(AGORA), 2));
 });
 
-// RIT-4 (B-2, R-11): iniciar não monta a árvore; entrar e fechar pedem a conta nova (prontas), nunca a guardada, e não a montam aqui.
-test("RIT-4 B-2 iniciar não monta a árvore; entrar e fechar a sprint pedem a conta nova e não a montam aqui", async () => {
+// RIT-4 (B-1, B-2; decisão de 25/12): iniciar não monta a árvore; entrar lê a resposta guardada (naHora); fechar pede a conta nova (atualiza) e não a monta aqui.
+test("RIT-4 B-1 B-2 iniciar não monta a árvore; entrar lê a guardada; fechar pede a conta nova e não a monta aqui", async () => {
   const inicia = await POST_SPRINTS(pede("/api/agile/sprints", { acao: "iniciar", factory: FABRICA }));
   expect(inicia.status).toBe(200);
   expect(fakes.arvore).not.toHaveBeenCalled();
@@ -112,25 +115,65 @@ test("RIT-4 B-2 iniciar não monta a árvore; entrar e fechar a sprint pedem a c
   const entra = await POST_SPRINTS(pede("/api/agile/sprints", { acao: "entrar", factory: FABRICA, historia: 101 }));
   expect(entra.status).toBe(200);
   expect(fakes.arvore).not.toHaveBeenCalled();
-  expect(fakes.prontas.pede).toHaveBeenCalledWith(`${BASE}/api/agile`);
-  expect(fakes.naHora.pede).not.toHaveBeenCalled();
+  expect(fakes.naHora.pede).toHaveBeenCalledWith(`${BASE}/api/agile`);
+  expect(fakes.prontas.pede).not.toHaveBeenCalled();
 
   const fecha = await POST_SPRINTS(pede("/api/agile/sprints", { acao: "fechar", factory: FABRICA }));
   expect(fecha.status).toBe(200);
   expect(fakes.arvore).not.toHaveBeenCalled();
+  expect(fakes.prontas.atualiza).toHaveBeenCalledWith(`${BASE}/api/agile`);
 });
 
-// RIT-5 (B-2, R-11): a escrita da Agenda (aqui, cancelar um ritual) lê a conta nova, nunca a guardada, e não monta a árvore aqui.
-test("RIT-5 B-2 a escrita da Agenda pede a conta nova e não monta a árvore", async () => {
+// RIT-5 (B-1; decisão de 25/12): salvar um ritual lê a resposta guardada, não pede a conta nova e não monta a árvore aqui.
+test("RIT-5 B-1 salvar um ritual lê a resposta guardada, não pede a conta nova e não monta a árvore", async () => {
   const r = await POST_RITUAIS(pede("/api/agile/rituais", { acao: "cancelar", factory: FABRICA, chave: "Refinamento" }));
   expect(r.status).not.toBe(500);
   expect(fakes.arvore).not.toHaveBeenCalled();
-  expect(fakes.prontas.pede).toHaveBeenCalledWith(`${BASE}/api/agile`);
-  expect(fakes.naHora.pede).not.toHaveBeenCalled();
+  expect(fakes.naHora.pede).toHaveBeenCalledWith(`${BASE}/api/agile`);
+  expect(fakes.prontas.pede).not.toHaveBeenCalled();
 });
 
 // RIT-6 (entrada): factory que o registro não tem segue 404, com ou sem resposta pronta.
 test("RIT-6 entrada: factory que o registro não tem segue 404", async () => {
   const r = await GET(new Request(`${ORIGEM}/api/agile/rituais?factory=nao-existe`));
   expect(r.status).toBe(404);
+});
+
+// RIT-7 (B-3, o defeito): fechar com a conta nova mais lenta que ESPERA_MS. A conta nova sai, e a árvore não é montada aqui.
+// Caso real: a linha à parte demora, e `prontas.pede` devolve a guardada, velha, depois de ESPERA_MS. Aqui `pede` faz isso.
+test("RIT-7 B-3 fechar com a conta nova mais lenta que ESPERA_MS usa a conta nova e não monta a árvore", async () => {
+  await POST_SPRINTS(pede("/api/agile/sprints", { acao: "iniciar", factory: FABRICA }));
+  await POST_SPRINTS(pede("/api/agile/sprints", { acao: "entrar", factory: FABRICA, historia: 101 }));
+  fakes.prontas.pede = vi.fn(async () => {
+    await atraso(ESPERA_MS + 500);
+    return { ...pronta(ARVORE), em: 0 };
+  });
+  fakes.prontas.atualiza = vi.fn(async () => {
+    await atraso(ESPERA_MS + 500);
+    return pronta(ARVORE_NOVA);
+  });
+  const fecha = await POST_SPRINTS(pede("/api/agile/sprints", { acao: "fechar", factory: FABRICA }));
+  expect(fakes.arvore).not.toHaveBeenCalled();
+  expect(fecha.status).toBe(200);
+  expect(fakes.prontas.atualiza).toHaveBeenCalledWith(`${BASE}/api/agile`);
+});
+
+// RIT-8 (B-3, falha): se a linha da conta nova falha, fechar monta a árvore aqui, uma vez, e fecha com ela.
+test("RIT-8 B-3 fechar com a conta nova que falha monta a árvore aqui, uma vez", async () => {
+  await POST_SPRINTS(pede("/api/agile/sprints", { acao: "iniciar", factory: FABRICA }));
+  fakes.prontas.atualiza = vi.fn(async () => {
+    throw new Error("linha saiu");
+  });
+  const fecha = await POST_SPRINTS(pede("/api/agile/sprints", { acao: "fechar", factory: FABRICA }));
+  expect(fakes.arvore).toHaveBeenCalledTimes(1);
+  expect(fecha.status).toBe(200);
+});
+
+// RIT-9 (B-1, acabou de nascer): entrar numa história que a resposta guardada não tem monta a árvore aqui, uma vez, e entra.
+test("RIT-9 B-1 entrar numa história que a guardada não tem monta a árvore uma vez e entra", async () => {
+  await POST_SPRINTS(pede("/api/agile/sprints", { acao: "iniciar", factory: FABRICA }));
+  fakes.arvore.mockReturnValue(ARVORE_NOVA);
+  const entra = await POST_SPRINTS(pede("/api/agile/sprints", { acao: "entrar", factory: FABRICA, historia: 106 }));
+  expect(fakes.arvore).toHaveBeenCalledTimes(1);
+  expect(entra.status).toBe(200);
 });

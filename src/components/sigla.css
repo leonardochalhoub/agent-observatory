@@ -15,3 +15,17 @@
 /* nos relatórios, a coluna da chave sai: a sigla vai junto do nome; no link, a folga é a dele */
 .rel .rel-velhas li { grid-template-columns: minmax(0, 1fr) auto; }
 .rel-falta a > .sigla { margin: 0; }
+
+/* cartões de Tarefas e de Traces e célula de Traces: linha própria, sem margem */
+.tarefa-link > .sigla, .trace-cartao > .sigla { margin: 0; }
+.traces-tabela td > .sigla { display: block; margin: 0; }
+/* página da tarefa: o vão do topo já separa; abaixo de 900 px o título desce (order 3) e a sigla vai na linha logo antes dele */
+.tarefa-topo > .sigla { margin: 0; }
+@media (max-width: 899px) { .tarefa-topo > .sigla { order: 3; flex-basis: 100%; } }
+/* Execuções: aparece e some junto com o atalho da tarefa (mesmo corte de .run-atalho) */
+.run-de > .sigla { display: none; flex: none; margin-inline-end: -6px; }
+@container (min-width: 600px) { .run-de > .sigla { display: block; } }
+/* causas: a sigla é a quarta coluna da linha; lições: o vão da linha é 12 px */
+.dc-lista li:has(> .sigla) { grid-template-columns: auto fit-content(100%) minmax(20px, 1fr) auto; }
+.dc-lista li > .sigla { margin: 0; line-height: 18px; }
+.al-det li > .sigla { margin-inline-end: -6px; }

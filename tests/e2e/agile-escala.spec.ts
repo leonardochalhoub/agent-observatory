@@ -30,6 +30,8 @@ const historiaJson = () => ({
   criadaEm: "2026-12-22T12:00:00Z", comecouEm: "2026-12-22T12:05:00Z", atualizadaEm: AGORA_ISO, terminadaEm: null, notaFinal: null,
   pergunta: null, espera: null, prs: [],
   conversa: { completa: true, comentarios: 0, doDono: 0, acontecimentos: [] },
+  // os sete marcos do contrato `Marcos` (src/server/tarefas.ts): a aba Conversa lê `marcos` com Object.keys, então falta quebra a página
+  marcos: { pedida: "2026-12-22T12:00:00Z", comecou: "2026-12-22T12:05:00Z", esperandoVoce: null, esperando: null, ultimoSinal: null, concluida: null, cancelada: null },
 });
 
 /** A tarefa 77 na árvore do Agile, como o servidor a entrega (R-4: `pontos` é null sem valor do dono). */

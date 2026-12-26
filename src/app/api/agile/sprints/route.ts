@@ -19,15 +19,35 @@ const recusaDe = (motivo: Motivo): Response => Response.json({ erro: RECUSA[moti
 const invalido = (): Response => Response.json({ erro: "parâmetro inválido" }, { status: 400 });
 const AGILE = `${BASE}/api/agile`;
 
-/**
- * Escrita: a conta nova (`prontas`), nunca a guardada. Só vale a conta que começou depois de o pedido chegar, porque ela já lê o banco
- * com as gravações feitas antes dele. Sem ela (ou se a espera estoura e devolve a guardada), a árvore sai aqui, do banco agora.
- */
-async function arvoreParaGravar(): Promise<Agile> {
-  const chegou = Date.now();
+/** A árvore da resposta guardada de `/api/agile`, de qualquer idade; `null` se não há, ou se a conta falha. */
+async function arvoreGuardada(): Promise<Agile | null> {
   try {
-    const p = await runtime().prontas?.pede(AGILE);
-    if (p !== undefined && p.status === 200 && p.em >= chegou) return JSON.parse(p.corpo) as Agile;
+    const p = await runtime().naHora?.pede(AGILE);
+    if (p !== undefined && p.status === 200) return JSON.parse(p.corpo) as Agile;
+  } catch {
+    // sem o erro: pode citar caminho ou conteúdo
+  }
+  return null;
+}
+
+/**
+ * Entrar e sair: as vivas da factory da resposta guardada. Se ela não tem a história, ou não há guardada, a árvore sai aqui, uma vez.
+ */
+async function vivasDe(factory: string, historia: number): Promise<number[]> {
+  const vivas = (agile: Agile): number[] => agile.historias.filter((h) => h.factory === factory && h.coluna !== null).map((h) => h.numero);
+  const guardada = await arvoreGuardada();
+  if (guardada !== null && vivas(guardada).includes(historia)) return vivas(guardada);
+  return vivas(arvore(runtime().db));
+}
+
+/**
+ * Fechar grava pontos e situação: a conta nova (`atualiza`), que começa depois do pedido e sem o limite de ESPERA_MS.
+ * Se ela falha ou não dá 200, a árvore sai aqui, uma vez.
+ */
+async function arvoreNova(): Promise<Agile> {
+  try {
+    const p = await runtime().prontas?.atualiza(AGILE);
+    if (p !== undefined && p.status === 200) return JSON.parse(p.corpo) as Agile;
   } catch {
     // sem o erro: pode citar caminho ou conteúdo
   }
@@ -81,9 +101,7 @@ export async function POST(request: Request): Promise<Response> {
       const historia = corpo.historia;
       if (typeof historia !== "number" || !Number.isSafeInteger(historia)) return invalido();
       // só o que está nas vivas da factory: a coluna nula (cancelada) fica de fora
-      const vivas = (await arvoreParaGravar())
-        .historias.filter((h) => h.factory === factory && h.coluna !== null)
-        .map((h) => h.numero);
+      const vivas = await vivasDe(factory, historia);
       const r = pertencer(factory, historia, acao === "entrar" ? "entrar" : "sair", now(), vivas);
       if (!r.ok) return recusaDe(r.motivo);
       if (r.valor.mudou) avisaGravacao();
@@ -94,7 +112,7 @@ export async function POST(request: Request): Promise<Response> {
     if (decisoes === null) return invalido();
     // só as da sprint (membros), vivas e da factory; as de coluna nula (canceladas) ficam de fora
     const dosMembros = new Set(estadoDasSprints(factory, now()).membros.map((m) => m.numero));
-    const historias = (await arvoreParaGravar())
+    const historias = (await arvoreNova())
       .historias.filter((h) => h.factory === factory && h.coluna !== null && dosMembros.has(h.numero))
       .map((h) => ({ numero: h.numero, titulo: h.titulo, pontos: h.pontos?.valor ?? null, coluna: h.coluna }));
     const r = fechaSprint(factory, now(), decisoes, historias);
