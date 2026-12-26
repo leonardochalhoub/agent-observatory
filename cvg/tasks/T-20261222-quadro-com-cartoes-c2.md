@@ -33,14 +33,18 @@ execution_backend: any
 signed_off: true
 signed_off_by: supervisor:Heloísa
 signed_off_at: 2026-12-26T02:34:35Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T02:49:28Z
 evidence_refs: []
 
 tests:
   na: "testes do supervisor (tests/unit/quadro-com-cartoes.spec.ts e os casos QU-2, QS-1, QS-3 e QS-4 em tests/e2e/agile-quadro-sprint.spec.ts), commitados antes do bind"
 signed_off_sig: hmac-sha256-v3:705d1b9b:d1d3ddbe7f1514975a028e7c9f5141d084f4e724bbc488c7f7dc074084ffcbf8
+accepted_tier: 1
+accepted_attempt_id: 70d8cc09-2c11-4e7e-a049-ffa383ef148e
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:d1d3ddbe7f1514975a028e7c9f5141d084f4e724bbc488c7f7dc074084ffcbf8
+acceptance_record_digest: sha256:c541ba4898e3335b63a9eb66bff746e569fca3170132ca0c9fd0e06ca2dc5d8e
 ---
 
 Papel: worker Rui | especialista-telas.
