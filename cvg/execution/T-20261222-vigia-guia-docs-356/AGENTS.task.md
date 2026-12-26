@@ -4,7 +4,7 @@
 
 - **Spec (canonical):** `cvg/tasks/T-20261222-vigia-guia-docs-356.md`
 - **Contract:** `cvg/execution/T-20261222-vigia-guia-docs-356/execution-profile.yaml`
-- **Epoch:** `T-20261222-vigia-guia-docs-356@533dd7e6b329`
+- **Epoch:** `T-20261222-vigia-guia-docs-356@296aecf6f3f4`
 - **Project conventions:** `CLAUDE.md` (read it once; it is the router)
 
 ## Goal
@@ -18,6 +18,7 @@ Fechar a guia já validada com a navegação e a documentação em sincronia.
 - `README.pt-BR.md`
 - `tests/unit/bots-tela.spec.ts`
 - `tests/unit/docs.spec.ts`
+- `tests/unit/idioma.spec.ts`
 
 **Never touch:**
 

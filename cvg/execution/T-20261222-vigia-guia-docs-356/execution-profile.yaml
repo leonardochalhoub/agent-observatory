@@ -11,7 +11,7 @@
         "epoch_change"
       ]
     },
-    "epoch": "T-20261222-vigia-guia-docs-356@533dd7e6b329",
+    "epoch": "T-20261222-vigia-guia-docs-356@296aecf6f3f4",
     "grants": [
       {
         "capability": "fs.read",
@@ -33,7 +33,8 @@
           "README.md",
           "README.pt-BR.md",
           "tests/unit/bots-tela.spec.ts",
-          "tests/unit/docs.spec.ts"
+          "tests/unit/docs.spec.ts",
+          "tests/unit/idioma.spec.ts"
         ]
       },
       {
@@ -59,7 +60,8 @@
           "README.md",
           "README.pt-BR.md",
           "tests/unit/bots-tela.spec.ts",
-          "tests/unit/docs.spec.ts"
+          "tests/unit/docs.spec.ts",
+          "tests/unit/idioma.spec.ts"
         ]
       },
       {
@@ -301,7 +303,7 @@
     "id": "T-20261222-vigia-guia-docs-356",
     "spec_ref": {
       "path": "cvg/tasks/T-20261222-vigia-guia-docs-356.md",
-      "sha256": "533dd7e6b329f394537ddf0ba868bbc5bb8560b47cbc1716d89d90ee93ebcf73"
+      "sha256": "296aecf6f3f48ae59218dab8a35739ec9d1183ea9bbc81b48b1a4ea1159bedae"
     }
   },
   "topology": {
