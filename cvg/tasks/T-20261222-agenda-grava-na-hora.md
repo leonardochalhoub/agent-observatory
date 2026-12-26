@@ -35,6 +35,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/agenda-na-hora.spec.ts
+signed_off: true
+signed_off_by: supervisor:Helena
+signed_off_at: 2026-12-26T12:53:10Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:6940840c953c5c496a9a1b910817c3ac1d552fa117c95cb4813314c700d11851
 ---
 
 # Agenda grava na hora: ritual e entrar/sair leem a guardada
