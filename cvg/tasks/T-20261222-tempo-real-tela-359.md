@@ -52,8 +52,8 @@ tests:
     - tests/e2e/tempo-real-png.spec.ts
 signed_off: true
 signed_off_by: supervisor:Leo
-signed_off_at: 2026-12-26T18:24:18Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:52c9233dc9fbf4efc946fb1df4b96b0bdd9bbbe6e6ebf4bdaa4b4509e6679536
+signed_off_at: 2026-12-26T18:27:43Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:9b6325a3c46acc0d5961d29604a99c90078582c10537c23b1425a0ea5b64a961
 ---
 Papel: worker painel-tempo | especialista-telas.
 
