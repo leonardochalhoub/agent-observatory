@@ -17,6 +17,7 @@ touches_paths:
   - src/components/Factories.tsx
   - src/components/tarefas.css
   - src/components/factories.css
+  - tests/e2e/datas-em-colunas.spec.ts
 creates_paths: []
 source_note: "Defeito do PR 529: em /tarefas as três datas saem coladas; amostra ~/.local/state/obs-232/amostra/datas.css"
 created: 2026-12-25T23:50:00Z
@@ -48,6 +49,7 @@ Papel: worker Davi | especialista-telas.
 # Datas em colunas: o dia em cima e a hora embaixo, em três colunas que não se tocam, em /tarefas e na página da factory
 
 ## Pedido do dono
+"no kanban e nas tarefas tanto em factories quanto em tarefas, quero que apareça date times utc-3 dos milestones importantes" (23/12).
 No /tarefas as três datas dos passos (Pedida, Começou, Concluída) saem coladas, "25/12 23:2625/12 23:28–", porque a lista não tem CSS para elas. A página da factory tem o mesmo padrão.
 
 ## Goal
@@ -58,11 +60,11 @@ Em /tarefas e na página da factory, cada data mostra o dia em cima e a hora emb
 - Amostra de CSS (colada abaixo, só o que o painel ainda não tem). Desta folha entram só as regras de `.d-dia`, `.d-hora`, do `.tarefa-datas` e do `.factory-tarefa-datas` que o teste mede; o resto da amostra não se aplica a estas duas telas.
 
 ## Behavior
-- **B-1** — Em /tarefas, cada data é um bloco com o dia (`.d-dia`) e, quando há, a hora (`.d-hora`) embaixo do dia. (DE-1)
-- **B-2** — As três datas de um cartão ficam em colunas de 92 px, com pelo menos 4 px de vão, na mesma linha, e cada coluna cai no mesmo x em todos os cartões. (DE-1, DE-2)
-- **B-3** — Na página da factory, as mesmas três colunas, com o mesmo formato. (DE-2)
-- **B-4** — O cartão de /tarefas e a linha da factory não estouram: a rolagem horizontal do cartão é zero em 390, 984 e 1272 px, e a última coluna cabe dentro do cartão. (DE-1, DE-2)
-- **B-5** — O texto do passo não muda: `textContent` segue "23/12 14:07" (o espaço fica no DOM), e o traço "–" segue sem hora. (DE-1)
+- **B-1** — Em /tarefas, cada data é um bloco com o dia (`.d-dia`) e, quando há, a hora (`.d-hora`) embaixo do dia. (DE-1) [pedido: "quero que apareça date times utc-3 dos milestones importantes"]
+- **B-2** — As três datas de um cartão ficam em colunas de 92 px, com pelo menos 4 px de vão, na mesma linha, e cada coluna cai no mesmo x em todos os cartões. (DE-1, DE-2) [pedido: "quero que apareça date times utc-3 dos milestones importantes"]
+- **B-3** — Na página da factory, as mesmas três colunas, com o mesmo formato. (DE-2) [pedido: "quero que apareça date times utc-3 dos milestones importantes"]
+- **B-4** — O cartão de /tarefas e a linha da factory não estouram: a rolagem horizontal do cartão é zero em 390, 984 e 1272 px, e a última coluna cabe dentro do cartão. (DE-1, DE-2) [pedido: "quero que apareça date times utc-3 dos milestones importantes"]
+- **B-5** — O texto do passo não muda: `textContent` segue "23/12 14:07" (o espaço fica no DOM), e o traço "–" segue sem hora. (DE-1) [pedido: "quero que apareça date times utc-3 dos milestones importantes"]
 
 ## Guardrails
 - Não mudar o texto de `dataDoPasso`, nem as classes `data-testid` e `aria-label` que os testes de datas já usam.
@@ -71,6 +73,14 @@ Em /tarefas e na página da factory, cada data mostra o dia em cima e a hora emb
 
 ## Open Questions
 (nenhuma)
+
+## Bordas
+- entrada: passo sem data mostra o traço na coluna dele (eval_2)
+- legado: o texto das datas continua o mesmo de DP-E4 e DP-E5 (eval_2)
+- colisao: n/a — nenhum nome ou chave novo
+- tempo: n/a — a conta das datas não muda
+- falha: cartão a 390 px não estoura nem rola de lado (eval_2)
+- real: n/a — dados inventados; o supervisor olha a prévia
 
 ## Success Criteria
 
@@ -140,8 +150,8 @@ eval_1 && eval_2
 
 ## Papéis
 - supervisor: Teo | agentspec:architect:the-planner
-- worker: Mauro | task-architect (contrato)
-- worker: Davi | especialista-telas (código e teste)
+- worker: Mauro | task-architect
+- worker: Davi | especialista-telas
 - juiz: Bruno | agentspec:python:code-reviewer
 
 ## Rollback Plan
