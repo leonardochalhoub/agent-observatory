@@ -1,5 +1,5 @@
 ---
-id: T-20261222-como-no-padrao-c2
+id: T-20261222-como-no-padrao-d
 title: "Como trabalhamos: fundo, cartões e letra das outras visões, e baixar a página em PDF"
 titulo: "Como trabalhamos no padrão do site, com PDF para baixar"
 status: ready
@@ -36,7 +36,7 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: true
+signed_off: false
 evidence_refs: []
 
 tests:
@@ -45,9 +45,8 @@ tests:
     - tests/e2e/como-no-padrao.spec.ts
     - tests/fixtures/como/medida-inventada.json
     - tests/fixtures/como/textos-antes.json
-signed_off_by: supervisor:Miguel
-signed_off_at: 2026-12-26T03:56:13Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:05f335a4c1887c6c8054b0277472f07f9f0ac2720dc7ee1588d96d7ea7bcf180
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 
 # Como trabalhamos no padrão do site, com PDF para baixar
@@ -292,8 +291,8 @@ Tokenomics ganhou a peça na tarefa 325 (folha `tokenomics-pdf`, PR 528): o nave
 
 ## Ciclo anterior
 
-- causa: CT-7 media altura já vermelha na base (675 px)
-- correcao: tirar do teste a altura da árvore, reaproveitando o código
+- causa: eval de tela caiu no laço e passa 14 de 14 no mesmo código
+- correcao: rodar de novo com o código guardado
 - skill: factory-licoes
 
 ## Goal
