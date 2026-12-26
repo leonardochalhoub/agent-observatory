@@ -17,13 +17,19 @@ touches_paths:
   - tests/
 creates_paths: []
 signed_off: true
-accepted: false
+accepted: true
 tests:
   paths:
     - tests/unit/orca-worker-show.spec.ts
 signed_off_by: supervisor:Ada
 signed_off_at: 2026-12-26T18:15:51Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:2d9967f85cc75769599484dd56de92e022ed3b81010b212fe0b9382a62981c1f
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T18:17:31Z
+accepted_tier: 1
+accepted_attempt_id: 9a134bbb-6356-48ee-9c24-4a72e02dc7a1
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:2d9967f85cc75769599484dd56de92e022ed3b81010b212fe0b9382a62981c1f
+acceptance_record_digest: sha256:8b5f0560a8c2e3f0297b8c20da3b3f82f4f2e53ce0f647b30c7fb6e94dbd8ac6
 ---
 
 # WORKERS do SUPERVISOR Codex na tarefa
