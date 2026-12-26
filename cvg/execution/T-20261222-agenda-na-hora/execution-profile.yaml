@@ -11,7 +11,7 @@
         "epoch_change"
       ]
     },
-    "epoch": "T-20261222-agenda-na-hora@f699bf264a62",
+    "epoch": "T-20261222-agenda-na-hora@107103913d75",
     "grants": [
       {
         "capability": "fs.read",
@@ -305,7 +305,7 @@
     "id": "T-20261222-agenda-na-hora",
     "spec_ref": {
       "path": "cvg/tasks/T-20261222-agenda-na-hora.md",
-      "sha256": "f699bf264a62847c4ea7ab9157b2e1bf3b77cff420a1d5d320f819dbbee92528"
+      "sha256": "107103913d7570f854a1a063b4649416e3e9d8c86879006e03d5398fbc80addd"
     }
   },
   "topology": {

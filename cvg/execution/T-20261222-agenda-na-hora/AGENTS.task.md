@@ -4,7 +4,7 @@
 
 - **Spec (canonical):** `cvg/tasks/T-20261222-agenda-na-hora.md`
 - **Contract:** `cvg/execution/T-20261222-agenda-na-hora/execution-profile.yaml`
-- **Epoch:** `T-20261222-agenda-na-hora@f699bf264a62`
+- **Epoch:** `T-20261222-agenda-na-hora@107103913d75`
 - **Project conventions:** `CLAUDE.md` (read it once; it is the router)
 
 ## Goal
