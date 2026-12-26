@@ -121,6 +121,14 @@ describe("bots-nota9", () => {
     expect(F.casasDaLista([30_000_000_000, 40_000])).toBe(5);
     expect(F.usdNaLista(null, 5)).toBe("sem dado");
     expect([30_000_000_000, 40_000_000, 40_000].map((nano: number) => F.usdNaLista(nano, 5))).toEqual(["≈ US$ 30,00000", "≈ US$ 0,04000", "≈ US$ 0,00004"]);
+    // T-20261222-bots-nota9-d: o ruído binário de 0,0095 (que o toFixed(20) mostrava) não conta como casa
+    // 9.458.230 nano = 0,00945823 US$ -> "0,0095" (4 casas); 1.234.567 nano = 0,001234567 US$ -> 4 casas; 7.000.000 nano = 0,007 US$ -> 3 casas
+    expect(F.casasDaLista([9_458_230])).toBe(4);
+    expect(F.casasDaLista([1_234_567])).toBe(4);
+    expect(F.casasDaLista([7_000_000])).toBe(3);
+    expect(F.casasDaLista([9_458_230, 30_000_000_000])).toBe(4);
+    expect(F.usdNaLista(9_458_230, F.casasDaLista([9_458_230]))).toBe("≈ US$ 0,0095");
+    expect(F.usdNaLista(1_234_567, F.casasDaLista([1_234_567]))).toBe("≈ US$ 0,0012");
     define("pt");
   });
 

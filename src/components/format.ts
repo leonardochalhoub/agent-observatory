@@ -74,7 +74,9 @@ export function casasDaLista(nanos: (number | null)[]): number {
     if (nano === null) continue;
     const v = nano / 1e9;
     if (v > 0 && v < 0.01) {
-      const decimais = Number(v.toPrecision(2)).toFixed(20).replace(/0+$/, "").split(".")[1]!.length;
+      // toExponential(1) não mostra o ruído binário (o toFixed(20) mostrava): "9.5e-3" pede 3 + 1 casas; "7.0e-3", só 3
+      const [mantissa, expoente] = v.toExponential(1).split("e");
+      const decimais = -Number(expoente) + (mantissa!.endsWith("0") ? 0 : 1);
       casas = Math.max(casas, decimais);
     }
   }
