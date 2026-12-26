@@ -22,6 +22,8 @@ touches_paths:
   - src/app/api/provenance/route.ts
   - src/app/api/tokenomics/camadas/route.ts
   - src/app/api/traces/route.ts
+  - tests/unit/periodos-nove.spec.ts
+  - tests/unit/periodos-nove-rotas.spec.ts
 creates_paths: []
 source_note: "tarefa 327, folha A: períodos"
 created: 2026-12-26T00:00:00Z
@@ -36,16 +38,13 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: true
+signed_off: false
 evidence_refs: []
 
 tests:
   paths:
     - tests/unit/periodos-nove.spec.ts
     - tests/unit/periodos-nove-rotas.spec.ts
-signed_off_by: supervisor:Caio
-signed_off_at: 2026-12-26T04:30:18Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:2d6e8619b6423a320b57d57e5968c5f074a229fcc229262d8448d63de409d234
 ---
 
 # Os períodos novos no calendário e nas rotas
@@ -77,7 +76,7 @@ O calendário e as rotas sabem as quatro janelas que faltam.
 ## Bordas
 - entrada: chave desconhecida segue 400 nas rotas e `RangeError` no calendário (tests/unit/periodos-nove-rotas.spec.ts, eval_1)
 - legado: hoje, semana, mês, 6 meses e intervalo não mudam (tests/unit/anterior.spec.ts, eval_1)
-- colisao: "dia" continua sendo Hoje; "24h" é outra chave
+- colisao: "dia" continua sendo Hoje; "24h" é outra chave (tests/unit/periodos-nove.spec.ts, eval_1)
 - tempo: virada do ano em ontem; mesmo minuto em 24h; horário de São Paulo, qualquer TZ da máquina (tests/unit/periodos-nove.spec.ts, eval_1)
 - falha: n/a — função pura e validação de entrada
 - real: n/a — sem serviço externo
@@ -132,6 +131,7 @@ Reverter o commit da folha; não há dado nem banco envolvido.
 ## Papéis
 - supervisor: Caio | agentspec:architect:genai-architect
 - worker: Lia | especialista-telas
+- juiz: Vera | agentspec:python:code-reviewer
 
 ## Observability Hooks
 (none)
