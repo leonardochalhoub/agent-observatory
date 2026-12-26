@@ -74,3 +74,8 @@
   .vg-modelo { display: flex; flex-direction: column; line-height: 14px; overflow-wrap: anywhere; }
   .vg-ponto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
+
+/* até 640 px o Vigia tem a sua linha de 44 px (quadro.css): sem margem negativa, nada passa dela */
+@media (max-width: 640px) {
+  .vigia-olho, .vg-dados { margin-block: 0; }
+}
