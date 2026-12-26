@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-26T13:13:42Z
-graph_revision_digest: sha256:bd571d828d0a0e6ae3a8c67b3cb6268d9800c4656cb0b498168441ea915897e0
+graph_revision_digest: sha256:b966212f63749dac2f4d5e8e650b1b475c6ab86c4c682b1ccba93b9e6e4e89fc
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1223,6 +1223,12 @@ tasks:
   effort: S
   last_validated: 2026-12-26T13:13:42Z
   validator_version: 2
+- id: T-20261222-agenda-grava-na-hora
+  path: cvg/tasks/T-20261222-agenda-grava-na-hora.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-26T13:13:42Z
+  validator_version: 2
 - id: T-20261222-agenda-na-hora
   path: cvg/tasks/T-20261222-agenda-na-hora.md
   status: ready
@@ -1719,6 +1725,12 @@ tasks:
   path: cvg/tasks/T-20261222-conversa-numeros.md
   status: ready
   effort: XS
+  last_validated: 2026-12-26T13:13:42Z
+  validator_version: 2
+- id: T-20261222-convite-em-arquivo-c2
+  path: cvg/tasks/T-20261222-convite-em-arquivo-c2.md
+  status: ready
+  effort: S
   last_validated: 2026-12-26T13:13:42Z
   validator_version: 2
 - id: T-20261222-custo-pequeno-c2
@@ -2429,6 +2441,24 @@ tasks:
   effort: S
   last_validated: 2026-12-26T13:13:42Z
   validator_version: 2
+- id: T-20261222-pessoas-como-na-amostra
+  path: cvg/tasks/T-20261222-pessoas-como-na-amostra.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-26T13:13:42Z
+  validator_version: 2
+- id: T-20261222-pessoas-e-subtarefas-dados
+  path: cvg/tasks/T-20261222-pessoas-e-subtarefas-dados.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-26T13:13:42Z
+  validator_version: 2
+- id: T-20261222-pessoas-e-subtarefas-tela-d
+  path: cvg/tasks/T-20261222-pessoas-e-subtarefas-tela-d.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-26T13:13:42Z
+  validator_version: 2
 - id: T-20261222-ponto-de-partida-c2
   path: cvg/tasks/T-20261222-ponto-de-partida-c2.md
   status: ready
@@ -2727,6 +2757,12 @@ tasks:
   path: cvg/tasks/T-20261222-spec-na-tela.md
   status: ready
   effort: S
+  last_validated: 2026-12-26T13:13:42Z
+  validator_version: 2
+- id: T-20261222-subtarefa-na-hora
+  path: cvg/tasks/T-20261222-subtarefa-na-hora.md
+  status: ready
+  effort: XS
   last_validated: 2026-12-26T13:13:42Z
   validator_version: 2
 - id: T-20261222-supervisor-na-hora
@@ -3575,6 +3611,7 @@ ready_queue:
   - T-20261222-aba-factories-c2
   - T-20261222-acertos-no-celular
   - T-20261222-agenda-984-305-c2
+  - T-20261222-agenda-grava-na-hora
   - T-20261222-agenda-na-hora
   - T-20261222-agentes-conta-d
   - T-20261222-agentes-desenho-copia
@@ -3658,6 +3695,7 @@ ready_queue:
   - T-20261222-consertos-317c
   - T-20261222-conversa-na-tarefa-c2
   - T-20261222-conversa-numeros
+  - T-20261222-convite-em-arquivo-c2
   - T-20261222-custo-pequeno-c2
   - T-20261222-custo-pequeno
   - T-20261222-dashboard-acabamento-c2
@@ -3776,6 +3814,9 @@ ready_queue:
   - T-20261222-periodo-finops-tokenomics-d
   - T-20261222-periodo-listas
   - T-20261222-periodo-tarefas-agile-d
+  - T-20261222-pessoas-como-na-amostra
+  - T-20261222-pessoas-e-subtarefas-dados
+  - T-20261222-pessoas-e-subtarefas-tela-d
   - T-20261222-ponto-de-partida-c2
   - T-20261222-pontos-nota
   - T-20261222-pontos-painel-c2
@@ -3826,6 +3867,7 @@ ready_queue:
   - T-20261222-spec-le-as-reais
   - T-20261222-spec-lida
   - T-20261222-spec-na-tela
+  - T-20261222-subtarefa-na-hora
   - T-20261222-supervisor-na-hora
   - T-20261222-supervisor-que-volta
   - T-20261222-tarefa-cabe-e
@@ -3911,8 +3953,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 561
-  ready: 532
+  total: 567
+  ready: 538
   in_progress: 0
   blocked: 0
   done: 0

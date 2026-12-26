@@ -37,8 +37,8 @@ function semPontosDe(agile: Agile, factory: string): number {
 }
 
 /**
- * Leitura: a árvore da resposta pronta de `/api/agile` (a guardada, de qualquer idade, como em `reply`), com a hora dela.
- * Sem resposta pronta, ou se a conta falha, a árvore sai aqui, uma vez.
+ * Leitura e gravação de ritual: a árvore da resposta guardada de `/api/agile` (de qualquer idade, como em `reply`), com a hora dela.
+ * Sem resposta guardada, ou se a conta falha, a árvore sai aqui, uma vez.
  */
 async function arvoreParaLer(): Promise<{ agile: Agile; em: number }> {
   const em = Date.now();
@@ -49,21 +49,6 @@ async function arvoreParaLer(): Promise<{ agile: Agile; em: number }> {
     // sem o erro: pode citar caminho ou conteúdo
   }
   return { agile: arvore(runtime().db), em };
-}
-
-/**
- * Escrita: a conta nova (`prontas`), nunca a guardada. Só vale a conta que começou depois de o pedido chegar, porque ela já lê o banco
- * com as gravações feitas antes dele. Sem ela (ou se a espera estoura e devolve a guardada), a árvore sai aqui, do banco agora.
- */
-async function arvoreParaGravar(): Promise<Agile> {
-  const chegou = Date.now();
-  try {
-    const p = await runtime().prontas?.pede(AGILE);
-    if (p !== undefined && p.status === 200 && p.em >= chegou) return JSON.parse(p.corpo) as Agile;
-  } catch {
-    // sem o erro: pode citar caminho ou conteúdo
-  }
-  return arvore(runtime().db);
 }
 
 /** `?factory=`; sem ele, a primeira factory do registro. 404 para factory que o registro não tem. A resposta leva a hora da árvore lida. */
@@ -89,7 +74,8 @@ export async function POST(request: Request): Promise<Response> {
   if (!ehAcao(acao) || typeof factory !== "string" || factory === "") return invalido();
   if (typeof chave !== "string") return recusaDe("chave-desconhecida");
   try {
-    const semPontos = semPontosDe(await arvoreParaGravar(), factory);
+    const { agile } = await arvoreParaLer();
+    const semPontos = semPontosDe(agile, factory);
     const r = acaoDoRitual(factory, acao, chave, now(), semPontos, campos);
     if (!r.ok) return recusaDe(r.motivo);
     avisaGravacao();
