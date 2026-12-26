@@ -1,5 +1,5 @@
 ---
-id: T-20261222-pessoas-e-subtarefas-tela-c2
+id: T-20261222-pessoas-e-subtarefas-tela-d
 title: "Visão Pessoas na aba Agile e subtarefas na gaveta da história"
 titulo: "Mostrar as pessoas e as subtarefas das histórias"
 status: ready
@@ -44,9 +44,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: true
-signed_off_by: dono:item-335:e4809
-signed_off_at: 2026-12-26T07:47:19Z
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
@@ -59,7 +59,6 @@ tests:
     - tests/unit/pessoas-tela.spec.ts
     - tests/fixtures/idioma/pessoas.arquivos
     - tests/fixtures/idioma/pessoas.json
-signed_off_sig: hmac-sha256-v3:705d1b9b:b92e4509a7215e1e20ad2e1008b274a4b3e893e8e558ec3f81133259c02e335f
 ---
 
 # Visão Pessoas na aba Agile e subtarefas na gaveta da história
@@ -123,8 +122,8 @@ A amostra aprovada é o desenho: `~/.local/state/obs-f335/amostra/index.html` (f
 
 ## Ciclo anterior
 
-- causa: o contrato proibia o conserto do foco, não liberava agile.css e a unidade tinha limite de 5 s
-- correcao: liberar agile.css, pedir o conserto do foco e dar 20 s ao vitest
+- causa: a pílula Ao vivo não quebra a linha e sobra 3 px a 390
+- correcao: regra CSS da pílula escrita no contrato
 - skill: skills/factory-licoes
 
 ## Goal
