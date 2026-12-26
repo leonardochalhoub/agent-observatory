@@ -49,9 +49,10 @@ tests:
   paths:
     - tests/unit/bots-tela.spec.ts
     - tests/e2e/bots-tela.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Bruno
+signed_off_at: 2026-12-26T09:02:37Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:46c459c22e4e5a5f1ad25bb5feccca8e7e7264976cac9e84dec72b4fcccb8efe
 ---
 Papel: worker Caio | especialista-telas; leia a definição dele e atue como tal.
 
