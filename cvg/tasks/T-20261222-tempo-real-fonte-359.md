@@ -47,7 +47,7 @@ signed_off_at: (none)
 Papel: worker fonte-unica | task-architect.
 
 ## Pedido do dono
-A spec 359 v3 define início e fim do mesmo grupo como os extremos do decorrido e exige valores compartilhados entre tela e exportação. Na captura da TR-3, o cabeçalho mostra 30 min enquanto os detalhes mostram 19 h 20 min, porque RunTabs e Graph ainda derivam extremos dos nós.
+A spec 359 v3 define início e fim do mesmo grupo como os extremos do decorrido e diz "Tela e exportação DEVEM compartilhar os valores." A primeira folha preserva a semântica legada de `Node.startedAt`. Na captura da TR-3, o cabeçalho mostra 30 min enquanto os detalhes mostram 19 h 20 min, porque RunTabs e Graph ainda derivam extremos dos nós.
 
 ## Goal
 Fazer cabeçalho e PNG simples consumirem os mesmos `tempo.inicio`, `tempo.fim` e `tempo.decorridoMs`; usar extremos de nós só como fallback se o resumo estiver ausente.
@@ -57,8 +57,8 @@ Fazer cabeçalho e PNG simples consumirem os mesmos `tempo.inicio`, `tempo.fim` 
 
 ## Behavior
 - **B-1** [pedido: "início e fim do mesmo grupo"] Quando `tempo` existe, cabeçalho usa `tempo.inicio`, `tempo.fim` e `tempo.decorridoMs` apesar dos nós divergirem. TR-3 prova início, fim e duração.
-- **B-2** [pedido: "Tela e exportação compartilham os valores"] PNG simples usa os mesmos extremos e decorrido da tela; TR-3 compara as linhas renderizadas e `exif:UserComment` com a fixture.
-- **B-3** [pedido: "Node.startedAt ... conservam a semântica atual"] Sem `tempo` no payload, cabeçalho e PNG usam o intervalo dos nós como fallback. TR-4 prova início e duração.
+- **B-2** [pedido: "Tela e exportação DEVEM compartilhar os valores."] PNG simples usa os mesmos extremos e decorrido da tela; TR-3 compara as linhas renderizadas e `exif:UserComment` com a fixture.
+- **B-3** [pedido: "Node.startedAt"] Sem `tempo` no payload, cabeçalho e PNG usam o intervalo dos nós como fallback. TR-4 prova início e duração.
 - **B-4** [pedido: "mesmo grupo"] Preservar custo, tokens, equipe, linhas temporais do resumo e duração separada do despacho; `d.total.durationMs` não substitui o tempo da execução simples.
 
 ## Bordas
