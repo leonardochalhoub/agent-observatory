@@ -31,7 +31,7 @@ tracker_ref: (none)  # optional vendor-neutral backlink: <tracker>:<reference>
 execution_backend: any  # OPEN STRING naming the executor. L must use a backend listed in TASKSPEC_LONG_HORIZON_BACKENDS.
 signed_off: true
 signed_off_by: supervisor:Teo
-signed_off_at: 2026-12-26T09:14:54Z
+signed_off_at: 2026-12-26T09:15:27Z
 accepted: false  # flipped true by accept-task.sh AFTER execution — closes the loop (evals re-run from clean checkout + blast-radius + envelope)
 accepted_by: (none)
 accepted_at: (none)
@@ -40,8 +40,7 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/espera-do-expect.spec.ts
-
-signed_off_sig: hmac-sha256-v3:705d1b9b:93dc95904a8f3f075da29ffcec3f4ea3757b0dc0f585eebeefe14949acf264d2
+signed_off_sig: hmac-sha256-v3:705d1b9b:6d5e59013da6db9bedb660b661f73d2f763cfdb3e678f1a4c15ee65ba46e8ba7
 ---
 
 # Testes de tela esperam até 15 s por resposta
@@ -72,7 +71,7 @@ Uma linha na configuração, `expect: { timeout: 15_000 }`, e o teste `tests/e2e
 # eval_1: o elemento de 6 s e visto, e os tipos passam
 eval_1() {
   export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib"
-  test -f tests/e2e/espera-do-expect.spec.ts && npx playwright test tests/e2e/espera-do-expect.spec.ts && npm run typecheck
+  test -f tests/e2e/espera-do-expect.spec.ts && npm run build && npx playwright test tests/e2e/espera-do-expect.spec.ts && npm run typecheck
 }
 ```
 
@@ -117,6 +116,7 @@ Reverter o commit.
 ## Papéis
 - supervisor: Teo | claude-best-practices-specialist
 - worker: Nina | claude-best-practices-specialist
+- juiz: Vera | claude-best-practices-specialist
 
 ## Observability Hooks
 (none)
