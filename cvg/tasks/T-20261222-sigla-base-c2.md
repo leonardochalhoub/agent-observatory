@@ -54,6 +54,13 @@ tests:
 signed_off_by: supervisor:Clarice
 signed_off_at: 2026-12-26T10:15:34Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:433ba2a39f8c7774a14e7588f525af7dc1ef284b89075b9f9df5348f6bbcd216
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T10:31:59Z
+accepted_tier: 1
+accepted_attempt_id: 1824e5b6-9b9f-4bbf-b5d6-da8f207e1305
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:433ba2a39f8c7774a14e7588f525af7dc1ef284b89075b9f9df5348f6bbcd216
+acceptance_record_digest: sha256:809b4e6ac73c7d4b175e2031946892a0ebb4f25a9922e5206a8b6804303004aa
 ---
 
 # O nome da tarefa começa pela sigla no Dashboard e nas Factories
