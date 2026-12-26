@@ -3,7 +3,8 @@
 import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useReducer, useRef, useState } from "react";
 import { trechoDoArraste, trechoDoBotao, type Acao } from "./arrasto";
 import { PassoIcone } from "./Agora";
-import { comFactory } from "./FactoryNoTopo";
+import { useSearchParams } from "next/navigation";
+import { comFactory, qsDoPeriodo, usePeriodo } from "./FactoryNoTopo";
 import { BotaoPosicao, FaixaFalha, SeloOrdem, useArrasto, Vao, type NaMao } from "./MoverCartao";
 import type { quadro } from "@/server/quadro";
 import { cartaoDoPasso } from "@/lib/agora-texto";
@@ -414,7 +415,7 @@ function useCabem<I extends object>(secao: { current: HTMLElement | null }, cs: 
     const lista = secao.current?.querySelector(".quadro-lista");
     if (!lista || lista.clientWidth === 0) return;
     const alturas = guardadas.current;
-    lista.querySelectorAll('[data-testid="quadro-cartao"]').forEach((el, i) => alturas.set(cs[i]!, el.getBoundingClientRect().height));
+    lista.querySelectorAll('[data-testid="quadro-cartao"]').forEach((el, i) => alturas.set(cs[i]!, (el.closest("li") ?? el).getBoundingClientRect().height));
     const conhecidas: number[] = [];
     for (const c of cs) {
       const altura = alturas.get(c);
@@ -593,6 +594,7 @@ export function useColuna<I extends { numero: number; titulo: string; esperaVoce
   aoFalhar,
   atualiza,
   altura,
+  semGuardado,
 }: {
   coluna: { id: IdColuna; cartoes: I[] };
   /** a coluna com o dado de agora, e onde guardar a de quando o cartão foi pego */
@@ -616,12 +618,14 @@ export function useColuna<I extends { numero: number; titulo: string; esperaVoce
   atualiza: () => void;
   /** altura (px) da página que põe o quadro; sem ela, a da janela */
   altura?: number;
+  /** o link para um cartão desta coluna ignora o filtro guardado (sem apagá-lo) */
+  semGuardado?: boolean;
 }) {
   // `cs` é a coluna inteira (ordem e movimento); `daqui` é o que os filtros da página deixam ver
   const cs = c.cartoes;
   const daqui = passa ? cs.filter(passa) : cs;
   // o quadro só tem colunas no navegador (o dado chega por pedido): o texto guardado já vale no primeiro desenho
-  const [texto, setTexto] = useState(() => leTexto(chave));
+  const [texto, setTexto] = useState(() => (semGuardado ? "" : leTexto(chave)));
   const [emUso, setEmUso] = useState(false);
   const muda = (novo: string) => {
     setTexto(novo);
@@ -807,7 +811,7 @@ export function CabecaColuna({ c, periodo, id, texto, muda, filtrados, emUso, se
 }
 
 /** O sinal de cada situação: a forma também diz qual é, além da cor. */
-const SINAL: Record<IdColuna, React.ReactNode> = {
+export const SINAL: Record<IdColuna, React.ReactNode> = {
   planejada: <circle cx="6" cy="6" r="4.5" strokeDasharray="2.4 2.3" />,
   andamento: <circle cx="6" cy="6" r="4" fill="currentColor" />,
   esperando: (
@@ -914,7 +918,12 @@ interface PropsColuna {
   aoFalhar: (falha: Falha | null) => void;
   altura?: number;
   siglas: Chaves;
+  /** a tarefa de `historia=`, se está nesta coluna: a coluna abre já na chegada */
+  pedida: number | null;
 }
+
+/** O link para o outro quadro leva a factory e o período do endereço. */
+export const linkDoQuadro = (href: string, periodo: string, factory: string | null): string => comFactory(periodo ? `${href}${href.includes("?") ? "&" : "?"}${periodo.slice(1)}` : href, factory);
 
 interface Falha {
   titulo: string;
@@ -931,9 +940,10 @@ interface Mudanca {
   ordem: number[];
 }
 
-function ColunaQuadro({ c: viva, factory, passa, semNada, periodo, agora, escolhida, pausa, aoFiltrar, selo, aoMover, volta, desfaz, atualiza, aoFalhar, altura, siglas }: PropsColuna) {
+function ColunaQuadro({ c: viva, factory, passa, semNada, periodo, agora, escolhida, pausa, aoFiltrar, selo, aoMover, volta, desfaz, atualiza, aoFalhar, altura, siglas, pedida: historia }: PropsColuna) {
   const id = useId();
-  const [pedida, setAberta] = useState(false);
+  const periodoDoLink = qsDoPeriodo(usePeriodo().escolha);
+  const [pedida, setAberta] = useState(historia !== null);
   const secao = useRef<HTMLElement>(null);
   const botao = useRef<HTMLButtonElement>(null);
   // com o cartão na mão, a coluna fica com os dados de quando ele foi pego
@@ -967,6 +977,7 @@ function ColunaQuadro({ c: viva, factory, passa, semNada, periodo, agora, escolh
     aoFalhar,
     atualiza,
     altura,
+    semGuardado: historia !== null,
   });
 
   // até 900 px a faixa que rola de lado anula o `sticky`: com a coluna aberta, o cabeçalho desce junto com a página.
@@ -1020,7 +1031,14 @@ function ColunaQuadro({ c: viva, factory, passa, semNada, periodo, agora, escolh
   const separa = c.id === "esperando" && aberta && voce.length > 0 && outra.length > 0;
   const anel = temAnel(c) ? (gira(vista) ? "gira" : "parado") : undefined;
   const face = (emAndamento: boolean) => (i: Item, achado: Achado | undefined, confirmando: boolean) => (
-    <CartaoQuadro c={i} agora={agora} achado={achado} confirmando={confirmando} emAndamento={emAndamento} factory={factory} chave={siglas[i.numero]} />
+    <>
+      <CartaoQuadro c={i} agora={agora} achado={achado} confirmando={confirmando} emAndamento={emAndamento} factory={factory} chave={siglas[i.numero]} />
+      {!confirmando && siglas[i.numero] && (
+        <a className="quadro-link" data-testid="link-projeto" data-na-sigla="" draggable={false} href={linkDoQuadro(`/agile?visao=quadro&historia=${i.numero}`, periodoDoLink, factory)} aria-label={`${t("Ver no projeto")}: ${siglas[i.numero]}`}>
+          {t("Ver no projeto")}
+        </a>
+      )}
+    </>
   );
 
   return (
@@ -1097,6 +1115,10 @@ export function Quadro({ dados, factory, passa, semNada, pendente, falhou, tenta
   const id = useId();
   const [escolhida, setEscolhida] = useState<IdColuna | null>(null);
   const { fala, anuncia } = useFala();
+  const periodoDoLink = qsDoPeriodo(usePeriodo().escolha);
+  // `historia=` no endereço (o "Ver nas tarefas" do projeto): a coluna dela abre, e o cartão leva o foco
+  const historia = Number(useSearchParams().get("historia")) || null;
+  const colunaPedida = dados?.colunas.find((c) => c.cartoes.some((i) => i.numero === historia))?.id ?? null;
   const agora = Date.now();
   // o que os filtros da página deixam ver: abas, aba inicial, anel e a coluna de erro vazia saem daqui
   const vistos = dados && { ...dados, colunas: dados.colunas.map((c) => vistaDe(c, factory, passa)) };
@@ -1110,7 +1132,7 @@ export function Quadro({ dados, factory, passa, semNada, pendente, falhou, tenta
   const foco = useRef<number | null>(null);
 
   useEffect(() => {
-    if (vistos && escolhida === null) setEscolhida(padrao(vistos));
+    if (vistos && escolhida === null) setEscolhida(colunaPedida ?? padrao(vistos));
   }, [dados, escolhida]);
 
   useLayoutEffect(() => {
@@ -1192,15 +1214,27 @@ export function Quadro({ dados, factory, passa, semNada, pendente, falhou, tenta
 
   const erroVazia = (vistos?.colunas.find((c) => c.id === "erro")?.cartoes.length ?? 0) === 0;
   // a aba inicial sai já na primeira resposta (sem piscar em outra coluna); o efeito acima a fixa para depois
-  const aba = escolhida ?? (vistos ? padrao(vistos) : "andamento");
+  const aba = escolhida ?? colunaPedida ?? (vistos ? padrao(vistos) : "andamento");
 
   const raiz = useRef<HTMLElement>(null);
   useFaixa(raiz, aba, setEscolhida);
+
+  // depois do alinhamento da faixa; as siglas mudam a altura dos cartões, então a volta se repete quando chegam
+  const temSiglas = Object.keys(siglas).length > 0;
+  useEffect(() => {
+    if (colunaPedida === null) return;
+    const alvo = raiz.current?.querySelector<HTMLElement>(`[data-testid="quadro-cartao"][data-numero="${historia}"]`);
+    alvo?.scrollIntoView({ block: "center" });
+    alvo?.focus({ preventScroll: true });
+  }, [historia, colunaPedida !== null, temSiglas]);
 
   return (
     <section ref={raiz} data-testid="quadro" className="quadro" aria-busy={pendente} aria-labelledby={`${id}-titulo`} data-pausado={pausa ? "" : undefined}>
       <div className="quadro-cab">
         <h2 id={`${id}-titulo`}>{t("Quadro Kanban")}</h2>
+        <a className="quadro-link" data-testid="ver-projeto" href={linkDoQuadro("/agile?visao=quadro", periodoDoLink, factory)}>
+          {t("Ver no projeto")}
+        </a>
         <Vigia />
         <div className="quadro-cab-direita">
           <AoVivo />
@@ -1255,6 +1289,7 @@ export function Quadro({ dados, factory, passa, semNada, pendente, falhou, tenta
               aoFalhar={setFalha}
               altura={altura}
               siglas={siglas}
+              pedida={c.id === colunaPedida ? historia : null}
             />
           ))}
         </div>

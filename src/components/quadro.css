@@ -299,6 +299,25 @@
   .quadro-confirma button, .quadro-revisao { min-width: 44px; min-height: 44px; }
 }
 
+/* o link entre os dois quadros (tarefa 333): fora do link do cartão */
+.quadro-link { display: flex; align-items: center; width: max-content; max-width: 100%; min-height: 24px; font-size: 12px; line-height: 16px; white-space: nowrap; color: var(--color-ink); text-decoration: underline; text-underline-offset: 3px; }
+.quadro-link:focus-visible { outline: 2px solid var(--color-strong); outline-offset: 0; }
+/* a sigla só na largura do texto: o resto da linha é do link */
+.quadro-cartao > .sigla { align-self: flex-start; }
+/* abaixo do cartão, o botão de posição (no canto do item) sobe a altura do link */
+@media (min-width: 901px) { .quadro-item:has(> .quadro-link) .quadro-posicao { bottom: 29px; } }
+/* no Dashboard, a 1200 px ou mais, ele vai na linha da sigla (entre a sigla e o botão de tirar), sem criar linha */
+@media (min-width: 1200px) {
+  .quadro-item:not(:has(.quadro-filtro-linha)) > .quadro-link[data-na-sigla] { position: absolute; top: 5px; right: 40px; z-index: 1; height: 24px; }
+  .quadro-item:not(:has(.quadro-filtro-linha)):has(> .quadro-link[data-na-sigla]) .quadro-posicao { bottom: 5px; }
+}
+@media (max-width: 900px) {
+  .quadro-link { min-height: 44px; }
+  /* só onde há o link (o Backlog também usa .quadro-item); `order` o põe na linha de baixo, sem descer o botão de posição */
+  .quadro-item:has(> .quadro-link):not([data-arrastando]) { flex-wrap: wrap; }
+  .quadro-item > .quadro-link { flex-basis: 100%; order: 1; }
+}
+
 /* tarefa 339, celular. Só o quadro das cinco colunas: o da Agile (.qe) não muda, e a lista do Backlog não tem .quadro-coluna */
 @media (max-width: 640px) {
   /* uma coluna por tela: o vão é o recuo da faixa, e a vizinha fica fora da tela */
