@@ -398,3 +398,84 @@ test("HG-9 (B-9, A-7, R-12): a 1272 × 649 o cabeçalho cabe sem rolar; a 984 e 
     expect(await g.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe("rgba(0, 0, 0, 0)");
   }
 });
+
+// B-4, B-11: ao abrir, o foco vai para o próprio diálogo; o Tab segue preso; o Esc fecha. Nos três idiomas.
+test("HG-10 (B-4, B-11, R-4): ao abrir, o foco é do próprio diálogo; o Tab segue preso e o Esc fecha, em pt, es e en", async ({ page, start }) => {
+  const app = await start();
+  await monta(page);
+  for (const idioma of ["pt", "es", "en"] as const) {
+    await page.context().addCookies([{ name: "obs-idioma-escolhido", value: idioma, url: app.url("/") }]);
+    await abre(page, app, "/agile?visao=quadro");
+    await page.locator('[data-testid="quadro-cartao"][data-numero="12"]').click();
+    await expect(gaveta(page)).toBeVisible();
+    // o foco vai para o `<dialog>` (tabIndex -1, sem contorno), não para o link da chave
+    await expect(gaveta(page)).toBeFocused();
+    await page.keyboard.press("Tab");
+    expect(await page.evaluate(() => !!document.activeElement?.closest("dialog.gaveta")), idioma).toBe(true);
+    await fechaComEsc(page);
+  }
+});
+
+// B-5 a B-11, R-5 a R-12: o topo, os alvos, a rolagem, os detalhes, a chave do épico, nos três idiomas e dois temas.
+test("HG-11 (B-5, B-6, B-7, B-8, B-9, B-10, B-11, R-5, R-6, R-7, R-8, R-9, R-10, R-11, R-12): topo, alvos de 44 px abaixo de 1200, rolagem contida, ordem dos detalhes e chave do épico, em pt, es e en e nos dois temas", async ({ page, start }) => {
+  const app = await start();
+  await monta(page);
+  const exato = (texto: string) => new RegExp(`^${texto}$`);
+  const estilo = (b: Locator) => b.evaluate((el) => ({ borda: getComputedStyle(el).borderTopWidth, deco: getComputedStyle(el).textDecorationLine }));
+  const ordem = ["Pontos", "Épico", "Responsável", "Quem pediu", "Factory"];
+
+  for (const [idioma, copiar, abrir, fechar] of [
+    ["pt", "Copiar link", "Abrir em página", "Fechar"],
+    ["es", "Copiar enlace", "Abrir en página", "Cerrar"],
+    ["en", "Copy link", "Open page", "Close"],
+  ] as const) {
+    await page.context().addCookies([{ name: "obs-idioma-escolhido", value: idioma, url: app.url("/") }]);
+    await abre(page, app, "/agile?visao=quadro&ver=12", TELA.width, TELA.height);
+    const g = gaveta(page);
+    await expect(g).toBeVisible();
+    await assentou(g);
+    const botoes = [g.locator("a, button").filter({ hasText: exato(copiar) }), g.locator("a, button").filter({ hasText: exato(abrir) })];
+    const fecha = g.getByRole("button", { name: fechar, exact: true });
+
+    for (const tema of ["light", "dark"] as const) {
+      await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), tema);
+      // (a) os dois botões do topo têm o mesmo estilo: contorno de 1 px, sem sublinhado
+      const a = await estilo(botoes[0]!);
+      expect(await estilo(botoes[1]!), `${idioma} ${tema}`).toEqual(a);
+      expect(a.borda, `${idioma} ${tema}`).toBe("1px");
+      expect(a.deco, `${idioma} ${tema}`).toBe("none");
+      // (e) a chave do épico (EP-1) fica no alto da gaveta, na mesma linha do nome do épico
+      const chave = (await g.getByText("EP-1", { exact: true }).first().boundingBox())!;
+      const nome = (await g.getByText("Pão quente na hora certa", { exact: true }).first().boundingBox())!;
+      const topo = (await g.boundingBox())!;
+      expect(chave.y, `${idioma} ${tema}: chave no alto`).toBeLessThan(topo.y + 120);
+      expect(Math.abs(chave.y + chave.height / 2 - (nome.y + nome.height / 2)), `${idioma} ${tema}: mesma linha`).toBeLessThanOrEqual(12);
+      // (B-10) título, situação, pontos e épico cabem sem rolar a 1272 × 649
+      expect(await g.evaluate((el) => el.scrollTop), `${idioma} ${tema}`).toBe(0);
+      for (const rotulo of [g.getByRole("heading", { level: 2 }), g.getByText("Pontos", { exact: true }).first()]) {
+        const b = (await rotulo.boundingBox())!;
+        expect(b.y + b.height).toBeLessThanOrEqual(TELA.height);
+      }
+    }
+
+    // (c) a rolagem da gaveta não passa para a página de trás
+    expect(await g.evaluate((el) => [getComputedStyle(el).overscrollBehaviorX, getComputedStyle(el).overscrollBehaviorY]), idioma).toEqual(["contain", "contain"]);
+
+    // (b) abaixo de 1200 px, os dois botões e o ✕ têm alvo de 44 px de altura; o ✕ também de largura
+    await page.setViewportSize({ width: 1100, height: TELA.height });
+    await assentou(g);
+    for (const b of [botoes[0]!, botoes[1]!]) expect((await b.boundingBox())!.height, `${idioma}: alvo`).toBeGreaterThanOrEqual(44);
+    const xis = (await fecha.boundingBox())!;
+    expect(xis.height, `${idioma}: ✕ altura`).toBeGreaterThanOrEqual(44);
+    expect(xis.width, `${idioma}: ✕ largura`).toBeGreaterThanOrEqual(44);
+    await page.setViewportSize({ width: TELA.width, height: TELA.height });
+    await assentou(g);
+
+    // (d) os detalhes na ordem Pontos, Épico, Responsável, Quem pediu, Factory; a conferência é em português
+    if (idioma === "pt") {
+      const rotulos = (await g.locator(".conversa-detalhes dt").allTextContents()).filter((r) => ordem.includes(r));
+      expect(rotulos).toEqual(ordem);
+    }
+    await fechaComEsc(page);
+  }
+});
