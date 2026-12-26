@@ -40,9 +40,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Lia
+signed_off_at: 2026-12-26T07:42:23Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
@@ -52,6 +52,7 @@ tests:
   paths:
     - tests/unit/csv.spec.ts
     - tests/e2e/baixar-csv.spec.ts
+signed_off_sig: hmac-sha256-v3:705d1b9b:e234eaeacb158d9375fc788f74c7619dcceb34f23bda2075d0621805d37d51bd
 ---
 
 ---
