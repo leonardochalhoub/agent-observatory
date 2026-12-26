@@ -43,7 +43,7 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: false
+signed_off: true
 evidence_refs: []
 
 tests:
@@ -51,8 +51,9 @@ tests:
     - tests/unit/sigla.spec.ts
     - tests/unit/agile-arvore.spec.ts
     - tests/e2e/sigla.spec.ts
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off_by: supervisor:Clarice
+signed_off_at: 2026-12-26T10:15:34Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:433ba2a39f8c7774a14e7588f525af7dc1ef284b89075b9f9df5348f6bbcd216
 ---
 
 # O nome da tarefa começa pela sigla no Dashboard e nas Factories
