@@ -23,8 +23,11 @@ touches_paths:
 creates_paths:
   - src/components/tokenomics/beaba.tsx
   - src/components/tokenomics/beaba.css
+  - tests/unit/tokenomics-padrao.spec.ts
+  - tests/e2e/tokenomics-padrao.spec.ts
+  - tests/fixtures/idioma/tokenomics-beaba.arquivos
 source_note: "F18a tokenomics-padrao"
-created: 2026-12-26T00:08:47Z
+created: 2026-12-26T00:12:16Z
 tags: []
 owner: (none)
 priority: P1
@@ -58,13 +61,13 @@ Papel: worker Bia | especialista-telas; leia a definição dela e atue como tal.
 "Refazer no padrão do resto do site. Hoje foge do padrão e parece um relatório executivo na tela."; "o que significa entrarem tantos tokens, saírem tantos tokens e o cache de tokens. Mostrar o beabá de como aquele X de tokens virou tantas horas de execução e um produto no final."; "está marrom em vez do preto padrão do dark mode". Amostra aprovada pelo Designer (9,1): `~/.local/share/obs-shots/325/amostra-v2/` (amostra.html e fotos). Ajuste dele: "valor da barra visível também no foco por teclado".
 
 ## Behavior
-- **B-1** — A aba usa o fundo, os cartões e a letra do resto do site nos dois temas. Em `src/components/tokenomics.css`, os `--tk-*` continuam declarados só sob `.tk` (e `#b2q`), como apelidos dos tokens globais: `--tk-paper: var(--color-canvas)`, `--tk-card: var(--color-subtle)`, `--tk-ink: var(--color-ink)`, `--tk-muted: var(--color-muted)`, `--tk-line: var(--color-border)`; `team`, `fact`, `me` e `fora` viram apelidos de `--serie-*` ou de outro token global, com contraste de 4,5:1 onde forem texto. Nenhuma cor `#...` e nenhuma Fraunces no arquivo. Texto 14 px, h1 20 px/600, h2 14 px/500 apagado. Cartões (`.card`, inclusive os de "Onde você entra") com fundo `--tk-card`, linha neutra de 1 px e `var(--radius-lg)`; o estimado continua tracejado e o medido cheio. A frase final da aba deixa de citar a Fraunces (três idiomas) [pedido: "usar o fundo, os cartões e a letra do resto do site, nos dois temas"]
+- **B-1** — A aba usa o fundo, os cartões e a letra do resto do site nos dois temas. Em `src/components/tokenomics.css`, os `--tk-*` continuam declarados só sob `.tk` (e `#b2q`), como apelidos dos tokens globais: `--tk-paper: var(--color-canvas)`, `--tk-card: var(--color-subtle)`, `--tk-ink: var(--color-ink)`, `--tk-muted: var(--color-muted)`, `--tk-line: var(--color-border)`; `team`, `fact`, `me` e `fora` viram apelidos de `--serie-*` ou de outro token global, com contraste de 4,5:1 onde forem texto. Nenhuma cor `#...` e nenhuma Fraunces no arquivo. Texto 14 px, h1 20 px/600, h2 14 px/500 apagado. Cartões (`.card`, inclusive os de "Onde você entra") com fundo `--tk-card`, linha neutra de 1 px e `var(--radius-lg)`; o estimado continua tracejado e o medido cheio. A frase final da aba deixa de citar a Fraunces (três idiomas) [pedido: "Refazer no padrão do resto do site"]
 - **B-2** — No gráfico no tempo de "O que entra e o que sai", a barra focada pelo teclado (ou sob o mouse) escreve o seu valor, o mesmo texto do `aria-label`, num elemento visível `data-testid="barra-valor"` dentro de `#camadas` [pedido: "valor da barra visível também no foco por teclado"]
 - **B-3** — Logo depois de "Cada centavo tem dono" entra o beabá: `<Beaba />`, `<section id="beaba">`, filho direto de `.tk`. Três cartões `.card` (Entrada: o que o agente lê pela primeira vez, `total.nova`; Saída: o que escreve, `total.sai`; Cache: o que reaproveita e custa menos, com "gravados no cache" = `total.gravada` e "relidos do cache" = `total.relida`), depois a palavra "viraram" e dois cartões `.card`: "Horas de execução" e "Entregas". Cada número num `[data-num="entrada|saida|gravada|relida|horas|entregas"] b`. Uma frase simples por cartão; sem razão de tokens por entrega ou por tarefa. Em 390 px os cartões empilham [pedido: "Mostrar o beabá de como aquele X de tokens virou tantas horas de execução e um produto no final."]
-- **B-4** — Os números são os dos filtros da página, não os do nível aberto no bloco de camadas. Tokens: `GET /api/tokenomics/camadas` com o mesmo `periodo` (e `from`/`to` no intervalo), `factory` quando há factory, e `camada` = `t<n>` com tarefa escolhida, senão `f<id>` com factory, senão `tudo`; usa só `total`, escrito com `int()`. Horas: `soma(c.dias, horasAgente)`; com tarefa escolhida, `c.um.horasAgente` (`c.dias` seria o período inteiro). Entregas: a mesma conta de `#b3 [data-num="feitas"]` [pedido: "os números batem com os da própria aba"]
-- **B-5** — Horas em `horas()` de `format.ts` ("36,0 h"); os tokens nos mesmos inteiros do bloco de camadas [pedido: "só com números do registro"]
-- **B-6** — Sem chamada no período, com a leitura falhando ou sem dia medido, o número é "sem dado", nunca zero [pedido: "só com números do registro"]
-- **B-7** — Todo texto novo em `src/i18n/tokenomics.json` (ou reaproveitado de outra tabela, sem repetir chave) com espanhol e inglês [pedido: "os três idiomas têm o texto"]
+- **B-4** — Os números são os dos filtros da página, não os do nível aberto no bloco de camadas. Tokens: `GET /api/tokenomics/camadas` com o mesmo `periodo` (e `from`/`to` no intervalo), `factory` quando há factory, e `camada` = `t<n>` com tarefa escolhida, senão `f<id>` com factory, senão `tudo`; usa só `total`, escrito com `int()`. Horas: `soma(c.dias, horasAgente)`; com tarefa escolhida, `c.um.horasAgente` (`c.dias` seria o período inteiro). Entregas: a mesma conta de `#b3 [data-num="feitas"]` [pedido: "como aquele X de tokens virou tantas horas de execução"]
+- **B-5** — Horas em `horas()` de `format.ts` ("36,0 h"); os tokens nos mesmos inteiros do bloco de camadas [pedido: "tantas horas de execução e um produto no final"]
+- **B-6** — Sem chamada no período, com a leitura falhando ou sem dia medido, o número é "sem dado", nunca zero [pedido: "o que significa entrarem tantos tokens"]
+- **B-7** — Todo texto novo em `src/i18n/tokenomics.json` (ou reaproveitado de outra tabela, sem repetir chave) com espanhol e inglês [pedido: "Mostrar o beabá"]
 
 ## Onde mexer (arquivo e função)
 - `src/components/tokenomics.css`: o bloco `.tk, #b2q` e os dois de tema escuro (os apelidos dispensam repetir por tema; `--tk-piso-*` continua por tema); as regras `font-family: var(--font-fraunces)` e `font-variation-settings`; `.tk`, `h1`, `h2`, `.card`, `.sugs .sug`, `.num`
@@ -92,7 +95,7 @@ A Tokenomics parece o resto do site nos dois temas e explica, com os números do
 - colisao: `data-num="horas"` existe em `#b3` e em `#beaba`: os seletores são sempre presos à seção; chave de texto não se repete entre tabelas (idioma.spec, eval_1)
 - tempo: os números seguem o período, a factory e a tarefa da página e se atualizam como o resto (PAD-3 e PAD-4, eval_2)
 - falha: `/api/tokenomics/camadas` com erro não quebra a página e mostra "sem dado" (PAD-5, eval_2)
-- real: o supervisor abre a prévia real nos dois temas depois do merge e olha o screenshot
+- real: n/a — o supervisor abre a prévia real nos dois temas depois do merge e olha o screenshot
 
 ## Success Criteria
 
@@ -102,7 +105,7 @@ eval_1() {
   ( set -o pipefail; cd "$(git rev-parse --show-toplevel)" && test -f tests/unit/tokenomics-padrao.spec.ts && npm run typecheck && npx vitest run tests/unit/tokenomics-padrao.spec.ts tests/unit/tokenomics-historia.spec.ts tests/unit/tokenomics-equipe.spec.ts tests/unit/tokenomics-apresentacao.spec.ts tests/unit/idioma.spec.ts tests/unit/idioma-principal.spec.ts tests/unit/static.spec.ts 2>&1 | tail -40 )
 }
 # eval_2: tela (build fora da trava)
-eval_2() { ( set -o pipefail; cd "$(git rev-parse --show-toplevel)" && test -f tests/e2e/tokenomics-padrao.spec.ts && export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib" || exit 1; npm run build 2>&1 | tail -40; rc=$?; git checkout -q -- next-env.d.ts 2>/dev/null || true; [ "$rc" -eq 0 ] || exit "$rc"; flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tokenomics-padrao.spec.ts tests/e2e/tokenomics-historia.spec.ts tests/e2e/tokenomics-equipe.spec.ts tests/e2e/tokenomics-acertos.spec.ts tests/e2e/tokenomics-camadas-fundo.spec.ts tests/e2e/tokenomics-apresentacao.spec.ts -g "PAD-|TH-(1|2|10|12) |TE-1 |TA-[23] |CF-(3|6) |TP-(1|5) " 2>&1 | tail -40 ); }
+eval_2() { ( set -o pipefail; cd "$(git rev-parse --show-toplevel)" && test -f tests/e2e/tokenomics-padrao.spec.ts && export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib" || exit 1; npm run build 2>&1 | tail -40; rc=$?; git checkout -q -- next-env.d.ts 2>/dev/null || true; [ "${rc:-1}" -eq 0 ] || exit "$rc"; flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tokenomics-padrao.spec.ts tests/e2e/tokenomics-historia.spec.ts tests/e2e/tokenomics-equipe.spec.ts tests/e2e/tokenomics-acertos.spec.ts tests/e2e/tokenomics-camadas-fundo.spec.ts tests/e2e/tokenomics-apresentacao.spec.ts -g "PAD-|TH-(1|2|10|12) |TE-1 |TA-[23] |CF-(3|6) |TP-(1|5) " 2>&1 | tail -40 ); }
 ```
 
 ## Validation Card
