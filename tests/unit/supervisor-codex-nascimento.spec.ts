@@ -100,3 +100,58 @@ test("WORKER Claude mantém o pai provado pelo dispatch diante de pai diferente 
   expect(edges).toEqual([{ sender: "dispatch-parent", target: "luna-session", origin: "dispatch" }]);
   db.close();
 });
+
+test("nascimento atribui workers Codex por sessão única e pai por sessão ou identidade Orca", async () => {
+  const dir = tmp();
+  const codexDir = join(dir, "codex");
+  const codex = (name: string, cwd: string, started: number, rows: unknown[]) => writeLines(join(codexDir, `${name}.jsonl`), [
+    { type: "session_meta", timestamp: at(started), payload: { session_id: name, cwd } }, ...rows,
+  ]);
+  const child = (name: string, cwd: string, started: number) => codex(name, cwd, started, [
+    { type: "turn_context", timestamp: at(started + 1), payload: { model: "gpt-6-luna", effort: "high" } },
+    { type: "token_usage_record", timestamp: at(started + 2), payload: { response_id: `${name}-cost`, model: "gpt-6-luna", usage: { input_tokens: 1000, cached_input_tokens: 0, cache_write_input_tokens: 0, output_tokens: 100, total_tokens: 1100 } } },
+  ]);
+  codex("sol-session", "/repo/sol", 0, [
+    { type: "turn_context", timestamp: at(1), payload: { model: "gpt-6-sol", effort: "high" } },
+    { type: "response_item", timestamp: at(2), payload: { type: "function_call", name: "shell", call_id: "unrelated-loop-end", arguments: "{}" } },
+    { type: "response_item", timestamp: at(40), payload: { type: "function_call_output", call_id: "unrelated-loop-end", output: "FUNDO=worktree removed" } },
+  ]);
+  child("codex-orca-parent", "/tmp/cvg-wt-codex-orca", 5);
+  child("codex-session-parent", "/tmp/cvg-wt-codex-session", 10);
+  codex("codex-no-birth", "/tmp/cvg-wt-codex-no-birth", 15, [
+    { type: "turn_context", timestamp: at(16), payload: { model: "gpt-6-luna", effort: "high" } },
+    { type: "token_usage_record", timestamp: at(17), payload: { response_id: "no-birth-cost", model: "gpt-6-luna", usage: { input_tokens: 1000, cached_input_tokens: 0, cache_write_input_tokens: 0, output_tokens: 100, total_tokens: 1100 } } },
+    { type: "event_msg", timestamp: at(30), payload: { type: "task_complete" } },
+  ]);
+  child("codex-ambiguous-a", "/tmp/cvg-wt-codex-ambiguous", 20);
+  child("codex-ambiguous-b", "/tmp/cvg-wt-codex-ambiguous", 25);
+  const birth = join(dir, "nascimentos.jsonl");
+  writeFileSync(birth, [
+    { papel: "supervisor", motor: "codex", sessao: "sol-session", nome: "Sol", especialista: ESP, orca: "orca-parent" },
+    { pasta: "/tmp/cvg-wt-codex-orca", papel: "executor", pai: "orca-parent", especialista: "agentspec:python:python-developer" },
+    { pasta: "/tmp/cvg-wt-codex-session", papel: "executor", pai: "sol-session", especialista: "agentspec:python:python-developer" },
+    { pasta: "/tmp/cvg-wt-codex-ambiguous", papel: "executor", pai: "sol-session", especialista: "agentspec:python:python-developer" },
+  ].map((r) => JSON.stringify(r)).join("\n") + "\n");
+  const { db } = await ingest(config(dir, { codex_roots: [codexDir], nascimentos: birth }));
+  const ids = Object.fromEntries(listRuns(db).map((r) => [r.externalId, r.id]));
+  const tree = runTree(db, ids["sol-session"]!);
+  const nodes = new Map(tree.nodes.map((n) => [n.externalId, n]));
+  const edges = db.raw.prepare("SELECT f.external_id AS sender, t.external_id AS target, e.inferred FROM edge e JOIN run f ON f.id=e.from_id JOIN run t ON t.id=e.to_id WHERE e.kind='spawn'").all();
+  expect(edges).toEqual([
+    { sender: "sol-session", target: "codex-orca-parent", inferred: 0 },
+    { sender: "sol-session", target: "codex-session-parent", inferred: 0 },
+  ]);
+  for (const id of ["codex-orca-parent", "codex-session-parent"]) {
+    const node = nodes.get(id)!;
+    expect([node.papel, node.especialista]).toEqual(["worker", "agentspec:python:python-developer"]);
+    expect(Number(node.own.nanoUsd)).toBeGreaterThan(0);
+    const markup = renderToStaticMarkup(createElement(AgentCard, { node, subtreeRunning: false, inferida: false }));
+    expect(markup).toContain("python-developer");
+    expect(markup).toMatch(/US\$|USD|\$/);
+  }
+  for (const id of ["codex-no-birth", "codex-ambiguous-a", "codex-ambiguous-b"]) {
+    const run = db.raw.prepare("SELECT papel, especialista FROM run WHERE external_id = ?").get(id);
+    expect(run).toEqual({ papel: null, especialista: null });
+  }
+  db.close();
+});
