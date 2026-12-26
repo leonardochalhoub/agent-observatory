@@ -9,7 +9,7 @@ effort: S
 budget_iterations: 5
 agent: any
 parent: (none)
-depends_on: []
+depends_on: [T-20261222-pagina-inicial, T-20261222-idioma-principal]
 supersedes: (none)
 
 touches_paths:
@@ -19,15 +19,15 @@ touches_paths:
   - src/components/dashboard.css
   - src/lib/idioma.ts
   - src/server/metrics.ts
+  - tests/e2e/pagina-inicial.spec.ts
+  - tests/e2e/dashboard-tres-tempos.spec.ts
+  - tests/e2e/idioma-principal.spec.ts
 creates_paths:
   - src/app/lista/[tipo]/page.tsx
   - src/components/Lista.tsx
   - src/components/lista.css
   - src/i18n/lista.json
   - tests/e2e/listas.spec.ts
-  - tests/e2e/pagina-inicial.spec.ts
-  - tests/e2e/dashboard-tres-tempos.spec.ts
-  - tests/e2e/idioma-principal.spec.ts
   - tests/fixtures/idioma/lista.arquivos
 source_note: "F18a listas-tela"
 created: 2026-12-26T01:25:11Z
