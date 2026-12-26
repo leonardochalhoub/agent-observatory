@@ -84,3 +84,11 @@ body:has(header.top [popover]:popover-open) > :not(header), body:has(header.top 
 @media (max-width: 374px) {
   header.top:has(.mais) { padding-inline: 8px; }
 }
+/* 321: o negrito apertou tanto que os nomes colaram; volta o vão. Abaixo de 340 px só cabe com a letra de 12 px (a mesma das abas com número) */
+@media (max-width: 420px) {
+  header.top:has(.mais) nav:has(.mais) { column-gap: 4px; }
+}
+@media (max-width: 339px) {
+  header.top:has(.mais) nav:has(.mais) { column-gap: 3px; }
+  header.top:has(.mais) nav:has(.mais) a, header.top:has(.mais) nav:has(.mais) button.mais[data-pagina] { font-size: 12px; }
+}
