@@ -438,8 +438,8 @@ test("BN-14: em Por modelo e nas sessões, nenhum texto de coluna se cruza com o
     const sessoes = bloco(page, "ultimas").locator("li[data-sessao]");
     await expect(sessoes).toHaveCount(3);
     // cada linha das duas listas: sem cruzamento e com 8 px de folga na mesma linha
-    expect(await modelos.evaluateAll((lis) => lis.map(conflitos)), `${largura}: Por modelo`).toEqual([[], [], []]);
-    expect(await sessoes.evaluateAll((lis) => lis.map(conflitos)), `${largura}: sessões`).toEqual([[], [], []]);
+    expect(await Promise.all((await modelos.all()).map((li) => li.evaluate(conflitos))), `${largura}: Por modelo`).toEqual([[], [], []]);
+    expect(await Promise.all((await sessoes.all()).map((li) => li.evaluate(conflitos))), `${largura}: sessões`).toEqual([[], [], []]);
     // a coluna do custo termina no mesmo x em todas as linhas de Por modelo
     const fins = await modelos.evaluateAll((lis) => lis.map((li) => Math.round(li.querySelector('[data-col="custo"]')!.getBoundingClientRect().right)));
     expect(new Set(fins).size, `${largura}: custo alinhado`).toBe(1);
