@@ -16,6 +16,7 @@ import { SeletorSupervisor, type ItemSupervisor } from "@/components/SeletorSupe
 import { useIdioma } from "@/components/Idioma";
 import { linhaAcima, type Dado, type Foto } from "@/components/foto";
 import { TextoDoItem } from "@/components/TextoDoItem";
+import { Sigla, useSiglas } from "@/components/Sigla";
 import { ICONE_ESTADO } from "@/lib/estado";
 import { datas, localAtual, t as traducao, traduz } from "@/lib/idioma";
 import { dia, estadoDaTarefa, nomeDoDespacho, ordemDosDespachos, semSupervisor, vivo } from "@/lib/tarefa";
@@ -218,6 +219,7 @@ export default function Page() {
         : { estado: "carregando" };
   const { tentar } = arquitetura;
   useIdioma();
+  const siglas = useSiglas();
   // o caminho (Factory e tarefa) de quem a imagem leva junto: a foto só sai com ele pronto
   const { caminho, falhou } = useCaminho();
   // um só detalhe aberto na página: o contêiner do grafo grava a execução dele (`run`) e a vez soma a cada abertura
@@ -336,6 +338,7 @@ export default function Page() {
   return (
     <main className="tarefa-cabe">
       <div className="tarefa-topo">
+        <Sigla numero={t.numero} chave={siglas[t.numero]} />
         <h1>{t.titulo}</h1>
         {verNoQuadro}
         <span data-testid="tarefa-estado" data-cor={estado.cor} className="pilula">

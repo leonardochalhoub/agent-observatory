@@ -14,6 +14,7 @@ import { Estado } from "./Estado";
 import { enderecoDaFactory } from "./FactoryNoTopo";
 import { contagem, dataCurta, duration, int, modeloCurto, NO_DATA, STATUS, usd } from "./format";
 import { useIdioma } from "./Idioma";
+import { Sigla, useSiglas, type Chaves } from "./Sigla";
 import { PeriodoDaLista, paramsDoPeriodo, periodoDoEndereco, type Escolhido, type Intervalo } from "./Periodo";
 
 const PAGINA = 30;
@@ -164,7 +165,7 @@ export function PapelSelo({ papel }: { papel: Papel }) {
   );
 }
 
-function Linha({ x }: { x: TraceRow }) {
+function Linha({ x, siglas }: { x: TraceRow; siglas: Chaves }) {
   const router = useRouter();
   const abre = `/traces/${x.id}`;
   return (
@@ -185,6 +186,7 @@ function Linha({ x }: { x: TraceRow }) {
         </div>
       </td>
       <td>
+        {x.tarefaNumero !== null && <Sigla numero={x.tarefaNumero} chave={siglas[x.tarefaNumero]} />}
         <div className="trace-duas-linhas" data-testid="trace-tarefa" title={tarefa(x)}>
           {tarefa(x)}
         </div>
@@ -229,12 +231,13 @@ function Linha({ x }: { x: TraceRow }) {
 }
 
 /** Mesmos números da linha, em cartão, para a tela de 390 px (a tabela some abaixo de 600 px). */
-function Cartao({ x }: { x: TraceRow }) {
+function Cartao({ x, siglas }: { x: TraceRow; siglas: Chaves }) {
   return (
     <li>
       <a data-testid="trace-cartao" className="trace-cartao" href={`/traces/${x.id}`}>
         <strong>{nomeNaTela(x)}</strong>
         <PapelSelo papel={x.papel} />
+        {x.tarefaNumero !== null && <Sigla numero={x.tarefaNumero} chave={siglas[x.tarefaNumero]} />}
         <span className="muted" data-testid="trace-tarefa">{tarefa(x)}</span>
         <span className={`muted ${classeDaAbertura(x.abertura) ?? ""}`}>{especialista(x)}</span>
         <span className="muted">{x.model ? <><strong>{x.model}</strong>{esforco(x)}</> : modelo(x)}</span>
@@ -315,6 +318,7 @@ function Seletor({ id, rotulo, todos, valor, opcoes, nome = (o) => o, titulo, on
 /** Aba Traces: uma linha por agente (supervisor, worker, sub-worker, juiz), ordenável, 30 por vez, filtrável por papel, erro e busca. */
 export function Traces() {
   useIdioma();
+  const siglas = useSiglas();
   const [ordem, setOrdem] = useState<Ordem>(PADRAO);
   const [filtros, setFiltros] = useState<Filtros>(SEM_FILTRO);
   // o campo mostra o que foi digitado; o filtro só muda 250 ms depois da última tecla
@@ -547,14 +551,14 @@ export function Traces() {
           </thead>
           <tbody>
             {linhas.map((x) => (
-              <Linha key={x.id} x={x} />
+              <Linha key={x.id} x={x} siglas={siglas} />
             ))}
           </tbody>
         </table>
       </div>
       <ul className="traces-cartoes" style={trocando ? { opacity: 0.55 } : undefined}>
         {linhas.map((x) => (
-          <Cartao key={x.id} x={x} />
+          <Cartao key={x.id} x={x} siglas={siglas} />
         ))}
       </ul>
       {!pronto && linhas.length === 0 && <Estado tipo="carregando" />}
