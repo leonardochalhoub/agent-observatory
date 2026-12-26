@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useState, type RefObject } from "react";
 import { t } from "@/lib/idioma";
 import { int } from "./format";
-import { lugarDoAviso, podaFechadas, visiveis, type Lugar, type Medidas } from "./avisos";
+import { lugarDoAviso, podaFechadas, visiveis } from "./avisos";
 import "./avisos.css";
 
 export type AvisoCanto = { chave: string; texto: string; segunda: string; href: string };
@@ -27,47 +27,36 @@ function gravaFechadas(lista: string[]) {
   }
 }
 
-/** Texto de um elemento até o fim da última palavra (a folga entre o título e os botões). */
-function fimDoTexto(el: Element | null): number {
-  if (!el) return 0;
-  const r = document.createRange();
-  r.selectNodeContents(el);
-  return r.getBoundingClientRect().right;
+type LugarNaJanela = { top?: number; left?: number; right?: number; bottom?: string; width: number; compacto: boolean };
+
+/** Acima de 900 px: canto de baixo à direita, acima do rodapé (o alto da página tem a faixa e os indicadores). Até 900: abaixo da barra do topo. */
+function lugarNaPagina(): LugarNaJanela {
+  const barra = document.querySelector("header.top")?.getBoundingClientRect().bottom ?? 0;
+  const lugar = lugarDoAviso({ largura: window.innerWidth, barra, cabBase: 0, botoesEsq: 0, botoesDir: 0, fimDoTexto: 0 });
+  if (lugar.compacto) return lugar;
+  // --rodape-alto é a altura do rodapé ([data-testid=rodape]): 8 px acima dele, com a página no fim ou não
+  return { right: 24, bottom: "calc(var(--rodape-alto) + 8px)", width: 360, compacto: false };
 }
 
-function medidas(cab: HTMLElement): Medidas {
-  const periodos = cab.querySelector(".periodo")!.getBoundingClientRect();
-  return {
-    largura: window.innerWidth,
-    barra: document.querySelector("header.top")?.getBoundingClientRect().bottom ?? 0,
-    cabBase: cab.getBoundingClientRect().bottom,
-    botoesEsq: periodos.left,
-    botoesDir: periodos.right,
-    fimDoTexto: Math.max(fimDoTexto(cab.querySelector("h1")), fimDoTexto(cab.querySelector(".dashboard-periodo-texto"))),
-  };
-}
+const iguais = (a: LugarNaJanela | null, b: LugarNaJanela) => a !== null && a.top === b.top && a.left === b.left && a.width === b.width && a.compacto === b.compacto;
 
-const iguais = (a: Lugar | null, b: Lugar) => a !== null && a.top === b.top && a.left === b.left && a.width === b.width && a.compacto === b.compacto;
-
-/** `avisos` é null sem dados (carregando): então o x guardado não é podado. `cabRef` é a linha do título, de onde sai o lugar. */
+/** `avisos` é null sem dados (carregando): então o x guardado não é podado. `cabRef` é a linha do título: o lugar é medido de novo quando ela muda. */
 export function Avisos({ avisos, cabRef }: { avisos: AvisoCanto[] | null; cabRef: RefObject<HTMLDivElement | null> }) {
   const [fechadas, setFechadas] = useState<string[]>(lerFechadas);
   const [aberta, setAberta] = useState(false);
-  const [lugar, setLugar] = useState<Lugar | null>(null);
+  const [lugar, setLugar] = useState<LugarNaJanela | null>(null);
 
-  // mede a cada desenho; e de novo quando a janela muda, a fonte entra ou o grupo de período muda de largura (ancorado à direita, ele desloca a esquerda). Só troca o estado se o lugar mudou
+  // mede a cada desenho; e de novo quando a janela muda ou a fonte entra. Só troca o estado se o lugar mudou
   useLayoutEffect(() => {
     const cab = cabRef.current;
     if (!cab) return;
     const mede = () => {
-      const novo = lugarDoAviso(medidas(cab));
+      const novo = lugarNaPagina();
       setLugar((atual) => (iguais(atual, novo) ? atual : novo));
     };
     mede();
     const observa = new ResizeObserver(mede);
     observa.observe(cab);
-    const bloco = cab.querySelector(".periodo");
-    if (bloco) observa.observe(bloco);
     window.addEventListener("resize", mede);
     void document.fonts?.ready.then(mede);
     return () => {
@@ -93,10 +82,10 @@ export function Avisos({ avisos, cabRef }: { avisos: AvisoCanto[] | null; cabRef
   if (!lugar || mostra.length === 0) return null;
 
   const fecha = () => setFechadas((f) => [...f, ...vistos.filter((c) => !f.includes(c))]);
-  const estilo = { top: lugar.top, left: lugar.left, width: lugar.width };
+  const { compacto, ...estilo } = lugar;
 
   return (
-    <div className="aviso-canto" data-testid="aviso-canto" role="status" data-compacto={lugar.compacto || undefined} style={estilo}>
+    <div className="aviso-canto" data-testid="aviso-canto" role="status" data-compacto={compacto || undefined} style={estilo}>
       <div className="aviso-canto-corpo">
         {mostra.length === 1 ? (
           <>

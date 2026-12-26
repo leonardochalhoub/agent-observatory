@@ -23,6 +23,14 @@ export interface Painel {
   epicos: Map<string, EpicoEscrito>;
   /** as mudanças de pontos e de épico da tarefa, na ordem do arquivo */
   mudancas: Mudanca[];
+  /** os comentários do dono, já redigidos, na ordem do arquivo; `le()` sempre põe a lista, quem monta um Painel à mão pode deixar de fora */
+  comentarios?: ComentarioDoDono[];
+}
+export interface ComentarioDoDono {
+  id: string;
+  tarefa: number;
+  texto: string;
+  em: string;
 }
 export type Mudanca = { tarefa: number; em: string } & (
   | { tipo: "pontos"; valor: number | null; escala: Escala | null; antes: number | null; depois: number | null }
@@ -95,6 +103,10 @@ function entra(painel: Painel, linha: string): void {
     if (typeof chave !== "string" || !CHAVE.test(chave) || typeof factory !== "string" || factory === "") return;
     if (!nomeDeEpico(nome) || !objetivoDeEpico(objetivo) || !corDeEpico(cor)) return;
     painel.epicos.set(chave, { chave, factory, nome, objetivo, prontoQuando: "", cor });
+  } else if (l.tipo === "comentario") {
+    const { id, tarefa, texto: corpo, em } = l;
+    if (typeof id !== "string" || !numeroDeTarefa(tarefa) || typeof corpo !== "string" || corpo.trim() === "" || !hora(em)) return;
+    (painel.comentarios ??= []).push({ id, tarefa, texto: corpo, em });
   } else return;
   painel.versao += 1;
 }
@@ -110,7 +122,7 @@ function texto(): string {
 }
 
 function le(conteudo: string): Painel {
-  const painel: Painel = { versao: 0, lista: [], revisao: new Map(), pontos: new Map(), primeiros: new Map(), epicoDaTarefa: new Map(), epicos: new Map(), mudancas: [] };
+  const painel: Painel = { versao: 0, lista: [], revisao: new Map(), pontos: new Map(), primeiros: new Map(), epicoDaTarefa: new Map(), epicos: new Map(), mudancas: [], comentarios: [] };
   for (const linha of conteudo.split("\n")) if (linha.trim()) entra(painel, linha);
   return painel;
 }
@@ -151,6 +163,11 @@ export function gravaPontos(tarefa: number, valor: number | null, escala: Escala
   return grava(() => [{ tipo: "pontos", tarefa, valor, escala, antes, depois }]);
 }
 
+/** Uma linha nova com o texto do comentário (já aparado e redigido pela quem chama). Nada é apagado. */
+export function gravaComentario(tarefa: number, texto: string): number {
+  return grava(() => [{ tipo: "comentario", tarefa, texto }]);
+}
+
 export function gravaEpicoDaTarefa(tarefa: number, valor: string | null, antes: string | null, depois: string | null): number {
   return grava(() => [{ tipo: "epico-da-tarefa", tarefa, valor, antes, depois }]);
 }
@@ -169,19 +186,45 @@ export function gravaEpico(novo: EpicoNovo, naTarefa: { tarefa: number; antes: s
 
 // A fronteira das rotas que gravam.
 
-const recusa = (status: 400 | 403 | 500, erro: string) => Response.json({ erro }, { status });
+const recusa = (status: 400 | 403 | 413 | 500, erro: string) => Response.json({ erro }, { status });
+
+/** Lê o corpo sem passar de `teto` bytes; `null` se passou (o resto não é lido). */
+async function leAteOTeto(request: Request, teto: number): Promise<string | null> {
+  const leitor = request.body?.getReader();
+  if (!leitor) return "";
+  const partes: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await leitor.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > teto) {
+      await leitor.cancel();
+      return null;
+    }
+    partes.push(value);
+  }
+  return Buffer.concat(partes).toString("utf8");
+}
 
 /**
  * Confere origem e tipo, nesta ordem, e lê o corpo: o corpo que veio (`null` se não é JSON), ou a recusa de origem ou de tipo.
- * Quem chama decide o que o corpo vale.
+ * Com `teto`, o corpo maior que isso recusa com 413 sem ser lido por inteiro. Quem chama decide o que o corpo vale.
  */
-export async function lePedido(request: Request): Promise<{ corpo: unknown } | { recusa: Response }> {
+export async function lePedido(request: Request, teto?: number): Promise<{ corpo: unknown } | { recusa: Response }> {
   const porta = process.env.PORT || "4317";
   const origem = request.headers.get("origin");
   if (origem !== `http://127.0.0.1:${porta}` && origem !== `http://localhost:${porta}`) return { recusa: recusa(403, "origem não permitida") };
   const tipo = request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
   if (tipo !== "application/json") return { recusa: recusa(403, "o pedido precisa ser JSON") };
-  return { corpo: await request.json().catch(() => null) };
+  if (teto === undefined) return { corpo: await request.json().catch(() => null) };
+  const texto = await leAteOTeto(request, teto);
+  if (texto === null) return { recusa: recusa(413, "pedido grande demais") };
+  try {
+    return { corpo: JSON.parse(texto) };
+  } catch {
+    return { corpo: null };
+  }
 }
 
 /**

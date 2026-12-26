@@ -10,6 +10,8 @@
 .lista .rolagem { margin-top: 10px; max-height: calc(100vh - 230px); min-height: 120px; overflow: auto; background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
 .lista th, .lista td { padding: 7px 10px; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--color-border); font-size: 13px; }
 .lista td { font-variant-numeric: tabular-nums; }
+/* a primeira coluna do corpo quebra e ocupa o que sobra: nome longo não empurra as outras para fora da tabela (B-1) */
+.lista tbody td:first-child { white-space: normal; overflow-wrap: anywhere; width: 100%; }
 .lista th { position: sticky; top: 0; background: var(--color-subtle); font-size: 12px; font-weight: 500; color: var(--color-muted); }
 .lista tfoot td { font-weight: 600; color: var(--color-ink); border-bottom: 0; }
 .lista .total { margin-top: 8px; font-size: 13px; font-weight: 600; color: var(--color-ink); }

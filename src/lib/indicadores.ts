@@ -13,10 +13,14 @@ const num = (n: number) => n.toLocaleString(localAtual());
 
 /** Os períodos da página, com o nome do botão e o nome curto que vai no título do cartão. São chaves da tabela de idiomas. */
 export const PERIODOS: readonly [Periodo, Chave, Chave][] = [
+  ["24h", "24 h", "últimas 24 horas"],
   ["dia", "Hoje", "hoje"],
+  ["ontem", "Ontem", "ontem"],
   ["semana", "Semana", "semana"],
   ["mes", "Mês", "mês"],
   ["6meses", "6 meses", "6 meses"],
+  ["12meses", "12 meses", "12 meses"],
+  ["geral", "Geral", "geral"],
 ];
 
 /** Chave desconhecida (ou repetida, ou um nome de objeto como `__proto__`) vira Semana. */

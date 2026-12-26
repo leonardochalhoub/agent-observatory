@@ -166,7 +166,7 @@ test("R1A-5 (B-8): de 1440 a 320, nos três idiomas, o negrito não traz rolagem
   }
 });
 
-test("R1A-6 (B-9): na Agile estreita, sem o título segurando o lugar, o Ao vivo, a busca e o seletor de visão ficam onde estavam", async ({ page, start }) => {
+test("R1A-6 (B-9): na Agile estreita, sem o título segurando o lugar, o Ao vivo está na faixa, e a busca e o seletor de visão seguem alinhados", async ({ page, start }) => {
   const app = await start();
   for (const largura of [600, 390, 320]) {
     await page.setViewportSize({ width: largura, height: 800 });
@@ -174,23 +174,19 @@ test("R1A-6 (B-9): na Agile estreita, sem o título segurando o lugar, o Ao vivo
       await page.goto(app.url(`/agile${visao}`));
       const seletor = page.locator(".agile-cab > select.agile-visao");
       await expect(seletor).toBeVisible();
-      await expect(page.locator(".agile-cab > .ao-vivo")).toBeVisible();
+      await expect(page.locator("[data-testid=faixa] .ao-vivo")).toBeVisible();
+      await expect(page.locator(".agile-cab .ao-vivo")).toHaveCount(0);
       const temBusca = visao !== "?visao=agenda";
       if (temBusca) await expect(page.locator(".agile-cab > .agile-busca")).toBeVisible();
-      const m = await page.evaluate(() => {
-        const c = document.querySelector(".agile-cab")!.getBoundingClientRect();
-        const r = (sel: string) => {
-          const e = document.querySelector(`.agile-cab > ${sel}`)?.getBoundingClientRect();
-          return e && { x: Math.round(e.x - c.x), y: Math.round(e.y - c.y), direita: Math.round(e.right - c.x) };
-        };
-        return { largura: Math.round(c.width), ao: r(".ao-vivo")!, busca: r(".agile-busca"), seletor: r("select.agile-visao")! };
-      });
       const onde = `${largura} ${visao}`;
-      // medido na base: o Ao vivo na primeira linha, à direita; a busca na segunda (y 40); o seletor abaixo dela (y 92), ou na segunda quando não há busca
-      expect(m.ao.y, `${onde}: Ao vivo na primeira linha`).toBe(0);
-      expect(m.ao.direita, `${onde}: Ao vivo à direita`).toBeGreaterThanOrEqual((m.busca?.direita ?? m.largura) - 1);
-      if (temBusca) expect([m.busca!.x, m.busca!.y], `${onde}: busca`).toEqual([0, 40]);
-      expect([m.seletor.x, m.seletor.y], `${onde}: seletor`).toEqual([0, temBusca ? 92 : 40]);
+      const s = (await seletor.boundingBox())!;
+      const cab = (await page.locator(".agile-cab").boundingBox())!;
+      expect(Math.round(s.x - cab.x), `${onde}: seletor à esquerda`).toBe(0);
+      if (temBusca) {
+        const b = (await page.locator(".agile-cab > .agile-busca").boundingBox())!;
+        expect(Math.round(b.x - cab.x), `${onde}: busca à esquerda`).toBe(0);
+        expect(s.y, `${onde}: seletor abaixo da busca`).toBeGreaterThanOrEqual(b.y + b.height);
+      }
     }
   }
 });

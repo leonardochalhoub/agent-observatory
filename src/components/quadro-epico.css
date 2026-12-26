@@ -65,10 +65,11 @@
   .agile .qe-barra select { max-width: 200px; }
   .agile .qe-barra select, .agile .qe-limpa, .agile .qe-mais, .agile .qe-faixa-cab { min-height: 44px; }
 }
-/* até 900 px: uma coluna por vez, sem faixas: o nome do épico vai no cartão */
+/* até 900 px: colunas que passam com o dedo, sem faixas: o nome do épico vai no cartão */
 @media (max-width: 900px) {
   .qe-cabs { position: static; padding-bottom: 8px; }
-  .qe-cel:not([data-escolhida="true"]), .qe-barra > :not(select, .bl-nota) { display: none; }
+  .qe-cabs .quadro-grade { padding-bottom: 0; }
+  .qe-barra > :not(select, .bl-nota) { display: none; }
   .qe .quadro-abas { margin-bottom: 8px; }
   .qe .quadro-tirar { top: -4px; }
 }

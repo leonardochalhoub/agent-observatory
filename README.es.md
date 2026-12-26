@@ -298,6 +298,8 @@ En el botón de tres puntos, al final de la barra, están las páginas que no ca
 
 _Cada tarjeta es un agente, con modelo, estado y valor; las líneas muestran quién llamó a quién. Toca para ampliar._
 
+**Comentar en una tarea.** Debajo de la lista, en **Conversación**, el campo **Tu comentario** guarda tu nota en el panel, y sigue ahí después de recargar. Con **Avisar al bot** marcada (viene marcada), el panel también envía la nota al bot dueño de la tarea, por Orca. Desmarca la casilla para que ese comentario no avise al bot. Para apagarlo del todo, cambia `avisar_bot` a `false` en `config/observatory.json`. El panel avisa como máximo 10 veces por hora; si pasa de ahí, el comentario queda guardado y la pantalla dice que no se avisó.
+
 **Un trace** muestra el pedido y la respuesta a la vista. Lo demás queda detrás de botones, como **Más detalles**, y el trace entero sale en **Descargar JSON**.
 
 ![Cada línea es un paso del trace. Toca la imagen para ampliarla.](docs/img/trace-es.png)
@@ -315,6 +317,8 @@ _La pestaña Agile se abre en el árbol de épicas. Toca la imagen para ampliarl
 _Arriba, el valor del período; abajo, día por día. Toca para ampliar._
 
 FinOps muestra el valor estimado del período, cuánto vino de la suscripción y cuánto se pagó por uso, y el día a día. Más abajo, en la misma pantalla, está el reparto por modelo y por proyecto.
+
+En FinOps (tarjeta Últimas operaciones) y en la pestaña Traces, el botón **Descargar CSV** descarga todas las líneas del filtro elegido, solo con los datos, sin título, pedido ni respuesta.
 
 ![Tokenomics compara las horas de los agentes con las de una persona. Toca para ampliar.](docs/img/tokenomics-es.png)
 

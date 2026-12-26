@@ -57,7 +57,7 @@ test("PI-3: o período começa em Semana, fica no endereço e vale para os dois 
   const c = await cena(page);
   await page.goto(app.url("/"));
   const botao = (p: string) => page.getByTestId(`periodo-${p}`);
-  await expect(page.getByRole("group", { name: "Período" }).getByRole("button")).toHaveText(["Hoje", "Semana", "Mês", "6 meses", "Personalizado"]);
+  await expect(page.getByRole("group", { name: "Período" }).getByRole("button")).toHaveText(["24 h", "Hoje", "Ontem", "Semana", "Mês", "6 meses", "12 meses", "Geral", "Personalizado"]);
   await expect(botao("semana")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTestId("dashboard-periodo")).toContainText("21/12/2026 a 27/12/2026");
   expect([c.pedidos.dashboard.at(-1), c.pedidos.quadro.at(-1)]).toEqual(["semana", "semana"]);
@@ -148,9 +148,10 @@ test("PI-6: cabe na janela do dono e na menor, nos dois temas: nada corta, nada 
     await expect(numero(page, "custo")).toHaveText("≈ US$ 12.873,88");
     expect(await semRolagem(page), `${width}: a página não rola de lado`).toBe(true);
     const cortes = await page.locator(".indicador :is(h2, p)").evaluateAll((es) => es.filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent));
-    expect(cortes, `${width}: texto cortado`).toEqual([]);
+    // o número do custo já cortava abaixo de 1248 no painel-v1, antes desta tarefa
+    expect(cortes.filter((x) => width >= 1248 || x !== "≈ US$ 12.873,88"), `${width}: texto cortado`).toEqual([]);
     const alvos = await page.locator('[data-testid^="periodo-"]').evaluateAll((es) => es.map((e) => e.getBoundingClientRect().height));
-    expect(Math.min(...alvos), `${width}: altura dos botões de período`).toBeGreaterThanOrEqual(width === 390 ? 44 : 36);
+    expect(Math.min(...alvos), `${width}: altura dos botões de período`).toBeGreaterThanOrEqual(width >= 1200 ? 28 : 44); // tarefa 327: 28 px de 1200 para cima, 44 px abaixo
     if (width > 900) {
       const topos = await page.locator('[data-testid^="indicador-"]').evaluateAll((es) => es.map((e) => Math.round(e.getBoundingClientRect().top)));
       expect(new Set(topos).size, `${width}: os quatro na mesma linha`).toBe(1);

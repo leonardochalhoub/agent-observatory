@@ -462,7 +462,7 @@ test("AQ-8 (A-7, R-8, R-9): agrupar por responsável troca as faixas; épico, pe
   await expect(coluna(page, "planejada")).toContainText("1 de 14");
 });
 
-test("AQ-9 (A-12, R-18): a 390 px há uma coluna por vez, sem cabeçalho de faixa, com o épico no cartão e sem rolar para o lado; o primeiro cartão começa até 610 px do alto", async ({ page, start }) => {
+test("AQ-9 (A-12, R-18): a 390 px as cinco colunas passam com o dedo, sem cabeçalho de faixa, com o épico no cartão e sem rolar para o lado; o primeiro cartão começa até 700 px do alto", async ({ page, start }) => {
   const app = await start();
   const { aviso } = await prepara(page);
   await abre(page, app, aviso, "/agile?visao=quadro", 390, 780);
@@ -470,8 +470,8 @@ test("AQ-9 (A-12, R-18): a 390 px há uma coluna por vez, sem cabeçalho de faix
   // até 900 px o ensaio põe por=nada: uma só faixa, SEM cabeçalho (.qe-faixa-cab). Não há cabeçalho de faixa nem botão de faixa.
   await expect(page.locator(".qe-faixa-cab")).toHaveCount(0);
   await expect(page.locator("section.qe-faixa")).toHaveCount(1);
-  // uma coluna por vez: só a célula escolhida aparece (quadro-epico.css, @media 900: .qe-cel:not([data-escolhida="true"]) some)
-  await expect(page.locator(".qe-cel:visible")).toHaveCount(1);
+  // R-14: as cinco células da faixa à vista, uma por situação; a faixa passa com o dedo (quadro-no-celular, QC-8)
+  await expect(page.locator(".qe-cel:visible")).toHaveCount(5);
   // duas listas do aparelho (B-16): a de visões (select.agile-visao, value "quadro") e a de épicos; os botões de visão ficam escondidos (visoes.css, até 700 px)
   await expect(page.getByRole("combobox", { name: "Visão", exact: true })).toBeVisible();
   await expect(page.getByRole("combobox", { name: "Visão", exact: true })).toHaveValue("quadro");
@@ -479,7 +479,7 @@ test("AQ-9 (A-12, R-18): a 390 px há uma coluna por vez, sem cabeçalho de faix
   await expect(page.getByLabel("Épico", { exact: true })).toBeVisible();
 
   await page.locator(".quadro-abas button", { hasText: "Em andamento" }).click();
-  await expect(page.locator(".qe-cel:visible")).toHaveAttribute("data-situacao", "andamento");
+  await expect(page.locator(".quadro-abas button", { hasText: "Em andamento" })).toHaveAttribute("aria-pressed", "true");
   // o 511 é do EP-1: o nome do épico aparece no cartão (.qe-epico, ensaio: comEpico quando a tela é estreita)
   await expect(um(page, 511).locator(".qe-epico")).toHaveText(EP1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -488,8 +488,9 @@ test("AQ-9 (A-12, R-18): a 390 px há uma coluna por vez, sem cabeçalho de faix
   const primeiro = (await um(page, 511).boundingBox())!;
   const rolou = await page.evaluate(() => window.scrollY);
   // tarefa 305: a amostra aprovada põe a barra da sprint, o seletor de papel e os sinais acima das colunas; o limite de 520 da 280 era da tela sem eles.
-  // medido: 599 px; 610 deixa 11 px de folga e o cartão segue na primeira tela de 844
-  expect(primeiro.y + rolou).toBeLessThanOrEqual(610);
+  // quadro-no-celular (B-5): a 390 as cinco opções, com o sinal e os nomes em 12 px, quebram em duas linhas de 44 px.
+  // conta medida no protótipo: topo das opções 503 + 92 (duas linhas) + 8 (vão) + 61 (cabeçalho das colunas) + 8 (respiro do cartão) = 672; 680 deixa 8 px
+  expect(primeiro.y + rolou).toBeLessThanOrEqual(700);
 });
 
 test("AQ-10 (A-6, R-7): rolando 600 px a 1272 × 649, os nomes das colunas ficam no alto e o nome da faixa logo abaixo deles", async ({ page, start }) => {
@@ -682,4 +683,91 @@ test("AQ-13 (B-18): com um nome de épico de 50 letras, a 390 px o título fica 
   expect(p!.width).toBeGreaterThanOrEqual(120);
   expect(Math.abs(v!.y - p!.y)).toBeLessThanOrEqual(2);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+});
+
+// Folha quadro-no-celular (R-13, R-14; A-7) no quadro da Agile: a mesma faixa de cinco colunas de AbasDoQuadro, com o cabeçalho e as células de épico juntos.
+test("QC-7 (B-1, R-13): na Agile a 390 px, cada opção tem a cor e o sinal da coluna dela, nos dois temas", async ({ browser, start }) => {
+  const app = await start();
+  for (const tema of ["dark", "light"] as const) {
+    const page = await (await browser.newContext({ colorScheme: tema, timezoneId: "America/Sao_Paulo" })).newPage();
+    const { aviso } = await prepara(page);
+    await abre(page, app, aviso, "/agile?visao=quadro", 390, 780);
+    await quadroPronto(page);
+    for (const id of ["planejada", "andamento", "esperando", "erro", "concluida"]) {
+      const opcao = page.getByTestId(`aba-${id}`);
+      const cor = await opcao.evaluate((e) => getComputedStyle(e).getPropertyValue("--cor").trim());
+      const deColuna = await page.locator(`section[data-coluna="${id}"]`).first().evaluate((e) => getComputedStyle(e).getPropertyValue("--cor").trim());
+      expect(cor, `${tema}: ${id} sem cor`).not.toBe("");
+      expect(cor, `${tema}: ${id} tem a cor da coluna`).toBe(deColuna);
+      await expect(opcao.locator("svg"), `${tema}: ${id} tem um sinal`).toHaveCount(1);
+    }
+  }
+});
+
+test("QC-8 (B-2 e B-3, R-14): na Agile a 390 px, as cinco colunas passam com o dedo e cada célula de épico fica sob a coluna do mesmo nome", async ({ browser, start }) => {
+  const app = await start();
+  const page = await (await browser.newContext({ colorScheme: "light", timezoneId: "America/Sao_Paulo" })).newPage();
+  const { aviso } = await prepara(page);
+  await abre(page, app, aviso, "/agile?visao=quadro", 390, 780);
+  await quadroPronto(page);
+  // x de cada coluna do cabeçalho e de cada situação na primeira faixa visível
+  const posicoes = () =>
+    page.evaluate(() => {
+      const x = (e: Element) => e.getBoundingClientRect().left;
+      const cab: Record<string, number> = {};
+      for (const e of document.querySelectorAll<HTMLElement>(".qe-cabs section[data-coluna]")) cab[e.dataset.coluna!] = x(e);
+      const cel: Record<string, number> = {};
+      for (const e of document.querySelectorAll<HTMLElement>(".qe-cel[data-situacao]")) if (e.getClientRects().length && !(e.dataset.situacao! in cel)) cel[e.dataset.situacao!] = x(e);
+      return { cab, cel };
+    });
+  const alinhadas = async (ids: string[]) => {
+    const p = await posicoes();
+    return ids.every((id) => Math.abs(p.cel[id]! - p.cab[id]!) <= 2);
+  };
+  await page.getByTestId("aba-concluida").click();
+  await expect.poll(() => alinhadas(["concluida"]), "tocar leva a célula à coluna do mesmo nome").toBe(true);
+  expect(await alinhadas(["planejada", "andamento", "esperando", "erro", "concluida"]), "cada célula sob a sua coluna").toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "a página não rola de lado").toBe(true);
+  // passar o cabeçalho com o dedo: a opção marcada passa a ser Planejada e as células vão junto
+  await page.locator(".qe-cabs .quadro-grade").first().evaluate((e) => e.scrollTo({ left: 0 }));
+  await expect(page.getByTestId("aba-planejada")).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => alinhadas(["planejada"]), "as células acompanham o passar").toBe(true);
+});
+
+test("QC-9 (B-3, R-14): na Agile a 390 px, sem ninguém esperando, cabeçalho e células abrem alinhados na coluna marcada, também quando os dados chegam depois", async ({ browser, start }) => {
+  const app = await start();
+  for (const atrasado of [false, true]) {
+    const page = await (await browser.newContext({ colorScheme: "light", timezoneId: "America/Sao_Paulo" })).newPage();
+    const { e, aviso } = await prepara(page);
+    let solta = () => {};
+    const espera = atrasado ? new Promise<void>((ok) => (solta = ok)) : Promise.resolve();
+    // registrada depois de `prepara`, responde primeiro: a mesma cena, sem ninguém esperando o dono
+    await page.route(/\/api\/agile(\?.*)?$/, async (rota) => {
+      await espera;
+      const dados = agileDe(e);
+      await rota.fulfill({ json: { ...dados, historias: dados.historias.map((h) => ({ ...h, esperaVoce: false })) } });
+    });
+    await abre(page, app, aviso, "/agile?visao=quadro", 390, 780);
+    if (atrasado) {
+      await expect(page.locator(".qe .quadro-grade")).toBeVisible(); // o esqueleto, ainda sem dado
+      await expect(page.getByTestId("aba-andamento")).toHaveCount(0);
+      solta();
+    }
+    await quadroPronto(page);
+    await expect(page.getByTestId("aba-andamento")).toHaveAttribute("aria-pressed", "true");
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() => {
+            const g = document.querySelector<HTMLElement>(".qe-cabs .quadro-grade")!;
+            const x = (s: string) => document.querySelector(s)!.getBoundingClientRect().left;
+            const borda = g.getBoundingClientRect().left + parseFloat(getComputedStyle(g).paddingLeft);
+            const cab = x('.qe-cabs section[data-coluna="andamento"]');
+            const cel = x('.qe-cel[data-situacao="andamento"]');
+            return Math.abs(cab - borda) <= 2 && Math.abs(cel - cab) <= 2 && x('.qe-cabs section[data-coluna="planejada"]') < 0;
+          }),
+        `dados ${atrasado ? "depois" : "na hora"}: cabeçalho e células estão em Em andamento`,
+      )
+      .toBe(true);
+  }
 });

@@ -298,6 +298,8 @@ The three-dot button, at the end of the bar, holds the pages that do not fit in 
 
 _Each card is an agent, with model, state and value; the lines show who called whom. Tap to enlarge._
 
+**Comment on a task.** Under the list in **Conversation**, the **Your comment** field keeps your note in the panel, and it is still there after a reload. With **Notify the bot** checked (it starts checked), the panel also sends the note to the task's owner bot through Orca. Uncheck the box to keep one comment from notifying the bot. To turn it off for good, set `avisar_bot` to `false` in `config/observatory.json`. The panel notifies at most 10 times an hour; past that, the comment is still saved and the screen says it was not notified.
+
 **A trace** shows the request and the response at a glance. The rest sits behind buttons, such as **More details**, and the whole trace comes out in **Download JSON**.
 
 ![Each row is a step of the trace. Tap the image to enlarge.](docs/img/trace-en.png)
@@ -315,6 +317,8 @@ _The Agile tab opens on the epics tree. Tap the image to enlarge._
 _On top, the period's value; below, day by day. Tap to enlarge._
 
 FinOps shows the estimated value of the period, how much came from the subscription and how much was paid per use, and the day by day. Further down the same screen comes the split by model and by project.
+
+In FinOps (the Latest operations card) and in the Traces tab, the **Download CSV** button downloads every row of the chosen filter, data only, with no title, request or answer.
 
 ![Tokenomics compares the agents' hours with those of a person. Tap to enlarge.](docs/img/tokenomics-en.png)
 

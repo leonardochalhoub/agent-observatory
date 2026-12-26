@@ -39,7 +39,7 @@ const VAZIA: Record<IdColuna, Chave> = {
   erro: "Nenhum erro agora.",
   concluida: "Nenhuma tarefa concluída no período.",
 };
-const CONCLUIDAS_NO_PERIODO: Record<Periodo | "intervalo", Chave> = { dia: "hoje", semana: "nesta semana", mes: "neste mês", "6meses": "em 6 meses", intervalo: "no período" };
+const CONCLUIDAS_NO_PERIODO: Record<Periodo | "intervalo", Chave> = { "24h": "nas últimas 24 horas", dia: "hoje", ontem: "ontem", semana: "nesta semana", mes: "neste mês", "6meses": "em 6 meses", "12meses": "em 12 meses", geral: "desde o começo", intervalo: "no período" };
 /** Os motivos que escreve o próprio painel: só estes são traduzidos. Qualquer outro foi escrito por alguém e segue como veio. */
 const MOTIVOS_DO_PAINEL = [
   "O Orca não informou a situação",
@@ -806,12 +806,86 @@ export function CabecaColuna({ c, periodo, id, texto, muda, filtrados, emUso, se
   );
 }
 
+/** O sinal de cada situação: a forma também diz qual é, além da cor. */
+const SINAL: Record<IdColuna, React.ReactNode> = {
+  planejada: <circle cx="6" cy="6" r="4.5" strokeDasharray="2.4 2.3" />,
+  andamento: <circle cx="6" cy="6" r="4" fill="currentColor" />,
+  esperando: (
+    <>
+      <circle cx="6" cy="6" r="4.5" />
+      <path d="M6 1.5a4.5 4.5 0 0 1 0 9z" fill="currentColor" />
+    </>
+  ),
+  erro: <path d="M2.5 2.5l7 7M9.5 2.5l-7 7" />,
+  concluida: <path d="M1.5 6.5l3 3 6-7" />,
+};
+
+/**
+ * Até 900 px as colunas ficam numa faixa que passa com o dedo: a opção marcada e a faixa andam juntas.
+ * Na Agile são várias faixas (cabeçalho e células), e todas vão para a mesma coluna.
+ */
+export function useFaixa(raiz: { current: HTMLElement | null }, aba: IdColuna, setEscolhida: (id: IdColuna) => void) {
+  const atual = useRef(aba);
+  atual.current = aba;
+  // a coluna em que cada faixa já está: faixa nova ou opção nova alinha; dado novo não puxa a faixa de volta
+  const postas = useRef(new WeakMap<Element, IdColuna>());
+
+  const colunasDe = (faixa: Element) => {
+    const inicio = faixa.getBoundingClientRect().left + parseFloat(getComputedStyle(faixa).paddingLeft);
+    return [...faixa.children].flatMap((el) => {
+      const dados = (el as HTMLElement).dataset;
+      const id = (dados.coluna ?? dados.situacao) as IdColuna | undefined;
+      return id ? [{ id, falta: el.getBoundingClientRect().left - inicio }] : [];
+    });
+  };
+  const alinha = () => {
+    for (const faixa of raiz.current?.querySelectorAll(".quadro-grade") ?? []) {
+      const id = atual.current;
+      if (faixa.scrollWidth <= faixa.clientWidth || postas.current.get(faixa) === id) continue;
+      const coluna = colunasDe(faixa).find((c) => c.id === id);
+      if (!coluna) continue;
+      faixa.scrollLeft += coluna.falta;
+      postas.current.set(faixa, id);
+    }
+  };
+
+  useLayoutEffect(alinha);
+  useEffect(() => {
+    const caixa = raiz.current;
+    // o scroll não sobe pela árvore: ouve na descida
+    const passou = (e: Event) => {
+      const faixa = e.target as Element;
+      if (!faixa.classList.contains("quadro-grade") || faixa.scrollWidth <= faixa.clientWidth) return;
+      const perto = colunasDe(faixa).sort((a, b) => Math.abs(a.falta) - Math.abs(b.falta))[0];
+      if (!perto) return;
+      postas.current.set(faixa, perto.id);
+      if (perto.id === atual.current) return;
+      atual.current = perto.id;
+      alinha();
+      setEscolhida(perto.id);
+    };
+    const redimensionou = () => {
+      postas.current = new WeakMap();
+      alinha();
+    };
+    caixa?.addEventListener("scroll", passou, true);
+    window.addEventListener("resize", redimensionou);
+    return () => {
+      caixa?.removeEventListener("scroll", passou, true);
+      window.removeEventListener("resize", redimensionou);
+    };
+  }, []);
+}
+
 /** Os botões que escolhem a coluna à vista. */
 export function AbasDoQuadro({ dados, aba, setEscolhida }: { dados: { colunas: Pick<Coluna, "id" | "nome" | "total">[] }; aba: IdColuna; setEscolhida: (id: IdColuna) => void }) {
   return (
     <div role="group" aria-label={t("Escolher coluna")} className="quadro-abas">
       {dados.colunas.map((c) => (
-        <button key={c.id} type="button" data-testid={`aba-${c.id}`} aria-pressed={aba === c.id} onClick={() => setEscolhida(c.id)}>
+        <button key={c.id} type="button" data-testid={`aba-${c.id}`} data-coluna={c.id} aria-pressed={aba === c.id} onClick={() => setEscolhida(c.id)}>
+          <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5">
+            {SINAL[c.id]}
+          </svg>
           {traduz(c.nome)} {c.total}
         </button>
       ))}
@@ -892,6 +966,29 @@ function ColunaQuadro({ c: viva, factory, passa, semNada, periodo, agora, escolh
     aoFalhar,
     atualiza,
     altura,
+  });
+
+  // até 900 px a faixa que rola de lado anula o `sticky`: com a coluna aberta, o cabeçalho desce junto com a página.
+  // Sem lista de dependências: filtro e dado novo mudam a altura da coluna sem rolar a página.
+  useLayoutEffect(() => {
+    const coluna = secao.current;
+    const cab = coluna?.querySelector<HTMLElement>(".quadro-coluna-cab");
+    if (!aberta || !coluna || !cab) return;
+    const acompanha = () => {
+      cab.style.transform = "";
+      if (!window.matchMedia("(max-width: 900px)").matches) return;
+      const r = cab.getBoundingClientRect();
+      const desce = Math.min(-r.top, coluna.getBoundingClientRect().bottom - r.bottom);
+      if (desce > 0) cab.style.transform = `translateY(${desce}px)`;
+    };
+    acompanha();
+    window.addEventListener("scroll", acompanha, { passive: true });
+    window.addEventListener("resize", acompanha);
+    return () => {
+      window.removeEventListener("scroll", acompanha);
+      window.removeEventListener("resize", acompanha);
+      cab.style.transform = "";
+    };
   });
 
   // recolher volta ao alto da página e devolve o foco à setinha; o efeito roda depois que a lista encolhe
@@ -981,7 +1078,7 @@ function lugaresDe(caixa: HTMLElement | null): { els: Map<number, HTMLElement>; 
     const r = el.getBoundingClientRect();
     const n = Number(el.dataset.numero);
     els.set(n, el);
-    lugares.set(n, { x: r.left - base!.left, y: r.top - base!.top, largura: r.width });
+    lugares.set(n, { x: r.left - base!.left + caixa!.scrollLeft, y: r.top - base!.top, largura: r.width });
   });
   return { els, lugares };
 }
@@ -1090,8 +1187,11 @@ export function Quadro({ dados, factory, passa, semNada, pendente, falhou, tenta
   // a aba inicial sai já na primeira resposta (sem piscar em outra coluna); o efeito acima a fixa para depois
   const aba = escolhida ?? (vistos ? padrao(vistos) : "andamento");
 
+  const raiz = useRef<HTMLElement>(null);
+  useFaixa(raiz, aba, setEscolhida);
+
   return (
-    <section data-testid="quadro" className="quadro" aria-busy={pendente} aria-labelledby={`${id}-titulo`} data-pausado={pausa ? "" : undefined}>
+    <section ref={raiz} data-testid="quadro" className="quadro" aria-busy={pendente} aria-labelledby={`${id}-titulo`} data-pausado={pausa ? "" : undefined}>
       <div className="quadro-cab">
         <h2 id={`${id}-titulo`}>{t("Quadro Kanban")}</h2>
         <Vigia />

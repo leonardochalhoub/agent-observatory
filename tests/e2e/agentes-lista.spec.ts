@@ -19,7 +19,7 @@ async function mocka(page: Page, pedidos?: { n: number }) {
   });
 }
 
-test("LS-1: o três pontos lista Desempenho, Ingestão, Agentes e Tipos de Tarefas; Agentes abre /agentes; Dia pede period=dia", async ({ browser, start }) => {
+test("LS-1: o três pontos lista Desempenho, Ingestão, Agentes e Tipos de Tarefas; Agentes abre /agentes; Hoje pede period=dia", async ({ browser, start }) => {
   const app = await start();
   const ctx = await browser.newContext({ viewport: { width: 1272, height: 649 } });
   const page = await ctx.newPage();
@@ -34,10 +34,9 @@ test("LS-1: o três pontos lista Desempenho, Ingestão, Agentes e Tipos de Taref
   await links.nth(2).click();
   await expect(page).toHaveURL(/\/agentes$/);
   await expect(page.getByRole("heading", { level: 1, name: "Agentes" })).toBeVisible();
-  // B-2: o período padrão é Mês; o botão Dia manda period=dia para a rota
+  // tarefa 327: o período é o da faixa; o botão Hoje manda period=dia para a rota
   const pedido = page.waitForRequest((r) => r.url().includes("/api/agentes") && r.url().includes("period=dia"));
-  // exact: "Tempo mediano" também contém "dia" (mediano), então o nome curto casaria com dois botões
-  await page.getByRole("button", { name: "Dia", exact: true }).click();
+  await page.getByRole("group", { name: "Período", exact: true }).getByRole("button", { name: "Hoje", exact: true }).click();
   await pedido;
   await ctx.close();
 });

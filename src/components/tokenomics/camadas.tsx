@@ -160,7 +160,7 @@ export function CamadasEntraSai({ periodo, de, ate, factory, camada, mudaCamada,
             pagina={dados.pagina ?? 1}
             irDePagina={(n) => setPagina({ nivel: nivelPedido, n })}
           />
-          <CamadasGrafico buckets={dados.noTempo ?? []} hora={periodo === "dia"} irPara={irPara} />
+          <CamadasGrafico buckets={dados.noTempo ?? []} hora={periodo === "dia" || periodo === "ontem" || periodo === "24h"} irPara={irPara} />
           <Faixa dados={dados} todas={todas} />
         </>
       )}
