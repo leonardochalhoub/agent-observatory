@@ -124,5 +124,6 @@ test("DS-7 (guarda): clicar numa coluna continua trocando o período para aquele
   await grade(page, "finops-grafico-usd").scrollIntoViewIfNeeded();
   const a = (await grade(page, "finops-grafico-usd").boundingBox())!;
   await page.mouse.click(a.x + a.width * 0.5, a.y + a.height / 2);
-  await expect.poll(() => new URL(page.url()).searchParams.get("period")).toBe("intervalo");
+  await expect.poll(() => new URL(page.url()).searchParams.get("de")).toMatch(/^2026-12-\d\d$/);
+  expect(new URL(page.url()).searchParams.get("ate")).toBe(new URL(page.url()).searchParams.get("de"));
 });
