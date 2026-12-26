@@ -35,7 +35,10 @@ accepted: false
 tests:
   paths:
     - tests/e2e/quadro-aberto.spec.ts
-signed_off: false
+signed_off: true
+signed_off_by: supervisor:Teo
+signed_off_at: 2026-12-26T06:47:10Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:413626a561a7a0312968aa0ae0178c7eca120897c377f89154ee98d49830a06c
 ---
 
 Papel: worker Caio | especialista-telas.
