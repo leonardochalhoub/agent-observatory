@@ -1,5 +1,5 @@
 ---
-id: T-20261225-quadro-com-cartoes
+id: T-20261222-quadro-com-cartoes
 title: "Quadro mostra todas as histórias quando a sprint aberta não tem nenhuma"
 titulo: "Quadro mostra todas as histórias quando a sprint aberta não tem nenhuma"
 status: ready
@@ -157,7 +157,7 @@ eval_1 && eval_2
 
 ## Papéis
 
-- supervisor: Bia | agentspec:architect:genai-architect
+- supervisor: Heloísa | agentspec:architect:genai-architect
 - worker: Rui | especialista-telas
 - juiz: Bruno | agentspec:python:code-reviewer
 
