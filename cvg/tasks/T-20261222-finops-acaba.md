@@ -55,6 +55,8 @@ Papel: worker Bia | especialista-telas; leia a definição dela e atue como tal.
 - **B-2** — em `src/components/DiaADia.tsx`, o painel de tokens escreve acima de cada pilha o total das séries ligadas, formatado com `curto` (o mesmo do eixo), só quando há até 12 baldes; dia sem execução ou total zero não tem rótulo. Um `LabelList` só, na última série ligada da pilha, com o `RotuloDaBarra` que já existe. A margem de cima do painel passa a 20 px quando há rótulo (a área de plotagem não muda). Nenhum texto novo, clique e balão não mudam. [pedido: "Os gráficos estão nota 7 e podem ficar melhores"]
 
 ## Context
+
+Armadilha medida: a série de cima da pilha é a ÚLTIMA de `ligadas` (entrada), e num dia com essa série zero o Recharts não desenha o retângulo nem o rótulo dela (DS-10: 11 rótulos em vez de 12). O rótulo da pilha tem de sair da última série com valor maior que zero NAQUELE dia (um `LabelList` por série, cujo `texto` devolve `null` fora dessa série), nunca só da última série.
 `Painel`, `paineis`, `Grafico`, `margem` e `RotuloDaBarra` em `src/components/DiaADia.tsx`.
 
 ## Goal
