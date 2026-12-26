@@ -1,12 +1,12 @@
 ---
-id: T-20261222-tempo-real-dados-359
+id: T-20261222-tempo-real-dados-359-c2
 title: "Dados e intervalo da arquitetura"
 titulo: "início, trabalho, espera, pausas e comparação"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -19,8 +19,7 @@ touches_paths:
   - src/lib/medidas.ts
   - src/server/tarefas.ts
   - src/app/tarefas/[numero]/page.tsx
-creates_paths:
-  - tests/unit/tempo-real-dados359.spec.ts
+creates_paths: []
 source_note: "F18a tempo-real-dados-359"
 created: 2026-12-26T17:43:45Z
 tags: []
@@ -40,12 +39,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/tempo-real-dados359.spec.ts
-signed_off: true
-signed_off_by: supervisor:Leo
-signed_off_at: 2026-12-26T17:53:48Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:5c7c7d4e84642f248fc0eb18939acd0c4e00556dae7cc022f8693c43a802f7f8
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker dados | task-architect.
 
@@ -79,6 +76,12 @@ Na página da execução e na imagem exportada, o dono pediu "eu quero saber in�
 
 ## Context
 A exportação PNG captura a mesma arquitetura e metadados renderizados pela UI. O cabeçalho lê `/api/runs/:id/tree`, cujo `runTree` agrega os nós de `totalRuns`. Conservar `Node.startedAt` como início do invólucro para consumidores legados e criar um resumo temporal próprio do grupo com primeiro registro de trabalho, último fim, trabalho, espera e duração. Reutilizar `trechosDe` e `duracaoUnida` de `src/server/contas-tarefas.ts` e `medidas` de `src/lib/medidas.ts`. A página `/tarefas/[numero]` usa `d.inicio` do despacho e `d.total.durationMs` das execuções: expor resumo correspondente no despacho sem confundir a janela do despacho com a vida das sessões. Evidência F4: despacho 11 min 31,941 s, execuções 13 h 54 min 57,448 s. Sessão sem eventos não tem cobertura para inferir pausas.
+
+## Ciclo anterior
+
+- causa: A prova inicial cobria apenas o início.
+- correcao: Exigir resumo de grupo, hiatos e despacho com fixture.
+- skill: task-architect
 
 ## Goal
 Mostrar extremos e distribuição de tempo coerentes, com ausências de evidência explícitas.
