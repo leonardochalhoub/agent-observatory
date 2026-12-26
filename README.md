@@ -119,11 +119,11 @@ Your numbers will be different. `ignoradas` are lines the dashboard did not unde
 | `No such built-in module: node:sqlite` | Node is too old. Update it |
 | All zeros | The folders have no sessions or the path is wrong. Check `claude_projects` and `codex_roots` in the section Use other folders |
 
-💡 **Want to see a full dashboard without using your data?** Generate the made-up sessions in a new folder and read only those. In step 5, repeat `OBS_CONFIG` and `OBS_DB` in front of the command.
+💡 **Want to see a full dashboard without using your data?** Generate the made-up sessions in a new folder and read only those. In step 5, repeat `OBS_CONFIG`, `OBS_DB` and `OBS_AGILE` in front of the command.
 
 ```bash
 npx tsx tests/fixtures/make.ts /tmp/loja-aurora
-OBS_CONFIG=/tmp/loja-aurora/observatory.json OBS_DB=/tmp/loja-aurora/obs.db npm run ingest
+OBS_CONFIG=/tmp/loja-aurora/observatory.json OBS_DB=/tmp/loja-aurora/obs.db OBS_AGILE=/tmp/loja-aurora/agile npm run ingest
 ```
 
 ### 4. Build 🧱
