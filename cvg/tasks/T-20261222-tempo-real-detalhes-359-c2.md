@@ -17,7 +17,7 @@ touches_paths:
   - src/app/tarefas/[numero]/page.tsx
   - src/components/Graph.tsx
   - src/components/foto.ts
-  - src/components/BaixarImagem.tsx
+  - src/server/desempenho.ts
   - src/app/globals.css
   - src/i18n/arquitetura.json
   - src/i18n/foto.json
@@ -62,6 +62,7 @@ Na spec 359 v3, o dono pediu "eu quero saber início real, quantidade de pausas,
 - skill: especialista-telas
 
 ## Goal
+O código preservado do executor já passa TR-4 e TR-5. TR-3 falha porque o alvo de reinícios cobre o alvo de pausas em 1272 × 649. Corrija o encaixe e preserve os alvos acessíveis. O comparativo deve vir de dados reais do recorte do Desempenho, sem chamada da rotina pesada da aba a cada execução: compartilhe o cálculo de medidas e o recorte por Factory e período. O link da aba aceita tarefa, conforme Desempenho.tsx. Valide tratamento de grupo sem cobertura. Localize o motivo sem registro em todos os idiomas.
 Completar o resumo temporal de execução e despacho com trabalho unido, espera, pausas classificadas, agente-horas, reinícios e comparação de desempenho; a imagem deve refletir esses mesmos valores.
 
 ## Context
