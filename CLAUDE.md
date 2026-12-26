@@ -74,6 +74,7 @@ Se o navegador dos testes reclamar de `libasound.so.2`, aponte `LD_LIBRARY_PATH`
 | `bots` | Bots | menu de três pontos: quatro números e a tabela por bot |
 | `desempenho` | Desempenho | menu de três pontos |
 | `tipos-de-tarefas` | Tipos de Tarefas | menu de três pontos: tabela de tipos, com mediana, p90, p99 e casos |
+| `linhagem` | Linhagem | menu de três pontos: tabelas do banco, de onde vem cada coluna (com a prova) e para onde vai cada tabela, e o parecer |
 | `execucoes` | Execuções | lista de execuções e detalhe |
 | `factories` | Factories | `factories/[id]` é a página de uma factory |
 | `finops` | FinOps | custo estimado, dia a dia, modelo e projeto |
@@ -129,6 +130,7 @@ Procure antes de criar outra. Todo arquivo de `src/server` e dos adapters está 
 | `risco.ts`, `recusadas.ts` | tempo do supervisor até a primeira chamada de um especialista; sessões que a Fábrica recusou |
 | `desempenho.ts` | estimativa e realidade de cada tarefa, onde foi o excesso e o que se aprendeu |
 | `tipos.ts` | tabela de tipos (`OBS_TIPOS`), classificação de cada etapa e tarefa, e medidas por tipo (mediana, p90, p99 e casos) |
+| `linhagem.ts` | mapa de linhagem (tabelas, colunas, relações e provas), com `confereMapa` que confere com o esquema que `openDb` cria; só dados e função pura, sem SQL |
 | `relogio.ts` | relógio de cada tarefa em faixas que somam o total |
 | `etapas.ts` | etapas XS e S de cada tarefa, lidas de `factory/runs.jsonl` e ligadas à tarefa |
 | `partida.ts` | com que modelo cada tipo de trabalho começa e em quanto tempo fica pronto (puro) |

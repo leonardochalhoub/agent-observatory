@@ -11,6 +11,7 @@ const TABELA: [string, string, string][] = [
   ["/bots", "/bots", "/bots"],
   ["/desempenho", "/desempeno", "/performance"],
   ["/execucoes", "/ejecuciones", "/runs"],
+  ["/linhagem", "/linaje", "/lineage"],
   ["/ingestao", "/ingesta", "/ingestion"],
   ["/tarefas", "/tareas", "/tasks"],
   ["/tarefas/10", "/tareas/10", "/tasks/10"],
