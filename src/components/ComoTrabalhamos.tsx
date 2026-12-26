@@ -70,6 +70,7 @@ const VISOES: [string, Chave][] = [
   ["relatorios", "Relatórios"],
   ["como", "Como trabalhamos"],
   ["agenda", "Agenda"],
+  ["pessoas", "Pessoas"],
 ];
 
 /** As visões da linha do título: botões no computador, lista (`select`) no celular. A troca é só no endereço: os outros parâmetros ficam. */

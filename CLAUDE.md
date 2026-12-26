@@ -70,7 +70,7 @@ Se o navegador dos testes reclamar de `libasound.so.2`, aponte `LD_LIBRARY_PATH`
 |---|---|---|
 | `src/app` (raiz) | Dashboard; com `?run=` vira a execução | números do alto e o Quadro Kanban |
 | `agentes` | Agentes | lista, rankings e detalhe |
-| `agile` | Agile | sete visões por `?visao=`; abre em Épicos; `agile/epicos/[chave]` é a página de um épico |
+| `agile` | Agile | oito visões por `?visao=`; abre em Épicos; `agile/epicos/[chave]` é a página de um épico; a visão Pessoas é `components/Pessoas.tsx` e as subtarefas da gaveta são `components/Subtarefas.tsx` |
 | `desempenho` | Desempenho | menu de três pontos |
 | `tipos-de-tarefas` | Tipos de Tarefas | menu de três pontos: tabela de tipos, com mediana, p90, p99 e casos |
 | `execucoes` | Execuções | lista de execuções e detalhe |
