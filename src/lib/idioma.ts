@@ -26,11 +26,12 @@ import agileRelatorios from "../i18n/agile-relatorios.json";
 import sprintQuadro from "../i18n/sprint-quadro.json";
 import agentesDesenho from "../i18n/agentes-desenho.json";
 import periodo from "../i18n/periodo.json";
+import lista from "../i18n/lista.json";
 
 export type Idioma = "pt" | "es" | "en";
 
 /** Todas as tabelas de `src/i18n` somadas: texto em português → [espanhol, inglês]. */
-export const TEXTOS = { ...casca, ...principal, ...fonte, ...foto, ...desempenho, ...aoVivo, ...agile, ...spec, ...traces, ...listas, ...finops, ...conversa, ...como, ...arquitetura, ...detalhe, ...factoryNaAba, ...agileMuda, ...agileEpico, ...agentes, ...quadroAgile, ...backlog, ...agentesRankings, ...agileTempo, ...agileRelatorios, ...sprintQuadro, ...agentesDesenho, ...periodo };
+export const TEXTOS = { ...casca, ...principal, ...fonte, ...foto, ...desempenho, ...aoVivo, ...agile, ...spec, ...traces, ...listas, ...finops, ...conversa, ...como, ...arquitetura, ...detalhe, ...factoryNaAba, ...agileMuda, ...agileEpico, ...agentes, ...quadroAgile, ...backlog, ...agentesRankings, ...agileTempo, ...agileRelatorios, ...sprintQuadro, ...agentesDesenho, ...periodo, ...lista };
 /** Chave de tela: só texto que está na tabela compila. */
 export type Chave = keyof typeof TEXTOS;
 
