@@ -315,7 +315,7 @@ _La pestaña Agile se abre en el árbol de épicas. Toca la imagen para ampliarl
 
 _Arriba, el valor del período; abajo, día por día. Toca para ampliar._
 
-FinOps muestra el valor estimado del período, cuánto vino de la suscripción y cuánto se pagó por uso, y el día a día. Más abajo, en la misma pantalla, está el reparto por modelo y por proyecto.
+FinOps muestra el valor estimado del período, cuánto vino de la suscripción y cuánto se pagó por uso, y el día a día. Más abajo, en la misma pantalla, está el reparto por modelo y por proyecto. El botón **Descargar PDF** imprime esa pantalla como el Informe de FinOps, en vertical u horizontal.
 
 En FinOps (tarjeta Últimas operaciones) y en la pestaña Traces, el botón **Descargar CSV** descarga todas las líneas del filtro elegido, solo con los datos, sin título, pedido ni respuesta.
 
