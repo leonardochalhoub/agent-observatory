@@ -15,22 +15,23 @@ const marcos = (over: Record<string, string | null> = {}) => ({ pedida: null, co
 // a métrica de uma tarefa sem execução (o formato de `Metric` do servidor)
 const semTotal = { tokens: { input: 0, output: 0, cacheWriteShort: 0, cacheWriteLong: 0, cacheRead: 0, total: 0 }, nanoUsd: null, missing: 0, calls: 0, startedAt: null, endedAt: null, durationMs: null, agents: 0 };
 
-test("DP-E1 o cartão do quadro diz o passo e a data de Brasília, sem 'há'; com o relógio em 2027, a data de dezembro traz o ano", async ({ page, start }) => {
+test("DP-E1 o cartão do quadro diz o passo e o dia de Brasília junto do 'há'; a hora e o fuso vão para a dica; com o relógio em 2027, o dia de dezembro traz o ano", async ({ page, start }) => {
   // 21:57Z − 3 h = 18:57 de 22/12/2026 (a data de Começou do cartão)
-  const andamento = [cartao(511, "Corrigir o filtro de período da lista", "andamento", "Em andamento", 0, { workers: 3, marco: { passo: "comecou", em: "2026-12-22T21:57:00Z" } })];
+  const andamento = [cartao(511, "Corrigir o filtro de período da lista", "andamento", "Em andamento", 3, { workers: 3, marco: { passo: "comecou", em: "2026-12-22T21:57:00Z" } })];
   await page.clock.setFixedTime(new Date(AGORA_2026));
   await avisosFalsos(page);
   await cena(page, { quadro: (p) => quadroFalso(p, colunas({ andamento })) });
   const app = await start();
   await page.goto(app.url("/"));
   const c = um(page, 511);
-  await expect(c.getByTestId("quadro-marco")).toHaveText("Começou 22/12 18:57");
-  await expect(c.getByTestId("quadro-marco")).toHaveAttribute("title", /Começou.*22\/12\/2026 18:57:\d\d.*UTC−3/);
-  await expect(c).not.toContainText("há ");
+  // a linha do cartão: o passo, o dia e o "há" (21:57Z são 3 min antes de 22:00Z); a hora fica na dica
+  await expect(c.getByTestId("quadro-marco")).toHaveText("Começou 22/12");
+  await expect(c.getByTestId("quadro-meta")).toContainText("Começou 22/12 · há 3 min");
+  await expect(c.getByTestId("quadro-marco")).toHaveAttribute("title", /^Começou 22\/12\/2026 18:57:\d\d, UTC−3$/);
   // relógio em 2 de janeiro de 2027: a mesma tarefa traz o ano de 2026
   await page.clock.setFixedTime(new Date(AGORA_2027));
   await page.reload();
-  await expect(um(page, 511).getByTestId("quadro-marco")).toHaveText("Começou 22/12/2026 18:57");
+  await expect(um(page, 511).getByTestId("quadro-marco")).toHaveText("Começou 22/12/2026");
 });
 
 test("DP-E2 em andamento sem ninguém trabalhando diz 'Ociosa desde' com a hora do último sinal; o nome do bot aparece inteiro", async ({ page, start }) => {
@@ -42,15 +43,18 @@ test("DP-E2 em andamento sem ninguém trabalhando diz 'Ociosa desde' com a hora 
   const app = await start();
   await page.goto(app.url("/"));
   const c = um(page, 512);
-  await expect(c.getByTestId("quadro-marco")).toHaveText("Ociosa desde 22/12 17:30");
+  // o dia na linha, junto do "há"; a hora de Brasília (17:30 de 22/12) na dica
+  await expect(c.getByTestId("quadro-marco")).toHaveText("Ociosa desde 22/12");
+  await expect(c.getByTestId("quadro-marco")).toHaveAttribute("title", "Ociosa desde 22/12/2026 17:30:00, UTC−3");
   await expect(c.getByTestId("quadro-bot")).toHaveText("Bot de engenharia de produto");
   // o nome não corta: a largura do texto cabe no que sobra do cartão
   expect(await c.getByTestId("quadro-bot").evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
 });
 
-// BASE_INTEIROS: quantos cartões inteiros cada coluna mostra a 1272 × 649, medidos no base (folha datas-dos-passos, antes da mudança).
-const BASE_INTEIROS: number[] = [2, 2, 2, 0, 3];
-test("DP-E3 a 1272 × 649 o Dashboard não rola e cada coluna mostra os mesmos cartões inteiros de antes", async ({ page, start }) => {
+// BASE_INTEIROS: quantos cartões inteiros cada coluna mostra a 1272 × 649, medidos no base atual (HEAD = painel-v1 + testes desta folha, 25/12).
+// A medida de 24/12 (2, 2, 2, 0, 3) era de antes da pausa de painel-v1: o número que vale é o de hoje.
+const BASE_INTEIROS: number[] = [1, 2, 1, 0, 2];
+test("DP-E3 a 1272 × 649 o Dashboard não rola, cada coluna mostra os mesmos cartões inteiros de antes, e cada data fica na linha ou só na dica (o cartão não cresce)", async ({ page, start }) => {
   await page.setViewportSize({ width: 1272, height: 649 });
   await page.clock.setFixedTime(new Date(AGORA_2026));
   await avisosFalsos(page);
@@ -66,14 +70,25 @@ test("DP-E3 a 1272 × 649 o Dashboard não rola e cada coluna mostra os mesmos c
   );
   expect(inteiros).toEqual(BASE_INTEIROS);
   expect(await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight)).toBe(true);
+  // a regra do Designer (25/12): a data vai na última linha; se não cabe sem o cartão crescer, sai da linha e fica na dica (title do cartão)
+  const regra = await page.getByTestId("quadro-cartao").evaluateAll((cards) =>
+    cards.map((c) => {
+      const marco = c.querySelector<HTMLElement>('[data-parte="marco"]');
+      if (!marco) return "sem marco";
+      if (!marco.hidden) return "na linha";
+      return (c.getAttribute("title") ?? "").includes("UTC−3") ? "na dica" : "sumiu";
+    }),
+  );
+  expect(regra.filter((r) => r === "sumiu"), "data que não está nem na linha nem na dica").toEqual([]);
 });
 
 test("DP-E4 a lista de Tarefas tem as colunas Pedida, Começou e Concluída, com dia em cima e hora embaixo; traço no que não aconteceu", async ({ page, start }) => {
-  // contas (UTC−3): 17:07Z → 14:07; 17:20Z → 14:20; 18:10Z → 15:10; 13:00Z → 10:00; 10:00Z → 07:00; 12:00Z → 09:00
+  // contas (UTC−3): 17:07Z → 14:07; 17:20Z → 14:20; 18:10Z → 15:10; 13:00Z → 10:00; 10:00Z → 07:00; 12:00Z → 09:00.
+  // as datas de 21/12 ficam na semana do período padrão (21/12 a 27/12), com o relógio em 22/12
   const tarefas = [
     { numero: 101, titulo: "Vitrine da Loja Aurora", resumo: null, estado: "done", bot: "bot-a", criadaEm: "2026-12-23T17:07:00Z", atualizadaEm: "2026-12-23T18:10:00Z", despachos: [], execucoes: [], total: semTotal, marcos: marcos({ pedida: "2026-12-23T17:07:00Z", comecou: "2026-12-23T17:20:00Z", concluida: "2026-12-23T18:10:00Z" }) },
-    { numero: 102, titulo: "Tabela de preços inventada", resumo: null, estado: "planned", bot: "bot-a", criadaEm: "2026-12-20T13:00:00Z", atualizadaEm: "2026-12-20T13:00:00Z", despachos: [], execucoes: [], total: semTotal, marcos: marcos({ pedida: "2026-12-20T13:00:00Z" }) },
-    { numero: 103, titulo: "Carrinho sem passo", resumo: null, estado: "done", bot: "bot-a", criadaEm: "2026-12-20T10:00:00Z", atualizadaEm: "2026-12-20T12:00:00Z", despachos: [], execucoes: [], total: semTotal, marcos: marcos({ pedida: "2026-12-20T10:00:00Z", concluida: "2026-12-20T12:00:00Z" }) },
+    { numero: 102, titulo: "Tabela de preços inventada", resumo: null, estado: "planned", bot: "bot-a", criadaEm: "2026-12-21T13:00:00Z", atualizadaEm: "2026-12-21T13:00:00Z", despachos: [], execucoes: [], total: semTotal, marcos: marcos({ pedida: "2026-12-21T13:00:00Z" }) },
+    { numero: 103, titulo: "Carrinho sem passo", resumo: null, estado: "done", bot: "bot-a", criadaEm: "2026-12-21T10:00:00Z", atualizadaEm: "2026-12-21T12:00:00Z", despachos: [], execucoes: [], total: semTotal, marcos: marcos({ pedida: "2026-12-21T10:00:00Z", concluida: "2026-12-21T12:00:00Z" }) },
   ];
   await page.clock.setFixedTime(new Date(AGORA_2026));
   await page.route("**/api/tarefas", (route) => route.fulfill({ json: { tarefas } }));
@@ -88,17 +103,25 @@ test("DP-E4 a lista de Tarefas tem as colunas Pedida, Começou e Concluída, com
   await expect(planejada.getByTestId("tarefa-concluida")).toHaveText("–");
   const semPasso = page.getByTestId("tarefa-cartao").filter({ hasText: "Carrinho sem passo" });
   await expect(semPasso.getByTestId("tarefa-comecou")).toHaveText("–");
-  await expect(semPasso.getByTestId("tarefa-concluida")).toHaveText("20/12 09:00");
-  // com o relógio em 2027, as datas de 2026 trazem o ano, em duas linhas
+  await expect(semPasso.getByTestId("tarefa-concluida")).toHaveText("21/12 09:00");
+  // com o relógio em 2027, as datas de 2026 trazem o ano, em duas linhas; o período de 6 meses cobre dezembro de 2026
   await page.clock.setFixedTime(new Date(AGORA_2027));
-  await page.reload();
+  await page.goto(app.url("/tarefas?periodo=6meses"));
   await expect(page.getByTestId("tarefa-cartao").filter({ hasText: "Vitrine da Loja Aurora" }).getByTestId("tarefa-pedida")).toHaveText("23/12/2026 14:07");
 });
 
-test("DP-E5 a página de uma factory tem as colunas Pedida, Começou e Concluída, no mesmo formato (dados do servidor com as fixtures)", async ({ page, start }) => {
+test("DP-E5 a página de uma factory tem as colunas Pedida, Começou e Concluída, no mesmo formato, e o traço no que não aconteceu (resposta inventada, com a forma do servidor)", async ({ page, start }) => {
+  const base = { resumo: "Resumo inventado.", repos: ["loja-aurora"], estado: "trabalhando", agentesAgora: 0, ultimaAtividade: null, concluidas: 1, execucoes: 1, nanoUsd: null, semPreco: 0, tokens: null, partes: [], listas: { execucoes: 0, traces: 0 } };
+  const linha = (numero: number, titulo: string, estado: string, m: Record<string, string | null>) => ({ numero, titulo, estado, atualizadaEm: m.concluida ?? m.comecou ?? m.pedida, execucoes: 1, agora: false, marcos: marcos(m) });
+  const loja = { id: "loja-aurora", nome: "Loja Aurora", ...base, tarefas: [
+    linha(101, "Vitrine da Loja Aurora", "done", { pedida: "2026-12-23T17:07:00Z", comecou: "2026-12-23T17:20:00Z", concluida: "2026-12-23T18:10:00Z" }),
+    linha(102, "Tabela de preços inventada", "planned", { pedida: "2026-12-21T13:00:00Z" }),
+  ] };
+  const sem = { id: "sem-factory", nome: "Sem factory", ...base, tarefas: [] };
+  await page.clock.setFixedTime(new Date(AGORA_2026));
+  await page.route("**/api/factories*", (route) => route.fulfill({ json: { periodo: { chave: "semana", rotulo: "21/12/2026 a 27/12/2026" }, avisos: [], factories: [loja], sem } }));
   const app = await start();
-  await page.goto(app.url("/factories"));
-  await page.locator('a[href^="/factories/"]').first().click();
+  await page.goto(app.url("/factories/loja-aurora"));
   const linhas = page.getByTestId("factory-tarefa");
   await expect(linhas.first()).toBeVisible();
   const formato = /^(\d\d\/\d\d( \d\d:\d\d)?|\d\d\/\d\d\/\d{4} \d\d:\d\d|–)$/;
@@ -107,6 +130,11 @@ test("DP-E5 a página de uma factory tem as colunas Pedida, Começou e Concluíd
     expect(textos.length, coluna).toBe(1);
     expect(textos[0], coluna).toMatch(formato);
   }
+  // a conta: 17:07Z → 14:07; 17:20Z → 14:20; 18:10Z → 15:10 (23/12); a planejada só tem Pedida
+  await expect(linhas.first().getByTestId("factory-tarefa-pedida")).toHaveText("23/12 14:07");
+  await expect(linhas.first().getByTestId("factory-tarefa-concluida")).toHaveText("23/12 15:10");
+  await expect(linhas.nth(1).getByTestId("factory-tarefa-comecou")).toHaveText("–");
+  await expect(linhas.nth(1).getByTestId("factory-tarefa-concluida")).toHaveText("–");
 });
 
 test("DP-E6 a linha do tempo da tarefa lista os passos que aconteceram, em ordem de hora, com a data de Brasília e o intervalo em horas", async ({ page, start }) => {

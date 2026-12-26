@@ -12,6 +12,7 @@ function tarefa(numero: number, inicio: number, over: Record<string, unknown> = 
   const execucoes = [numero * 10, numero * 10 + 1, numero * 10 + 2];
   return {
     numero, titulo: `Tarefa sintética ${numero}`, resumo: `Resumo sintético ${numero}`, estado: "done", bot: "bot-a", criadaEm: iso(inicio), atualizadaEm: iso(inicio),
+    marcos: { pedida: iso(inicio), comecou: null, esperandoVoce: null, esperando: null, ultimoSinal: null, concluida: iso(inicio), cancelada: null },
     despachos: [{ ref: `ctx_${numero}a`, latest: null, titulo: `Despacho ${numero}`, estado: "completed", inicio: iso(inicio), fim: iso(inicio + HORA / 2), execucoes, semSessao: false }],
     execucoes, total: total(6_980_000_000, 32_100_000, 49 * 60_000), ...over,
   };
