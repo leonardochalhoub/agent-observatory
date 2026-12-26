@@ -4,6 +4,7 @@ import type { Db } from "../db";
 const MAX_TENTATIVAS_POR_CICLO = 4;
 const META_KEY = "orca_worker_show_proofs";
 const falhas = new WeakMap<Db, Map<string, number>>();
+const tentativas = new WeakMap<Db, Map<string, number>>();
 
 interface Identidade {
   sessionId: string;
@@ -123,12 +124,20 @@ export async function sincronizarWorkerShow(db: Db, bin: string | null | undefin
   const validas = new Map(anteriores.map((proof) => [proof.childDispatchId, proof]));
   const cooldown = falhas.get(db) ?? new Map<string, number>();
   falhas.set(db, cooldown);
+  const lastAttempt = tentativas.get(db) ?? new Map<string, number>();
+  tentativas.set(db, lastAttempt);
+  const liveIds = new Set(atual.map((c) => `${bin}\0${c.childDispatchId}`));
+  for (const key of cooldown.keys()) if (!liveIds.has(key)) cooldown.delete(key);
+  for (const key of lastAttempt.keys()) if (!liveIds.has(key)) lastAttempt.delete(key);
   const pending = atual.filter((c) => {
     const p = validas.get(c.childDispatchId);
     const cachedMatches = p && p.childRunId === c.childRunId && p.parentRunId === c.parentRunId && p.childSessionId === c.childSessionId && p.parentSessionId === c.parentSessionId && p.parentDispatchId === c.parentDispatchId;
     return !cachedMatches && (cooldown.get(`${bin}\0${c.childDispatchId}`) ?? 0) <= Date.now();
-  }).slice(0, MAX_TENTATIVAS_POR_CICLO);
+  }).sort((a, b) => (lastAttempt.get(`${bin}\0${a.childDispatchId}`) ?? 0) - (lastAttempt.get(`${bin}\0${b.childDispatchId}`) ?? 0))
+    .slice(0, MAX_TENTATIVAS_POR_CICLO);
   await Promise.all(pending.map(async (c) => {
+    const key = `${bin}\0${c.childDispatchId}`;
+    lastAttempt.set(key, Date.now());
     try {
       const [childOutput, parentOutput] = await Promise.all([consultarWorkerShow(bin, c.childDispatchId), consultarWorkerShow(bin, c.parentDispatchId)]);
       const runId = objeto(childOutput)?.dispatch?.runId;
@@ -138,9 +147,9 @@ export async function sincronizarWorkerShow(db: Db, bin: string | null | undefin
         { sessionId: c.parentSessionId, taskId: c.parentTaskId, dispatchId: c.parentDispatchId, runId });
       if (!result) throw new Error("worker-show não comprovou as identidades");
       validas.set(c.childDispatchId, { childRunId: c.childRunId, parentRunId: c.parentRunId, childDispatchId: c.childDispatchId, parentDispatchId: result.parentDispatchId, childSessionId: c.childSessionId, parentSessionId: result.parentSessionId, runId: result.runId });
-      cooldown.delete(`${bin}\0${c.childDispatchId}`);
+      cooldown.delete(key);
     } catch {
-      cooldown.set(`${bin}\0${c.childDispatchId}`, Date.now() + 30_000);
+      cooldown.set(key, Date.now() + 30_000);
     }
   }));
   const live = new Map(atual.map((c) => [c.childDispatchId, c]));
