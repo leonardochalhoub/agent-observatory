@@ -17,7 +17,7 @@ touches_paths:
   - src/components/Pessoas.tsx
 creates_paths: []
 source_note: "F18a pessoas-edicao-concorrente"
-created: 2026-12-26T21:55:12Z
+created: 2026-12-26T21:56:03Z
 tags: []
 owner: (none)
 priority: P1
@@ -44,15 +44,17 @@ signed_off_at: (none)
 ---
 Papel: worker Ana | especialista-dados-ts.
 
-## Pedido
+## Pedido do dono
+
+> os defeitos confirmados foram corrigidos
 
 Impedir que uma edição aberta antes de outra gravação sobrescreva o cadastro mais recente.
 
-## Contexto
+## Context
 
 A ação mudar envia todos os campos, mesmo os que ficaram sem edição. A rota relê o cadastro e hoje substitui esses campos sem comparar com os valores da abertura. O teste de unidade usa dois envios com a mesma cópia inicial em um cadastro fictício.
 
-## Comportamento
+## Behavior
 
 - **B-1** — Ao abrir a edição, a tela guarda nome, papel e contato daquele cadastro. Envia os três no campo esperado do POST mudar. [pedido: "os defeitos confirmados foram corrigidos"]
 - **B-2** — A rota valida esperado quando fornecido e compara com a pessoa relida antes de gravar, sem await entre leitura, comparação e gravação. Em conflito, devolve 409 com motivo conflito-edicao, sem mudar bytes nem publicar aviso. [pedido: "os defeitos confirmados foram corrigidos"]
@@ -60,14 +62,14 @@ A ação mudar envia todos os campos, mesmo os que ficaram sem edição. A rota 
 
 ## Bordas
 
-1. Entrada: esperado inválido recebe 400 pelo mesmo validador dos três campos.
-2. Legado: POST mudar sem esperado mantém o contrato atual. Consulte B-2 da unidade antiga.
-3. Colisão: dois envios com esperado idêntico gravam somente a primeira edição quando ela altera os valores.
-4. Limite: nome, papel e contato seguem os limites já aplicados. O formato do arquivo não muda.
-5. Falha: após 409 o formulário mantém os três campos e o aviso acessível.
-6. Cenário real: PT-1 mantém criação e edição. PT-CONFLITO usa somente o cadastro fictício.
+- entrada: esperado inválido recebe 400 pelo mesmo validador dos três campos. (eval_1)
+- legado: mudar sem esperado mantém o contrato atual. (eval_1)
+- colisao: dois envios usam a mesma cópia inicial, o segundo recebe conflito. (eval_1)
+- tempo: compare com o cadastro relido na mesma operação síncrona. (eval_1)
+- falha: após 409 o formulário mantém os campos e o aviso. (eval_2)
+- real: PT-1 e PT-CONFLITO executam o aplicativo com pasta temporária. (eval_2)
 
-## Avaliações
+## Success Criteria
 
 ```bash
 eval_1() {
@@ -82,9 +84,50 @@ eval_2() {
 }
 ```
 
-## Do-Not-Touch
+Do-Not-Touch
 
 Preserve as operações de criação e apagar, o formato do cadastro e os registros do usuário.
+
+## Validation Card
+
+```yaml
+success_criteria:
+  - id: eval_1
+    description: Rota de cadastro com armazenamento isolado
+    runnable: bash
+    check_type: deterministic
+    verifies: [B-1, B-2, B-3]
+    terminal: false
+    expected_duration_sec: 100
+  - id: eval_2
+    description: Prova de tela e guardas diretamente ligados ao comportamento
+    runnable: bash
+    check_type: deterministic
+    verifies: [B-1, B-2, B-3]
+    terminal: true
+    expected_duration_sec: 480
+retry_policy:
+  max_iterations: 3
+  circuit_breaker_no_progress: 2
+  on_terminal_failure: park_with_context
+agent_contract:
+  version: 2
+  read: [intent, behavior, contract, guardrails]
+  produce: [code]
+  required_tools: [git, bash]
+  timeout_minutes: 45
+  sandbox_type: host
+  output_artifacts: []
+  mcp_dependencies: []
+  emit: [pass, fail, retry_with_reason, parked_with_context]
+  backend_metadata: {}
+```
+
+## Exit Check
+
+```bash
+eval_1 && eval_2
+```
 
 ## Papéis
 - supervisor: Amélia | agentspec:architect:genai-architect
