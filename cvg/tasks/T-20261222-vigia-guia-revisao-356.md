@@ -50,9 +50,10 @@ tests:
     - tests/e2e/vigia-guia.spec.ts
     - tests/e2e/filtro-barra.spec.ts
     - tests/e2e/vigia-cartao.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:vigia-guia
+signed_off_at: 2026-12-26T17:55:15Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:edee9cd72bfa8842f02bd9ae896aeb277641b82f88f8b9042837a7c8db837094
 ---
 Papel: worker guia-qualidade | especialista-telas.
 
