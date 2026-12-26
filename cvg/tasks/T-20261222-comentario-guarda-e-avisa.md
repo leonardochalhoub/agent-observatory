@@ -38,7 +38,7 @@ security_class: (none)
 source_action_item: "item 320"
 tracker_ref: (none)
 execution_backend: any
-signed_off: false
+signed_off: true
 evidence_refs:
   - "~/.local/share/factory/specs/320/v1.md"
   - "decomposicao da parte 1 em duas folhas (servidor e tela), porque a lista de arquivos fora de tests passa de 12"
@@ -50,6 +50,9 @@ tests:
     - tests/unit/comentario-conversa.spec.ts
     - tests/unit/comentario-orca-falso.ts
     - tests/integration/comentario-servidor.spec.ts
+signed_off_by: dono:item-320:e4863
+signed_off_at: 2026-12-26T04:05:58Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:d4dc91ae54ab2a861e6795a4038d2fad78db7d99dda1613f137e9d45adda64ab
 ---
 
 # Comentário na tarefa: guarda no painel e avisa o bot (servidor)
