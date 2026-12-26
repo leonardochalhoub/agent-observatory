@@ -42,9 +42,10 @@ tests:
     - tests/e2e/idioma-principal.spec.ts
     - tests/fixtures/idioma/principal.json
     - tests/fixtures/revisao-idioma-aplicada.json
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Amélia
+signed_off_at: 2026-12-26T20:23:16Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:31cb05c60e02d468e07de2e34167ed0b9f9d0942952646fd0aa0c9a901fbf0f6
 ---
 Papel: worker Eva | especialista-telas.
 
