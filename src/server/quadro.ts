@@ -14,9 +14,16 @@ import { descendentesPorSpawn, ehEmTeste, estadosDe, folhasEmTeste } from "./est
 import { donasDe, factoryDaTarefa, SEM_FACTORY } from "./factories";
 import { metricOfRuns, type Metric } from "./metrics";
 import { lePainel } from "./painel-arquivo";
-import { tarefasDoOrca, type Despacho, type Tarefa } from "./tarefas";
+import { tarefasDoOrca, type Despacho, type Marcos, type Tarefa } from "./tarefas";
 
 export type IdColuna = "planejada" | "andamento" | "esperando" | "erro" | "concluida";
+/** O passo que o cartão mostra com a data (folha datas-dos-passos, B-9). */
+export type PassoDoMarco = "pedida" | "comecou" | "esperandoVoce" | "esperando" | "ociosa" | "concluida";
+export interface MarcoDoCartao {
+  passo: PassoDoMarco;
+  /** o instante ISO em UTC; a tela formata no horário de Brasília */
+  em: string;
+}
 export interface Estado {
   codigo: CodigoEstado;
   texto: string;
@@ -45,6 +52,8 @@ export interface Cartao {
   pontos: number | null;
   /** os passos em que a folha está (F62), do mais antigo ao mais novo; sem passo, `null` */
   agora: Agora[] | null;
+  /** o passo e a hora que o cartão mostra (B-9): o da coluna e do estado; sem hora, `null` */
+  marco: MarcoDoCartao | null;
 }
 export interface Coluna {
   id: IdColuna;
@@ -164,6 +173,23 @@ export function colunaDe(t: Tarefa): Posicao | null {
   if (desconhecida) return { ...base, coluna: "planejada", estado: ESTADO.planejada, esperaVoce: false, motivo: SEM_SITUACAO };
   if (falha) return { ...base, coluna: "planejada", estado: ESTADO.planejada, esperaVoce: false, motivo: MOTIVO_FALHA[falha], relato: ultimo?.motivo ?? null };
   return { ...base, coluna: "planejada", estado: ESTADO.planejada, esperaVoce: false, motivo: t.despachos.length ? ETAPA : null };
+}
+
+/** O passo do cartão e a hora dele, pela coluna e pelo estado (B-9, B-10); sem a hora que o passo pede, `null`. */
+function marcoDoCartao(coluna: IdColuna, pos: Posicao, sozinha: boolean, m: Marcos): MarcoDoCartao | null {
+  const [passo, em]: [PassoDoMarco, string | null] =
+    coluna === "concluida"
+      ? ["concluida", m.concluida]
+      : coluna === "esperando"
+        ? pos.esperaVoce
+          ? ["esperandoVoce", m.esperandoVoce]
+          : ["esperando", m.esperando]
+        : coluna === "andamento" && sozinha
+          ? ["ociosa", m.ultimoSinal ?? m.comecou]
+          : coluna === "planejada"
+            ? ["pedida", m.pedida]
+            : ["comecou", m.comecou];
+  return em === null ? null : { passo, em };
 }
 
 /** Quando está assim (B-4): concluída, a hora em que terminou; alguém trabalhando, o início do primeiro `working`; com erro, o fim do último despacho; as demais, a última mudança. */
@@ -450,6 +476,7 @@ export function quadro(db: Db, periodo: Periodo | "intervalo", agora: Date, cust
           factoryId: factoryDaTarefa(t, dona),
           pontos: ficha?.pontos ?? pontos.get(t.numero) ?? null,
           agora: agoraDaTarefa.get(t.numero) ?? null,
+          marco: marcoDoCartao(id, pos, sozinha, t.marcos),
         };
       }),
     })),

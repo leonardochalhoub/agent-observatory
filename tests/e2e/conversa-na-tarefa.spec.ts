@@ -39,8 +39,10 @@ const COM_26 = Array.from({ length: 26 }, (_, i) => com(i % 2 ? DONO : BOT, i * 
 const COM_45 = Array.from({ length: 45 }, (_, i) => com(i % 2 ? DONO : BOT, i * 10, `Fala inventada ${i + 1}.`));
 
 /** Formato de `GET /api/agile/historias/<n>` (tipos em src/server/agile/conversas.ts). */
+// sem marco: a Conversa lê h.marcos para as datas dos passos (o protótipo); o mock tem que trazer o campo
+const MARCOS = { pedida: null, comecou: null, esperandoVoce: null, esperando: null, ultimoSinal: null, concluida: null, cancelada: null };
 const historia = (acontecimentos: Ac[], over: Record<string, unknown> = {}) => ({
-  numero: 77, titulo: "Vitrine da Loja Aurora", descricao: null, prontoQuando: null, estado: "in_progress", bot: "Bot Inventado A",
+  marcos: MARCOS, numero: 77, titulo: "Vitrine da Loja Aurora", descricao: null, prontoQuando: null, estado: "in_progress", bot: "Bot Inventado A",
   criadaEm: "2026-12-22T12:00:00Z", comecouEm: "2026-12-22T12:05:00Z", atualizadaEm: as(0), terminadaEm: null, notaFinal: null,
   pergunta: null, espera: null, prs: [],
   conversa: {
