@@ -32,9 +32,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T16:42:14Z
 evidence_refs: []
 
 tests:
@@ -45,6 +45,10 @@ signed_off: true
 signed_off_by: supervisor:vigia-guia
 signed_off_at: 2026-12-26T16:30:13Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:83e54087273b6f7bfcc735874c1db2e06fa1afb90f104745d85abfae62f8f6d9
+accepted_tier: 1
+accepted_attempt_id: d1eff75c-b254-4d29-9505-4f530dc65f35
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:83e54087273b6f7bfcc735874c1db2e06fa1afb90f104745d85abfae62f8f6d9
+acceptance_record_digest: sha256:12c26fc6d85c9581a3319d74dd4f928267ea5931f8fceab4f33b65de1bfb2492
 ---
 Papel: worker vigia-custo | especialista-telas.
 
