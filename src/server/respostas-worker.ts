@@ -7,6 +7,7 @@ import { GET as caminho } from "@/app/api/caminho/route";
 import { GET as dashboard } from "@/app/api/dashboard/route";
 import { GET as desempenho } from "@/app/api/desempenho/route";
 import { GET as factories } from "@/app/api/factories/route";
+import { GET as fluxo } from "@/app/api/factories/fluxo/route";
 import { GET as faixa } from "@/app/api/faixa/route";
 import { GET as finops } from "@/app/api/finops/route";
 import { GET as finopsTarefas } from "@/app/api/finops/tarefas/route";
@@ -30,6 +31,7 @@ const ROTAS = new Map<string, Rota>([
   ["/api/dashboard", dashboard],
   ["/api/desempenho", desempenho],
   ["/api/factories", factories],
+  ["/api/factories/fluxo", fluxo],
   ["/api/faixa", faixa],
   ["/api/finops", finops],
   ["/api/finops/tarefas", finopsTarefas],
