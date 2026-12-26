@@ -36,7 +36,7 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: false
+signed_off: true
 evidence_refs: []
 
 tests:
@@ -45,8 +45,9 @@ tests:
     - tests/e2e/como-no-padrao.spec.ts
     - tests/fixtures/como/medida-inventada.json
     - tests/fixtures/como/textos-antes.json
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off_by: supervisor:Miguel
+signed_off_at: 2026-12-26T04:29:05Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:a5189bf27053f040a3d1885b1ce62eea1d1edbd5f16b7115f833e0cdee78fe6a
 ---
 
 # Como trabalhamos no padrão do site, com PDF para baixar
