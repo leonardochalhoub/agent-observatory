@@ -346,7 +346,7 @@ test("AG-14 B-4 um Daily movido para as 14:00 termina junto dessa hora, e não v
   }
 });
 
-test("AG-14: Desfazer conserva a factory de origem após trocar o recorte", async ({ page, start }) => {
+test("AG-ORIGEM: Desfazer conserva a factory de origem após trocar o recorte", async ({ page, start }) => {
   const dir = registro();
   writeFileSync(join(dir, "factories.yaml"), readFileSync(join(dir, "factories.yaml"), "utf8") +
     "- id: vila-ipe\n  nome: Vila Ipê\n  resumo: Inventada.\n  repos: [f-vila]\n");
