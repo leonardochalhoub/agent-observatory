@@ -137,10 +137,6 @@ function Agora({ f, brilho }: { f: Factory; brilho: number | undefined }) {
   }
   return (
     <p data-testid="factory-agora" className="factory-agora fac-exec" data-estado={exec} style={exec === "andamento" ? ({ "--brilho-t": `${brilho}s` } as CSSProperties) : undefined}>
-      <span className="factory-rotulo">
-        <span aria-hidden="true">{exec === "andamento" ? "●" : "◐"}</span>
-        {t(exec === "andamento" ? "Em andamento" : "Esperando você")}
-      </span>
       {fraseAgora(f)}
     </p>
   );
