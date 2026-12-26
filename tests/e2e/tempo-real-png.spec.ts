@@ -1,25 +1,31 @@
 import { test, expect } from "./app";
-import { abreExecucao, abreFolha, arvore, baixa, caminho, dados, espia, ESTADOS, lePng } from "./imagem";
+import { abreTarefa, abreFolha, arvore, baixa, caminho, dados, espia, ESTADOS, grupo, lePng } from "./imagem";
 
-test("TR-2 PNG contém resumo temporal visível e seus metadados", async ({ page, start }, info) => {
+test("TR-2 PNG de despacho separa janela de 11 s da duração de execução de 230 s", async ({ page, start }, info) => {
   await page.setViewportSize({ width: 1272, height: 649 });
   await espia(page);
   await caminho(page);
   await arvore(page, 2, { chefe: ESTADOS[0]! });
   const app = await start();
-  await abreExecucao(page, app, "tree-main");
-  const cabecalho = page.getByTestId("cab-tempo");
-  await expect(cabecalho).toBeVisible();
-  const imagem = await baixa(page, page.getByTestId("baixar-imagem"), async () => {
-    await page.getByTestId("baixar-imagem").focus();
-    await page.keyboard.press("Enter");
-  });
-  expect(imagem.nome).toMatch(/\.png$/);
+  const resumo = { tokens: { total: 23 }, nanoUsd: 100, missing: 0, calls: 1, durationMs: 230000, agents: 2 };
+  const d1 = grupo(1, app.runId("tree-main"), { inicio: "2026-12-26T17:18:47.000Z", fim: "2026-12-26T17:18:58.000Z", total: resumo });
+  const d2 = grupo(2, app.runId("sup-main"), { inicio: "2026-12-26T17:00:00.000Z", fim: "2026-12-26T17:00:11.000Z", total: { ...resumo, durationMs: 230000 } });
+  await abreTarefa(page, app, [d1, d2]);
+  const baixar = page.getByTestId("baixar-imagem").first();
+  await expect(baixar).toBeVisible();
+  const imagem = await baixa(page, baixar);
   const folha = await abreFolha(page, imagem, info);
   const metadados = await dados(folha);
-  expect(metadados.flat().join(" ")).toContain("Trabalho");
-  expect(metadados.flat().join(" ")).toContain("Espera");
+  const texto = metadados.flat().join(" ");
+  expect(texto).toContain("Início");
+  expect(texto).toContain("26/12/2026 14:18:47");
+  expect(texto).toContain("Tempo do despacho");
+  expect(texto).toContain("11 s");
+  expect(texto).toContain("Duração das execuções");
+  expect(texto).toContain("3 min 50 s");
   const png = lePng(imagem.png);
-  expect(png.campo("exif:UserComment")).toContain("Trabalho:");
-  expect(png.campo("exif:UserComment")).toContain("Espera:");
+  const nota = png.campo("exif:UserComment")!;
+  expect(nota).toContain("Início: 26/12/2026 14:18:47");
+  expect(nota).toContain("Tempo do despacho: 11 s");
+  expect(nota).toContain("Duração das execuções: 3 min 50 s");
 });

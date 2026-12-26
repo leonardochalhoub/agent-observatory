@@ -106,7 +106,12 @@ Provar cabeçalho, notas visíveis, metadados PNG e teclado em 1272 × 649.
 ## Success Criteria
 ```bash
 eval_1() {
-  npm run build && npx playwright test tests/e2e/tempo-real-cabecalho.spec.ts tests/e2e/tempo-real-png.spec.ts --grep "TR-1|TR-2" --workers=1
+  export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib"
+  npx vitest run tests/unit/tempo-real-dados359.spec.ts --maxWorkers=2
+}
+eval_2() {
+  export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib"
+  npm run build && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tempo-real-cabecalho.spec.ts tests/e2e/tempo-real-png.spec.ts --grep "TR-1|TR-2" --workers=1
 }
 ```
 
