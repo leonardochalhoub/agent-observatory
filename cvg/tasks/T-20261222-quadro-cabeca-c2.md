@@ -42,7 +42,7 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: false
+signed_off: true
 evidence_refs: []
 
 tests:
@@ -54,6 +54,9 @@ tests:
     - tests/e2e/dashboard-acabamento.spec.ts
     - tests/e2e/quadro-aberto.spec.ts
     - tests/e2e/agile-quadro.spec.ts
+signed_off_by: supervisor:Rui
+signed_off_at: 2026-12-26T09:15:12Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:95f5728ab2f0b435fda4d247819279d2a1fd17d82d30eaa7f53ea7cdbf0c985d
 ---
 
 # Quadros Kanban: filtro no lugar de "Ordem sua" (tarefa 341)
