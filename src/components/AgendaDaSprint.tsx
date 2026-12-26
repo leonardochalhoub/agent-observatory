@@ -390,6 +390,7 @@ export function AgendaDaSprint({ factory }: { factory: string | null }) {
         sugerido={cartaoAberto?.tipo === "Refinamento" && !aceito}
         razao={cartaoAberto?.tipo === "Refinamento" ? razao : null}
         uteis={uteis}
+        factory={estado.factory}
         erroDeCampos={erroDeCampos}
         aoSalvar={salvar}
         aoAgir={agir}

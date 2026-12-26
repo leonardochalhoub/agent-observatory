@@ -1,9 +1,10 @@
 "use client";
 // A gaveta de um cartão da agenda (304): `<dialog>` nativo com título, dia, início, duração e pauta, e as ações do cartão.
 // Só manda ao pai o que o usuário mudou (`Salvar` sem mudança só fecha). Esc fecha e o `onClose` devolve o foco ao cartão, no pai.
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { diaCurto, diaDaSemana, horaDoDia, minutos } from "./format";
-import { t, type Chave } from "@/lib/idioma";
+import { montaConvite, nomeDoConvite } from "@/lib/convite";
+import { datas, t, type Chave } from "@/lib/idioma";
 import { HORA_FINAL, HORA_INICIAL, PASSO, PASSOS_DE_DURACAO, type Campos, type Tipo } from "@/lib/rituais";
 import type { Cartao } from "@/server/agile/rituais";
 
@@ -22,6 +23,8 @@ const INICIOS = Array.from({ length: (HORA_FINAL - PASSO - HORA_INICIAL) / PASSO
 interface Props {
   /** o cartão aberto; `null` fecha a gaveta */
   cartao: Cartao | null;
+  /** a factory da agenda: entra no identificador do convite */
+  factory: string;
   /** a sugestão de Refinamento que ainda não foi aceita: a gaveta põe o foco em Aceitar */
   sugerido: boolean;
   razao: string | null;
@@ -34,7 +37,7 @@ interface Props {
   aoFechar: () => void;
 }
 
-export function RitualGaveta({ cartao, sugerido, razao, uteis, erroDeCampos, aoSalvar, aoAgir, aoFechar }: Props) {
+export function RitualGaveta({ cartao, factory, sugerido, razao, uteis, erroDeCampos, aoSalvar, aoAgir, aoFechar }: Props) {
   const caixa = useRef<HTMLDialogElement>(null);
   const tituloRef = useRef<HTMLInputElement>(null);
   const aceitarRef = useRef<HTMLButtonElement>(null);
@@ -43,6 +46,13 @@ export function RitualGaveta({ cartao, sugerido, razao, uteis, erroDeCampos, aoS
   const duracaoRef = useRef<HTMLSelectElement>(null);
   const pautaRef = useRef<HTMLTextAreaElement>(null);
   const aberta = cartao !== null;
+  // o dia e a hora do último arquivo baixado; o texto sai de `t` a cada desenho
+  const [baixado, setBaixado] = useState<{ dia: string; inicio: number } | null>(null);
+  const avisoRef = useRef<HTMLDivElement>(null);
+  useEffect(() => setBaixado(null), [cartao?.chave]);
+  useEffect(() => {
+    if (baixado) avisoRef.current?.scrollIntoView({ block: "nearest" });
+  }, [baixado]);
 
   // a gaveta é `<dialog>` nativo: abre como modal e o foco vai a Aceitar (sugestão) ou ao Título
   useEffect(() => {
@@ -67,6 +77,32 @@ export function RitualGaveta({ cartao, sugerido, razao, uteis, erroDeCampos, aoS
     const pauta = pautaRef.current.value;
     if (pauta !== (cartao.pauta ?? modelo)) campos.pauta = pauta === modelo ? null : pauta;
     aoSalvar(campos);
+  };
+
+  // o arquivo leva o que está na tela, salvo ou não; é montado aqui, sem pedido ao servidor e sem gravar
+  const baixarConvite = () => {
+    if (!cartao || !tituloRef.current || !diaRef.current || !inicioRef.current || !duracaoRef.current || !pautaRef.current) return;
+    const dia = diaRef.current.value;
+    const inicio = Number(inicioRef.current.value);
+    const texto = montaConvite({
+      uid: `${cartao.chave.replace(/@/g, "-")}.${uteis[0]}.${factory}@agent-observatory`,
+      titulo: tituloRef.current.value.trim() || t(NOME[cartao.tipo]),
+      dia,
+      inicio,
+      duracao: Number(duracaoRef.current.value),
+      pauta: pautaRef.current.value,
+      agora: new Date(),
+    });
+    const url = URL.createObjectURL(new Blob([texto], { type: "text/calendar;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = nomeDoConvite(cartao.tipo, dia);
+    // dentro da gaveta: fora do `<dialog>` modal a página está inerte
+    caixa.current?.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    setBaixado({ dia, inicio });
   };
 
   return (
@@ -121,6 +157,30 @@ export function RitualGaveta({ cartao, sugerido, razao, uteis, erroDeCampos, aoS
             </div>
           </div>
           {erroDeCampos && <p role="alert">{t("Não foi possível gravar. Confira os campos.")}</p>}
+          <div className="gaveta-convite">
+            <button type="button" onClick={baixarConvite} aria-describedby="gaveta-convite-dica">
+              <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M8 2.5v8 M4.5 7.5 8 11l3.5-3.5 M3 13.5h10" />
+              </svg>
+              {t("Baixar convite (.ics)")}
+            </button>
+            <p id="gaveta-convite-dica">{t("Baixa um arquivo de agenda. Nada é enviado.")}</p>
+            <div ref={avisoRef} role="status">
+              {baixado && (
+                <>
+                  <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M3 8.5 6.5 12 13 4.5" />
+                  </svg>
+                  <span>
+                    {t("Convite baixado: {d}, {h} (horário de São Paulo).", {
+                      d: `${diaDaSemana(baixado.dia)}, ${datas(baixado.dia.split("-").reverse().join("/"))}`,
+                      h: horaDoDia(baixado.inicio),
+                    })}
+                  </span>
+                </>
+              )}
+            </div>
+          </div>
           <div className="agenda-acoes">
             {sugerido && (
               <button ref={aceitarRef} type="button" className="agenda-principal" onClick={() => aoAgir("aceitar")}>

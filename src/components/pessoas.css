@@ -1,0 +1,82 @@
+/* aba Agile: a visão Pessoas e as subtarefas da gaveta. As variáveis (--fraco, --linha, --contorno, --passa) são as de agile.css */
+.agile .gente-botao, .agile .sub-lapis { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 32px; min-width: 32px; padding: 0 12px; border: 1px solid var(--color-control-border); border-radius: 8px; font-size: 13px; line-height: 16px; font-weight: 600; color: var(--color-ink); }
+.agile .gente-botao:hover, .agile .sub-lapis:hover { background: var(--passa); }
+.agile .gente-forte { border-color: transparent; background: light-dark(#18181b, #f4f4f5); color: light-dark(#fafafa, #18181b); }
+.agile .gente-forte:hover { background: light-dark(#3f3f46, #e4e4e7); }
+.agile .gente-erro { color: var(--erro-t); font-size: 13px; line-height: 18px; }
+
+/* a visão */
+.gente { display: grid; gap: 8px; }
+.gente-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.gente-topo h2 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; color: var(--color-ink); }
+.gente-topo p { display: flex; align-items: center; gap: 6px; font-size: 12px; line-height: 16px; color: var(--fraco); }
+.agile .gente-topo .gente-botao { margin-left: auto; }
+.agile .gente-lista { border: 1px solid var(--contorno); border-radius: 12px; background: var(--color-subtle); }
+.gente-lista li { display: grid; grid-template-columns: 36px minmax(140px, 1.1fr) minmax(0, 1.3fr) 128px auto; align-items: center; gap: 4px 12px; padding: 10px 16px; border-bottom: 1px solid var(--linha); }
+.gente-lista li:last-child { border-bottom: 0; }
+.gente-iniciais { display: grid; flex: none; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: var(--trilho); font-size: 12px; font-weight: 700; color: var(--color-ink); }
+.gente-quem { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.gente-quem b { font-weight: 600; color: var(--color-ink); }
+.gente-quem span, .gente-contato { font-size: 13px; line-height: 18px; color: var(--color-muted); }
+.gente-contato { min-width: 0; overflow-wrap: anywhere; }
+.gente-contato[data-falta] { color: var(--fraco); }
+.gente-conta { font-size: 12px; line-height: 16px; color: var(--fraco); }
+.gente-acoes { display: flex; gap: 8px; }
+
+/* os diálogos */
+.agile .agile-dialogo.gente-lateral { position: fixed; inset: 0 0 0 auto; margin: 0; width: min(420px, calc(100vw - 24px)); height: 100dvh; max-height: none; overflow-y: auto; border-radius: 0; }
+.agile-dialogo .gente-dica { margin-top: 6px; font-size: 12px; line-height: 16px; color: var(--fraco); }
+.agile-dialogo .erro[role="alert"] { margin-top: 12px; }
+.agile-dialogo h2 { overflow-wrap: anywhere; }
+.agile-dialogo p + p { margin-top: 8px; }
+.agile .gente-ficam { max-height: 40vh; margin-top: 8px; overflow-y: auto; }
+.gente-ficam li { display: grid; padding: 6px 0; border-bottom: 1px solid var(--linha); overflow-wrap: anywhere; color: var(--color-ink); }
+.gente-ficam small { font-size: 12px; line-height: 16px; color: var(--fraco); }
+.agile .agile-dialogo .pe { flex-wrap: wrap; }
+.agile .agile-dialogo .pe button.gente-apaga { border-color: var(--erro-t); color: var(--erro-t); }
+
+/* a região da gaveta */
+.agile .gaveta .subtarefas { margin-top: 12px; }
+.agile .subtarefas p { font-size: 13px; line-height: 18px; }
+.agile .subtarefas .sub-conta { font-weight: 600; color: var(--color-ink); }
+.agile .gaveta .sec ul.sub-lista { margin-top: 8px; padding: 0; list-style: none; }
+.sub-lista li { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--linha); }
+.sub-sinal { color: var(--tom); }
+.sub-nome { overflow-wrap: anywhere; font-weight: 600; line-height: 18px; color: var(--color-ink); }
+.sub-dados { display: flex; flex-wrap: wrap; grid-column: 2 / -1; gap: 4px 12px; font-size: 12px; line-height: 16px; color: var(--color-muted); }
+.sub-dados > [data-situacao] { color: var(--tom); }
+.sub-venceu, .sub-quem { display: inline-flex; align-items: center; gap: 4px; }
+.sub-venceu { font-weight: 600; color: var(--espera-t); }
+.agile .sub-adiciona { margin-top: 8px; }
+.sub-form { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; margin-top: 8px; }
+.sub-form h4 { grid-column: 1 / -1; margin: 0; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--color-ink); }
+.sub-inteiro { grid-column: 1 / -1; }
+.sub-campo { display: grid; align-content: start; gap: 4px; min-width: 0; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--color-ink); }
+.sub-campo :is(input, select) { width: 100%; min-width: 0; min-height: 36px; padding: 4px 8px; border-radius: 8px; font-size: 14px; font-weight: 400; }
+.sub-campo [aria-invalid="true"] { border-color: var(--erro-t); }
+.sub-pe { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+
+/* a lista de pessoas: abaixo de 984 px, contato e conta vão para baixo do nome */
+@media (max-width: 983px) {
+  .gente-lista li { grid-template-columns: 36px minmax(0, 1fr) auto; }
+  .gente-contato, .gente-conta { grid-column: 2; }
+  .gente-acoes { grid-column: 3; grid-row: 1; }
+}
+@media (max-width: 700px) {
+  .gente-lista li { grid-template-columns: 36px minmax(0, 1fr); padding: 12px; }
+  .gente-acoes { grid-column: 2; grid-row: auto; justify-self: start; margin-top: 4px; }
+  .agile .gente-topo .gente-botao { width: 100%; margin-left: 0; }
+}
+
+@media (max-width: 1199px) {
+  .agile .gente-botao, .agile .sub-lapis { min-height: 44px; min-width: 44px; }
+  .agile .agile-dialogo :is(input, .pe button) { min-height: 44px; }
+  .sub-campo :is(input, select) { min-height: 44px; }
+}
+@media (max-width: 700px) {
+  .agile .sub-lapis { padding: 0; }
+  .sub-rotulo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .sub-lapis { position: relative; }
+  .sub-campo :is(input, select) { font-size: 16px; }
+  .sub-form { grid-template-columns: minmax(0, 1fr); }
+}
