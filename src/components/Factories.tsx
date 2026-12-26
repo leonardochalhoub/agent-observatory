@@ -88,12 +88,24 @@ function Titulo({ texto, certo }: { texto: string; certo: number | null }) {
   );
 }
 
+/** Uma data de passo em duas linhas: o dia em cima e a hora embaixo ("23/12" e "14:07"). O espaço entre elas fica no texto; o traço "–" fica sozinho. */
+function DiaEHora({ texto }: { texto: string }) {
+  const corte = texto.lastIndexOf(" ");
+  if (corte < 0) return <span className="d-dia">{texto}</span>;
+  return (
+    <>
+      <span className="d-dia">{texto.slice(0, corte)}</span>{" "}
+      <span className="d-hora">{texto.slice(corte + 1)}</span>
+    </>
+  );
+}
+
 /** Uma data de passo na lista da factory: o dia e a hora de Brasília, o traço quando o passo não aconteceu (B-13). */
 function colunaDoPasso(testid: string, iso: string | null, passo: PassoDoMarco) {
   const p = dataDoPasso(iso, passo, Date.now());
   return (
     <span data-testid={testid} aria-label={p.rotulo} title={p.dica}>
-      {p.texto}
+      <DiaEHora texto={p.texto} />
     </span>
   );
 }
