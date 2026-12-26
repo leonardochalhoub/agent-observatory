@@ -36,7 +36,7 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
+  na: "prova textual no eval_1 da folha"
 signed_off: false
 signed_off_by: (none)
 signed_off_at: (none)
