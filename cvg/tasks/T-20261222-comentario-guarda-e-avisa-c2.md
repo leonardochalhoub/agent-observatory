@@ -43,6 +43,13 @@ tests:
 signed_off_by: dono:item-320:e4863
 signed_off_at: 2026-12-26T04:31:54Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:d79575f27c667b7f47c3d506f7692a9a4bdbd77aa5a71276efe3a2a3be877803
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T04:50:26Z
+accepted_tier: 1
+accepted_attempt_id: f7a631db-10eb-4690-9f5a-95d0c9696a7c
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:d79575f27c667b7f47c3d506f7692a9a4bdbd77aa5a71276efe3a2a3be877803
+acceptance_record_digest: sha256:0fb8ce05d9f488cfdfef5160fdab5cceecdbf3c1b83590ef11772d0d87191a27
 ---
 
 # Comentário na tarefa: guarda no painel e avisa o bot (servidor)
