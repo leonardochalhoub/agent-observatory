@@ -13,6 +13,7 @@ depends_on: []
 supersedes: (none)
 
 touches_paths:
+  - tests/unit/pessoas-e-subtarefas.spec.ts
   - src/app/api/agile/subtarefas/route.ts
 creates_paths: []
 source_note: "(none)"
@@ -28,9 +29,6 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: true
-signed_off_by: supervisor:Helena
-signed_off_at: 2026-12-26T12:40:17Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
@@ -39,7 +37,6 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/pessoas-e-subtarefas.spec.ts
-signed_off_sig: hmac-sha256-v3:705d1b9b:408635d64f223290c5992d2bfd0535c65e9aaafe02d4ae925515fd1db1368ff2
 ---
 
 # Criar subtarefa responde na hora, sem travar o site
@@ -181,3 +178,4 @@ Arquivos que o executor NÃO modifica:
 ## Papéis
 - supervisor: Helena | agentspec:architect:genai-architect
 - worker: Davi | especialista-dados-ts
+- juiz: Vera | agentspec:python:code-reviewer
