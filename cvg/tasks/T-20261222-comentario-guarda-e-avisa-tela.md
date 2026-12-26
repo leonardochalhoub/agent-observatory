@@ -41,7 +41,7 @@ security_class: (none)
 source_action_item: "item 320"
 tracker_ref: (none)
 execution_backend: any
-signed_off: false
+signed_off: true
 evidence_refs:
   - "~/.local/share/factory/specs/320/v1.md"
   - "decomposicao da parte 1 em duas folhas (servidor e tela), porque a lista de arquivos fora de tests passa de 12"
@@ -52,6 +52,9 @@ tests:
     - tests/e2e/comentario-orca.ts
     - tests/unit/comentario-tela.spec.ts
     - tests/fixtures/idioma/conversa-na-tarefa.arquivos
+signed_off_by: dono:item-320:e4863
+signed_off_at: 2026-12-26T04:54:55Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:ac30153f0ae2811799674b1a07db1334bf34c550eb9ba1fbb56c1701feac6145
 ---
 
 # Comentário na tarefa: campo na aba Conversa, textos e documentação
