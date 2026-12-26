@@ -35,9 +35,10 @@ evidence_refs: []
 
 tests:
   na: "teste comitado antes da assinatura"
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Iara
+signed_off_at: 2026-12-26T04:46:58Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:866b36209d047c289f2d1d1f14137f61593093aff5e5e42e001d6dfd5e4d9e58
 ---
 Papel: worker Otto | especialista-telas;
 
