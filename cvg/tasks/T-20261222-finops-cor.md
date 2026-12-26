@@ -38,9 +38,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/idioma.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Lia
+signed_off_at: 2026-12-26T07:20:24Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:607f4ec65135425ad59e5a58bda3dc51e9cf0bf17be2bb7163689212cdea04a0
 ---
 Papel: worker Bia | especialista-telas; leia a definição dela e atue como tal.
 
