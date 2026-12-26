@@ -1,5 +1,5 @@
 ---
-id: T-20261222-convite-em-arquivo
+id: T-20261222-convite-em-arquivo-c2
 title: "baixar o convite de um ritual como arquivo de agenda"
 titulo: "Baixar o convite de um ritual num arquivo de agenda"
 status: ready
@@ -18,8 +18,6 @@ touches_paths:
   - src/i18n/agile.json
 creates_paths:
   - src/lib/convite.ts
-  - tests/unit/convite.spec.ts
-  - tests/e2e/convite.spec.ts
 source_note: "Tarefa 335, folha 3 (R-6, A-4, R-7)"
 created: 2026-12-26T05:52:23Z
 tags: []
@@ -33,9 +31,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: true
-signed_off_by: dono:item-335:e4809
-signed_off_at: 2026-12-26T06:04:13Z
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
@@ -45,7 +43,6 @@ tests:
   paths:
     - tests/unit/convite.spec.ts
     - tests/e2e/convite.spec.ts
-signed_off_sig: hmac-sha256-v3:705d1b9b:5e21556a20f28b6ff9d545e5b468d0db09b9295826d0af3bfc8f18a2e8e8b014
 ---
 
 Papel: worker Caio | especialista-telas.
@@ -84,6 +81,12 @@ Papel: worker Caio | especialista-telas.
 - `titulo` é o do campo (aparado; vazio vale `t(NOME[tipo])`); `pauta` é a do campo, que já traz o modelo do tipo.
 - Baixar: `Blob` `text/calendar;charset=utf-8`, `URL.createObjectURL`, `<a download>` e `revokeObjectURL`, como em `src/components/tokenomics/apresentacao.tsx`.
 - Texto novo em `src/i18n/agile.json`: `"Baixar convite": ["Descargar invitación", "Download invite"]`.
+
+## Ciclo anterior
+
+- causa: o eval_2 incluía o ED-7, que já falha na base (3 px a 390)
+- correcao: eval_2 sem o ED-7; o conserto dos 3 px vai na folha da tela
+- skill: skills/factory-licoes
 
 ## Goal
 
