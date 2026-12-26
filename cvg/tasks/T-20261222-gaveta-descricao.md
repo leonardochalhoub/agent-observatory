@@ -33,14 +33,18 @@ execution_backend: any
 signed_off: true
 signed_off_by: supervisor:Heloísa
 signed_off_at: 2026-12-26T05:35:26Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T05:42:18Z
 evidence_refs: []
 
 tests:
   na: "teste do supervisor (caso HG-12 em tests/e2e/historia-na-gaveta.spec.ts), commitado antes do bind"
 signed_off_sig: hmac-sha256-v3:705d1b9b:dcdbf865a9678d5c04ce94e8c9346c52463d534672993e9bf2c1d0259d74234c
+accepted_tier: 1
+accepted_attempt_id: ef21e746-6ba7-4618-8c71-e12b79469888
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:dcdbf865a9678d5c04ce94e8c9346c52463d534672993e9bf2c1d0259d74234c
+acceptance_record_digest: sha256:7e564b1b0ca51d70d0a0b22c08a3c4181d2accdadb2a42b3f6ddf1c609e9acac
 ---
 
 Papel: worker Rui | especialista-telas.
