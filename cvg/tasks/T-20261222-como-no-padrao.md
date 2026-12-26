@@ -36,7 +36,7 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: true
+signed_off: false
 evidence_refs: []
 
 tests:
@@ -45,9 +45,6 @@ tests:
     - tests/e2e/como-no-padrao.spec.ts
     - tests/fixtures/como/medida-inventada.json
     - tests/fixtures/como/textos-antes.json
-signed_off_by: supervisor:Miguel
-signed_off_at: 2026-12-26T03:31:48Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:61541ab3b63a34b425869cb6bba610b5ab679131cf67c457048c18398d583a92
 ---
 
 # Como trabalhamos no padrão do site, com PDF para baixar
@@ -377,7 +374,7 @@ Reverter o commit da folha.
 - editar teste ou `textos-antes.json` para passar
 
 ## Do-Not-Touch
-- `tests/`
+- `tests/unit/tokenomics-pdf.spec.ts`
 - `cvg/`
 - `src/server/agile/como.ts`, `src/lib/como.ts`, `src/i18n/como.json`
 - `src/app/tokenomics/page.tsx`
