@@ -1,7 +1,7 @@
 ---
 id: T-20261222-quadro-projeto
 title: "Quadro de projeto na aba Agile, com o valor investido e o link entre os dois quadros"
-titulo: "O quadro da aba Agile mostra prazo, pontos, dias parado e valor investido, e liga com o quadro das tarefas"
+titulo: "O Agile ganha um quadro de projeto, com prazo e valor investido"
 status: ready
 format_version: 3
 profile: standard
@@ -58,6 +58,14 @@ signed_off_sig: hmac-sha256-v3:705d1b9b:6bd36d4c954e1d1e30c0b3ccb8887b6e7220c98c
 # O quadro da aba Agile mostra o projeto e liga com o quadro das tarefas
 
 ## Pedido do dono
+Palavras da spec, copiadas:
+- "O cartão do quadro de projeto **DEVE** dizer prazo previsto e real, pontos, há quantos dias está parado e valor investido"
+- "prazo previsto e real"
+- "Uma linha **DEVE** somar o valor investido das histórias à vista, por épico e no total"
+- "Os dois quadros **DEVEM** mostrar as mesmas tarefas nas mesmas situações, ao vivo"
+- "Cada história **DEVE** ter um link para ela no outro quadro"
+- "nos três idiomas, nos dois temas e a 1272 × 649, 984 e 390 px"
+
 Spec 333, versão 2 (`~/.local/share/agent-observatory-specs/SPEC_333_SIGLA_E_DOIS_QUADROS.md`). Amostra do Designer (nota 9): `~/.local/share/agent-observatory-specs/333/amostra/amostra.html` (CSS, textos e fotos).
 
 Decisões do coordenador: "parado" é o tempo em dias na coluna; o valor é a mesma soma do FinOps (`/api/agile/trabalho`) e a falta aparece como falta, nunca zero; a sprint aberta continua com o padrão de hoje e o link para uma história fora do filtro a revela; o cartão do projeto não fala de agente, modelo nem token; as somas são das histórias à vista.
@@ -98,7 +106,7 @@ Os testes declarados passam (já estão escritos; o WORKER não mexe em `tests/`
 - legado: sem `sprints.jsonl` nenhuma sprint tem membros, e nenhum cartão tem linha de data (eval_1, PJ-3 e PJ-4; eval_2, QP-1)
 - colisao: link novo e botão de tirar, sigla e altura do cartão no Dashboard (eval_2, QP-5, CB-1, CB-2 e CB-4)
 - tempo: dia em São Paulo, previsto igual a hoje não é atraso (eval_1, PJ-5); relógio fixo nos testes de tela
-- falha: sem a resposta de sprints ou de trabalho, tempo e valor dizem "sem dado", a linha de data some e o quadro segue
+- falha: sem a resposta de sprints ou de trabalho, tempo e valor dizem "sem dado", a linha de data some e o quadro segue (eval_2, QP-1)
 - real: 1272 e 390 px, claro e escuro, pt, es e en (eval_2, QP-3 e QP-4); a conferência da soma com o FinOps nos dados reais (A-4) fica para a entrega
 
 ## Success Criteria
