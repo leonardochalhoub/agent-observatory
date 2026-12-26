@@ -39,6 +39,13 @@ signed_off: true
 signed_off_by: dono:item-320:e4863
 signed_off_at: 2026-12-26T16:16:13Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:f626271c2995b2616a559ab7d09ad0fd9882ef89578d431b78fba4b17799a61e
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T16:40:10Z
+accepted_tier: 1
+accepted_attempt_id: 75b41558-0b45-41e5-9978-5684146d737a
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:f626271c2995b2616a559ab7d09ad0fd9882ef89578d431b78fba4b17799a61e
+acceptance_record_digest: sha256:3890237c306e8a155602d28406b3fc0bad417e8d6ffe866847dd2179994b8a09
 ---
 
 # Rascunho e decisão entram no tipo das linhas do painel
