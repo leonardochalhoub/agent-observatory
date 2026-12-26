@@ -5,7 +5,7 @@ import { datas, t, traduz } from "@/lib/idioma";
 import { curto } from "@/lib/numero";
 import { useBusca, useLiveCalmo } from "./data";
 import { Estado } from "./Estado";
-import { dataComAno, dataCurta, int, usd } from "./format";
+import { dataComAno, dataCurta, dataDoPasso, int, usd, type PassoDoMarco } from "./format";
 import "./factories.css";
 import { AoVivo } from "./AoVivo";
 import { useCaminho, type Numeros } from "./Caminho";
@@ -88,6 +88,28 @@ function Titulo({ texto, certo }: { texto: string; certo: number | null }) {
   );
 }
 
+/** Uma data de passo em duas linhas: o dia em cima e a hora embaixo ("23/12" e "14:07"). O espaço entre elas fica no texto; o traço "–" fica sozinho. */
+function DiaEHora({ texto }: { texto: string }) {
+  const corte = texto.lastIndexOf(" ");
+  if (corte < 0) return <span className="d-dia">{texto}</span>;
+  return (
+    <>
+      <span className="d-dia">{texto.slice(0, corte)}</span>{" "}
+      <span className="d-hora">{texto.slice(corte + 1)}</span>
+    </>
+  );
+}
+
+/** Uma data de passo na lista da factory: o dia e a hora de Brasília, o traço quando o passo não aconteceu (B-13). */
+function colunaDoPasso(testid: string, iso: string | null, passo: PassoDoMarco) {
+  const p = dataDoPasso(iso, passo, Date.now());
+  return (
+    <span data-testid={testid} aria-label={p.rotulo} title={p.dica}>
+      <DiaEHora texto={p.texto} />
+    </span>
+  );
+}
+
 function TarefaDoAgora({ t: tarefa }: { t: TarefaDaFactory }) {
   return (
     <a className="factory-tarefa-link" href={`/tarefas/${tarefa.numero}`}>
@@ -137,10 +159,6 @@ function Agora({ f, brilho }: { f: Factory; brilho: number | undefined }) {
   }
   return (
     <p data-testid="factory-agora" className="factory-agora fac-exec" data-estado={exec} style={exec === "andamento" ? ({ "--brilho-t": `${brilho}s` } as CSSProperties) : undefined}>
-      <span className="factory-rotulo">
-        <span aria-hidden="true">{exec === "andamento" ? "●" : "◐"}</span>
-        {t(exec === "andamento" ? "Em andamento" : "Esperando você")}
-      </span>
       {fraseAgora(f)}
     </p>
   );
@@ -449,6 +467,12 @@ export function PaginaDaFactory({ id }: { id: string }) {
                   <SeloDe selo={seloDaTarefa(x.estado, x.agora)} testid="factory-tarefa-estado" />
                   <span className="muted factory-tarefa-meta">
                     {[x.atualizadaEm ? t("atualizada {data}", { data: dataCurta(x.atualizadaEm) }) : t("sem data registrada"), x.execucoes > 0 ? plural(x.execucoes, "agente", "agentes") : t("ainda sem execução")].join(" · ")}
+                  </span>
+                  {/* as três datas dos passos, no mesmo formato da lista de Tarefas (folha datas-dos-passos, B-13) */}
+                  <span className="factory-tarefa-datas">
+                    {colunaDoPasso("factory-tarefa-pedida", x.marcos.pedida, "pedida")}
+                    {colunaDoPasso("factory-tarefa-comecou", x.marcos.comecou, "comecou")}
+                    {colunaDoPasso("factory-tarefa-concluida", x.marcos.concluida, "concluida")}
                   </span>
                 </li>
               ))}

@@ -15,8 +15,11 @@ export const TITULO_LONGO =
   "Refazer a página de custos com o total do mês à vista, o maior valor de cada dia marcado e o texto de cada gráfico em linguagem simples";
 export const RELATO = "O comando terminou com erro 1 na etapa de conferência e ninguém está refazendo. Faltou o arquivo de exemplo na pasta de testes.";
 
+/** O passo do cartão como o servidor o manda (`marco`): o da coluna, pelo código e pelo texto do estado (folha datas-dos-passos). */
+const passoDe = (codigo: string, texto: string): string =>
+  codigo === "criado" ? "pedida" : codigo === "concluido" ? "concluida" : codigo === "sem-sinal" ? "ociosa" : codigo === "esperando" ? (texto === "Esperando você" ? "esperandoVoce" : "esperando") : "comecou";
 export function cartao(numero: number, titulo: string, codigo: string, texto: string, min: number, resto: Record<string, unknown> = {}) {
-  return { numero, titulo, bot: "Bot de engenharia", estado: { codigo, texto }, esperaVoce: false, motivo: null, relato: null, desde: iso(min), workers: 0, total: total(null, null), ...resto };
+  return { numero, titulo, bot: "Bot de engenharia", estado: { codigo, texto }, esperaVoce: false, motivo: null, relato: null, desde: iso(min), workers: 0, total: total(null, null), marco: { passo: passoDe(codigo, texto), em: iso(min) }, ...resto };
 }
 export type Cartao = ReturnType<typeof cartao>;
 

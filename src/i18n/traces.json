@@ -159,5 +159,22 @@
   "Tabela de traces": ["Tabla de traces", "Trace table"],
   "Nenhum trace para estes filtros.": ["Ningún trace con estos filtros.", "No traces match these filters."],
   "Nenhum trace neste recorte ainda.": ["Aún no hay traces en esta selección.", "No traces in this selection yet."],
-  "Mostrar mais {n}": ["Mostrar {n} más", "Show {n} more"]
+  "Mostrar mais {n}": ["Mostrar {n} más", "Show {n} more"],
+  "Metadados": ["Metadatos", "Metadata"],
+  "Edição": ["Edición", "Edit"],
+  "Comando": ["Comando", "Command"],
+  "Avaliação": ["Evaluación", "Judgment"],
+  "Arquivo novo": ["Archivo nuevo", "New file"],
+  "Ocultar entrada": ["Ocultar entrada", "Hide input"],
+  "Ocultar saída": ["Ocultar salida", "Hide output"],
+  "Ocultar metadados": ["Ocultar metadatos", "Hide metadata"],
+  "Ocultar tudo": ["Ocultar todo", "Hide all"],
+  "sem resumo no registro": ["sin resumen en el registro", "no summary in the record"],
+  "{n} passos dentro": ["{n} pasos dentro", "{n} steps inside"],
+  "1 passo dentro": ["1 paso dentro", "1 step inside"],
+  "Ocultar os {n} passos dentro": ["Ocultar los {n} pasos de dentro", "Hide the {n} steps inside"],
+  "Mostrar os {n} passos dentro": ["Mostrar los {n} pasos de dentro", "Show the {n} steps inside"],
+  "Ocultar o passo dentro": ["Ocultar el paso de dentro", "Hide the step inside"],
+  "Mostrar o passo dentro": ["Mostrar el paso de dentro", "Show the step inside"],
+  "duração total {d}": ["duración total {d}", "total duration {d}"]
 }

@@ -41,7 +41,10 @@ test("CL-5 cartão sem preenchimento nem barra: a cor fica na borda do exemplo d
     // o fundo é a tinta a 3%: o alfa sai no fim da cor calculada
     for (const c of cartoes) expect(c, tema).toEqual({ fundo: expect.stringMatching(/(, |\/ )0\.03\)$/), esquerda: "1px", cima: "1px", mesma: true });
     const exec = page.locator('.fac-exec[data-estado="andamento"]').first();
-    await expect(exec).toContainText("Em andamento");
+    await expect(exec).not.toContainText("Em andamento");
+    // borda na cor cheia do estado (--run-t: #7FD8FF no escuro, #06719C no claro)
+    expect(await exec.evaluate((e) => getComputedStyle(e).borderTopColor), tema).toMatch(tema === "dark" ? /127, 216, 255\)|0\.498\d* 0\.847\d* 1\)$/ : /6, 113, 156\)|0\.023\d* 0\.443\d* 0\.611\d*\)$/);
+    if (tema === "dark") expect(await exec.evaluate((e) => getComputedStyle(e, "::after").boxShadow)).toMatch(/\/ 0\.6\) 0px 0px 16px 2px$/);
     await expect(exec.getByRole("link", { name: "Etiquetar as caixas" })).toHaveAttribute("href", "/tarefas/7");
     expect(await exec.evaluate((e) => getComputedStyle(e, "::after").boxShadow), tema).not.toBe("none");
     const b = await brilhos(page);
@@ -99,4 +102,38 @@ test("CL-8 sem vazios e sem rolagem lateral; alvos de 24 px, ou 44 px abaixo de 
     for (const a of m.baixos) expect(a, `${largura}`).toBeGreaterThanOrEqual(alvo);
     await page.context().close();
   }
+});
+
+test("CL-9 as colunas empilham os cartões a 16 px, sem buraco sob o mais curto", async ({ browser, start }) => {
+  const app = await start();
+  for (const largura of [984, 390]) {
+    const page = await abre(browser, app, { largura });
+    const vaos = await page.getByTestId("factory-cartao").evaluateAll((cs) => {
+      const caixas = cs.map((c) => c.getBoundingClientRect()).sort((a, b) => a.left - b.left || a.top - b.top);
+      return caixas.slice(1).flatMap((c, i) => (Math.round(c.left) === Math.round(caixas[i]!.left) ? [Math.round(c.top - caixas[i]!.bottom)] : []));
+    });
+    expect(vaos.length, `${largura}`).toBeGreaterThan(0);
+    for (const v of vaos) expect(v, `${largura}`).toBe(16);
+    await page.context().close();
+  }
+});
+
+test("CL-10 a 984 os links de 44 px não abrem a entrelinha nem afastam o nome do selo", async ({ browser, start }) => {
+  const page = await abre(browser, await start(), { largura: 984 });
+  const cartao = page.getByTestId("factory-cartao").first();
+  const m = await cartao.evaluate((c) => {
+    const nome = c.querySelector("h2")!.getBoundingClientRect();
+    const exec = c.querySelector<HTMLElement>(".fac-exec")!;
+    const s = getComputedStyle(exec);
+    return {
+      // linha do nome: 24 px; do nome ao selo, só o gap de 14 px do cartão
+      nome: Math.round(nome.height) % 24,
+      ateOSelo: Math.round(c.querySelector('[data-testid="factory-estado"]')!.getBoundingClientRect().top - nome.bottom),
+      // caixa = linhas de 18 px + 10 + 10 de respiro
+      sobra: (exec.clientHeight - 20) % 18,
+      quebra: s.getPropertyValue("text-wrap"),
+      alvos: [...c.querySelectorAll<HTMLElement>("h2 a, .fac-exec a")].map((a) => a.offsetHeight >= 44),
+    };
+  });
+  expect(m).toEqual({ nome: 0, ateOSelo: 14, sobra: 0, quebra: "pretty", alvos: [true, true] });
 });

@@ -30,6 +30,12 @@
 .tarefa-link:hover .tarefa-titulo { text-decoration: underline; text-underline-offset: 3px; }
 .tarefa-titulo { font-size: 14px; line-height: 19px; font-weight: 600; overflow-wrap: anywhere; }
 .tarefa-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 12px; line-height: 20px; }
+/* as três datas dos passos: três colunas de 92 px com 12 px de vão, iguais em todo cartão; o dia em cima e a hora embaixo */
+.tarefa-datas { display: grid; grid-template-columns: repeat(3, 92px); column-gap: 12px; font-variant-numeric: tabular-nums; }
+.tarefa-datas > * { min-width: 0; white-space: nowrap; }
+.tarefa-datas .d-dia, .tarefa-datas .d-hora { display: block; }
+.tarefa-datas .d-dia { font-size: 13px; line-height: 18px; }
+.tarefa-datas .d-hora { font-size: 12px; line-height: 16px; color: var(--muted); }
 /* a pílula: a borda e o texto vêm do tom do estado (data-cor); o símbolo é decorativo */
 .tarefa-estado { display: inline-flex; align-items: center; min-height: 20px; padding: 0 8px; border: 1px solid; border-radius: 999px; white-space: nowrap; }
 .tarefa-estado[data-cor="criado"] { border-color: var(--criado); color: var(--criado-t); }

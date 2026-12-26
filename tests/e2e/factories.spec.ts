@@ -6,7 +6,9 @@ import { expect, test } from "./app";
 
 const AGORA = Date.now();
 const antes = (min: number) => new Date(AGORA - min * 60_000).toISOString();
-const tarefa = (numero: number, titulo: string, estado: string, over: Record<string, unknown> = {}) => ({ numero, titulo, estado, atualizadaEm: antes(numero * 10), execucoes: 2, agora: false, ...over });
+// sem marco (traço nas colunas Pedida, Começou e Concluída); o protótipo lê x.marcos em toda tarefa da factory
+const MARCOS = { pedida: null, comecou: null, esperandoVoce: null, esperando: null, ultimoSinal: null, concluida: null, cancelada: null };
+const tarefa = (numero: number, titulo: string, estado: string, over: Record<string, unknown> = {}) => ({ numero, titulo, estado, atualizadaEm: antes(numero * 10), execucoes: 2, agora: false, marcos: MARCOS, ...over });
 const factory = (id: string, nome: string, over: Record<string, unknown> = {}) => ({
   id, nome, resumo: `O resumo da ${nome}, com uma frase comprida que não cabe inteira na largura de um cartão da lista.`, repos: [id], estado: "parada", agentesAgora: 0, ultimaAtividade: antes(300),
   tarefas: [], concluidas: 0, execucoes: 0, nanoUsd: null, semPreco: 0, tokens: null, partes: [], listas: { execucoes: 0, traces: 0 }, ...over,
@@ -66,8 +68,8 @@ test("FT-2: um cartão por factory, na ordem que o servidor manda, e o do que n�
   await expect(page.getByTestId("factory-link")).toHaveText(["Factory Horta do Bairro", "Factory Padaria", "Factory Museu", "Factory", "Sem factory"]);
   await expect(page.getByTestId("factory-estado")).toHaveText(["●Trabalhando agora", "◐Esperando você", "○Parada há 3 dias", "–Ainda sem registro"]);
   const agora = cartoes(page).getByTestId("factory-agora");
-  await expect(agora.nth(0)).toHaveText("●Em andamento3 agentes em Canteiro novo com um título comprido o bastante para ocupar duas linhas do cartão e mais 1 tarefa");
-  await expect(agora.nth(1)).toHaveText("◐Esperando vocêEspera a sua resposta em Preço do pão");
+  await expect(agora.nth(0)).toHaveText("3 agentes em Canteiro novo com um título comprido o bastante para ocupar duas linhas do cartão e mais 1 tarefa");
+  await expect(agora.nth(1)).toHaveText("Espera a sua resposta em Preço do pão");
   await expect(agora.nth(2)).toHaveText(/^Última atividade em \d\d\/\d\d\/\d{4} \d\d:\d\d$/);
   await expect(agora.nth(3)).toHaveText("Nenhum agente dela apareceu no painel ainda");
   expect(await numeros(cartoes(page).nth(0))).toEqual({ "em andamento": "3 agora", "esperando você": "1 agora", "concluídas": "11 nesta semana" });
@@ -201,11 +203,9 @@ test("FT-9: na janela do dono e nas outras larguras, colunas certas, sem rolagem
       await expect(page.getByTestId("factory-faixa")).toBeVisible();
       const m = await page.evaluate(() => {
         const caixas = [...document.querySelectorAll('[data-testid="factory-cartao"]')].map((c) => c.getBoundingClientRect());
-        const porLinha = new Map<number, DOMRect[]>();
-        for (const c of caixas) porLinha.set(Math.round(c.top), [...(porLinha.get(Math.round(c.top)) ?? []), c]);
-        return {
+                return {
           rola: document.documentElement.scrollWidth > innerWidth,
-          colunas: Math.max(0, ...[...porLinha.values()].map((l) => l.length)),
+          colunas: new Set(caixas.map((c) => Math.round(c.left))).size,
           letra: Math.min(...[...document.querySelectorAll("main *")].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim())).map((e) => parseFloat(getComputedStyle(e).fontSize))),
         };
       });

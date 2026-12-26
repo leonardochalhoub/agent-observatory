@@ -210,8 +210,10 @@ test("AG-6 (A-6, R-9, R-19, D3): o endereço guarda a árvore e a escolha; volta
   await expect.poll(() => estado().get("medida")).toBe("pontos");
   // aberto= tem as duas factories e o épico, separados por vírgula (D3)
   expect(estado().get("aberto")!.split(",").sort()).toEqual(["EP-1", "horta", "padaria"].sort());
+  // a história abre na gaveta (HG-1 de historia-na-gaveta.spec.ts): o endereço guarda `ver=12`, a página da tarefa não abre
   await historia(page, "PAD-12").locator("a.agile-titulo").click();
-  await expect(page).toHaveURL(/\/tarefas\/12/);
+  await expect(page).toHaveURL(/ver=12/);
+  await expect(page.getByRole("dialog")).toBeVisible();
   await page.goBack();
   await expect(page.locator(".agile-medida button[aria-pressed='true']")).toHaveText("Pontos");
   await expect(page.locator(".agile-factory[data-aberta]")).toHaveCount(2);

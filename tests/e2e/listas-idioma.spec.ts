@@ -14,10 +14,11 @@ const total = (nanoUsd: number | null, tokens: number, durationMs: number, calls
 const ESTADOS = ["done", "in_progress", "planned", "waiting", "needs_you"] as const;
 
 /** Tarefa sintética: título e bot são o conteúdo de operação (não traduzido); o estado vem da lista ESTADOS. */
+const MARCOS = { pedida: null, comecou: null, esperandoVoce: null, esperando: null, ultimoSinal: null, concluida: null, cancelada: null };
 function tarefa(numero: number, inicio: number, over: Record<string, unknown> = {}) {
   const execucoes = [numero * 10, numero * 10 + 1, numero * 10 + 2];
   return {
-    numero, titulo: `Tarefa sintética ${numero}`, resumo: `Resumo sintético ${numero}`, estado: ESTADOS[numero % ESTADOS.length], bot: numero % 2 ? "bot-a" : "bot-b", criadaEm: iso(inicio), atualizadaEm: iso(inicio),
+    marcos: MARCOS, numero, titulo: `Tarefa sintética ${numero}`, resumo: `Resumo sintético ${numero}`, estado: ESTADOS[numero % ESTADOS.length], bot: numero % 2 ? "bot-a" : "bot-b", criadaEm: iso(inicio), atualizadaEm: iso(inicio),
     despachos: [{ ref: `ctx_${numero}a`, latest: null, titulo: `Despacho ${numero}`, estado: "completed", inicio: iso(inicio), fim: iso(inicio + HORA / 2), execucoes, semSessao: false }],
     execucoes, total: total(6_980_000_000, 32_100_000, 49 * 60_000), ...over,
   };

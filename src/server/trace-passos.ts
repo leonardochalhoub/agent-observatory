@@ -1,6 +1,7 @@
 // A história de uma execução em passos: cada resposta do modelo com as ferramentas que ela chamou, lendo só as linhas da própria execução.
 import { homedir } from "node:os";
 import type { Db } from "./db";
+import { callSpans } from "./metrics";
 import { redact } from "./redact";
 import { between, epoch, ioParts, lastBefore, separaPedido, type IoEvent, type IoMessage } from "./spans";
 
@@ -27,6 +28,12 @@ export interface PassoDoTrace {
   filhos?: PassoDoTrace[];
   /** execução do agente que esta chamada abriu */
   trace?: number;
+  /** começo literal do que voltou (na resposta, do texto dela), numa linha; só em /passos */
+  resumo?: string | null;
+  /** o que há para abrir no /io, sem contar o contexto nem o raciocínio vazio; só em /passos */
+  tem?: { entrada: boolean; saida: boolean };
+  /** só na resposta: o custo, da mesma conta dos spans; sem preço ou contagem, null */
+  nanoUsd?: number | null;
 }
 
 export interface PassosDoTrace {
@@ -284,10 +291,31 @@ const uma = (e: Evento | undefined): IoMessage | null => (e ? ioParts([e])[0]! :
 
 const itemDeContexto = (e: Evento): PassosDoTrace["contexto"][number] => ({ id: `e${e.id}`, nome: redact(e.name ?? "context"), caracteres: redact(e.body ?? "").length });
 
+const temTexto = (e: Evento) => e.body !== null;
+
+/** Redige, tira `*`, `#` e crase e só então corta; sem texto, null. */
+const resumoDe = (eventos: Evento[]) => curto(eventos.map((e) => redact(e.body ?? "")).join(" ").replace(/[*#`]/g, "")) || null;
+
+/** O que o passo mostra fechado e o que ele tem para abrir. */
+function fechado({ passo, recebeu, respondeu }: Entrada): Pick<PassoDoTrace, "resumo" | "tem"> {
+  if (passo.kind === "ferramenta") return { resumo: resumoDe(respondeu), tem: { entrada: true, saida: respondeu.some(temTexto) } };
+  if (passo.kind === "julgamento") return { resumo: null, tem: { entrada: recebeu.some(temTexto), saida: false } };
+  const ditas = respondeu.filter((e) => e.type === "message" && e.name === "assistant");
+  return {
+    resumo: resumoDe(ditas),
+    tem: {
+      entrada: recebeu.some((e) => e.type !== "context" && temTexto(e)),
+      saida: respondeu.some((e) => e.type === "tool_call" || (e.name === "thinking" ? !!e.body?.trim() : temTexto(e))),
+    },
+  };
+}
+
 export function passosDoTrace(db: Db, id: number): PassosDoTrace | undefined {
   const lido = le(db, id);
   if (!lido) return undefined;
   const { todas } = lido;
+  const custos = new Map(callSpans(db, id).map((c) => [`m${c.id}`, c.nanoUsd]));
+  for (const t of todas) Object.assign(t.passo, fechado(t), t.passo.kind === "modelo" ? { nanoUsd: custos.get(t.passo.id) ?? null } : {});
   return {
     recebeu: uma(lido.pedido),
     entregou: uma(lido.entrega),
@@ -313,7 +341,7 @@ export function passosCompletos(db: Db, id: number) {
   function* passos() {
     for (const { passo } of lido!.raiz) {
       for (const [p, pai] of [[passo, null] as const, ...(passo.filhos ?? []).map((f) => [f, passo.id] as const)]) {
-        const { filhos: _, ...dados } = p;
+        const { filhos: _, resumo: _r, tem: _t, ...dados } = p;
         const { recebeu, respondeu } = porId.get(p.id)!;
         yield { ...dados, pai, recebeu: literais(recebeu), respondeu: literais(respondeu) };
       }

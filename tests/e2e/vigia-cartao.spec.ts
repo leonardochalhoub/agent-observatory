@@ -10,7 +10,7 @@ function cena() {
   const dir = mkdtempSync(join(tmpdir(), "vigia-cartao-"));
   escreve(dir, "ligado.json", { ligado: true, desde: agora() });
   escreve(dir, "estado.json", { estado: "olhando", batida: agora(), custo_hoje: 0.031, custo_total: 0.2, custo_hora: 0.047, ultima_acao: "ordem tarefa 12" });
-  escreve(dir, "chamadas.jsonl", `${JSON.stringify({ hora: agora(), tarefa: 12, modelo: "claude-haiku-9", custo: 0.002, motivo: "teste repetido na Loja Aurora", nivel: "low", necessario: false })}\n`);
+  escreve(dir, "chamadas.jsonl", `${JSON.stringify({ hora: agora(), tarefa: 12, modelo: "claude-haiku-5-5", custo: 0.002, motivo: "teste repetido na Loja Aurora", nivel: "low", necessario: false })}\n`);
   escreve(dir, "historico.jsonl", `${JSON.stringify({ hora_ordem: agora(), tarefa: "12", motivos: ["teste longo"], resposta: "rodei só o que falhou", efeito: "ajudou" })}\n`);
   mkdirSync(join(dir, "propostas"));
   escreve(dir, "propostas/testes.md", "# Loja Aurora\nRodar só o teste que falhou.\n");
@@ -24,23 +24,81 @@ test("B-1, B-3: só olho, custo e modelo, nos três idiomas; desligado, ligando 
     await page.context().addCookies([{ name: "obs-idioma-escolhido", value: idioma, url: app.origin }]);
     await page.goto(app.url("/"));
     const controle = page.getByTestId("vigia");
-    await expect(page.getByTestId("vigia-modelo")).toContainText(/haiku/i);
+    await expect(page.getByTestId("vigia-modelo")).toHaveText(`Claude Haiku 5.5 · ${{ pt: "temperatura baixa", es: "temperatura baja", en: "temperature low" }[idioma]}`);
+    await expect(controle.locator(".vg-selo, .vg-off, .ao-sinal"), "sem selo").toHaveCount(0);
+    await expect(controle, idioma).not.toContainText(/ao vivo|en vivo|\blive\b/i);
     await expect(page.getByTestId("vigia-custo")).toContainText("US$");
     await expect(controle, idioma).not.toContainText(/Vigia olhando|Vigía mirando|Vigia watching|olhando|mirando|watching/);
   }
+  await page.context().addCookies([{ name: "obs-idioma-escolhido", value: "pt", url: app.origin }]);
   const desenhos = new Map<string, string>();
   const foto = async (estado: string) => {
     await page.reload();
     await expect(page.getByTestId("vigia")).toHaveAttribute("data-estado", estado);
-    desenhos.set(estado, await page.getByRole("switch", { name: "Vigia" }).innerHTML());
+    const olho = page.getByRole("switch", { name: "Vigia" });
+    // aberto tem íris; fechado não tem íris nem barra
+    await expect(olho.locator("svg circle"), estado).toHaveCount(estado === "desligado" ? 0 : 1);
+    await expect(olho.locator(".vigia-corte"), "sem barra").toHaveCount(0);
+    const nome = { olhando: "olhando", ligando: "ligando", "sem-sinal": "sem sinal", desligado: "desligado" }[estado]!;
+    await expect(olho).toHaveAccessibleName(`Vigia ${nome}`);
+    await olho.focus();
+    await expect(page.getByTestId("vigia-cartao")).toContainText(nome);
+    desenhos.set(estado, await olho.innerHTML());
   };
   await foto("olhando");
   escreve(dir, "estado.json", { estado: "olhando", batida: "2026-01-01T00:00:00.000Z" });
   escreve(dir, "ligado.json", { ligado: true, desde: agora() });
   await foto("ligando");
+  await expect(page.getByTestId("vigia-custo")).toContainText(/ligando há \d+ s/);
+  escreve(dir, "ligado.json", { ligado: true, desde: "2026-01-01T00:00:00.000Z" });
+  await foto("sem-sinal");
   escreve(dir, "ligado.json", { ligado: false, desde: agora() });
   await foto("desligado");
-  expect(new Set(desenhos.values()).size, "três desenhos").toBe(3);
+  expect(new Set(desenhos.values()).size, "quatro desenhos").toBe(4);
+});
+
+test("texto do modelo sem caixa, meio transparente com AA nos dois temas, inteiro a 1272 x 649 sem linha mais alta; sem esforço é só o nome", async ({ page, start }) => {
+  await page.setViewportSize({ width: 1272, height: 649 });
+  const dir = cena();
+  const app = await start({ env: { FABRICA_VIGIA_DIR: dir } });
+  await page.goto(app.url("/"));
+  const modelo = page.getByTestId("vigia-modelo");
+  await expect(modelo).toHaveText("Claude Haiku 5.5 · temperatura baixa");
+  expect(await modelo.evaluate((e) => [getComputedStyle(e).borderTopWidth, getComputedStyle(e).backgroundColor]), "sem caixa").toEqual(["0px", "rgba(0, 0, 0, 0)"]);
+  for (const tema of ["light", "dark"]) {
+    await page.evaluate((t) => (document.documentElement.dataset.theme = t), tema);
+    for (const id of ["vigia-modelo", "vigia-custo"]) {
+      const { alfa, contraste } = await page.getByTestId(id).evaluate((e) => {
+        const rgba = (cor: string) => cor.match(/[\d.]+/g)!.map(Number);
+        let alfa = 1;
+        for (let n: Element | null = e; n; n = n.parentElement) alfa *= Number(getComputedStyle(n).opacity);
+        const [r, g, b, a = 1] = rgba(getComputedStyle(e).color);
+        alfa *= a;
+        const fundo = rgba(getComputedStyle(document.body).backgroundColor);
+        const luz = (c: number[]) => c.slice(0, 3).reduce((soma, v, i) => soma + [0.2126, 0.7152, 0.0722][i]! * (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4), 0);
+        const texto = [r!, g!, b!].map((v, i) => v * alfa + fundo[i]! * (1 - alfa));
+        const [x, y] = [luz(texto), luz(fundo)];
+        return { alfa, contraste: (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05) };
+      });
+      expect(contraste, `${tema} ${id}: AA`).toBeGreaterThanOrEqual(4.5);
+      if (id === "vigia-modelo") expect(alfa, `${tema}: meio transparente`).toBeLessThan(1);
+    }
+  }
+  const caixa = (await modelo.boundingBox())!;
+  expect(caixa.x + caixa.width, "dentro da janela").toBeLessThanOrEqual(1272);
+  expect(await modelo.evaluate((e) => e.scrollWidth - e.clientWidth), "sem corte").toBeLessThanOrEqual(0);
+  const [com, sem] = await page.locator(".quadro-cab").evaluate((e) => {
+    const v = e.querySelector<HTMLElement>('[data-testid="vigia"]')!;
+    const com = e.getBoundingClientRect().height;
+    v.style.display = "none";
+    const sem = e.getBoundingClientRect().height;
+    v.style.display = "";
+    return [com, sem];
+  });
+  expect(com, "linha não fica mais alta").toBeLessThanOrEqual(sem! + 0.5);
+  escreve(dir, "chamadas.jsonl", `${JSON.stringify({ hora: agora(), modelo: "claude-haiku-5-5" })}\n`);
+  await page.reload();
+  await expect(modelo).toHaveText("Claude Haiku 5.5");
 });
 
 test("B-5, B-6: o cartão começa com Vigia, alcança o link pelo teclado e a página lista o real; o que falta se diz", async ({ page, start }) => {
@@ -50,7 +108,7 @@ test("B-5, B-6: o cartão começa com Vigia, alcança o link pelo teclado e a p�
   const cartao = page.getByTestId("vigia-cartao");
   await expect(cartao).toBeVisible();
   expect((await cartao.innerText()).trim().startsWith("Vigia")).toBe(true);
-  for (const texto of ["sinal há", "Ligado desde", "haiku", "esforço low", "Total", "US$ 0,20", "Propostas de lição"]) await expect(cartao).toContainText(texto);
+  for (const texto of ["sinal há", "Ligado desde", "Claude Haiku 5.5", "temperatura baixa", "Total", "US$ 0,20", "Propostas de lição"]) await expect(cartao).toContainText(texto);
   await page.keyboard.press("Tab");
   const link = cartao.getByRole("link");
   await expect(link).toBeFocused();

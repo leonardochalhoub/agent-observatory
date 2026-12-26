@@ -158,6 +158,7 @@ describe("CV a história que a tela recebe", () => {
     expect({ ...h, conversa: { ...h.conversa, acontecimentos: 0 } }).toEqual({
       numero: 12, titulo: "Regar as mudas", descricao: "As mudas novas.", prontoQuando: "mudas em pé", estado: "done", bot: "horta",
       criadaEm: quando(0), comecouEm: quando(1002), atualizadaEm: quando(10), terminadaEm: quando(9), notaFinal: "regadas", pergunta: null, espera: null,
+      marcos: { pedida: quando(0), comecou: quando(0), esperandoVoce: null, esperando: null, ultimoSinal: quando(1009), concluida: quando(9), cancelada: null },
       prs: [{ ref: "horta/canteiro#7", numero: 7, titulo: "Torneira nova", estado: "merged", url: "https://exemplo.test/pull/7" }, { ref: "horta/canteiro#8", numero: 8, titulo: null, estado: "open", url: null }],
       conversa: { completa: true, comentarios: 3, doDono: 1, acontecimentos: 0 },
     });

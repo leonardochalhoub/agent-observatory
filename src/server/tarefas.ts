@@ -44,6 +44,111 @@ export interface Tarefa {
   execucoes: number[];
   /** a hora (ISO) em que o dono a tirou do quadro para a Revisão; `null` se está no quadro */
   revisao: string | null;
+  /** os sete marcos da tarefa (folha datas-dos-passos); `null` em cada passo que não aconteceu */
+  marcos: Marcos;
+}
+
+/** Os marcos de uma tarefa: o instante ISO de cada passo; `null` quando o passo não aconteceu (a tela mostra o traço). */
+export interface Marcos {
+  /** a hora em que a tarefa foi pedida (`createdAt` do Orca) */
+  pedida: string | null;
+  /** a 1ª passagem para Em andamento ou o 1º despacho, o que vier antes */
+  comecou: string | null;
+  /** a última passagem para a espera do dono, enquanto ela dura */
+  esperandoVoce: string | null;
+  /** a última passagem para a espera de outro, enquanto ela dura */
+  esperando: string | null;
+  /** o último comentário de um agente; sem ele, o fim do último despacho */
+  ultimoSinal: string | null;
+  /** o fechamento de tarefa concluída */
+  concluida: string | null;
+  /** o fechamento de tarefa cancelada (a coluna Concluída fica sem ele) */
+  cancelada: string | null;
+}
+
+/** O que `marcosDaTarefa` lê: cada campo já vem da fonte (`marcosDoItem` junta tudo). */
+export interface FatosDosMarcos {
+  criadaEm: string | null;
+  /** o fechamento do item (`closedAt`), na situação concluída ou cancelada */
+  concluidaEm: string | null;
+  cancelada: boolean;
+  /** a situação que a tela mostra é a do dono (`needs_you`) */
+  esperaVoce: boolean;
+  /** a situação que a tela mostra é a de outro (`waiting`) */
+  esperando: boolean;
+  /** a última passagem para a espera que vale (a do dono ou a de outro); sem passagem, a hora da espera do Orca */
+  ultimaEspera: string | null;
+  primeiroAndamento: string | null;
+  primeiroDespacho: string | null;
+  /** o último comentário de agente; sem ele, o fim do último despacho */
+  ultimoAgente: string | null;
+}
+
+/** A passagem do estado de `item_evento` e os comentários de cada tarefa, lidos numa consulta só (`GROUP BY item`). */
+interface LeituraDosMarcos {
+  andamento: string | null;
+  esperaVoce: string | null;
+  esperaOutra: string | null;
+  agente: string | null;
+}
+
+/** O instante mais cedo entre os que existem; sem nenhum, `null`. */
+function maisCedo(xs: (string | null)[]): string | null {
+  return xs.reduce<string | null>((a, b) => (b === null ? a : a === null || ms(b) < ms(a) ? b : a), null);
+}
+
+/** Os marcos a partir dos fatos. Pura: quem chama decide de onde vem cada fato (ver `marcosDoItem`). */
+export function marcosDaTarefa(f: FatosDosMarcos): Marcos {
+  return {
+    pedida: f.criadaEm,
+    comecou: maisCedo([f.primeiroAndamento, f.primeiroDespacho]),
+    esperandoVoce: f.esperaVoce ? f.ultimaEspera : null,
+    esperando: !f.esperaVoce && f.esperando ? f.ultimaEspera : null,
+    ultimoSinal: f.ultimoAgente,
+    concluida: f.cancelada ? null : f.concluidaEm,
+    cancelada: f.cancelada ? f.concluidaEm : null,
+  };
+}
+
+/** Passagens e comentários de cada tarefa numa consulta só; com `uid`, só a dessa tarefa (a página dela). */
+function leituraDosMarcos(db: Db, uid?: string): Map<string, LeituraDosMarcos> {
+  const onde = uid === undefined ? "" : "WHERE item = ?";
+  const linhas = db.raw
+    .prepare(
+      `SELECT item,
+        MIN(CASE WHEN (tipo = 'status' AND json_extract(dados, '$.to') = 'in_progress') OR (tipo = 'made' AND json_extract(dados, '$.status') = 'in_progress') THEN em END) AS andamento,
+        MAX(CASE WHEN tipo = 'status' AND json_extract(dados, '$.to') = 'needs_you' THEN em END) AS espera_voce,
+        MAX(CASE WHEN tipo = 'status' AND json_extract(dados, '$.to') = 'waiting' THEN em END) AS espera_outra,
+        MAX(CASE WHEN tipo = 'commented' AND quem NOT IN ('owner', 'orca') THEN em END) AS agente
+       FROM item_evento ${onde} GROUP BY item`,
+    )
+    .all(...(uid === undefined ? [] : [uid]));
+  const lidas = linhas as unknown as { item: string; andamento: string | null; espera_voce: string | null; espera_outra: string | null; agente: string | null }[];
+  return new Map(lidas.map((l) => [l.item, { andamento: l.andamento, esperaVoce: l.espera_voce, esperaOutra: l.espera_outra, agente: l.agente }]));
+}
+
+/** Os marcos de um item do Orca: a situação que a tela mostra, os despachos e a leitura de `item_evento` (ou nada, sem conversa). */
+function marcosDoItem(item: OrcaItem, estado: string | null, despachos: { inicio: string | null; fim: string | null }[], leitura: LeituraDosMarcos | undefined): Marcos {
+  const esperaVoce = estado === "needs_you";
+  const esperando = estado === "waiting";
+  const ultimoDespacho = despachos.reduce<string | null>((a, d) => (d.fim === null ? a : a === null || ms(d.fim) > ms(a) ? d.fim : a), null);
+  return marcosDaTarefa({
+    criadaEm: item.createdAt ?? null,
+    concluidaEm: estado === "done" || estado === "canceled" ? (item.closedAt ?? null) : null,
+    cancelada: estado === "canceled",
+    esperaVoce,
+    esperando,
+    ultimaEspera: (esperaVoce ? leitura?.esperaVoce : esperando ? leitura?.esperaOutra : null) ?? item.espera?.instante ?? null,
+    primeiroAndamento: leitura?.andamento ?? null,
+    primeiroDespacho: maisCedo(despachos.map((d) => d.inicio)),
+    ultimoAgente: leitura?.agente ?? ultimoDespacho,
+  });
+}
+
+/** Os marcos de uma tarefa do Orca só, com a conversa lida do banco (a página dela: `historia`). A situação é a do Orca. */
+export function marcosDeUmItem(db: Db, item: OrcaItem): Marcos {
+  const despachos = (item.dispatches ?? []).map((d) => ({ inicio: d.startedAt ?? null, fim: d.settledAt ?? null }));
+  return marcosDoItem(item, item.status ?? null, despachos, leituraDosMarcos(db, item.uid).get(item.uid));
 }
 
 /** Itens do Orca lidos de `meta.orca`; sem Orca, sem estado ou sem itens, nada. */
@@ -124,6 +229,8 @@ export function tarefasDoOrca(db: Db, agora = clock()): Tarefa[] {
     );
   const voltaram = voltas(db, fechados, agora);
   const { revisao } = lePainel();
+  // os marcos: uma consulta para todas as tarefas (não uma por tarefa)
+  const leitura = leituraDosMarcos(db);
 
   return lidos
     .map(({ item, base }) => {
@@ -136,11 +243,12 @@ export function tarefasDoOrca(db: Db, agora = clock()): Tarefa[] {
         if (quando !== undefined) voltouEm.set(despacho, quando);
         return despacho;
       });
+      const estado = situacao(item, agora, despachos, voltouEm);
       return {
         numero: item.number,
         titulo: item.title,
         resumo: item.description,
-        estado: situacao(item, agora, despachos, voltouEm),
+        estado,
         bot: item.bot,
         criadaEm: item.createdAt,
         atualizadaEm: item.updatedAt,
@@ -150,6 +258,7 @@ export function tarefasDoOrca(db: Db, agora = clock()): Tarefa[] {
         despachos,
         execucoes: [...new Set(despachos.flatMap((d) => d.execucoes))],
         revisao: revisao.get(item.number) ?? null,
+        marcos: marcosDoItem(item, estado, despachos, leitura.get(item.uid)),
       };
     })
     .sort((a, b) => b.numero - a.numero);
