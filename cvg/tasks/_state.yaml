@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-26T12:00:00Z
-graph_revision_digest: sha256:fddbb35fe0e622921cc08141ed1a70a78a7dad4f32376351b6c4d1454e4a5b3a
+graph_revision_digest: sha256:59eec8c83dce71b9d61439fbd9f5ce8b42d8959bf2ea31668159a527dc3a6c37
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1505,6 +1505,12 @@ tasks:
   effort: S
   last_validated: 2026-12-26T12:00:00Z
   validator_version: 2
+- id: T-20261222-bots-ajustes
+  path: cvg/tasks/T-20261222-bots-ajustes.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-26T12:00:00Z
+  validator_version: 2
 - id: T-20261222-bots-dados-c2
   path: cvg/tasks/T-20261222-bots-dados-c2.md
   status: ready
@@ -2435,6 +2441,12 @@ tasks:
   effort: S
   last_validated: 2026-12-26T12:00:00Z
   validator_version: 2
+- id: T-20261222-quadro-cabeca-c2
+  path: cvg/tasks/T-20261222-quadro-cabeca-c2.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-26T12:00:00Z
+  validator_version: 2
 - id: T-20261222-quadro-celular-e
   path: cvg/tasks/T-20261222-quadro-celular-e.md
   status: ready
@@ -2635,6 +2647,12 @@ tasks:
   validator_version: 2
 - id: T-20261222-sem-voltar
   path: cvg/tasks/T-20261222-sem-voltar.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-26T12:00:00Z
+  validator_version: 2
+- id: T-20261222-sigla-base-c2
+  path: cvg/tasks/T-20261222-sigla-base-c2.md
   status: ready
   effort: S
   last_validated: 2026-12-26T12:00:00Z
@@ -3113,6 +3131,12 @@ tasks:
   effort: S
   last_validated: 2026-12-26T12:00:00Z
   validator_version: 2
+- id: T-20261226-relatorio-finops
+  path: cvg/tasks/T-20261226-relatorio-finops.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-26T12:00:00Z
+  validator_version: 2
 - id: T-20261226-relatorios-csv-b
   path: cvg/tasks/T-20261226-relatorios-csv-b.md
   status: ready
@@ -3544,6 +3568,7 @@ ready_queue:
   - T-20261222-barra-oito-abas
   - T-20261222-barra-prefixo
   - T-20261222-barra-sprint-c2
+  - T-20261222-bots-ajustes
   - T-20261222-bots-dados-c2
   - T-20261222-bots-tela-c2
   - T-20261222-caixa-brilho
@@ -3699,6 +3724,7 @@ ready_queue:
   - T-20261222-pontos-painel-c2
   - T-20261222-precos-5-6
   - T-20261222-quadro-cabe-c2
+  - T-20261222-quadro-cabeca-c2
   - T-20261222-quadro-celular-e
   - T-20261222-quadro-certo
   - T-20261222-quadro-com-cartoes-c2
@@ -3733,6 +3759,7 @@ ready_queue:
   - T-20261222-seletor-cabe-no-botao
   - T-20261222-seletor-sem-corte
   - T-20261222-sem-voltar
+  - T-20261222-sigla-base-c2
   - T-20261222-sobras-do-desenho-d
   - T-20261222-spec-acabamento
   - T-20261222-spec-le-as-reais
@@ -3812,6 +3839,7 @@ ready_queue:
   - T-20261226-quadro-celular-c2
   - T-20261226-quadro-celular-d
   - T-20261226-quadro-celular
+  - T-20261226-relatorio-finops
   - T-20261226-relatorios-csv-b
   - T-20261226-relatorios-csv
 
@@ -3820,8 +3848,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 548
-  ready: 519
+  total: 552
+  ready: 523
   in_progress: 0
   blocked: 0
   done: 0

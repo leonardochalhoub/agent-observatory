@@ -78,6 +78,15 @@ export function precoDe(nano: number): string {
   return `US$ ${texto}`;
 }
 export const int = (n: number | null) => (n === null ? t(NO_DATA) : n.toLocaleString(localAtual(), { useGrouping: "always" }));
+/** O número curto, com até duas casas: "3,95 bi". Abaixo de mil sai inteiro. */
+export function resumido(n: number | null): string {
+  if (n === null || n < 1000) return int(n);
+  const unidades: Chave[] = ["mil", "mi", "bi"];
+  let [v, i] = [n / 1000, 0];
+  // o que arredonda para mil sobe de unidade: 999.999 é "1 mi"
+  while (i < unidades.length - 1 && Math.round(v * 100) >= 100_000) [v, i] = [v / 1000, i + 1];
+  return `${v.toLocaleString(localAtual(), { useGrouping: "always", maximumFractionDigits: 2 })} ${t(unidades[i]!)}`;
+}
 /** Contagem com a palavra do número: "1 WORKER", "1.234 WORKERS". A frase inteira fica na tabela (`{n}` é o único lugar). */
 export const contagem = (n: number, um: Chave, varios: Chave) => t(n === 1 ? um : varios, { n: int(n) });
 export const dateTime = (iso: string | null) => (iso ? datas(formatDateTime(new Date(iso))) : t(NO_DATA));
