@@ -297,6 +297,7 @@ No botão de três pontos, no fim da barra, ficam as páginas que não cabem nel
 - 👥 **Agentes**: quem são, quanto trabalham e quanto custam?
 - 🤖 **Bots**: quais bots usamos, onde, como e quanto custam?
 - 🧩 **Tipos de Tarefas**: quanto leva, custa e testa cada tipo de tarefa e de etapa, e o que fica fora do normal?
+- 🔗 **Linhagem**: de onde vem cada tabela e coluna, e como se ligam.
 
 ### Dentro de uma tarefa e de um trace
 

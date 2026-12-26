@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-26T18:00:00Z
-graph_revision_digest: sha256:0b80997030a45d8bead078d2e51000491e8cc88437e556ddff9c91ee3478555d
+graph_revision_digest: sha256:49f4c0ea4e040999a5b695dfc18c1a1cbeb9076ff5f458548855263d230d03e9
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -2273,6 +2273,12 @@ tasks:
   effort: XS
   last_validated: 2026-12-26T18:00:00Z
   validator_version: 2
+- id: T-20261222-linhagem-d
+  path: cvg/tasks/T-20261222-linhagem-d.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-26T18:00:00Z
+  validator_version: 2
 - id: T-20261222-link-de-arquivo
   path: cvg/tasks/T-20261222-link-de-arquivo.md
   status: ready
@@ -3864,6 +3870,7 @@ ready_queue:
   - T-20261222-leitura-rapida
   - T-20261222-letra-na-imagem
   - T-20261222-linha-so-le
+  - T-20261222-linhagem-d
   - T-20261222-link-de-arquivo
   - T-20261222-listas-cabe
   - T-20261222-listas-dados
@@ -4044,8 +4051,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 580
-  ready: 551
+  total: 581
+  ready: 552
   in_progress: 0
   blocked: 0
   done: 0
