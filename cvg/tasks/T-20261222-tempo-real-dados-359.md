@@ -61,19 +61,20 @@ Papel: worker dados | task-architect.
 
 ## Provas sintéticas
 
-- **A-1** Com fixture em `runTree`, invólucro 17:00–20:00Z e uso 18:15Z, falha porque `total.startedAt` usa 17:00Z; após correção passa com início 18:15Z e 105 min. `Node.startedAt` continua 17:00Z.
-- **A-2** Com `trechosDe`/`duracaoUnida` e fixture de despacho, cobre paralelismo, limite de chamada longa, hiato/retomada, worker paralelo, ausência de chamadas e `motivo: null`. Trabalho unido e hiatos são demonstrados pelos resultados das funções existentes.
+- **A-1** Com fixture em `runTree`, invólucro 17:00–20:00Z e usos 18:15, 18:20, 18:40 e 18:45Z, a base falha porque o `tempo` próprio do grupo está ausente. Após correção, `tempo` mostra início 18:15Z, fim 20:00Z e decorrido 105 min; `Node.startedAt` e `total` continuam com semântica de sessão.
+- **A-2** A entrada de produção espera grupo com 105 min decorridos, 10 min de trabalho, 95 min de espera, pausas 18:20–18:40 e 18:45–20:00 sem causa e retomada 18:40; com sessões sem uso, `tempo` fica nulo. `trechosDe`/`duracaoUnida` cobrem paralelismo e a chamada de até 10 min sem corte.
 - **A-3** Com `medidas` de produção, confere amostras de 8, 19 e 20 casos e os valores de mediana/p90/p99 compartilhados; regra de apresentação de comparação fica para a interface de dados.
-- **A-4** Com `tarefaArquitetura`, comprova que `d.inicio` e `d.total.durationMs` têm escopos diferentes; o resumo novo do despacho não pode misturar os dois.
+- **A-4** Com `tarefaArquitetura`, pré-condição: despacho de 11 s e execuções de 230 s; `d.tempo` deve ter janela/decorrido 11 s enquanto `d.total.durationMs` continua 230 s. `d.motivo` nulo não ganha motivo inventado.
 
 ## Pedido do dono
 Na página da execução e na imagem exportada, o dono pediu "eu quero saber início real, quantidade de pausas, com um i pequeniniho ao lado, que quando o mouse passa por cima, mostra um card com motivos"; também "tempo em espera, tempo de processamento/trabalho" e "data do último reinício, com outro i pequeniniho ao lado, com as datas e horários utc-3 dos reinícios". Também pediu "interligando isso com a questão da Perfomance". Exemplo sintético: início 26/12/2026 14:18:47 e duração 13 h 43 min.
 
 ## Behavior
+- **Interface `tempo`** — `runTree` e cada despacho de `tarefaArquitetura` retornam `{ inicio, fim, decorridoMs, trabalhoMs, esperaMs, pausas, reinicios }`; `pausas` é null sem cobertura ou lista de `{ inicio, fim, duracaoMs, motivo }`, `reinicios` é null sem cobertura ou lista de timestamps. `Node.startedAt`, `runTree.total` e `DespachoArquitetura.total` conservam a semântica atual.
 - **B-1** — Dado um grupo com mais de um turno, quando a página calcula o cabeçalho, então início é o primeiro registro de trabalho do grupo, fim é do mesmo grupo (ou atualização atual se ativo), e decorrido é a diferença entre eles [pedido: "eu quero saber início real"]
 - **B-2** — Dado atividade concorrente e comando longo, quando calcula trabalho, então une intervalos de todos os agentes e inclui chamada–resultado [pedido: "tempo em espera, tempo de processamento/trabalho"]
 - **B-3** — Dado hiato coberto entre eventos, quando não há agente ativo, então conta pausa; pergunta aberta indica espera pelo dono, causa ausente indica “sem registro”; sem cobertura temporal suficiente, pausas também ficam “sem registro” [pedido: "eu quero saber início real, quantidade de pausas, com um i pequeniniho ao lado, que quando o mouse passa por cima, mostra um card com motivos"]
-- **B-4** — Dada comparação com Desempenho, quando há 7, 8, 19 ou 20 casos, então omite comparação em 7, mostra mediana+n entre 8–19 e mediana+p90+p99+n a partir de 20, reutilizando `medidas` [pedido: "interligando isso com a questão da Perfomance"]
+- **B-4** — Dada comparação com Desempenho, quando calcula medidas, então reutiliza `medidas` e as mesmas linhas elegíveis; limiares de apresentação/visibilidade ficam para a folha visual [pedido: "interligando isso com a questão da Perfomance"]
 - **B-5** — Dado um despacho e sessões associadas, quando o resumo temporal é exibido na arquitetura da tarefa/PNG, então início e decorrido pertencem ao intervalo do despacho e `d.total.durationMs` segue disponível separado [pedido: "eu quero saber início real"]
 
 ## Context
