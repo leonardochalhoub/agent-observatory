@@ -1,4 +1,4 @@
-import type { PeriodKey } from "@/lib/period";
+import { CHAVES_DE_PERIODO, type PeriodKey } from "@/lib/period";
 import { contaDosAgentes, lerCatalogo } from "@/server/agentes";
 import { donasDe } from "@/server/factories";
 import { repositorios } from "@/server/metrics";
@@ -6,7 +6,7 @@ import { lerRecorte } from "@/server/recorte";
 import { badRequest, now, reply } from "@/server/runtime";
 import { tarefasDoOrca } from "@/server/tarefas";
 
-const PERIODS = ["dia", "semana", "mes", "6meses", "intervalo"];
+const PERIODS: readonly string[] = CHAVES_DE_PERIODO;
 const day = (d?: string) => d === undefined || (/^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d)));
 
 export function GET(request: Request) {
