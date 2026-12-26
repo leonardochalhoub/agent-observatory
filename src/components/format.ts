@@ -67,6 +67,25 @@ export function usd(nano: number | null, missing = 0): string {
   if (nano === null) return t(NO_DATA);
   return `≈ ${dolar(nano / 1e9)}${missing ? ` ${t("parcial ({n} sem dado)", { n: missing })}` : ""}`;
 }
+/** Casas decimais que uma lista de custos pede: 2, ou mais quando um valor abaixo de 0,01 US$ precisa delas para os dois algarismos. `null` não conta. */
+export function casasDaLista(nanos: (number | null)[]): number {
+  let casas = 2;
+  for (const nano of nanos) {
+    if (nano === null) continue;
+    const v = nano / 1e9;
+    if (v > 0 && v < 0.01) {
+      const decimais = Number(v.toPrecision(2)).toFixed(20).replace(/0+$/, "").split(".")[1]!.length;
+      casas = Math.max(casas, decimais);
+    }
+  }
+  return casas;
+}
+/** O mesmo texto de `usd`, com `casas` decimais (a da lista inteira); `null` vira "sem dado". */
+export function usdNaLista(nano: number | null, casas: number, missing = 0): string {
+  if (nano === null) return t(NO_DATA);
+  const valor = (nano / 1e9).toLocaleString(localAtual(), { useGrouping: "always", minimumFractionDigits: casas, maximumFractionDigits: casas });
+  return `≈ US$ ${valor}${missing ? ` ${t("parcial ({n} sem dado)", { n: missing })}` : ""}`;
+}
 /** O preço com quatro casas ("US$ 0,0500"); abaixo de um décimo de milésimo, as casas que faltam ("US$ 0,00022"). */
 export function precoDe(nano: number): string {
   const v = nano / 1e9;
