@@ -53,6 +53,13 @@ tests:
 signed_off_by: supervisor:Clarice
 signed_off_at: 2026-12-26T11:14:47Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:6b2021a3f126304340e7a925253a790a1b9fa0d3ae3a96f6547878b4e5610e67
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T13:13:42Z
+accepted_tier: 1
+accepted_attempt_id: 75cee8d5-bc22-4d2e-bbe4-fd4636d3564a
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:6b2021a3f126304340e7a925253a790a1b9fa0d3ae3a96f6547878b4e5610e67
+acceptance_record_digest: sha256:f0b130029c9f003978141617894586bbb71a349c6e52cea4c17a22d00d7e6e13
 ---
 
 # O quadro da aba Agile mostra o projeto e liga com o quadro das tarefas
