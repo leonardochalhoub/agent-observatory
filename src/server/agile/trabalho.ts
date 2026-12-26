@@ -1,5 +1,6 @@
 // Aba Agile, o trabalho de cada épico: as passagens de situação de cada história, o custo e os agentes de cada épico. `montaTrabalho` é pura; `trabalho(db)` só lê e a chama.
 import type { Db } from "../db";
+import { temposPorTarefa, type TempoDaTarefa } from "../desempenho";
 import { callsByRun } from "../metrics";
 import { now } from "../runtime";
 import { tarefasDoOrca } from "../tarefas";
@@ -26,6 +27,10 @@ export interface Trabalho {
   custos: Record<string, number>;
   /** chave: a chave do épico (EP-1) */
   epicos: Record<string, EpicoDoTrabalho>;
+  /** histórias com preço que têm chamada sem preço com tokens: o custo delas é parcial */
+  parciais: number[];
+  /** chave: o número da história; minutos previsto e real da aba Desempenho */
+  tempos: Record<string, TempoDaTarefa>;
 }
 export interface EntradaDoTrabalho {
   historias: { numero: number; epico: string | null }[];
@@ -92,7 +97,7 @@ function contaDe(execucoes: Iterable<number>, chamadas: EntradaDoTrabalho["chama
 }
 
 /** A conta do trabalho, pura: as entradas vêm de fora (banco, arquivos). Sem entrada, sem passagem nem custo: nunca zero. */
-export function montaTrabalho(entrada: EntradaDoTrabalho): Trabalho {
+export function montaTrabalho(entrada: EntradaDoTrabalho): Omit<Trabalho, "tempos"> {
   const historias = new Set(entrada.historias.map((h) => h.numero));
   const eventosPorHistoria = new Map<number, EventoDaTarefa[]>();
   for (const ev of entrada.eventos) {
@@ -105,9 +110,12 @@ export function montaTrabalho(entrada: EntradaDoTrabalho): Trabalho {
     if (lista.length > 0) passagens[String(numero)] = lista;
   }
   const custos: Trabalho["custos"] = {};
+  const parciais: number[] = [];
   for (const h of entrada.historias) {
-    const { nanoUsd } = contaDe(entrada.execucoes.get(h.numero) ?? [], entrada.chamadas);
-    if (nanoUsd !== null) custos[String(h.numero)] = nanoUsd;
+    const { nanoUsd, semPreco } = contaDe(entrada.execucoes.get(h.numero) ?? [], entrada.chamadas);
+    if (nanoUsd === null) continue;
+    custos[String(h.numero)] = nanoUsd;
+    if (semPreco > 0) parciais.push(h.numero);
   }
   const epicos: Trabalho["epicos"] = {};
   for (const epico of entrada.epicos) {
@@ -115,7 +123,7 @@ export function montaTrabalho(entrada: EntradaDoTrabalho): Trabalho {
     const runs = new Set(entrada.historias.filter((h) => h.epico === epico.chave).flatMap((h) => entrada.execucoes.get(h.numero) ?? []));
     epicos[epico.chave] = { ...contaDe(runs, entrada.chamadas), prontoQuando: epico.prontoQuando };
   }
-  return { passagens, custos, epicos };
+  return { passagens, custos, epicos, parciais };
 }
 
 /** Os eventos de situação, na ordem de `item` e `ordem` (B-2). Dado que não lê como objeto conta como sem situação. */
@@ -148,11 +156,14 @@ export function trabalho(db: Db): Trabalho {
       .map((t): [number, number[]] => [t.numero, t.execucoes]),
   );
   const ids = [...new Set([...execucoes.values()].flat())];
-  return montaTrabalho({
+  const tempos: Trabalho["tempos"] = {};
+  for (const [numero, tempo] of temposPorTarefa(db, now().getTime())) if (numeros.has(numero)) tempos[String(numero)] = tempo;
+  const conta = montaTrabalho({
     historias,
     eventos: eventosDo(db),
     execucoes,
     chamadas: callsByRun(db, ids),
     epicos: [...lerRegistro().epicos.values()].map((e) => ({ chave: e.chave, prontoQuando: e.prontoQuando })),
   });
+  return { ...conta, tempos };
 }
