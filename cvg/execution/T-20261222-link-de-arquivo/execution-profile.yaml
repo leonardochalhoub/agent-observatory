@@ -11,7 +11,7 @@
         "epoch_change"
       ]
     },
-    "epoch": "T-20261222-link-de-arquivo@4336d3b208d9",
+    "epoch": "T-20261222-link-de-arquivo@4c4bf3c91c33",
     "grants": [
       {
         "capability": "fs.read",
@@ -25,7 +25,7 @@
         "capability": "fs.write",
         "deny_scope": [
           "tests/e2e/filtro-barra.spec.ts",
-          "todo arquivo fora de `src/components/FactoryNoTopo.tsx` e `tests/e2e/link-de-arquivo.spec.ts"
+          "todo outro arquivo do reposit\u00f3rio"
         ],
         "granted": true,
         "phase": "implement",
@@ -296,7 +296,7 @@
     "id": "T-20261222-link-de-arquivo",
     "spec_ref": {
       "path": "cvg/tasks/T-20261222-link-de-arquivo.md",
-      "sha256": "4336d3b208d9acc2bc2ccbbaae7ef297f8c0461456b66aa76717dc628091f616"
+      "sha256": "4c4bf3c91c33014da6de02f39fdf11582383fd664acd03c1236cc5b4e4de5ee4"
     }
   },
   "topology": {

@@ -4,7 +4,7 @@
 
 - **Spec (canonical):** `cvg/tasks/T-20261222-link-de-arquivo.md`
 - **Contract:** `cvg/execution/T-20261222-link-de-arquivo/execution-profile.yaml`
-- **Epoch:** `T-20261222-link-de-arquivo@4336d3b208d9`
+- **Epoch:** `T-20261222-link-de-arquivo@4c4bf3c91c33`
 - **Project conventions:** `CLAUDE.md` (read it once; it is the router)
 
 ## Goal
@@ -19,7 +19,7 @@ Um link de arquivo (com atributo `download`, ou com endereço que não é http n
 **Never touch:**
 
 - `tests/e2e/filtro-barra.spec.ts`
-- `todo arquivo fora de `src/components/FactoryNoTopo.tsx` e `tests/e2e/link-de-arquivo.spec.ts`
+- `todo outro arquivo do repositório`
 
 ## Done means
 
