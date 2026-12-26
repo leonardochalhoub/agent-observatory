@@ -9,7 +9,7 @@ budget_iterations: 15
 agent: any
 parent: (none)  # FEATURE-altitude PRD/SDD this task decomposes from (path or url); the task DISTILLS it, never embeds it
 depends_on: []
-supersedes: (none)  # explicit replanning only; downstream dependencies are never rewritten automatically
+supersedes: (none)
 
 touches_paths:
   - src/components/FactoryNoTopo.tsx
@@ -27,9 +27,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)  # optional vendor-neutral backlink: <tracker>:<reference>
 execution_backend: any  # OPEN STRING naming the executor. L must use a backend listed in TASKSPEC_LONG_HORIZON_BACKENDS.
-signed_off: false  # flipped true by safe-to-delegate.sh — the autonomy contract; nothing runs unattended without it
-signed_off_by: (none)  # who/what signed off (e.g. luan, safe-to-delegate.sh)
-signed_off_at: (none)  # ISO-8601 timestamp of sign-off
+signed_off: true
+signed_off_by: supervisor:Teo
+signed_off_at: 2026-12-26T10:36:28Z
 accepted: false  # flipped true by accept-task.sh AFTER execution — closes the loop (evals re-run from clean checkout + blast-radius + envelope)
 accepted_by: (none)
 accepted_at: (none)
@@ -38,6 +38,7 @@ evidence_refs: []
 titulo: "Baixar imagem e apresentação funcionam com factory escolhida"
 tests: 
   na: "teste do supervisor, commitado antes do bind"
+signed_off_sig: hmac-sha256-v3:705d1b9b:f2715cb79a2d73473d920f76608d0dc42cf407acb484b17d4132134d102c51ae
 ---
 
 Papel: worker Nina | especialista-telas.
@@ -124,6 +125,7 @@ eval_1 && eval_2
 ## Papéis
 - supervisor: Teo | agentspec:python:code-reviewer
 - worker: Nina | especialista-telas
+- juiz: Bruno | agentspec:python:code-reviewer
 
 ## Rollback Plan
 
