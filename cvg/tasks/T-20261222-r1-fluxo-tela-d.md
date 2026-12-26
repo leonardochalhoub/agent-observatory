@@ -53,6 +53,13 @@ tests:
 signed_off_by: supervisor:Otto
 signed_off_at: 2026-12-26T04:15:06Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:7d5aa5014d80189c18f79c6f45b4877a84c2f8751e73d209265faf546822ceee
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T04:39:41Z
+accepted_tier: 1
+accepted_attempt_id: 7cd3364a-4ba8-440f-b9a9-41d2dc266482
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:7d5aa5014d80189c18f79c6f45b4877a84c2f8751e73d209265faf546822ceee
+acceptance_record_digest: sha256:0a4f476ea00eccc0db12c53d34d88f4e43644ce285374a1ef78044fc0cc4246c
 ---
 
 # Fluxo da Factory: a tela
