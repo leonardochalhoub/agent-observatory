@@ -28,9 +28,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Lia
+signed_off_at: 2026-12-26T12:31:23Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
@@ -38,6 +38,7 @@ evidence_refs: []
 
 tests:
   na: "teste comitado antes da assinatura"
+signed_off_sig: hmac-sha256-v3:705d1b9b:9e77ca65bfb00684e8be528a440826cf546011946958107d4c97b1f731f1a776
 ---
 
 # Cartões de modelo e projeto inteiros no papel
