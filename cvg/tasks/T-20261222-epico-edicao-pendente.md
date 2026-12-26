@@ -1,0 +1,143 @@
+---
+id: T-20261222-epico-edicao-pendente
+title: "Novo épico protege edição durante a gravação"
+titulo: "Preserva a entrada no diálogo de épico"
+status: ready
+format_version: 3
+profile: standard
+effort: S
+budget_iterations: 5
+agent: any
+parent: (none)
+depends_on: []
+supersedes: (none)
+
+touches_paths:
+  - src/components/NovoEpico.tsx
+  - tests/e2e/agile-muda-arvore.spec.ts
+creates_paths: []
+source_note: "F18a epico-edicao-pendente"
+created: 2026-12-26T21:09:37Z
+tags: []
+owner: (none)
+priority: P1
+severity: feature
+due_date: (none)
+precondition: (none)
+blocked_reason: (none)
+security_class: (none)
+source_action_item: (none)
+tracker_ref: (none)
+execution_backend: any
+accepted: false
+accepted_by: (none)
+accepted_at: (none)
+evidence_refs: []
+
+tests:
+  paths:
+    - tests/e2e/agile-muda-arvore.spec.ts
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
+---
+Papel: worker Eva | especialista-telas.
+
+## Pedido do dono
+> os defeitos confirmados foram corrigidos
+
+## Context
+O teste AM-10 reproduziu o fechamento do diálogo com texto digitado enquanto a primeira criação estava em andamento. A prova suspende a resposta de um POST da fixture fictícia.
+
+## Goal
+O diálogo de novo épico protege o texto durante a gravação.
+
+## Behavior
+- **B-1** — Durante a gravação, nome e objetivo ficam disponíveis para leitura. Se também continuarem editáveis, texto posterior permanece após a confirmação da primeira gravação. Se ficarem bloqueados, permanecem acessíveis até a conclusão. [pedido: "os defeitos confirmados foram corrigidos"]
+- **B-2** — O primeiro POST conserva nome, objetivo e factory capturados no envio e grava uma vez. A recuperação de falha conserva a ação e os campos do diálogo. [pedido: "os defeitos confirmados foram corrigidos"]
+
+## Bordas
+- entrada: nome e objetivo válidos e fictícios em um único POST (eval_2).
+- legado: diálogo e foco seguem o fluxo já aceito de criação (eval_2).
+- colisao: não perder texto digitado depois de começar uma ação diferente (eval_2).
+- tempo: aguardar o começo do POST, editar se permitido, liberar resposta (eval_2).
+- falha: resposta 500 mantém conteúdo e permite tentar novamente (eval_2).
+- real: n/a — o teste intercepta a gravação e usa apenas dados fictícios.
+
+## Success Criteria
+
+```bash
+eval_1() {
+  set -o pipefail
+  npx tsc --noEmit 2>&1 | tail -40
+}
+eval_2() {
+  export LD_LIBRARY_PATH=042$HOME/miniconda3/envs/dev-env/lib042
+  set -o pipefail
+  npm run build 2>&1 | tail -40 &&
+  flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/agile-muda-arvore.spec.ts -g 'AM-10 \(A-4, gravação|AM-6b' --workers=1 2>&1 | tail -40
+}
+```
+
+## Validation Card
+
+```yaml
+success_criteria:
+  - id: eval_1
+    description: Tipos da aplicação
+    runnable: bash
+    check_type: deterministic
+    verifies: [B-1, B-2]
+    terminal: true
+    expected_duration_sec: 30
+  - id: eval_2
+    description: Edição de épico durante a gravação e recuperação de erro
+    runnable: bash
+    check_type: deterministic
+    verifies: [B-1, B-2]
+    terminal: true
+    expected_duration_sec: 120
+retry_policy:
+  max_iterations: 3
+  circuit_breaker_no_progress: 2
+  on_terminal_failure: park_with_context
+agent_contract:
+  version: 2
+  read: [intent, behavior, contract, guardrails]
+  produce: [code]
+  required_tools: [git, bash]
+  timeout_minutes: 15
+  sandbox_type: host
+  output_artifacts: []
+  mcp_dependencies: []
+  emit: [pass, fail, retry_with_reason, parked_with_context]
+  backend_metadata: {}
+```
+
+## Exit Check
+
+```bash
+eval_1 && eval_2
+```
+
+## Papéis
+- supervisor: Amélia | agentspec:architect:genai-architect
+- worker: Eva | especialista-telas
+- juiz: Bruno | agentspec:python:code-reviewer
+
+## Rollback Plan
+
+Reverter os arquivos da folha; estacionar com contexto.
+
+## Observability Hooks
+(none)
+
+## Anti-Patterns
+- editar qualquer teste existente ou os dois testes da folha
+- mexer em tela, dado ou estilo que o contrato não cita; cor fixa nova
+
+## Do-Not-Touch
+- `src/lib/*`, `src/server/label.ts`, `src/server/derive.ts`, os testes
+
+## Open Questions
+(none)
