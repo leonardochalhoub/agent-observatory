@@ -35,9 +35,10 @@ evidence_refs:
   - "parte 2 separada da parte 1 porque a lista de arquivos fora de tests passa de 12 se entrar junto"
 tests:
   na: "testes do supervisor, commitados antes do bind: o executor não os muda"
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: dono:item-320:e4863
+signed_off_at: 2026-12-26T16:16:13Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:f626271c2995b2616a559ab7d09ad0fd9882ef89578d431b78fba4b17799a61e
 ---
 
 # Rascunho e decisão entram no tipo das linhas do painel
