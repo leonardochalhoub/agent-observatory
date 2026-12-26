@@ -33,14 +33,15 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
-signed_off: false
+signed_off: true
 evidence_refs: []
 
 tests:
   paths:
     - tests/e2e/quadro-projeto.spec.ts
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off_by: supervisor:Clarice
+signed_off_at: 2026-12-26T16:33:31Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:772649e5f458eecd8cc282b46c380f33411e19d4a9da1ebd3f3ad2c706300892
 ---
 
 # Ajustes do quadro de projeto: sigla no começo, soma na linha do épico, total no alto, abas e busca
