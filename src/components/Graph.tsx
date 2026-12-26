@@ -28,7 +28,7 @@ import { Spans } from "./Spans";
 import { usePausa } from "./giro";
 import { useCaminho } from "./Caminho";
 import { BaixarImagem } from "./BaixarImagem";
-import { linhaAcima, type Foto, type Rotulo } from "./foto";
+import { dadosDoTempo, linhaAcima, type Foto, type Rotulo } from "./foto";
 
 // o nome de cada tipo é o aria-label da aresta e o texto da legenda; o traço é o mesmo na aresta e na legenda
 const NOME = { spawn: "delegou", retorno: "retorno", evaluation: "avaliação", handoff: "passou a tarefa", participated: "participou" } satisfies Record<string, Chave>;
@@ -790,6 +790,7 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
         ["Duração", ms === null ? null : duration(ms)],
         ["Equivalente em API", usd(nanoUsd, missing)],
         ["Total de tokens", tokens.total === null ? null : int(tokens.total)],
+        ...dadosDoTempo(tree.tempo),
       ],
       paineis: [{ run, notas: estado.motivo ? [estado.motivo] : [] }],
       pronta: caminho !== null || falhou,

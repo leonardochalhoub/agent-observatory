@@ -738,6 +738,24 @@ export function trechosDasExecucoes(db: Db, ids: number[]): Trecho[] {
   return [...[...porRun.values()].flatMap((instantes) => trechosDe(instantes)), ...pares];
 }
 
+/** Início e fim de cada execução de `ids` (ms), para o agente-horas: uma ativa, sem fim, vai até `agora`. Sem início, não entra. */
+export function vidasDasExecucoes(db: Db, ids: number[], agora: number): Trecho[] {
+  if (!ids.length) return [];
+  return rows(db, `SELECT started_at, ended_at FROM run WHERE id IN (${marks(ids)})`, ...ids).flatMap((r): Trecho[] => {
+    const [a, b] = [Date.parse(r.started_at ?? ""), r.ended_at ? Date.parse(r.ended_at) : agora];
+    return Number.isFinite(a) && Number.isFinite(b) && b >= a ? [[a, b]] : [];
+  });
+}
+
+/** Janelas em que o dono foi perguntado (`AskUserQuestion`, do tool_call ao tool_result do mesmo ref) nas execuções `ids`. */
+export function perguntasDasExecucoes(db: Db, ids: number[]): Trecho[] {
+  if (!ids.length) return [];
+  return rows(db, `SELECT tc.ts AS de, tr.ts AS ate FROM event tc JOIN event tr ON tr.run_id = tc.run_id AND tr.ref = tc.ref AND tr.type = 'tool_result' WHERE tc.type = 'tool_call' AND tc.name = 'AskUserQuestion' AND tc.ref IS NOT NULL AND tc.run_id IN (${marks(ids)})`, ...ids).flatMap((l): Trecho[] => {
+    const [a, b] = [Date.parse(l.de ?? ""), Date.parse(l.ate ?? "")];
+    return Number.isFinite(a) && Number.isFinite(b) && b >= a ? [[a, b]] : [];
+  });
+}
+
 export function runTree(db: Db, rootRunId: number): { root: number; nodes: Node[]; edges: Edge[]; groups: Group[]; total: Metric; totalRuns: number[]; judges: Metric; agora: Agora[] | null; tempo: TempoDoGrupo } {
   const outgoing = db.raw.prepare("SELECT from_id, to_id, kind, evidence, inferred, origin_removed FROM edge WHERE from_id = ? ORDER BY to_id, kind");
   const edges: Edge[] = [];
@@ -823,7 +841,7 @@ export function runTree(db: Db, rootRunId: number): { root: number; nodes: Node[
   const noTotal = base.filter((n) => doTotal.has(n.id));
   const finais = noTotal.flatMap((n) => (n.endedAt ? [Date.parse(n.endedAt)] : [])).filter(Number.isFinite);
   const fim = noTotal.some((n) => n.status === "running") ? clock() : finais.length ? Math.max(...finais) : null;
-  const tempo = tempoDoGrupo(trechosDasExecucoes(db, totalRuns), { inicio: null, fim });
+  const tempo = tempoDoGrupo(trechosDasExecucoes(db, totalRuns), { inicio: null, fim }, vidasDasExecucoes(db, totalRuns, clock()), perguntasDasExecucoes(db, totalRuns));
   return { root: rootRunId, nodes, edges, groups, total: sum(totalRuns), totalRuns, judges: metric([...judges].flatMap((x) => byRun.get(x) ?? []), spans), agora, tempo };
 }
 

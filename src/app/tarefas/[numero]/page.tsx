@@ -14,7 +14,7 @@ import { Spec, useSpec } from "@/components/Spec";
 import { useCaminho } from "@/components/Caminho";
 import { SeletorSupervisor, type ItemSupervisor } from "@/components/SeletorSupervisor";
 import { useIdioma } from "@/components/Idioma";
-import { linhaAcima, type Dado, type Foto } from "@/components/foto";
+import { dadosDoTempo, linhaAcima, type Dado, type Foto } from "@/components/foto";
 import { TextoDoItem } from "@/components/TextoDoItem";
 import { Sigla, useSiglas } from "@/components/Sigla";
 import { ICONE_ESTADO } from "@/lib/estado";
@@ -48,7 +48,7 @@ function paradoHa(ultimoEvento: string | null): string {
 }
 
 /** A foto de uma tarefa com um grupo só: a tarefa inteira, com o bot, a criação e, se há chamadas, a duração e os totais. */
-function fotoDaTarefa(t: Arquitetura["tarefa"], notas: string[], ctx: Contexto): Foto {
+function fotoDaTarefa(t: Arquitetura["tarefa"], notas: string[], ctx: Contexto, tempo?: DespachoArquitetura["tempo"]): Foto {
   const estado = estadoDaTarefa(t.estado);
   const { calls, durationMs, nanoUsd, missing } = t.total;
   const tokens = t.total.tokens.total;
@@ -61,6 +61,7 @@ function fotoDaTarefa(t: Arquitetura["tarefa"], notas: string[], ctx: Contexto):
     dados.push(["Equivalente em API", nanoUsd === null ? traducao("custo não calculado: falta o preço deste modelo") : usd(nanoUsd, missing)]);
     dados.push(["Total de tokens", tokens === null ? null : compacto(tokens)]);
   }
+  dados.push(...dadosDoTempo(tempo));
   return {
     acima: linhaAcima(ctx.passos, ["Tarefa"]),
     titulo: t.titulo,
@@ -83,7 +84,7 @@ function fotoDoDespacho(t: Arquitetura["tarefa"], d: DespachoArquitetura, n: num
   const estado = estadoDo(d);
   const notas = [estado.motivo && traduz(estado.motivo), d.parado ? paradoHa(d.ultimoEvento) : null].filter((x): x is string => x !== null);
   const run = d.supervisor === null ? null : String(d.supervisor);
-  if (total === 1) return fotoDaTarefa(t, notas, { ...ctx, run });
+  if (total === 1) return fotoDaTarefa(t, notas, { ...ctx, run }, d.tempo);
   const nome = nomeDoDespacho(d.titulo, t.titulo, d.inicio, agora);
   return {
     acima: linhaAcima(ctx.passos, ["Tarefa {n}", { n: t.titulo }], ["grupo {n} de {total}", { n, total }]),
@@ -93,6 +94,7 @@ function fotoDoDespacho(t: Arquitetura["tarefa"], d: DespachoArquitetura, n: num
       ["Bot", t.bot],
       ["Início", d.inicio === null ? null : dateTime(d.inicio)],
       ["Tempo do despacho", janelaDeTempo(d)],
+      ...dadosDoTempo(d.tempo),
       ["Duração das execuções", d.total.durationMs === null ? null : duration(d.total.durationMs)],
       ["Equivalente em API", d.total.nanoUsd === null ? null : usd(d.total.nanoUsd, d.total.missing)],
       ["Total de tokens", d.total.tokens.total === null ? null : compacto(d.total.tokens.total)],
