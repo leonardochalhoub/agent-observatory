@@ -25,6 +25,7 @@ touches_paths:
   - src/server/contas-tarefas.ts
   - src/server/metrics.ts
   - src/server/tarefas.ts
+  - tests/unit/tempo-real-dados359.spec.ts
   - tests/e2e/tempo-real-cabecalho.spec.ts
   - tests/e2e/tempo-real-png.spec.ts
 creates_paths: []
@@ -59,7 +60,7 @@ signed_off_sig: hmac-sha256-v3:705d1b9b:9b6325a3c46acc0d5961d29604a99c90078582c1
 Papel: worker painel-detalhes | task-architect.
 
 ## Pedido do dono
-Na spec 359 v3, o dono pediu "eu quero saber início real, quantidade de pausas, com um i pequeniniho ao lado, que quando o mouse passa por cima, mostra um card com motivos"; também pediu "tempo em espera, tempo de processamento/trabalho" e "data do último reinício, com outro i pequenininho ao lado, com as datas e horários utc-3 dos reinícios"; a spec também registra "interligando isso com a questão da Perfomance".
+Na spec 359 v3, o dono pediu "eu quero saber início real, quantidade de pausas, com um i pequeniniho ao lado, que quando o mouse passa por cima, mostra um card com motivos"; também pediu "tempo em espera, tempo de processamento/trabalho" e "data do último reinício, com outro i pequenininho ao lado, com as datas e horários utc-3 dos reinícios"; a spec também registra "interligando isso com a questão da Perfomance" e identifica o destino como "página da execução e imagem exportada".
 
 ## Goal
 Completar o resumo temporal de execução e despacho com trabalho unido, espera, pausas classificadas, agente-horas, reinícios e comparação de desempenho; a imagem deve refletir esses mesmos valores.
