@@ -153,6 +153,7 @@ Reverter o merge da folha; não há dado nem esquema.
 ## Papéis
 - supervisor: Otto | agentspec:architect:genai-architect
 - worker: Caio | especialista-dados-ts
+- juiz: Vera | agentspec:python:code-reviewer
 
 ## Observability Hooks
 (none)
