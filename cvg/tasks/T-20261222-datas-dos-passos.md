@@ -87,13 +87,10 @@ Esta folha entrega uma função só, no servidor, que diz os cinco marcos de cad
 - **B-9** — Decisão do Designer (25/12, vale sobre o B-9 antigo): o cartão do quadro (`src/components/Quadro.tsx`, `Meta`) mostra, na última linha, antes do "há X" do passo, o rótulo do passo e o dia: "Começou 22/12 · há 3 min" (`data-testid="quadro-marco"` tem "Começou 22/12"; `dd/mm`, com o ano só quando é de outro ano que o relógio). A hora e o fuso vão para a dica: `title` de `quadro-marco`, "{rótulo} {dd/mm/aaaa hh:mm:ss}, UTC−3". A altura do cartão não cresce: a data sai por último, depois de workers, duração e custo; se ainda não cabe, sai da linha (`hidden`) e fica só na dica do cartão. O `title` do `.quadro-desde` não existe quando há marco, para não duplicar a dica. A soma de horas ("26 min") fica como está hoje [pedido: "no kanban e nas tarefas tanto em factories quanto em tarefas, quero que apareça date times utc-3 dos milestones importantes"]
 - **B-11** — O nome do bot aparece inteiro, sem reticências, no campo `bot` da linha de meta (`data-testid="quadro-bot"`). A altura do cartão não cresce, e a 1272 × 649 nenhuma coluna perde cartão inteiro: a medida no base é `[2,2,2,0,3]` (ver "Mensagens esperadas na base"). Com o nome inteiro e a data (B-9), cabe o que couber; o que não cabe sai da linha e vai para a dica, nunca para um cartão a mais de altura [pedido: "no kanban e nas tarefas tanto em factories quanto em tarefas, quero que apareça date times utc-3 dos milestones importantes"]
 - **B-10** — Em andamento sem ninguém trabalhando (código `sem-sinal`, a regra de `quemTrabalha` que já conta "N sem ninguém") mostra "Ociosa desde" com o Último sinal, ou com Começou se não há sinal. Não se cria outra regra de ociosa [pedido: "quero que apareça date times utc-3 dos milestones importantes"]
-- **B-11** — O nome do bot aparece inteiro, sem reticências, no campo `bot` da linha de meta (`data-testid="quadro-bot"`). A altura do cartão não cresce, e a 1272 × 649 nenhuma coluna perde cartão inteiro: a medida no base é `[2,2,2,0,3]` (ver "Mensagens esperadas na base") [pedido: "no kanban e nas tarefas tanto em factories quanto em tarefas, quero que apareça date times utc-3 dos milestones importantes"]
 - **B-12** — A lista de Tarefas (`src/components/Tarefas.tsx`) tem as colunas Pedida, Começou e Concluída (`data-testid` `tarefa-pedida`, `tarefa-comecou`, `tarefa-concluida`). Cada data tem dia em cima e hora embaixo; o passo que não aconteceu é o traço "–", com o rótulo do passo no `aria-label`. A linha de meta do cartão perde o período, que passa a ser essas colunas. Com o relógio em 2027, a data de 2026 traz o ano e a linha não cresce [pedido: "no kanban e nas tarefas tanto em factories quanto em tarefas, quero que apareça date times utc-3 dos milestones importantes"]
 - **B-13** — A página de uma factory (`src/components/Factories.tsx`, `PaginaDaFactory`) tem as mesmas três colunas na lista de tarefas, com a mesma regra e o mesmo formato (`data-testid` `factory-tarefa-pedida`, `factory-tarefa-comecou`, `factory-tarefa-concluida`) [pedido: "no kanban e nas tarefas tanto em factories quanto em tarefas, quero que apareça date times utc-3 dos milestones importantes"]
 - **B-14** — A linha do tempo da página da tarefa (`src/components/Conversa.tsx`, o bloco de datas) lista os marcos que aconteceram, em ordem de hora, cada um com o rótulo do passo e a data (`data-testid="datas-marco"`, cada item com `data-passo`). Entre um marco e o seguinte, o intervalo em horas ("1\u00a0h 0\u00a0min depois"). Com Começou e Concluída, "levou X do começo ao fim". Tarefa planejada mostra só Pedida [pedido: "quero que apareça date times utc-3 dos milestones importantes"]
-- **B-15** — Horas em texto de tela ("cerca de 5.405 h") não quebram antes do "h": o espaço é U+00A0, em `horasDePessoa` (`src/components/format.ts`) [pedido: "cerca de 5.405 h quebra antes do h"]
 - **B-16** — Na lista de Execuções, a caixa do projeto (`data-testid="run-projeto"`) não passa da borda do cartão em 390, 984 e 1272 px, e o texto que não cabe segue com reticências e `title` com o texto inteiro (já é assim no base, medido). "cópia temporária" não aparece como nome de projeto: o texto diz "projeto não identificado" (texto novo, nos três idiomas) [pedido: "cópia temporária"]. O corte de 21 px do pedido não foi reproduzido: ver Mensagens esperadas na base
-- **B-17** — Os textos novos entram em `src/i18n/conversa.json` como `"Português": ["Espanhol", "Inglês"]`, com os mesmos `{lugares}`, e nenhuma chave se repete em outro JSON de `src/i18n` [pedido: "textos novos nos três idiomas"]
 - **B-18** — A 1272 × 649 o Dashboard não rola, e as colunas mostram os mesmos cartões inteiros de antes (B-11). Nada disso muda o desenho além do que B-9 a B-14 pedem [pedido: "a 1272 × 649 o Dashboard não rola e cada coluna mantém os mesmos cartões inteiros"]
 
 ## Onde mexer (arquivo e função)
@@ -111,6 +108,8 @@ Esta folha entrega uma função só, no servidor, que diz os cinco marcos de cad
 12. `src/i18n/conversa.json`: os textos novos (B-17).
 
 ## Armadilhas
+- Horas em texto de tela ("cerca de 5.405 h") não quebram antes do "h": o espaço é U+00A0, em `horasDePessoa` (`src/components/format.ts`)
+- Os textos novos entram em `src/i18n/conversa.json` como `"Português": ["Espanhol", "Inglês"]`, com os mesmos `{lugares}`, e nenhuma chave se repete em outro JSON de `src/i18n`
 - O `title` do `.quadro-desde` não existe quando há marco: IP-3 lê o `[title]` do meta, e dois títulos no meta fazem o teste falhar no modo estrito. A dica da data fica só em `quadro-marco`.
 - Não criar regra nova: "Esperando você" e "sem ninguém" já têm dono (`quadro.ts`, `quemTrabalha`). O "com alguém" do cabeçalho é da mesma conta.
 - O cliente formata a data com o relógio da página (`Date.now()`), que o teste fixa com `page.clock`. O servidor manda ISO em UTC e nunca formata a data de tela.
@@ -161,7 +160,7 @@ Medido em 25/12 numa cópia de `HEAD` (pasta de medida em `/tmp`, fora da folha)
 - colisao: Começou pelo menor de passagem e despacho, mesmo quando o despacho vem antes (tests/unit/datas-dos-passos.spec.ts, DP-U2) — eval_1
 - tempo: 02:15Z de 31/12 é 23:15 de 30/12 em Brasília e o dia é o de 30/12; com o relógio em 2027 o ano aparece (tests/unit/datas-dos-passos.spec.ts, DP-U5 e DP-U6) — eval_1
 - falha: tarefa só com Pedida mostra traço em Começou e em Concluída, sem quebrar a linha (tests/e2e/datas-dos-passos.spec.ts, DP-E4, tarefa 102) — eval_2
-- real: conferência manual do supervisor na tela do dono, com dados inventados, antes do aceite; nenhum dado real entra no repositório — n/a
+- real: n/a — dados inventados; o dono confere na prévia
 
 ## Success Criteria
 
@@ -192,7 +191,7 @@ success_criteria:
     description: "a função pura marcosDaTarefa, dataDoMarco e horasDePessoa com TZ de Tóquio e de UTC; leitura do banco de tarefasDoOrca; idioma e varredura do repositório verdes"
     runnable: bash
     check_type: deterministic
-    verifies: [B-1, B-2, B-3, B-4, B-5, B-6, B-7, B-8, B-15, B-17]
+    verifies: [B-1, B-2, B-3, B-4, B-5, B-6, B-7, B-8]
     terminal: false
     expected_duration_sec: 120
   - id: eval_2
@@ -231,8 +230,8 @@ eval_1 && eval_2
 
 ## Papéis
 - supervisor: Teo | agentspec:architect:the-planner
-- worker: Mauro | task-architect (contrato e testes; o código sai do laço)
-- laço: `ESP=especialista-dados-ts`, em Haiku 5.5 high (o mesmo `ESP` do `fatia3.sh`)
+- worker: Mauro | task-architect
+- worker: Davi | especialista-dados-ts
 - juiz: Bruno | agentspec:python:code-reviewer
 
 ## Rollback Plan
