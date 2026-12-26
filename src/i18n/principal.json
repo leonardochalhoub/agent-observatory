@@ -88,6 +88,7 @@
   "Limpar filtro": ["Quitar filtro", "Clear filter"],
   "Nada em {coluna} com “{texto}”.": ["Nada en {coluna} con “{texto}”.", "Nothing in {coluna} with “{texto}”."],
   "tarefa {n}": ["tarea {n}", "task {n}"],
+  "tarefa {n}, sem factory": ["tarea {n}, sin factory", "task {n}, no factory"],
   "factory {nome}": ["factory {nome}", "factory {nome}"],
   "Planejada": ["Planificada", "Planned"],
   "Em andamento": ["En curso", "In progress"],

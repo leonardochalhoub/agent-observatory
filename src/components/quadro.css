@@ -176,6 +176,8 @@
 .quadro-cartao[data-estado="sem-sinal"] { border: 2px dotted var(--semsin); }
 .quadro-cartao[data-espera] { border-left: 4px solid var(--espera); background: color-mix(in srgb, var(--espera) 12%, var(--color-canvas)); }
 
+/* a sigla em linha própria: a margem de lado é só de quem divide a linha com o título */
+.quadro-cartao > .sigla { margin: 0; }
 .quadro-cabeca { display: flex; align-items: flex-start; gap: 6px; min-width: 0; }
 /* o ícone mora na margem esquerda do cartão (os 12 px do padding): a largura que ele tomava do título é a do botão de tirar */
 .quadro-icone { position: absolute; left: 0; width: 12px; text-align: center; font-size: 12px; line-height: 19px; color: var(--cor); }

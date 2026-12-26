@@ -19,6 +19,7 @@ import { contagem, dataCurta, diaDoMarco, dicaDoMarco, int, ROTULO_DO_MARCO, usd
 import { useIdioma } from "./Idioma";
 import { usePausa } from "./giro";
 import { gravaNoQuadro, mostraVazia, TAG, textoDoPe } from "./revisao";
+import { Sigla, useSiglas, type Chaves } from "./Sigla";
 import { BotaoTirar, ConfirmaTirar, FalhaTirar } from "./TirarCartao";
 import { Vigia } from "./Vigia";
 import "./quadro.css";
@@ -243,7 +244,7 @@ function Meta({ c, agora, marcas, passo }: { c: Item; agora: number; marcas: Ach
   );
 }
 
-function CartaoQuadro({ c, agora, achado, confirmando, emAndamento, factory }: { c: Item; agora: number; achado?: Achado; confirmando: boolean; emAndamento: boolean; factory: string | null }) {
+function CartaoQuadro({ c, agora, achado, confirmando, emAndamento, factory, chave }: { chave: string | undefined; c: Item; agora: number; achado?: Achado; confirmando: boolean; emAndamento: boolean; factory: string | null }) {
   // o passo vivo mais antigo, só em Em andamento; a dica do cartão é escrita pela Meta (sem `title` aqui)
   const passo = emAndamento ? c.agora?.[0] : undefined;
   const motivo = textoDoMotivo(c);
@@ -264,6 +265,7 @@ function CartaoQuadro({ c, agora, achado, confirmando, emAndamento, factory }: {
           ))}
         </span>
       )}
+      <Sigla numero={c.numero} chave={chave} />
       <span className="quadro-cabeca">
         <span aria-hidden="true" className="quadro-icone">
           {ICONE_ESTADO[c.estado.codigo]}
@@ -913,6 +915,7 @@ interface PropsColuna {
   atualiza: () => void;
   aoFalhar: (falha: Falha | null) => void;
   altura?: number;
+  siglas: Chaves;
 }
 
 interface Falha {
@@ -930,7 +933,7 @@ interface Mudanca {
   ordem: number[];
 }
 
-function ColunaQuadro({ c: viva, factory, passa, semNada, periodo, agora, escolhida, pausa, aoFiltrar, selo, aoMover, volta, desfaz, atualiza, aoFalhar, altura }: PropsColuna) {
+function ColunaQuadro({ c: viva, factory, passa, semNada, periodo, agora, escolhida, pausa, aoFiltrar, selo, aoMover, volta, desfaz, atualiza, aoFalhar, altura, siglas }: PropsColuna) {
   const id = useId();
   const [pedida, setAberta] = useState(false);
   const secao = useRef<HTMLElement>(null);
@@ -1014,7 +1017,7 @@ function ColunaQuadro({ c: viva, factory, passa, semNada, periodo, agora, escolh
   const separa = c.id === "esperando" && aberta && voce.length > 0 && outra.length > 0;
   const anel = temAnel(c) ? (gira(vista) ? "gira" : "parado") : undefined;
   const face = (emAndamento: boolean) => (i: Item, achado: Achado | undefined, confirmando: boolean) => (
-    <CartaoQuadro c={i} agora={agora} achado={achado} confirmando={confirmando} emAndamento={emAndamento} factory={factory} />
+    <CartaoQuadro c={i} agora={agora} achado={achado} confirmando={confirmando} emAndamento={emAndamento} factory={factory} chave={siglas[i.numero]} />
   );
 
   return (
@@ -1087,6 +1090,7 @@ function lugaresDe(caixa: HTMLElement | null): { els: Map<number, HTMLElement>; 
 export function Quadro({ dados, factory, passa, semNada, pendente, falhou, tentar, altura }: { dados: Dados | null; factory: string | null; passa?: Passa; semNada: boolean; pendente: boolean; falhou: boolean; tentar: () => void; altura?: number }) {
   useIdioma();
   const [pausa] = usePausa();
+  const siglas = useSiglas();
   const id = useId();
   const [escolhida, setEscolhida] = useState<IdColuna | null>(null);
   const { fala, anuncia } = useFala();
@@ -1247,6 +1251,7 @@ export function Quadro({ dados, factory, passa, semNada, pendente, falhou, tenta
               atualiza={tentar}
               aoFalhar={setFalha}
               altura={altura}
+              siglas={siglas}
             />
           ))}
         </div>
