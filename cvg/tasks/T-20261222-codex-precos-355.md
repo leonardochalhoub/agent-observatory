@@ -16,11 +16,14 @@ touches_paths:
   - config/prices.json
   - tests/unit/pricing.spec.ts
 creates_paths: []
-signed_off: false
+signed_off: true
 accepted: false
 tests:
   paths:
     - tests/unit/pricing.spec.ts
+signed_off_by: dono:item-355:e5139
+signed_off_at: 2026-12-26T15:26:00Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:f9df083c179de2ee8ded8587bb2040b0227e4ae78120a4adb38bfa1a8c00a662
 ---
 
 # Custo dos modelos Luna e Sol
