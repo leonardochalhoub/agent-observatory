@@ -229,6 +229,13 @@ OBS_FACTORIES=~/factories.yaml npm run start
 - Without the file, the screen warns `Não encontrei o arquivo factories.yaml.` and everything goes under "No factory".
 - Above the cards, the Factory flow shows what is at each stage right now; click a stage to open its list. A stage with no source says "no data".
 
+## Queue slots 🎟️
+
+The Kanban board says how many queue slots are taken and, for each free one, since when and why. The reason comes from the text log written by the program that runs the queue (not part of this project); the dashboard only reads it.
+
+- `OBS_FILA`: path of the queue log. Default: `~/.local/state/professor/log/vaga-cheia.log`. Without the file, the reason shows as not recorded.
+- `OBS_VAGAS`: number of slots, a whole number above zero. Default: `7`.
+
 ## Privacy 🔒
 
 - 👀 **Read only.** The source files are opened to read, never to change.

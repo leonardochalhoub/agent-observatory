@@ -229,6 +229,13 @@ OBS_FACTORIES=~/factories.yaml npm run start
 - Sin el archivo, la pantalla avisa `Não encontrei o arquivo factories.yaml.` y todo queda en «Sin factory».
 - Encima de las tarjetas, el flujo de la Factory muestra qué hay en cada etapa ahora; al hacer clic en una etapa se abre su lista. Una etapa sin fuente dice «sin datos».
 
+## Puestos de la cola 🎟️
+
+El tablero Kanban dice cuántos puestos de la cola están ocupados y, por cada puesto libre, desde cuándo y por qué. El motivo viene del registro de texto que escribe el programa que mueve la cola (no forma parte de este proyecto); el panel solo lo lee.
+
+- `OBS_FILA`: ruta del registro de la cola. Predeterminado: `~/.local/state/professor/log/vaga-cheia.log`. Sin el archivo, el motivo aparece como no registrado.
+- `OBS_VAGAS`: número de puestos, un entero mayor que cero. Predeterminado: `7`.
+
 ## Privacidad 🔒
 
 - 👀 **Solo lectura.** Los archivos de las fuentes se abren para leer, nunca para modificarlos.

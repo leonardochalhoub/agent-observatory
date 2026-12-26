@@ -15,6 +15,7 @@ import { donasDe, factoryDaTarefa, SEM_FACTORY } from "./factories";
 import { metricOfRuns, type Metric } from "./metrics";
 import { lePainel } from "./painel-arquivo";
 import { tarefasDoOrca, type Despacho, type Marcos, type Tarefa } from "./tarefas";
+import { vagasDe, type Vagas } from "./vagas";
 
 export type IdColuna = "planejada" | "andamento" | "esperando" | "erro" | "concluida";
 /** O passo que o cartão mostra com a data (folha datas-dos-passos, B-9). */
@@ -81,6 +82,8 @@ export interface Quadro {
   colunas: Coluna[];
   /** a ordem guardada pelo dono; sem arquivo, versão 0 e lista vazia */
   ordem: { versao: number; lista: number[] };
+  /** as vagas da fila de agora, sem filtro de período nem de factory; `null` sem itens do Orca */
+  vagas: Vagas | null;
 }
 export interface ContasDaFactory {
   total: number;
@@ -449,6 +452,7 @@ export function quadro(db: Db, periodo: Periodo | "intervalo", agora: Date, cust
     porFactory: Object.fromEntries([...porFactory].map(([id, c]): [string, ContasDaFactory] => [id, { total: c.total, canceladas: c.canceladas, concluidasFora: c.concluidasFora, concluidasAntes: concluidasAntes === null ? null : c.noTrechoAnterior }])),
     nomes: Object.fromEntries(nomes),
     ordem: { versao, lista },
+    vagas: vagasDe(db, agora),
     colunas: ordenadas.map(({ id, nome, entradas, revisao, revisaoDe }) => ({
       id,
       nome,
