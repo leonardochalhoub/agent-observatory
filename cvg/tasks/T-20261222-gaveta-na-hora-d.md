@@ -1,5 +1,5 @@
 ---
-id: T-20261222-gaveta-na-hora-c2
+id: T-20261222-gaveta-na-hora-d
 title: "Gaveta da história: resposta pronta por URL e foco no diálogo"
 titulo: "Gaveta da história abre na hora e com o foco no diálogo"
 status: ready
@@ -32,14 +32,13 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: true
+signed_off: false
 evidence_refs: []
 
 tests:
   na: "testes do supervisor (tests/unit/gaveta-na-hora.spec.ts e os casos HG-10 e HG-11 em tests/e2e/historia-na-gaveta.spec.ts), commitados antes do bind"
-signed_off_by: supervisor:Heloísa
-signed_off_at: 2026-12-26T04:32:45Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:5dcd2cb970ea2f06b701ce04ef285670fbe9fae6bec03b264d849ab99646302d
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 
 Papel: worker Rui | especialista-dados-ts.
@@ -96,8 +95,8 @@ Trechos da spec:
 
 ## Ciclo anterior
 
-- causa: a resposta pronta de `/api/agile` era por URL com o número, então cada tarefa nova refazia a árvore
-- correcao: uma URL canônica para toda tarefa válida, no aquecimento
+- causa: o teste de tela procurava um rotulo so em portugues
+- correcao: o teste mede o elemento, em qualquer idioma
 - skill: factory-licoes
 
 ## Ciclo anterior
