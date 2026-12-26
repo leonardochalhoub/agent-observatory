@@ -32,13 +32,14 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: false
+signed_off: true
 evidence_refs: []
 
 tests:
   na: "testes do supervisor (tests/unit/gaveta-na-hora.spec.ts e os casos HG-10 e HG-11 em tests/e2e/historia-na-gaveta.spec.ts), commitados antes do bind"
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off_by: supervisor:Heloísa
+signed_off_at: 2026-12-26T04:47:04Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:6c4d406944a365a75cae857b9391c098c068a0dc7c9165f3038fd4db34898ecf
 ---
 
 Papel: worker Rui | especialista-dados-ts.
