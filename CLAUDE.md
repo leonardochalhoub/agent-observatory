@@ -37,7 +37,7 @@ Requer Node 22.13 ou mais novo (`node:sqlite`) e `python3` para a conferência.
 
 Conferência completa: `npm run typecheck && npm run build && npm test && npm run e2e`.
 
-Variáveis: `OBS_CONFIG` (padrão `config/observatory.json`), `OBS_DB` (`data/obs.db`), `OBS_FACTORIES` (`~/fabrica/factories.yaml`), `OBS_NOW` (data ISO fixa, para teste), `OBS_REPORT` (`data/reconcile.json`), `FABRICA_DESEMPENHO_DIR` (`~/.local/share/factory`), `OBS_TIPOS` (`~/fabrica/tipos/tipos.json`), `OBS_PRICES` (`config/prices.json`), `OBS_AGENTES` (`~/fabrica/agentes/indice.jsonl`), `OBS_AGILE` (`~/.local/share/factory/agile`), `FACTORY_SPECS_DIR` (`~/.local/share/factory/specs`), `FABRICA_AGORA_DIR` (`~/.local/state/fabrica/agora`), `FABRICA_VIGIA_DIR` (`~/.local/state/fabrica/vigia`), `PORT` (4317).
+Variáveis: `OBS_CONFIG` (padrão `config/observatory.json`), `OBS_DB` (`data/obs.db`), `OBS_FACTORIES` (`~/fabrica/factories.yaml`), `OBS_NOW` (data ISO fixa, para teste), `OBS_REPORT` (`data/reconcile.json`), `FABRICA_DESEMPENHO_DIR` (`~/.local/share/factory`), `OBS_TIPOS` (`~/fabrica/tipos/tipos.json`), `OBS_PRICES` (`config/prices.json`), `OBS_AGENTES` (`~/fabrica/agentes/indice.jsonl`), `OBS_AGILE` (`~/.local/share/factory/agile`), `FACTORY_SPECS_DIR` (`~/.local/share/factory/specs`), `FABRICA_AGORA_DIR` (`~/.local/state/fabrica/agora`), `FABRICA_VIGIA_DIR` (`~/.local/state/fabrica/vigia`), `OBS_FILA` (`~/.local/state/professor/log/vaga-cheia.log`), `OBS_VAGAS` (7), `PORT` (4317).
 
 Se o navegador dos testes reclamar de `libasound.so.2`, aponte `LD_LIBRARY_PATH` para a pasta `lib` do ambiente conda `dev-env`.
 
@@ -119,6 +119,7 @@ Procure antes de criar outra. Todo arquivo de `src/server` e dos adapters está 
 | `tarefas.ts` | tarefas = itens do Orca; liga cada despacho às execuções pelo `--dispatch-id` |
 | `quadro.ts` | tarefas do Orca em cinco colunas, cada uma uma vez, com motivo e números |
 | `quem-esta.ts` | quem está com a tarefa e desde quando, sem passo gravado, pela mesma conta do quadro |
+| `vagas.ts` | vagas da fila no quadro: limite, ocupadas, desde quando cada uma está livre (`mudanca_situacao`) e o motivo lido do registro da fila (só lê) |
 | `spec.ts` | spec de uma tarefa, do registro ou de `cvg/tasks` (só lê) |
 | `volta.ts` | SUPERVISOR que volta: despacho que o Orca fechou e segue trabalhando |
 | `risco.ts`, `recusadas.ts` | tempo do supervisor até a primeira chamada de um especialista; sessões que a Fábrica recusou |

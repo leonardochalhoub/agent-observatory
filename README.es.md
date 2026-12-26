@@ -228,6 +228,13 @@ OBS_FACTORIES=~/factories.yaml npm run start
 - `repos` lleva el **nombre** del repositorio (el de la carpeta), no la ruta. Un repositorio solo puede ser de una factory.
 - Sin el archivo, la pantalla avisa `Não encontrei o arquivo factories.yaml.` y todo queda en «Sin factory».
 
+## Puestos de la cola 🎟️
+
+El tablero Kanban dice cuántos puestos de la cola están ocupados y, por cada puesto libre, desde cuándo y por qué. El motivo viene del registro de texto que escribe el programa que mueve la cola (no forma parte de este proyecto); el panel solo lo lee.
+
+- `OBS_FILA`: ruta del registro de la cola. Predeterminado: `~/.local/state/professor/log/vaga-cheia.log`. Sin el archivo, el motivo aparece como no registrado.
+- `OBS_VAGAS`: número de puestos, un entero mayor que cero. Predeterminado: `7`.
+
 ## Privacidad 🔒
 
 - 👀 **Solo lectura.** Los archivos de las fuentes se abren para leer, nunca para modificarlos.

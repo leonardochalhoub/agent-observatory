@@ -228,6 +228,13 @@ OBS_FACTORIES=~/factories.yaml npm run start
 - `repos` takes the **name** of the repository (the folder's name), not the path. A repository can belong to only one factory.
 - Without the file, the screen warns `Não encontrei o arquivo factories.yaml.` and everything goes under "No factory".
 
+## Queue slots 🎟️
+
+The Kanban board says how many queue slots are taken and, for each free one, since when and why. The reason comes from the text log written by the program that runs the queue (not part of this project); the dashboard only reads it.
+
+- `OBS_FILA`: path of the queue log. Default: `~/.local/state/professor/log/vaga-cheia.log`. Without the file, the reason shows as not recorded.
+- `OBS_VAGAS`: number of slots, a whole number above zero. Default: `7`.
+
 ## Privacy 🔒
 
 - 👀 **Read only.** The source files are opened to read, never to change.
