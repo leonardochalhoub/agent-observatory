@@ -33,9 +33,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: dono:item-335:e4809
+signed_off_at: 2026-12-26T06:25:39Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
@@ -45,6 +45,7 @@ tests:
   paths:
     - tests/unit/convite.spec.ts
     - tests/e2e/convite.spec.ts
+signed_off_sig: hmac-sha256-v3:705d1b9b:dbfb9d81465cb0aa667c9d8e39049142d9aadc34c69e42e1a004ef37a48c5205
 ---
 
 Papel: worker Caio | especialista-telas.
