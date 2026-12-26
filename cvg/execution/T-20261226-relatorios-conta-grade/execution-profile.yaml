@@ -11,7 +11,7 @@
         "epoch_change"
       ]
     },
-    "epoch": "T-20261226-relatorios-conta-grade@7091296bded4",
+    "epoch": "T-20261226-relatorios-conta-grade@e51743187ccb",
     "grants": [
       {
         "capability": "fs.read",
@@ -307,7 +307,7 @@
     "id": "T-20261226-relatorios-conta-grade",
     "spec_ref": {
       "path": "cvg/tasks/T-20261226-relatorios-conta-grade.md",
-      "sha256": "7091296bded4a0ef3ee0761135e9ee943ea842688310f7f56e0fca630331786a"
+      "sha256": "e51743187ccb4de02bdb578876f78e984161bde7b15f6292d864290239cf4af9"
     }
   },
   "topology": {

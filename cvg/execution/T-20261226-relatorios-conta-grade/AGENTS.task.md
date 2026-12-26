@@ -4,7 +4,7 @@
 
 - **Spec (canonical):** `cvg/tasks/T-20261226-relatorios-conta-grade.md`
 - **Contract:** `cvg/execution/T-20261226-relatorios-conta-grade/execution-profile.yaml`
-- **Epoch:** `T-20261226-relatorios-conta-grade@7091296bded4`
+- **Epoch:** `T-20261226-relatorios-conta-grade@e51743187ccb`
 - **Project conventions:** `CLAUDE.md` (read it once; it is the router)
 
 ## Goal
