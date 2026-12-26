@@ -195,7 +195,8 @@ export function FactoryNoTopo({ fabricas }: { fabricas: Fabrica[] }) {
     const completados = new WeakMap<HTMLAnchorElement, { de: string; para: string }>();
     const completa = (e: MouseEvent) => {
       const a = (e.target as Element).closest<HTMLAnchorElement>("a[href]");
-      if (!a || a.origin !== window.location.origin) return;
+      // de outra origem, com download ou blob: (a origem de um blob: é a do site) o endereço fica como veio
+      if (!a || a.origin !== window.location.origin || a.hasAttribute("download") || a.protocol === "blob:") return;
       const escrito = a.getAttribute("href")!;
       const antes = completados.get(a);
       const original = antes?.para === escrito ? antes.de : escrito;
