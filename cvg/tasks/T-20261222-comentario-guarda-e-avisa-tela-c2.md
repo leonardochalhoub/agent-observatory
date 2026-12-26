@@ -37,15 +37,16 @@ security_class: (none)
 source_action_item: "item 320"
 tracker_ref: (none)
 execution_backend: any
-signed_off: false
+signed_off: true
 evidence_refs:
   - "~/.local/share/factory/specs/320/v1.md"
   - "decomposicao da parte 1 em duas folhas (servidor e tela), porque a lista de arquivos fora de tests passa de 12"
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off_by: dono:item-320:e4863
+signed_off_at: 2026-12-26T05:25:32Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:fa482020594350bab41b19f7d0dc2e61ed21651ac5c7592ed8cb1451d2ff2db4
 ---
 
 # Comentário na tarefa: campo na aba Conversa, textos e documentação
