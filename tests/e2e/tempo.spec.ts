@@ -63,7 +63,7 @@ for (const tz of ["UTC", "Asia/Tokyo"]) {
       for (const [key, buckets] of Object.entries(periods)) {
         const custom = ranges[key].custom;
         if (custom) await setRange(page, custom.from, custom.to);
-        else await page.getByTestId(`period-${key}`).click();
+        else await page.getByTestId(`periodo-${key}`).click();
         await expectCharts(page, buckets, `${name} ${key}`);
         const api = await app.json(`/api/finops?period=${key}&project=${name}${custom ? `&from=${custom.from}&to=${custom.to}` : ""}`);
         expect(Object.fromEntries(api.buckets.filter((x: any) => x.metric.calls).map((x: any) => [x.key, [x.metric.tokens.input, x.metric.tokens.output, x.metric.nanoUsd]])), `${name} ${key}`)

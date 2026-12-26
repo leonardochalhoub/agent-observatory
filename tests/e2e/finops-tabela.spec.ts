@@ -83,7 +83,7 @@ async function com(page: Page, app: Parameters<typeof openFinops>[1], buckets: u
     await route.fulfill({ json: body }).catch(() => {});
   });
   await openFinops(page, app);
-  await page.getByTestId("period-semana").click();
+  await page.getByTestId("periodo-semana").click();
 }
 
 for (const caso of CASOS) {
