@@ -32,7 +32,7 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: false
+signed_off: true
 evidence_refs: []
 
 tests:
@@ -40,6 +40,9 @@ tests:
     - tests/unit/factories-cartoes-leves.spec.ts
     - tests/e2e/factories-cartoes-leves.spec.ts
     - tests/e2e/factories.spec.ts
+signed_off_by: supervisor:Marta
+signed_off_at: 2026-12-26T01:32:15Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:cf3950e41f34c9d623fd2f36484a6ef1c2e5726c29afeed67e76479e3cdb2484
 ---
 
 # Ajustes dos cartões das Factories
