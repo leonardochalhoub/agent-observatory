@@ -35,8 +35,7 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/trace-passos-pedido.spec.ts
+  na: "Provas do supervisor commitadas antes da assinatura"
 signed_off: false
 signed_off_by: (none)
 signed_off_at: (none)
@@ -47,7 +46,7 @@ Papel: worker Lia | especialista-dados-ts.
 > os defeitos confirmados foram corrigidos
 
 ## Context
-TJ-1 passou nas três asserções da tela e falhou no download integral da sessão sintética sem passos. Os oito casos antigos passaram.
+TJ-INTEGRAL passou nas três asserções da tela e falhou no download integral da sessão sintética sem passos. Os oito casos antigos passaram.
 
 ## Goal
 Incluir no download integral o pedido e a entrega exibidos na tela.
@@ -61,7 +60,7 @@ Incluir no download integral o pedido e a entrega exibidos na tela.
 - legado: oito casos existentes no arquivo e guardas de download. (eval_1)
 - colisao: mantenha contexto e passos em campos distintos. (eval_1)
 - tempo: n/a — relógio fixo.
-- falha: TJ-1 falha se as mensagens visíveis faltarem no download. (eval_1)
+- falha: TJ-INTEGRAL falha se as mensagens visíveis faltarem no download. (eval_1)
 - real: n/a — banco sintético temporário.
 
 ## Success Criteria
@@ -69,7 +68,8 @@ Incluir no download integral o pedido e a entrega exibidos na tela.
 ```bash
 eval_1() {
   set -o pipefail
-  npx vitest run --maxWorkers=2 tests/unit/trace-passos-pedido.spec.ts 2>&1 | tail -40
+  npx vitest run --maxWorkers=2 tests/unit/trace-passos-pedido.spec.ts 2>&1 | tail -40 || return $?
+  npx vitest run --maxWorkers=2 tests/unit/trace-json.spec.ts -t "TJ-[13456]" 2>&1 | tail -40
 }
 ```
 

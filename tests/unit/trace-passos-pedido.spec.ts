@@ -106,7 +106,7 @@ describe("R-25: o pedido de verdade", () => {
   });
 });
 
-test("TJ-1: o download integral inclui pedido e entrega de uma sessão sem passos", async () => {
+test("TJ-INTEGRAL: o download integral inclui pedido e entrega de uma sessão sem passos", async () => {
   const db = novoBanco();
   run(db, 1, "Worker Aurora", "codex", em(0), em(100));
   const entrega = "Vitrine pronta.";
