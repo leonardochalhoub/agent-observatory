@@ -31,9 +31,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T07:12:25Z
 evidence_refs: []
 
 tests:
@@ -42,6 +42,10 @@ signed_off: true
 signed_off_by: supervisor:Lia
 signed_off_at: 2026-12-26T07:04:47Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:d6ec08f6b92234a83a5d9c0b964f14b79f6cd8fc5d1f91e1b3bce5d7a490959e
+accepted_tier: 1
+accepted_attempt_id: 2c3b15b8-fa51-4d45-bb2e-5b41a8eab31e
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:d6ec08f6b92234a83a5d9c0b964f14b79f6cd8fc5d1f91e1b3bce5d7a490959e
+acceptance_record_digest: sha256:2ccca88858fd5f2d8883f99ca0e97461f6b33a61a4a125657348658814b92cc1
 ---
 Papel: worker Bia | especialista-telas; leia a definição dela e atue como tal.
 
