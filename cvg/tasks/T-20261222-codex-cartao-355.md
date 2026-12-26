@@ -16,16 +16,13 @@ touches_paths:
   - src/server/
   - tests/
 creates_paths: []
-signed_off: true
+signed_off: false
 accepted: false
 tests:
   paths:
     - tests/unit/supervisor-codex-nascimento.spec.ts
     - tests/unit/dispatch-escaped.spec.ts
     - tests/e2e/supervisor-codex.spec.ts
-signed_off_by: supervisor:Ada
-signed_off_at: 2026-12-26T16:53:39Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:51415cb6cd2c25ca43a26b49ccb5bc917f09b2541c5951ea44457fe5b7268425
 ---
 
 # Cartão do supervisor Codex
@@ -33,6 +30,10 @@ signed_off_sig: hmac-sha256-v3:705d1b9b:51415cb6cd2c25ca43a26b49ccb5bc917f09b254
 ## Pedido do dono
 
 "só tem supervisor, sem worker. está errado, fora do nosso padrão e lição /factory".
+
+"o cartão do SUPERVISOR está ruim".
+
+"tem um supervisor escrito que ele não tem workers, e ele de fato tem e estão rodando".
 
 ## Goal
 
@@ -51,10 +52,10 @@ Use o identificador de sessão gravado em `nascimentos.jsonl` para a identidade 
 
 - entrada: recibo de despacho com aspas escapadas (eval_1).
 - legado: nascimentos Claude sem motor continuam reconhecidos (eval_1).
-- colisão: id e estado precisam vir do mesmo recibo (eval_1).
+- colisao: id e estado precisam vir do mesmo recibo (eval_1).
 - tempo: sessão Luna em andamento tem custo visível (eval_2).
 - falha: registro Codex não identifica sessão Claude (eval_1).
-- real: valide a sessão do piloto em banco isolado (prova complementar).
+- real: valide a sessão do piloto em banco isolado (tests/unit/supervisor-codex-nascimento.spec.ts).
 
 ## Success Criteria
 
@@ -110,6 +111,7 @@ eval_1 && eval_2
 
 - supervisor: Ada | agentspec:architect:genai-architect
 - worker: Luna | agentspec:python:python-developer
+- juiz: Vera | agentspec:python:code-reviewer
 
 ## Rollback Plan
 
