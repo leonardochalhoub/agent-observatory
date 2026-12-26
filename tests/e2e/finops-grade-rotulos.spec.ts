@@ -35,7 +35,17 @@ async function atrasDosRotulos(page: Page, id: string) {
   return page.getByTestId(id).evaluate((el) => {
     const rotulos = [...el.querySelectorAll(".rotulo-valor")].map((t) => ({ texto: t.textContent ?? "", box: t.getBoundingClientRect() }));
     const grades = [...el.querySelectorAll(".recharts-cartesian-grid line")].map((l) => l.getBoundingClientRect()).filter((r) => r.height < 1 && r.width > 0);
-    const dentro = rotulos.flatMap((r) =>
+    // um `rect.fundo-rotulo` opaco, pintado depois da grade e cobrindo a caixa do texto, também tira a linha de trás do rótulo
+    const fundos = [...el.querySelectorAll("rect.fundo-rotulo")]
+      .filter((f) => {
+        const s = getComputedStyle(f);
+        const grade = el.querySelector(".recharts-cartesian-grid");
+        const depois = !!grade && !!(grade.compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING);
+        return depois && s.fill !== "none" && !/rgba\(.*, 0\)|transparent/.test(s.fill) && Number(s.opacity) === 1 && Number(s.fillOpacity) === 1;
+      })
+      .map((f) => f.getBoundingClientRect());
+    const coberto = (b: DOMRect) => fundos.some((f) => f.left <= b.left + 1 && f.right >= b.right - 1 && f.top <= b.top + 1 && f.bottom >= b.bottom - 1);
+    const dentro = rotulos.filter((r) => !coberto(r.box)).flatMap((r) =>
       grades
         .filter((g) => g.top > r.box.top + 1 && g.top < r.box.bottom - 1 && g.left < r.box.right && g.right > r.box.left)
         .map((g) => `${r.texto} @ ${Math.round(g.top)} em [${Math.round(r.box.top)}, ${Math.round(r.box.bottom)}]`),

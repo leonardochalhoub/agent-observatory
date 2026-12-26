@@ -43,7 +43,7 @@ Supervisora Lia, 26/12 (`sup-346-fim`): "1. O rodapé "A conta fecha" e o topo s
 
 ## Behavior
 - **B-1** — GIVEN a rota `/api/finops` respondendo para um período WHEN entra uma chamada com preço no banco enquanto a resposta é montada THEN o total do rodapé "A conta fecha" (`soma.totalNano` do bloco de tarefas) é igual à soma de "Por factory" (o total do topo), porque as duas saem da mesma leitura do banco [pedido: "saem do mesmo retrato dos dados"]
-- **B-2** — GIVEN um dos três gráficos de dia a dia do FinOps, em 1248 × 790 ou 984 × 662 WHEN os rótulos de valor aparecem THEN nenhuma linha horizontal da grade cai dentro da caixa de um `.rotulo-valor` [pedido: "as linhas de grade dos gráficos não passam atrás dos rótulos"]
+- **B-2** — GIVEN um dos três gráficos de dia a dia do FinOps, em 1248 × 790 ou 984 × 662 WHEN os rótulos de valor aparecem THEN nenhuma linha horizontal da grade aparece atrás de um `.rotulo-valor`: ou não cai dentro da caixa dele, ou um `rect.fundo-rotulo` opaco (cor do fundo do cartão, por token) cobre a caixa inteira [pedido: "as linhas de grade dos gráficos não passam atrás dos rótulos"]
 - **B-3** — GIVEN o FinOps com dados e "Baixar PDF" clicado WHEN o papel sai em retrato THEN o critério de B-2 vale nos três gráficos impressos [pedido: "na tela e no PDF"]
 
 ## Context
@@ -171,5 +171,4 @@ Reverter os três arquivos de `touches_paths`. Nenhum dado, preço ou esquema mu
 (none)
 
 ## Open Questions
-- Critério de B-2 é geométrico: "não passam atrás dos rótulos" lido como "nenhuma linha horizontal dentro da caixa do rótulo". Se o dono quis dizer outra coisa (por exemplo, um fundo no rótulo que apague a grade), o teste muda antes da assinatura. Esta é a única decisão de produto que falta.
-- A transação de leitura em B-1 entra nesta folha como leitura, sem escrita nem esquema. Confirmar com o dono se ele quer ok extra para qualquer mexida na rota de banco.
+(none) — critério de B-2 decidido pela supervisora: vale o que se vê (linha fora da caixa ou coberta por fundo opaco). A transação de B-1 é só leitura, sem esquema nem escrita: sem risco.
