@@ -145,7 +145,7 @@ test("ID-4: nas telas prontas, todo texto está na tabela e nenhum fica solto no
       .map(({ linha, texto }) => `${a}:${linha} ${JSON.stringify(texto)}`),
   );
   expect(fora).toEqual([]);
-});
+}, 30_000); // lê todas as telas: com a máquina cheia passa dos 5 s padrão
 
 test("ID-5: o tipo Chave recusa texto que não está na tabela", () => {
   // @ts-expect-error texto fora da tabela não compila
