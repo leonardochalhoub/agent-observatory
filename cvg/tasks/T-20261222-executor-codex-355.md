@@ -51,7 +51,7 @@ A sessão do SUPERVISOR fica no nascimento. Seu identificador Orca também é us
 - colisao: nascimentos ou pais incompatíveis não atribuem (eval_1).
 - tempo: a simples janela de um comando não vincula outro executor Codex (eval_1).
 - falha: sem nascimento, preserva a ausência de registro (eval_1).
-- real: confronte os dois executores da tarefa 356 em cópia SQLite isolada.
+- real: confronte os dois executores da tarefa 356 em cópia SQLite isolada (tests/unit/supervisor-codex-nascimento.spec.ts).
 
 ## Success Criteria
 
