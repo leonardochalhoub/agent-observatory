@@ -13,6 +13,7 @@ depends_on: []
 supersedes: (none)
 
 touches_paths:
+  - tests/unit/agenda-na-hora.spec.ts
   - src/app/api/agile/rituais/route.ts
   - src/app/api/agile/sprints/route.ts
 creates_paths: []
@@ -29,15 +30,11 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: true
 evidence_refs: []
 
 tests:
   paths:
     - tests/unit/agenda-na-hora.spec.ts
-signed_off_by: supervisor:Helena
-signed_off_at: 2026-12-26T12:42:27Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:3ab2b95d37055dec6324cacc2685daaa5c856a1bc7f6e1532a7b497e178bcf32
 ---
 
 # Agenda grava na hora: ritual e entrar/sair leem a guardada
@@ -62,12 +59,13 @@ RIT-4 e RIT-5 exigem hoje "nunca a guardada"; por isso só passam no teste. Pela
 Salvar um ritual, e entrar ou sair de história da sprint, respondem com a resposta guardada sem montar a árvore aqui. Fechar a sprint usa a conta nova da linha à parte, e só monta a árvore aqui se essa linha falha. `tests/unit/agenda-na-hora.spec.ts` passa inteiro (RIT-1 a RIT-9).
 
 ## Bordas
-- entrada: ações de ritual (aceitar, editar, cancelar, apagar, desfazer); entrar/sair com `historia` numérica; factory que o registro não tem segue 404 (RIT-6)
-- legado: sem resposta guardada (primeira conta, testes), a árvore é montada uma vez, como hoje (RIT-2)
-- colisao: a conta em curso antes do pedido não conta para fechar; fechar pega a que começa depois do pedido; a guardada é só de leitura
-- tempo: a guardada vale de qualquer idade, como em `arvoreParaLer`; a conta nova (`atualiza`) não tem o limite de 1 s
-- falha: a linha da conta nova rejeita ou devolve status diferente de 200 → `arvore(runtime().db)` uma vez no pedido; a resposta de erro diz só o código (`falha()`)
-- real: n/a — sem serviço externo
+
+- entrada: ações de ritual, entrar e sair com número de história, factory desconhecida 404 (eval_1)
+- legado: sem resposta guardada a árvore é montada uma vez (eval_1)
+- colisao: fechar usa a conta que começa depois do pedido, nunca a guardada (eval_1)
+- tempo: conta nova mais lenta que ESPERA_MS; guardada vale de qualquer idade (eval_1)
+- falha: conta nova rejeita ou não devolve 200 e a árvore sai no pedido uma vez (eval_1)
+- real: n/a — o coordenador mede com uma cópia do banco depois da entrega
 
 ## Success Criteria
 
@@ -129,6 +127,7 @@ Reverter o commit da folha. A rota volta a montar a árvore a cada gravação: o
 ## Papéis
 - supervisor: Helena | agentspec:architect:genai-architect
 - worker: Nina | especialista-dados-ts
+- juiz: Vera | agentspec:python:code-reviewer
 
 ## Observability Hooks
 (none — no runtime observability required)
