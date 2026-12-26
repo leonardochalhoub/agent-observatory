@@ -29,9 +29,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T22:06:55Z
 evidence_refs: []
 
 tests:
@@ -40,6 +40,10 @@ signed_off: true
 signed_off_by: supervisor:Amélia
 signed_off_at: 2026-12-26T21:59:51Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:dbcdac7f7fdcb8b429e7a360d3bbdfb219ee6c8eacb83dcd0196fad5e2908e1e
+accepted_tier: 1
+accepted_attempt_id: 1dfa5193-f242-42d4-8152-cd92e76e66dc
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:dbcdac7f7fdcb8b429e7a360d3bbdfb219ee6c8eacb83dcd0196fad5e2908e1e
+acceptance_record_digest: sha256:370af8c3dcbdfe7c38bace3b919e871264edca08d145f3d52b115c8bf093e872
 ---
 Papel: worker Ana | especialista-dados-ts.
 
