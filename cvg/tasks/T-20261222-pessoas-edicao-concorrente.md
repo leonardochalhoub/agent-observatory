@@ -35,9 +35,7 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/pessoas-e-subtarefas.spec.ts
-    - tests/e2e/pessoas-tela.spec.ts
+  na: "provas do supervisor já commitadas antes da assinatura"
 signed_off: false
 signed_off_by: (none)
 signed_off_at: (none)
