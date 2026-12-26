@@ -1,5 +1,5 @@
 ---
-id: T-20261222-pessoas-e-subtarefas-tela
+id: T-20261222-pessoas-e-subtarefas-tela-c2
 title: "Visão Pessoas na aba Agile e subtarefas na gaveta da história"
 titulo: "Mostrar as pessoas e as subtarefas das histórias"
 status: ready
@@ -21,11 +21,6 @@ touches_paths:
   - README.pt-BR.md
   - README.es.md
   - CLAUDE.md
-  - tests/e2e/pessoas-tela.spec.ts
-  - tests/e2e/agile-tempo.spec.ts
-  - tests/unit/pessoas-tela.spec.ts
-  - tests/fixtures/idioma/pessoas.arquivos
-  - tests/fixtures/idioma/pessoas.json
 creates_paths:
   - src/components/Pessoas.tsx
   - src/components/Subtarefas.tsx
@@ -44,9 +39,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: true
-signed_off_by: dono:item-335:e4809
-signed_off_at: 2026-12-26T07:09:48Z
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
@@ -59,7 +54,6 @@ tests:
     - tests/unit/pessoas-tela.spec.ts
     - tests/fixtures/idioma/pessoas.arquivos
     - tests/fixtures/idioma/pessoas.json
-signed_off_sig: hmac-sha256-v3:705d1b9b:cdb0d2d5802965289a38ce09e3449e06597abcd264aa92c3e00944d42c34bea5
 ---
 
 # Visão Pessoas na aba Agile e subtarefas na gaveta da história
@@ -120,6 +114,12 @@ A amostra aprovada é o desenho: `~/.local/state/obs-f335/amostra/index.html` (f
 - `tests/unit/pessoas-tela.spec.ts`: os componentes não existem e os README não citam a visão.
 - `tests/unit/idioma.spec.ts` e `idioma-cobertura.spec.ts`: a lista `pessoas.arquivos` aponta arquivos que ainda não existem.
 - Outros vermelhos da base (casos que dependem de a árvore abrir em "Semana", desde a PR 515) não são desta folha e ficaram fora do eval_2.
+
+## Ciclo anterior
+
+- causa: o contrato proibia o conserto do foco, não liberava agile.css e a unidade tinha limite de 5 s
+- correcao: liberar agile.css, pedir o conserto do foco e dar 20 s ao vitest
+- skill: skills/factory-licoes
 
 ## Goal
 A pessoa cadastra quem faz o trabalho e divide uma história em subtarefas pela tela, como na amostra, sem levar dado de pessoa a outro lugar.
