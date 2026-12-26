@@ -118,7 +118,8 @@ test.describe("ao vivo base: a pílula nas sete telas", () => {
     // trocar o período é ação de quem usa: pede uma vez, e depois nada
     const periodo = pedidos.de("/api/factories");
     await page.keyboard.press("Escape"); // fecha o painel, que pode cobrir os botões de período
-    await page.getByTestId("periodo-semana").click();
+    // Semana é o recorte inicial; escolher Mês dispara uma troca real.
+    await page.getByTestId("periodo-mes").click();
     await expect.poll(() => pedidos.de("/api/factories")).toBe(periodo + 1);
     await page.clock.runFor(10_000);
     expect(pedidos.de("/api/factories")).toBe(periodo + 1);
@@ -275,7 +276,11 @@ test.describe("ao vivo base: a pílula nas sete telas", () => {
         expect(await page.evaluate(() => document.documentElement.scrollWidth), tela).toBeLessThanOrEqual(w);
         // nunca abaixo dos botões de período (D15)
         if (tela.startsWith("/factories")) {
-          const botoes = (await page.locator(".factory-periodos").boundingBox())!;
+          const faixa = page.getByTestId("faixa");
+          const periodo = faixa.getByRole("group", { name: "Período", exact: true });
+          await expect(periodo, tela).toBeVisible();
+          await expect(faixa.locator(".ao-pilula"), tela).toBeVisible();
+          const botoes = (await periodo.boundingBox())!;
           expect((await pilula(page).boundingBox())!.y, tela).toBeLessThan(botoes.y + botoes.height);
         }
         // no celular, 32 px de pílula + 6 px de toque em cima e embaixo = 44: 5 px fora dela ainda é o botão
@@ -319,7 +324,11 @@ test.describe("ao vivo base: a pílula nas sete telas", () => {
     const app = await start();
     await prepara(page, app);
     await page.goto(app.url("/factories"));
-    await page.locator(".ao-vivo > button").focus();
+    // O portal monta o botão final na faixa após a abertura da página.
+    const botao = page.getByTestId("faixa").locator(".ao-vivo > button");
+    await expect(botao).toBeVisible();
+    await botao.focus();
+    await expect(botao).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(painel(page)).toBeVisible();
     await expect(tempo(page, "2 s")).toBeFocused();
@@ -330,23 +339,26 @@ test.describe("ao vivo base: a pílula nas sete telas", () => {
     await expect(page.locator(".ao-vivo > button")).toBeFocused();
   });
 
-  // AV-8 [B-12, D14]: sem pílula, o tempo escolhido não vale: o Dashboard segue como antes
-  test("AV-8 Dashboard com 300 s guardados: segue 'ao vivo · dados de' e atualiza no ritmo de sempre", async ({ page, start }) => {
+  // AV-8: a pílula da faixa mantém os 300 s guardados e o pedido espera esse intervalo.
+  test("AV-8 Dashboard com 300 s guardados: a pílula mostra a hora e respeita o intervalo", async ({ page, start }) => {
     const app = await start();
     const pedidos = await prepara(page, app);
     await page.addInitScript(() => localStorage.setItem("obs-atualizar", "300"));
     await page.goto(app.url("/"));
     await page.waitForLoadState("networkidle");
     await page.evaluate(() => (window as any).__fontes.at(-1).dispatchEvent(new Event("open")));
-    await expect(pilula(page)).toHaveCount(0);
+    const naFaixa = page.getByTestId("faixa").locator(".ao-pilula");
+    await expect(naFaixa).toHaveText(/^Ao vivo\s*dados de \d\d:\d\d:\d\d$/);
+    await abrePainel(page);
+    await expect(tempo(page, "5 min")).toHaveAttribute("aria-checked", "true");
+    await page.keyboard.press("Escape");
     const antes = pedidos.de("/api/quadro");
-    // o primeiro aviso sobe na hora; o segundo, no fim da janela de 2 s do quadro, e não em 300 s
     await manda(page);
-    await expect.poll(() => pedidos.de("/api/quadro")).toBe(antes + 1);
-    // folha ao-vivo-em-todas: o texto do aviso do quadro é o da pílula (o LiveStatus saiu)
-    await expect(page.locator(".quadro-cab .ao-pilula")).toHaveText(/^Ao vivo\s*dados de \d\d:\d\d:\d\d$/);
-    await manda(page);
+    // A janela de 2,2 s não basta para o valor guardado de 300 s.
     await page.clock.runFor(2_200);
-    await expect.poll(() => pedidos.de("/api/quadro")).toBe(antes + 2);
+    expect(pedidos.de("/api/quadro")).toBe(antes);
+    // 2,2 + 300 s encerra a janela, mesmo se ela começou no aviso.
+    await page.clock.runFor(300_000);
+    await expect.poll(() => pedidos.de("/api/quadro")).toBeGreaterThan(antes);
   });
 });
