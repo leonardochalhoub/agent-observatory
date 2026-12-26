@@ -34,15 +34,12 @@ export function ChipForaDaSprint({ n, aberto, muda }: { n: number; aberto: boole
   );
 }
 
-/** A sprint sem nenhuma tarefa desta factory: diz quantas estão fora e leva a elas, pelo mesmo caminho do chip (B-2). */
-export function SprintVazia({ n, m, muda }: { n: number; m: number; muda: () => void }) {
-  const frase = m === 1 ? t("Nada na Sprint {n} ainda. 1 tarefa fora dela.", { n }) : t("Nada na Sprint {n} ainda. {m} tarefas fora dela.", { n, m: int(m) });
+/** Sem filtro, o quadro mostra todas e diz em uma linha por quê: a sprint aberta vazia (n, B-2) ou nenhuma sprint aberta (null, B-1). */
+export function SprintVazia({ n }: { n: number | null }) {
+  const frase = n === null ? t("Nenhuma sprint aberta. Aqui estão todas as tarefas.") : t("Nada na Sprint {n} ainda. Aqui estão todas as tarefas.", { n });
   return (
     <div className="sq-vazia">
       <p>{frase}</p>
-      <button type="button" onClick={muda}>
-        {t("Ver as tarefas")}
-      </button>
     </div>
   );
 }

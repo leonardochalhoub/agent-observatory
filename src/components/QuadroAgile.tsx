@@ -186,17 +186,21 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
   const naTela = (id: IdColuna): HistoriaDoQuadro[] => naOrdem(colunaTipo(id)).cartoes.map((i) => porNumero.get(i.numero)!);
   const ordenadas = Object.fromEntries(COLUNAS.map((id) => [id, naTela(id)])) as Record<IdColuna, HistoriaDoQuadro[]>;
 
-  // a sprint: a aberta, ou a planejada; sem nenhuma, o quadro mostra tudo. Só entram as da pertença (membros), com o chip para as de fora
+  // a sprint: a aberta, ou a planejada (o alvo de pôr e tirar). Só a aberta filtra, e só com histórias desta factory (B-3, B-4);
+  // sem isso o quadro mostra tudo e diz em uma linha (B-1, B-2). Os membros são os da sprint alvo, com o chip para as de fora
   const estadoS = sprints.data;
   const alvo: Sprint | null = estadoS ? (estadoS.aberta ? sprintDoAno(estadoS.aberta.ano, estadoS.aberta.numero) : estadoS.proxima) : null;
   const membros = new Map((estadoS?.membros ?? []).map((m) => [m.numero, m] as const));
-  const naSprint = (n: number): boolean => alvo === null || membros.has(n);
-  // a história pedida pelo endereço abre o quadro com ela, mesmo que esteja fora da sprint
-  const fora = mostraFora || (historiaPedida !== null && alvo !== null && !membros.has(historiaPedida));
   const deFactory = (h: HistoriaDoQuadro): boolean => factory === null || h.factory === factory;
-  const foraDaSprint = alvo === null ? 0 : historias.filter((h) => h.coluna !== null && deFactory(h) && !membros.has(h.numero)).length;
-  // quantas histórias desta factory estão na sprint e aparecem no quadro: zero explica a sprint vazia (B-2)
+  // quantas histórias desta factory estão na sprint e aparecem no quadro: zero é a sprint aberta vazia (B-2)
   const naSprintDaFactory = historias.filter((h) => h.coluna !== null && deFactory(h) && membros.has(h.numero)).length;
+  const filtra = Boolean(estadoS?.aberta) && naSprintDaFactory > 0;
+  // a história pedida pelo endereço abre o quadro com ela, mesmo que esteja fora da sprint
+  const fora = mostraFora || (historiaPedida !== null && filtra && !membros.has(historiaPedida));
+  const foraDaSprint = filtra ? historias.filter((h) => h.coluna !== null && deFactory(h) && !membros.has(h.numero)).length : 0;
+  // o quadro está só na sprint quando filtra e o chip está desligado; sinais e dias úteis seguem esse mesmo conjunto (B-5)
+  const soSprint = filtra && !fora;
+  const naVisao = (n: number): boolean => !soSprint || membros.has(n);
   const custosDe = custos.data?.custos ?? {};
   const agora = new Date();
   const alcance = periodoDaFaixa(escolha, agora);
@@ -215,8 +219,8 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
     seu: seuDe(h),
     custo: custosDe[String(h.numero)] ?? null,
   });
-  const diasRestantes = alvo !== null && papel === "pm" ? diasUteisRestantes(diaDeSP(agora), alvo.fim) : null;
-  const sinais = sinaisDoPapel(papel, historias.filter((h) => deFactory(h) && naSprint(h.numero)).map(cartaoDe), diasRestantes);
+  const diasRestantes = soSprint && alvo !== null && papel === "pm" ? diasUteisRestantes(diaDeSP(agora), alvo.fim) : null;
+  const sinais = sinaisDoPapel(papel, historias.filter((h) => deFactory(h) && naVisao(h.numero)).map(cartaoDe), diasRestantes);
 
   // o que os filtros da página deixam ver: factory escolhida, épico, pessoa e busca
   const acha = (x: string) => semAcento(x).includes(q);
@@ -229,7 +233,7 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
     (factory === null || h.factory === factory) &&
     (end.epico === null || (end.epico === SEM ? h.epico === null : h.epico === end.epico)) &&
     (end.bots.length === 0 || end.bots.includes(h.bot)) &&
-    (fora || naSprint(h.numero)) &&
+    naVisao(h.numero) &&
     noPeriodo(h) &&
     casa(h);
   const vis = Object.fromEntries(COLUNAS.map((id) => [id, ordenadas[id].filter(passa)])) as Record<IdColuna, HistoriaDoQuadro[]>;
@@ -598,7 +602,7 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
             <option value={SEM}>{t("Ainda sem épico")}</option>
           </select>
           <SeletorDePapel papel={papel} muda={mudaPapel} />
-          {alvo !== null && usa && <ChipForaDaSprint n={foraDaSprint} aberto={fora} muda={mudaFora} />}
+          {filtra && usa && <ChipForaDaSprint n={foraDaSprint} aberto={fora} muda={mudaFora} />}
           {usa && historias.length > 0 && <SinaisDoPapel sinais={sinais} />}
         </div>
         {end.bots.length > 0 && (
@@ -633,7 +637,8 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
             <AbasDoQuadro dados={{ colunas: COLUNAS.map((id) => ({ id, nome: NOME[id], total: vis[id].length })) }} aba={aba} setEscolhida={setEscolhida} />
             {falha && <FaixaFalha titulo={falha.titulo} tentar={falha.tentar} />}
             {falhaTirar && <FalhaTirar titulo={falhaTirar.titulo} tentar={() => void tira(falhaTirar.numero, falhaTirar.titulo)} />}
-            {usa && alvo !== null && !fora && naSprintDaFactory === 0 && <SprintVazia n={alvo.numero} m={foraDaSprint} muda={mudaFora} />}
+            {/* sem filtro, a linha diz por que todas estão à vista; sem a resposta de sprints (estadoS nulo), não afirma nada (QS-4) */}
+            {estadoS && !filtra && <SprintVazia n={estadoS.aberta ? estadoS.aberta.numero : null} />}
             <div className="qe-cabs">
               <div className="quadro-grade" data-erro={erroVazia ? "vazia" : "cheia"}>
                 {COLUNAS.map((id) => {
