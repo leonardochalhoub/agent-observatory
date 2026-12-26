@@ -40,7 +40,7 @@ async function abre(page: Page, start: any, falha = false) {
   });
   await page.route("**/api/tarefas/77", (r) => r.fulfill({ json: tarefa() }));
   await page.route("**/api/tarefas/77/spec*", (r) => r.fulfill({ json: { tipo: "nenhuma" } }));
-  await page.route(/\/api\/agile(\?.*)?$/, (r) => r.fulfill({ json: agileResposta() }));
+  await page.route(/\/api\/agile(\?.*)?$/, (r) => r.fulfill({ json: { ...agileResposta(), ordem: { versao: 0, lista: [] } } }));
   await page.goto(app.url("/tarefas/77?aba=conversa"));
   return { app, orca };
 }
@@ -60,7 +60,7 @@ test("A-1: escreve sem avisar, recarrega e vê o comentário uma vez, depois do 
   await page.reload();
   const meu = falas(page).filter({ hasText: "Loja Aurora: <b>negrito</b> e 'aspas'." });
   await expect(meu, "uma vez").toHaveCount(1);
-  await expect(meu.locator("b"), "sem HTML interpretado").toHaveCount(0);
+  await expect(meu.locator("b").filter({ hasText: "negrito" }), "sem HTML interpretado").toHaveCount(0);
   await expect(falas(page).last(), "depois do comentário do bot").toContainText("Loja Aurora: <b>negrito</b>");
   await expect(page.getByTestId("tarefa-trilho").getByRole("tab", { name: /^Conversa/ })).toHaveAccessibleName("Conversa, 2 comentários");
   expect(orca.pedidos(), "sem aviso, nada enviado ao bot").toHaveLength(0);

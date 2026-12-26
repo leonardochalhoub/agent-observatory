@@ -35,8 +35,8 @@ test("B-2: o componente do campo existe, é montado na aba Conversa e não usa H
   expect(ler(COMPONENTE), "o envio vai à rota nova, em JSON").toMatch(/\/api\/tarefas\/.*\/comentarios/);
 });
 
-test("B-4: os textos novos estão em src/i18n/conversa.json com espanhol e inglês e os mesmos {lugares}", () => {
-  const tabela = JSON.parse(ler("src/i18n/conversa.json")) as Record<string, string[]>;
+test("B-4: os textos novos estão em src/i18n/comentario.json com espanhol e inglês e os mesmos {lugares}", () => {
+  const tabela = JSON.parse(ler("src/i18n/comentario.json")) as Record<string, string[]>;
   for (const texto of TEXTOS) {
     const par = tabela[texto];
     expect(par, `"${texto}" na tabela de conversa`).toBeDefined();

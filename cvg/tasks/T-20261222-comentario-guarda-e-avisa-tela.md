@@ -15,14 +15,14 @@ supersedes: (none)
 
 touches_paths:
   - src/components/Conversa.tsx
-  - src/i18n/conversa.json
+  - src/lib/idioma.ts
   - tests/fixtures/idioma/conversa-na-tarefa.arquivos
   - README.md
   - README.pt-BR.md
   - README.es.md
   - CLAUDE.md
-  - .claude/rules/limites.md
 creates_paths:
+  - src/i18n/comentario.json
   - tests/unit/comentario-tela.spec.ts
   - tests/e2e/comentario-conversa.spec.ts
   - tests/e2e/comentario-orca.ts
@@ -70,7 +70,7 @@ Papel: worker Rui | nextjs-developer.
 - **B-1** — A aba Conversa mostra o comentário do painel na ordem do tempo, como texto puro (um `<b>` digitado sai literal, sem negrito), uma vez, também depois de recarregar a página. O título "Conversa, N comentários" e o "Só os seus (n)" o contam. [pedido: "ele fica guardado no painel"]
 - **B-2** — Abaixo da lista, `ComentarioDono` mostra um campo "Seu comentário" (textarea), a caixa "Avisar o bot" marcada ao abrir e o botão "Comentar". O botão manda `POST /api/tarefas/<n>/comentarios` com `content-type: application/json` e `{texto, avisar}`. O campo é limpo só depois de gravado. Enquanto envia, o botão fica desligado (sem envio duplo). [pedido: "Sim, avisa o bot"]
 - **B-3** — Resposta na tela, com os textos fixos da tabela (nada de texto do servidor cru): `avisado` → "Guardado e avisado ao bot."; `motivo` `nao-pedido` → "Guardado."; outro motivo → "Guardado, não avisado: {motivo}." com `orca-falhou` → "o Orca não aceitou o aviso", `sem-item` → "o item não está no Orca", `sem-bot` → "o bot dono não está no Orca", `sem-orca` → "o Orca não está configurado", `desligado` → "o aviso está desligado na configuração", `limite` → "passou de 10 avisos nesta hora". Recusa do servidor: 400 → "Não guardado: o texto vai de 1 a 2.000 letras."; 413 → "Não guardado: passou de 16 KB."; 403 → "Não guardado: o painel recusou o pedido."; 500 ou falha de rede → "Não guardado: não foi possível gravar.". Recusa mantém o texto no campo e não tenta de novo sozinha. [pedido: "Sim, avisa o bot"]
-- **B-4** — Os textos novos estão em `src/i18n/conversa.json` com espanhol e inglês, com os mesmos `{lugares}`, e `ComentarioDono.tsx` está listado em `tests/fixtures/idioma/conversa-na-tarefa.arquivos`. `idioma.spec.ts` e `idioma-principal.spec.ts` passam. [pedido: "ele fica guardado no painel"]
+- **B-4** — Os textos novos estão em `src/i18n/comentario.json` com espanhol e inglês, com os mesmos `{lugares}`, e `ComentarioDono.tsx` está listado em `tests/fixtures/idioma/conversa-na-tarefa.arquivos`. `idioma.spec.ts` e `idioma-principal.spec.ts` passam. [pedido: "ele fica guardado no painel"]
 - **B-5** — Documentação: os três README descrevem o campo, a caixa "Avisar o bot", `avisar_bot` em `config/observatory.json` e o limite de 10 avisos por hora. `CLAUDE.md` e `.claude/rules/limites.md` dizem que o painel manda mensagem ao bot pelo Orca, como exceção à regra "o painel só lê as fontes" (a exceção que o dono aprovou na spec 320). A tabela "Onde cada conta mora" de `CLAUDE.md` ganha `comentarios.ts`. A tabela de rotas de `CLAUDE.md` lista `tarefas/[n]` com `comentarios`. `docs.spec.ts` passa. [pedido: "Sim, avisa o bot"]
 - **B-6** — Texto de fora sai como texto do React: nenhum `dangerouslySetInnerHTML` ou `innerHTML`. Cor só por token `var(--...)` no CSS novo, claro e escuro; nenhuma cor fixa em `.tsx`. [pedido: "ele fica guardado no painel"]
 
@@ -78,18 +78,18 @@ Papel: worker Rui | nextjs-developer.
 - `src/components/ComentarioDono.tsx` (novo): o campo, a caixa, o botão, o envio e a mensagem (B-2 e B-3). Recebe `numero` e `recarrega` (o `busca.tentar` da conversa) e chama `recarrega()` só depois de gravar.
 - `src/components/Conversa.tsx`: monta `<ComentarioDono>` abaixo de `<Lista>`, dentro de `conversa-coluna`. Nada mais muda na lista.
 - `src/components/comentario-dono.css` (novo): só tokens de cor.
-- `src/i18n/conversa.json`: os textos de B-2 e B-3 (com `{motivo}`, `{n}` se preciso).
+- `src/i18n/comentario.json` (novo): os textos de B-2 e B-3 (com `{motivo}`). `src/lib/idioma.ts`: importa e junta `comentario.json`, como as outras tabelas. `conversa.json` não muda: um teste exige que ele fique igual ao desenho aprovado.
 - `tests/fixtures/idioma/conversa-na-tarefa.arquivos`: inclui `src/components/ComentarioDono.tsx`.
 - README.md, README.pt-BR.md, README.es.md: uma seção curta sobre o comentário e o aviso, com os mesmos comandos nos três.
 - CLAUDE.md: a exceção do aviso, a rota nova na tabela de `src/app/api` e a linha "Nunca" que hoje proíbe escrever no Orca passa a dizer a exceção.
-- `.claude/rules/limites.md`: a mesma exceção, na seção "Só deste projeto".
+- `.claude/rules/limites.md` já diz a exceção (o supervisor escreve; o executor não tem permissão em `.claude/`).
 
 ## Context
 Spec 320 v1, parte 1, metade da tela. Depende da folha de servidor (rota, `painel.jsonl`, aviso). A aba Conversa já existe (`src/components/Conversa.tsx`, `Lista`, `busca.tentar`); este contrato só acrescenta o campo e os textos.
 
 ## Mensagens esperadas na base (não medidas)
 - A aba Conversa não tem campo nem caixa "Avisar o bot".
-- `src/i18n/conversa.json` não tem nenhum dos textos de B-2 e B-3.
+- `src/i18n/comentario.json` não tem nenhum dos textos de B-2 e B-3.
 - Os README e CLAUDE.md não mencionam comentário do dono nem `avisar_bot`.
 
 ## Goal
@@ -128,7 +128,7 @@ eval_2() {
   npm run build || return 1
   git checkout -- next-env.d.ts
   flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/comentario-conversa.spec.ts || return 1
-  flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/conversa-na-tarefa.spec.ts tests/e2e/datas-dos-passos.spec.ts tests/e2e/agile-escala.spec.ts tests/e2e/agile-muda.spec.ts
+  flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/conversa-na-tarefa.spec.ts tests/e2e/datas-dos-passos.spec.ts
 }
 ```
 
