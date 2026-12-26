@@ -70,6 +70,9 @@ Ajustes do Designer (nota 8,6, 26/12/2026, para chegar a 9): o ícone de ordem s
 
 Prévia a 390 px (26/12/2026, pedido do coordenador): a linha do Vigia não pode invadir os botões do quadro.
 
+- "Recolher a 44 px"
+- "defeito vai no código"
+
 ## Behavior
 - **B-1** — Na cabeça de cada coluna do Dashboard, o campo de filtro fica na linha do resumo, à direita, no lugar onde estava o selo "Ordem sua" [pedido: "colocar o filtrar."]
 - **B-2** — O filtro mantém o comportamento de hoje: dica "Filtrar" parada; com foco ou texto ocupa a linha; digitar ou limpar não muda a altura do cabeçalho [pedido: "colocar o filtrar."]
