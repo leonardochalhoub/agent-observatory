@@ -59,7 +59,7 @@ Spec de Agile, folha 3, requisitos R-1 a R-7 e R-12, e critérios A-1 a A-4 e A-
 - **B-2** — A gaveta mostra: chave (link), título, situação (pílula), épico, pontos, responsável, quem pediu, as datas da conversa (Pedida, Começou, Esperando desde, Concluída/Cancelada ou Atualizada, Do pedido ao fim ou Aberta há), custo, descrição (até 6 linhas), critério de aceite (uma linha por linha de `prontoQuando`) e a conversa. Fontes: `GET /api/agile/historias/<n>` (descrição, critério, conversa), `GET /api/agile` (épico, situação, pontos, responsável), `GET /api/agile/trabalho` (`custos[n]`, nano dólar). "Quem pediu" é o `autor` do acontecimento `criada` (dono: "Você"; bot: o nome). Falta de dado aparece como falta: custo sem valor é "sem execução", nunca zero; descrição ou critério vazios é "sem dado". [pedido: "A gaveta DEVE mostrar chave, título, situação, épico, pontos, responsável, quem pediu, datas, tempo do pedido ao fim, custo, descrição, critério de aceite e a conversa."]
 - **B-3** — Pontos e épico mudam na gaveta com as escolhas que a página da tarefa já tem (`CampoPontos` e `CampoEpico`, de `MudaHistoria.tsx`). Quando a gravação responde, a árvore de trás pede de novo: `useEscolha` dispara `MUDOU_HISTORIA` (constante nova em `MudaHistoria.tsx`, junto com o `reler()`), e a aba Agile escuta esse evento e chama o `tentar()` do `/api/agile`. [pedido: "Pontos e épico DEVEM mudar ali com um clique, como já mudam na página da tarefa."]
 - **B-4** — A gaveta tem o link "Abrir em página" (`href="/tarefas/<n>"`). Ctrl ou Meta com clique abre a página em outra aba e não abre a gaveta: a gaveta só dá `preventDefault` no clique simples. [pedido: "O endereço DEVE guardar a história aberta" e a amostra: "Abrir em página (link para a tarefa)"; A-3: "Ctrl+clique abre a página em outra aba, como hoje."]
-- **B-5** — Abrir grava `ver=<n>` no endereço com `window.history.pushState` (estado `{ gaveta: n }`). Quem fecha: Esc (o `close` nativo), o X "Fechar", o toque fora (B-7) e o Voltar do navegador (`popstate`). Fechar pelo X ou pelo Esc: se o estado atual é o da gaveta, `history.back()`; se a gaveta abriu direto pelo endereço (`?ver=` na carga), `replaceState` sem `ver`. O foco volta ao link que abriu a gaveta; se ela abriu pelo endereço, ao link `a[href="/tarefas/<n>"]` da visão, se existir. [pedido: "O endereço DEVE guardar a história aberta. Esc, o X, o clique fora e o Voltar do navegador DEVEM fechar, com o foco de volta na história."]
+- **B-5** — Abrir grava `ver=<n>` no endereço com `window.history.pushState` (estado `{ gaveta: n }`). Quem fecha: Esc (o `close` nativo), o X "Fechar", o toque fora (B-7) e o Voltar do navegador (`popstate`). Fechar pelo X ou pelo Esc: se o estado atual é o da gaveta, `history.back()`; se a gaveta abriu direto pelo endereço (`?ver=` na carga), `replaceState` sem `ver`. O foco volta ao link que abriu a gaveta (com `preventScroll`, para a visão não rolar no HG-6); se ela abriu pelo endereço, ao link `a[href="/tarefas/<n>"]` da visão, se existir. O `ver` vem de estado local, sincronizado na carga e no `popstate`: `useSearchParams` não enxerga o `pushState` cru. [pedido: "O endereço DEVE guardar a história aberta. Esc, o X, o clique fora e o Voltar do navegador DEVEM fechar, com o foco de volta na história."]
 - **B-6** — Abrir e fechar não muda a visão por baixo: a rolagem, o valor da busca, os filtros (medida e "Abrir todos") e os épicos abertos ficam como estavam. Arrastar um cartão no Quadro e soltar não abre a gaveta: o `onClickCapture` de `QuadroAgile.tsx:449-451` já dá `preventDefault` no clique que vem do arrasto, e a gaveta sai quando `ev.defaultPrevented` é verdadeiro (por isso o ouvinte é de bolha, não de captura). [pedido: "Abrir e fechar NÃO DEVE mudar a visão por baixo: rolagem, busca, filtros e épicos abertos ficam como estavam. Arrastar um cartão NÃO DEVE abrir a gaveta."]
 - **B-7** — Toque ou clique fora (pointerdown com `target` igual à própria gaveta e `clientX` menor que `rect.left`) fecha a gaveta no pointerdown. O clique que vem depois não aciona o link que está embaixo: o fechamento acontece antes do clique. A 390 px a gaveta tem `width: calc(100vw - 24px)` e deixa 24 px de fundo à esquerda para o toque fora (OQ-1). [pedido: "O clique fora NÃO DEVE acionar o que está embaixo, nem no celular."]
 - **B-8** — Teclado e idiomas: Enter num link abre a gaveta (o clique de teclado tem `detail` 0); o Tab fica preso na gaveta (é `showModal`); Esc fecha. Em espanhol e inglês a gaveta abre do mesmo jeito, com os textos no idioma (`t()` e `obs-idioma-escolhido` no cookie). [pedido: "Tudo DEVE funcionar nos três idiomas, nos dois temas, pelo teclado e a 1272, 984 e 390 px."]
@@ -103,10 +103,9 @@ Só `.agile .gaveta` e `.g-topo` são novos. Cor só por `var(--...)` no CSS; na
 - "Não foi possível copiar": ["No se pudo copiar", "Could not copy"]
 - "Descrição": ["Descripción", "Description"]
 - "Critério de aceite": ["Criterio de aceptación", "Acceptance criteria"]
-- "Quem pediu": ["Quién lo pidió", "Requested by"]
 - "sem execução": ["sin ejecución", "no execution"]
 - "sem dado": já existe em `principal.json` (["sin datos", "no data"]); reusa, não repete.
-- Reusa sem repetir: "Fechar" (`fonte.json`), "Custo" (`traces.json`), "Pontos", "Épico", "Responsável", "Factory", "Detalhes", "Aberta há", "Atualizada".
+- Reusa sem repetir: "Fechar" (`fonte.json`), "Custo" e "Quem pediu" (`traces.json`; a prova do ID-1 em `idioma.spec.ts` acusou a repetição), "Pontos", "Épico", "Responsável", "Factory", "Detalhes", "Aberta há", "Atualizada".
 
 ## Bordas
 - entrada: história sem descrição ou sem critério mostra "sem dado" (eval_2, HG-2); `ver` que não é dígitos não abre a gaveta (n/a: sem teste novo, o ouvinte ignora o parâmetro; o juiz confere o código).
@@ -190,7 +189,7 @@ eval_3
 ```
 
 ## Papéis
-- supervisor: (a designar; não assinado por este contrato)
+- supervisor: Heloísa | agentspec:architect:genai-architect
 - worker: Bruna | especialista-jira
 - juiz: (a designar)
 
@@ -228,6 +227,11 @@ Reverter os arquivos de produto da folha (`Agile.tsx`, `agile.css`, `MudaHistori
 - OQ-3: "Quem pediu" foi lido como o autor do acontecimento `criada`. Se o dono quiser outra fonte, muda só essa linha.
 - OQ-4: "Copiar link" está na amostra, mas não está no R-2. Entrou (B-10) porque a amostra o traz; se o dono não quiser, sai junto com o teste HG-4 (só a asserção do clipboard).
 - OQ-5: R-8 e R-9 (Quadro sem sprint) são da folha `quadro-com-cartoes`. Os testes desta folha criam a sprint 26 com as histórias 12 e 14 nos mocks, então não dependem dela.
+
+## Notas da prova antes da assinatura
+- Protótipo descartável (5 arquivos de produto, fora do commit; diff em `~/.local/state/obs-249/proto-gaveta.diff`). Não entra no repositório: a folha de produto é outra.
+- Corrigido nos testes (erro de teste, não de contrato): seletores da Linha do tempo (o épico vem fechado; a história abre por `button.agile-abre` do épico, e então `.lt-nome a[href="/tarefas/12"]`); Backlog com `lugar` nos mocks (a tela espera todas as histórias terem `lugar`), e a história do Backlog é OFI-32 (PAD-14 está na sprint mockada); HG-3 aceita o texto "5 pontos, medido até agora"; `toBeCloseTo(…, 0)` nas medidas de x e largura, e espera de animação (`assentou`); HG-8 e HG-1 esperam o `ver` sair do endereço depois de cada Esc (`fechaComEsc`), senão o `goto` seguinte corta a volta do histórico; relatórios com `passagens` no mock de trabalho.
+- Contas: as de cada número estão no teste, em comentário.
 
 ## Mensagens esperadas na base (não medidas)
 Na base (`origin/painel-v1`), não há `dialog.gaveta`: todo teste HG-n falha. A história abre a página da tarefa (`/tarefas/<n>`), como em `AG-6` e `RL-6` antes do ajuste. O Quadro, sem sprint, mostra só a sprint (com os mocks desta folha, mostra 12 e 14). Nenhum vermelho é "protótipo": o vermelho na base basta.

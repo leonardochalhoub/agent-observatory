@@ -1,7 +1,7 @@
 // Folha historia-na-gaveta (contrato T-20261222-historia-na-gaveta): o clique numa história abre a gaveta à direita, nas cinco visões da aba Agile.
 // Tudo inventado (Padaria, "Avisar quando a fornada sair"). O teste serve as rotas que usa: /api/agile, /api/agile/historias/<n>,
 // /api/agile/trabalho e /api/agile/sprints. Cada número do teste tem a conta ao lado.
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { type App, expect, test } from "./app";
 import { type Agile, resposta } from "./agile-epicos-cena";
 
@@ -21,9 +21,15 @@ const FAIXA_FORA = 24;
 /** A árvore da cena, com `ordem` (o campo de pontos lê `ordem.versao`) e a PAD-12 com os pontos de `pontos12`. */
 function arvore(pontos12: number): Agile & { ordem: { versao: number; lista: number[] } } {
   const base = resposta();
+  // o Backlog espera até que toda história tenha `lugar` (null fora da Planejada): sem isto a lista não aparece
+  const planejadas = base.historias.filter((h) => h.coluna === "planejada").map((h) => h.numero);
   return {
     ...base,
-    historias: base.historias.map((h) => (h.numero === 12 ? { ...h, pontos: { valor: pontos12, origem: "medido" as const, porque: "trabalho medido", etapas: null } } : h)),
+    historias: base.historias.map((h) => ({
+      ...h,
+      lugar: planejadas.includes(h.numero) ? planejadas.indexOf(h.numero) + 1 : null,
+      ...(h.numero === 12 ? { pontos: { valor: pontos12, origem: "medido" as const, porque: "trabalho medido", etapas: null } } : {}),
+    })),
     ordem: { versao: 1, lista: [] },
   };
 }
@@ -71,8 +77,14 @@ async function monta(page: Page, pontos12 = 8) {
     }
     return r.fulfill({ json: detalhe(n) });
   });
-  // custo só da PAD-12 (em nano dólar, 1 000 000 = US$ 0,001); a PAD-14 não tem execução, então não tem custo
-  await page.route(/\/api\/agile\/trabalho(\?.*)?$/, (r) => r.fulfill({ json: { passagens: {}, custos: { "12": 1_000_000 }, epicos: {} } }));
+  // passagens (Relatórios: idade de cada aberta) = a entrada é o `mexidaEm` da história: a SEM-70 (01/12) é a mais antiga, como em RL-6
+  const passagens = Object.fromEntries(
+    resposta()
+      .historias.filter((h) => h.coluna !== null && h.mexidaEm !== null)
+      .map((h) => [String(h.numero), [[Date.parse(h.mexidaEm!), null, h.coluna]]]),
+  );
+  // custo só da PAD-12 (em nano dólar, 1 000 000 = US$ 0,001); a OFI-32 não tem execução, então não tem custo
+  await page.route(/\/api\/agile\/trabalho(\?.*)?$/, (r) => r.fulfill({ json: { passagens, custos: { "12": 1_000_000 }, epicos: {} } }));
   // sprint 26 aberta com as histórias 12 e 14: o Quadro mostra só elas (R-9), com ou sem a folha quadro-com-cartoes
   await page.route(/\/api\/agile\/sprints(\?.*)?$/, (r) =>
     r.fulfill({
@@ -97,6 +109,16 @@ async function abre(page: Page, app: App, caminho: string, largura = TELA.width,
 }
 
 const gaveta = (page: Page) => page.locator("dialog.gaveta");
+/** Esc fecha e o Voltar do histórico termina antes de seguir: o endereço perde o `ver`. Sem essa espera, o próximo `goto` corta a volta. */
+async function fechaComEsc(page: Page) {
+  await page.keyboard.press("Escape");
+  await expect(gaveta(page)).toBeHidden();
+  await expect(page).not.toHaveURL(/ver=/);
+}
+/** A gaveta entra deslizando em 0,22 s (`translateX(48px)` → 0): medir antes disso dá x a mais. Espera a animação acabar. */
+async function assentou(g: Locator) {
+  await expect.poll(() => g.evaluate((el) => el.getAnimations().length)).toBe(0);
+}
 const historia = (page: Page, chave: string) => page.locator(".agile-historia").filter({ has: page.locator(`.agile-chave:text-is("${chave}")`) });
 /** Abre a Padaria e o EP-1 ("Pão quente na hora certa") na visão de Épicos. */
 async function abreEpicoPadaria(page: Page) {
@@ -113,30 +135,31 @@ test("HG-1 (B-1, A-1, R-1): um clique simples numa história abre a gaveta nas c
   await historia(page, "PAD-12").locator("a.agile-titulo").click();
   await expect(gaveta(page)).toHaveAttribute("aria-label", /^PAD-12: /);
   await expect(page.locator("section.agile-resumo")).toBeVisible();
-  await page.keyboard.press("Escape");
+  await fechaComEsc(page);
 
   await abre(page, app, "/agile?visao=quadro");
   await page.locator('[data-testid="quadro-cartao"][data-numero="12"]').click();
   await expect(gaveta(page)).toHaveAttribute("aria-label", /^PAD-12: /);
   await expect(page.locator('[data-testid="quadro-cartao"][data-numero="12"]')).toBeVisible();
-  await page.keyboard.press("Escape");
+  await fechaComEsc(page);
 
-  // PAD-14 é planejada, então está no Backlog
+  // OFI-32 é planejada e fora da sprint 26 (a sprint tem 12 e 14), então está no Backlog
   await abre(page, app, "/agile?visao=backlog");
-  await page.locator('a.bl-linha[href="/tarefas/14"]').click();
-  await expect(gaveta(page)).toHaveAttribute("aria-label", /^PAD-14: /);
-  await page.keyboard.press("Escape");
+  await page.locator('a.bl-linha[href="/tarefas/32"]').click();
+  await expect(gaveta(page)).toHaveAttribute("aria-label", /^OFI-32: /);
+  await fechaComEsc(page);
 
   // SEM-70 é a mais antiga (idade de 23 d 3 h, a conta de RL-6): está entre as cinco de Relatórios
   await abre(page, app, "/agile?visao=relatorios");
   await page.locator(".rel-velhas a[href='/tarefas/70']").click();
   await expect(gaveta(page)).toHaveAttribute("aria-label", /^SEM-70: /);
-  await page.keyboard.press("Escape");
+  await fechaComEsc(page);
 
-  // Linha do tempo: a PAD-12 está na linha do EP-1. Se a linha não aparece sem clique, abra a faixa do EP-1 como faz
-  // agile-tempo.spec.ts (linha 305). Este seletor ainda não foi confirmado no navegador: é o primeiro a checar no eval_2.
+  // Linha do tempo: as linhas de cada épico nascem fechadas (LinhaDoTempo.tsx: `abertos` começa vazio). Abre o EP-1 pelo botão
+  // de expandir (o aria-label é "<nome do épico>: N histórias"); só então a linha da PAD-12 aparece, com o link `.lt-nome a`.
   await abre(page, app, "/agile?visao=tempo");
-  await page.locator('.lt-nome a[href="/tarefas/12"]').first().click();
+  await page.locator('button.agile-abre[aria-label^="Pão quente na hora certa:"]').click();
+  await page.locator('.lt-nome a[href="/tarefas/12"]').click();
   await expect(gaveta(page)).toHaveAttribute("aria-label", /^PAD-12: /);
 });
 
@@ -163,9 +186,9 @@ test("HG-2 (B-2, A-2, R-2): a gaveta mostra cada campo com o valor da resposta, 
   await expect(g.getByText("Custo", { exact: true })).toBeVisible();
   await expect(g.getByText("sem execução")).toHaveCount(0);
 
-  // a PAD-14 não tem execução: o custo dela é "sem execução", e não zero
+  // a OFI-32 não tem execução: o custo dela é "sem execução", e não zero
   await abre(page, app, "/agile?visao=backlog");
-  await page.locator('a.bl-linha[href="/tarefas/14"]').click();
+  await page.locator('a.bl-linha[href="/tarefas/32"]').click();
   await expect(gaveta(page).getByText("sem execução")).toBeVisible();
 });
 
@@ -178,8 +201,8 @@ test("HG-3 (B-3, A-2, R-3): pontos mudam na gaveta e a linha de trás mostra o v
   await historia(page, "PAD-12").locator("a.agile-titulo").click();
   await gaveta(page).locator(".conversa-detalhes button.campo").filter({ has: page.locator(".agile-pontos") }).click();
   await page.locator('.agile-lista[aria-label="Pontos"]').locator("button", { has: page.locator('.agile-pontos:text-is("5")') }).click();
-  // a linha de trás (a árvore) pede de novo depois da gravação: 5 pontos na PAD-12
-  await expect(historia(page, "PAD-12").locator(".agile-pontos")).toHaveText("5");
+  // a linha de trás (a árvore) pede de novo depois da gravação: o selo da PAD-12 passa a "5 pontos, medido até agora"
+  await expect(historia(page, "PAD-12").locator(".agile-pontos")).toHaveText(/^5 pontos/);
 });
 
 // B-4, B-10, A-3, R-4: o link leva à página, o Ctrl+clique abre a página sem a gaveta, e não há botão Comentar.
@@ -277,7 +300,7 @@ test("HG-7 (B-7, A-4, R-7): tocar fora fecha a gaveta e não aciona o link de ba
   const app = await start();
   await monta(page);
   await abre(page, app, "/agile?visao=backlog&ver=12");
-  const alvo = page.locator('a.bl-linha[href="/tarefas/14"]');
+  const alvo = page.locator('a.bl-linha[href="/tarefas/32"]');
   const caixa = (await alvo.boundingBox())!;
   const x = caixa.x + caixa.width / 2;
   const y = caixa.y + caixa.height / 2;
@@ -287,14 +310,16 @@ test("HG-7 (B-7, A-4, R-7): tocar fora fecha a gaveta e não aciona o link de ba
   await page.mouse.down();
   await page.mouse.up();
   await expect(gaveta(page)).toBeHidden();
-  await expect(page).not.toHaveURL(/\/tarefas\/14/);
+  await expect(page).not.toHaveURL(/\/tarefas\/32/);
   await expect(page).toHaveURL(/visao=backlog/);
 
   // 390: a gaveta tem 390 − 24 = 366 px, e os 24 px da esquerda são o fundo que fecha
   await abre(page, app, "/agile?visao=backlog&ver=12", 390, TELA.height);
   const g = gaveta(page);
   await expect(g).toBeVisible();
-  expect((await g.boundingBox())!.width).toBe(390 - FAIXA_FORA);
+  await assentou(g);
+  // 390 − 24 = 366 (toBeCloseTo: boundingBox devolve float)
+  expect((await g.boundingBox())!.width).toBeCloseTo(390 - FAIXA_FORA, 0);
   await page.mouse.click(FAIXA_FORA / 2, 300);
   await expect(g).toBeHidden();
   await expect(page).not.toHaveURL(/\/tarefas\//);
@@ -313,6 +338,8 @@ test("HG-8 (B-8, A-3, R-12): Enter abre pelo teclado, o Tab fica na gaveta, Esc 
   expect(await page.evaluate(() => !!document.activeElement?.closest("dialog.gaveta"))).toBe(true);
   await page.keyboard.press("Escape");
   await expect(gaveta(page)).toBeHidden();
+  // o Esc volta no histórico (o endereço perde o `ver`): só então o próximo `goto` não corta essa volta
+  await expect(page).not.toHaveURL(/ver=/);
   await expect(cartao).toBeFocused();
 
   for (const [idioma, fechar] of [
@@ -326,6 +353,7 @@ test("HG-8 (B-8, A-3, R-12): Enter abre pelo teclado, o Tab fica na gaveta, Esc 
     await expect(gaveta(page).getByRole("button", { name: fechar, exact: true })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(gaveta(page)).toBeHidden();
+    await expect(page).not.toHaveURL(/ver=/);
   }
 });
 
@@ -336,10 +364,11 @@ test("HG-9 (B-9, A-7, R-12): a 1272 × 649 o cabeçalho cabe sem rolar; a 984 e 
   await abre(page, app, "/agile?visao=quadro&ver=12", TELA.width, TELA.height);
   const g = gaveta(page);
   await expect(g).toBeVisible();
+  await assentou(g);
   const caixa = (await g.boundingBox())!;
-  // 1272 − 640 = 632: a gaveta começa em x = 632 e tem 640 de largura
-  expect(caixa.x).toBe(TELA.width - LARGURA_GAVETA);
-  expect(caixa.width).toBe(LARGURA_GAVETA);
+  // 1272 − 640 = 632: a gaveta começa em x = 632 e tem 640 de largura (toBeCloseTo: meio pixel de folga no float)
+  expect(caixa.x).toBeCloseTo(TELA.width - LARGURA_GAVETA, 0);
+  expect(caixa.width).toBeCloseTo(LARGURA_GAVETA, 0);
   expect(await g.evaluate((el) => el.scrollTop)).toBe(0);
   for (const rotulo of [
     g.getByRole("heading", { level: 2 }),
@@ -355,12 +384,12 @@ test("HG-9 (B-9, A-7, R-12): a 1272 × 649 o cabeçalho cabe sem rolar; a 984 e 
   const semRolagemLateral = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
   await page.setViewportSize({ width: 984, height: TELA.height });
   // min(640, 984) = 640
-  expect((await g.boundingBox())!.width).toBe(LARGURA_GAVETA);
+  expect((await g.boundingBox())!.width).toBeCloseTo(LARGURA_GAVETA, 0);
   expect(await semRolagemLateral()).toBe(true);
 
   await page.setViewportSize({ width: 390, height: TELA.height });
   // 390 − 24 = 366
-  expect((await g.boundingBox())!.width).toBe(390 - FAIXA_FORA);
+  expect((await g.boundingBox())!.width).toBeCloseTo(390 - FAIXA_FORA, 0);
   expect(await semRolagemLateral()).toBe(true);
 
   for (const tema of ["light", "dark"] as const) {
