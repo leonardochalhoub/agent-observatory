@@ -15,6 +15,7 @@ import { diaCurto, tk } from "@/components/format";
 import { useIdioma } from "@/components/Idioma";
 import { Quadro } from "@/components/Quadro";
 import { Autonomia } from "@/components/tokenomics/autonomia";
+import { Beaba } from "@/components/tokenomics/beaba";
 import { ApresentacaoBotao } from "@/components/tokenomics/apresentacao";
 import { Cena, RECORTE } from "@/components/tokenomics/cena";
 import { CamadasEntraSai } from "@/components/tokenomics/camadas";
@@ -246,6 +247,7 @@ export default function Page() {
         </section>
         <CamadasEntraSai periodo={e.p} de={de} ate={ate} factory={e.f || null} camada={camada} mudaCamada={mudaCamada} irPara={escolheDatas} />
         <Centavo dados={dados} de={de} ate={ate} factory={e.f || null} />
+        <Beaba periodo={e.p} de={de} ate={ate} factory={e.f || null} tarefa={escolhida !== null} c={c} />
         <section id="b5">
           <Equipe c={c} eq={eq} cfg={CONFIG.equipe} quantos={quantos} padrao={padrao} tamanho={tamanho} escolheTamanho={escolheTamanho} mudaQuantos={setQuantos} horasUteis={HORAS_UTEIS} terceira={dados.terceira} tudo={tudo} fontes={fontes} abre={abre} />
         </section>
@@ -280,7 +282,7 @@ export default function Page() {
           <Como c={c} dados={dados} fontes={fontes} horasUteis={HORAS_UTEIS} abre={abre} />
         </section>
         <div className="fim leg">
-          <p>{tk("Dados gerados em {data}. Letras: Geist (© Vercel) e Fraunces (© The Fraunces Project Authors), licença SIL Open Font License 1.1. Desenhos próprios; fotos com crédito na legenda.", { data: gerado ? diaCurto(gerado) : tk("sem dado") })}</p>
+          <p>{tk("Dados gerados em {data}. Letras: Geist (© Vercel), licença SIL Open Font License 1.1. Desenhos próprios; fotos com crédito na legenda.", { data: gerado ? diaCurto(gerado) : tk("sem dado") })}</p>
         </div>
         <dialog ref={dlg} aria-labelledby="dlg-h" onClose={fecha}>
           {janela && (
