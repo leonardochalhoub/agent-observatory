@@ -192,6 +192,7 @@ Reverter os arquivos da folha. Os arquivos gravados na pasta da aba ficam onde e
 ## Papéis
 - supervisor: Lúcia | agentspec:architect:genai-architect
 - worker: Teo | especialista-dados-ts
+- juiz: Vera | agentspec:python:code-reviewer
 
 ## Observability Hooks
 (none)
