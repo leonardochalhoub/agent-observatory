@@ -15,9 +15,10 @@ supersedes: (none)
 touches_paths:
   - src/server/agile/sprints.ts
   - src/server/agile/rituais.ts
+  - tests/unit/agile-registros-legados.spec.ts
 creates_paths: []
 source_note: "F18a agile-registros-legados"
-created: 2026-12-26T20:57:09Z
+created: 2026-12-26T20:57:52Z
 tags: []
 owner: (none)
 priority: P1
@@ -54,12 +55,12 @@ Preservar registros válidos de sprint e ritual ao acrescentar um evento a arqui
 - **B-2** — Depois de desfazer um ritual cujo registro de aceite válido termina sem LF, os dois eventos devem ocupar linhas JSON distintas e o ritual deve ficar desfeito. [pedido: "os defeitos confirmados foram corrigidos"]
 
 ## Bordas
-- entrada: último registro válido sem LF em ambos os arquivos.
-- legado: arquivos ausentes, vazios ou já terminados por LF conservam o comportamento atual.
-- colisao: preservar ordem e conteúdo dos registros, acrescentando apenas a separação necessária.
-- tempo: fixtures fixam data e sprint.
-- falha: manter os erros de escrita existentes. Preserve a gravação aditiva.
-- real: as provas criam arquivos temporários com registros fictícios.
+- entrada: último registro válido sem LF em ambos os arquivos. (eval_1)
+- legado: arquivos ausentes, vazios ou já terminados por LF conservam o comportamento atual. (eval_1)
+- colisao: preservar ordem e conteúdo dos registros, acrescentando apenas a separação necessária. (eval_1)
+- tempo: fixtures fixam data e sprint. (eval_1)
+- falha: manter os erros de escrita existentes. Preserve a gravação aditiva. (eval_1)
+- real: n/a — a prova usa apenas dados fictícios.
 
 ## Success Criteria
 
