@@ -47,9 +47,9 @@ execution_backend: any
 signed_off: true
 signed_off_by: dono:item-335:e4809
 signed_off_at: 2026-12-26T09:04:39Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T09:24:01Z
 evidence_refs: []
 
 tests:
@@ -60,6 +60,10 @@ tests:
     - tests/fixtures/idioma/pessoas.arquivos
     - tests/fixtures/idioma/pessoas.json
 signed_off_sig: hmac-sha256-v3:705d1b9b:7fba3ad2481efac020f4c6165d0b24a693aa03ddd86a5cca92dff712d5417af0
+accepted_tier: 1
+accepted_attempt_id: 57b27b14-225b-492b-82b8-3a3abfa1e2ce
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:7fba3ad2481efac020f4c6165d0b24a693aa03ddd86a5cca92dff712d5417af0
+acceptance_record_digest: sha256:a07876526042152303e746db0bc1cddf1115fa144702a06734e47a1ad76037cb
 ---
 
 # Visão Pessoas na aba Agile e subtarefas na gaveta da história
