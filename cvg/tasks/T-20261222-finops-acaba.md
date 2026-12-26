@@ -1,0 +1,148 @@
+---
+id: T-20261222-finops-acaba
+title: "FinOps: rótulo legível e total nos tokens"
+titulo: "Rótulo legível e total nas pilhas de tokens"
+status: ready
+format_version: 3
+profile: standard
+effort: S
+budget_iterations: 5
+agent: any
+parent: (none)
+depends_on: []
+supersedes: (none)
+
+touches_paths:
+  - src/components/DiaADia.tsx
+  - src/app/globals.css
+  - tests/e2e/finops-desenho.spec.ts
+creates_paths: []
+source_note: "F18a finops-acaba"
+created: 2026-12-26T08:40:12Z
+tags: []
+owner: (none)
+priority: P1
+severity: feature
+due_date: (none)
+precondition: (none)
+blocked_reason: (none)
+security_class: (none)
+source_action_item: (none)
+tracker_ref: (none)
+execution_backend: any
+accepted: false
+accepted_by: (none)
+accepted_at: (none)
+evidence_refs: []
+
+tests:
+  paths:
+    - tests/e2e/finops-desenho.spec.ts
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
+---
+Papel: worker Bia | especialista-telas; leia a definição dela e atue como tal.
+
+# FinOps: rótulo legível e total nas pilhas de tokens
+
+## Pedido do dono
+"Os gráficos estão nota 7 e podem ficar melhores."
+
+## Behavior
+- **B-1** — em `src/app/globals.css`, a regra `.dias .rotulo-valor` ganha `paint-order: stroke; stroke: var(--color-subtle); stroke-width: 4px; stroke-linejoin: round;` e mantém 12 px e `fill: var(--color-body)`. [pedido: "Os gráficos estão nota 7 e podem ficar melhores"]
+- **B-2** — em `src/components/DiaADia.tsx`, o painel de tokens escreve acima de cada pilha o total das séries ligadas, formatado com `curto` (o mesmo do eixo), só quando há até 12 baldes; dia sem execução ou total zero não tem rótulo. Um `LabelList` só, na última série ligada da pilha, com o `RotuloDaBarra` que já existe. A margem de cima do painel passa a 20 px quando há rótulo (a área de plotagem não muda). Nenhum texto novo, clique e balão não mudam. [pedido: "Os gráficos estão nota 7 e podem ficar melhores"]
+
+## Context
+`Painel`, `paineis`, `Grafico`, `margem` e `RotuloDaBarra` em `src/components/DiaADia.tsx`.
+
+## Goal
+Todo valor escrito se lê sem a grade por cima, e o total de tokens de cada dia se lê sem passar o mouse. Não edite `tests/`.
+
+## Vermelho na base
+`tests/e2e/finops-desenho.spec.ts` DS-9 e DS-10: não há contorno nem rótulo nos tokens.
+
+## Bordas
+- entrada: dia sem dado não ganha rótulo (tests/e2e/finops-desenho.spec.ts, DS-10)
+- legado: os rótulos de US$ e chamadas seguem centrados (tests/e2e/finops-desenho.spec.ts, DS-8)
+- colisao: n/a — nada escreve dado
+- tempo: n/a — só desenho
+- falha: n/a — sem I/O
+- real: n/a — a SUPERVISORA olha a prévia com dado real
+
+## Success Criteria
+
+```bash
+# eval_1: tipos e idioma
+eval_1() {
+  cd "$(git rev-parse --show-toplevel)" && npm run typecheck && npx vitest run tests/unit/idioma.spec.ts
+}
+# eval_2: os rótulos na tela
+eval_2() {
+  cd "$(git rev-parse --show-toplevel)" && export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib" && npm run build && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/finops-desenho.spec.ts
+}
+```
+
+## Validation Card
+
+```yaml
+success_criteria:
+  - id: eval_1
+    description: "tipos e idioma"
+    runnable: bash
+    check_type: deterministic
+    verifies: [B-1, B-2]
+    terminal: true
+    expected_duration_sec: 90
+  - id: eval_2
+    description: "DS: rótulos na tela"
+    runnable: bash
+    check_type: deterministic
+    verifies: [B-1, B-2]
+    terminal: true
+    expected_duration_sec: 180
+retry_policy:
+  max_iterations: 3
+  circuit_breaker_no_progress: 2
+  on_terminal_failure: park_with_context
+agent_contract:
+  version: 2
+  read: [intent, behavior, contract, guardrails]
+  produce: [code]
+  required_tools: [git, bash]
+  timeout_minutes: 15
+  sandbox_type: host
+  output_artifacts: []
+  mcp_dependencies: []
+  emit: [pass, fail, retry_with_reason, parked_with_context]
+  backend_metadata: {}
+```
+
+## Exit Check
+
+```bash
+eval_1
+eval_2
+```
+
+## Papéis
+- supervisor: Lia | agentspec:architect:genai-architect
+- worker: Bia | especialista-telas
+- juiz: Bruno | agentspec:python:code-reviewer
+
+## Rollback Plan
+
+Reverter os arquivos da folha; estacionar com contexto.
+
+## Observability Hooks
+(none)
+
+## Anti-Patterns
+- editar qualquer teste existente ou os dois testes da folha
+- mexer em tela, dado ou estilo que o contrato não cita; cor fixa nova
+
+## Do-Not-Touch
+- `src/lib/*`, `src/server/label.ts`, `src/server/derive.ts`, os testes
+
+## Open Questions
+(none)
