@@ -96,7 +96,8 @@ test("PB-5 Esc fecha o painel e devolve o foco a Personalizado; clicar fora fech
   await expect(personalizado(page)).toBeFocused();
   await personalizado(page).click();
   await expect(painel(page)).toBeVisible();
-  await page.getByTestId("dashboard-periodo").click(); // texto parado: os cartões viraram links
+  // tarefa 327: o painel abre da faixa por cima da direita desta linha; o clique fora é na ponta esquerda
+  await page.getByTestId("dashboard-periodo").click({ position: { x: 4, y: 4 } }); // texto parado: os cartões viraram links
   await expect(painel(page)).toBeHidden();
   await expect(botao(page, "Semana")).toHaveAttribute("aria-pressed", "true");
   expect(page.url()).not.toContain("periodo=");

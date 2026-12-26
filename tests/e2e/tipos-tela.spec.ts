@@ -235,7 +235,7 @@ test("TT-14: Personalizado, o da faixa, pede as datas e mantém a factory", asyn
   await expect.poll(() => pedidos.map(String)).toContain("periodo=intervalo&factory=horta&from=2026-12-01&to=2026-12-05");
 });
 
-test("TT-15: período com 44 px abaixo de 1200; a 984, período e Ao vivo numa linha só", async ({ page, start }) => {
+test("TT-15: período com 44 px abaixo de 1200; a 984, factory e Ao vivo na linha 1 e o período na linha 2", async ({ page, start }) => {
   const app = await start();
   await page.setViewportSize({ width: 984, height: 662 });
   await abre(page, app.url("/tipos-de-tarefas"));
@@ -244,7 +244,12 @@ test("TT-15: período com 44 px abaixo de 1200; a 984, período e Ao vivo numa l
   const personalizado = (await page.getByRole("button", { name: "Personalizado", exact: true }).boundingBox())!;
   const vivo = (await page.locator(".ao-vivo").boundingBox())!;
   expect(periodo.height).toBeGreaterThanOrEqual(44);
-  for (const caixa of [personalizado, vivo]) expect(Math.abs(caixa.y + caixa.height / 2 - (periodo.y + periodo.height / 2))).toBeLessThan(8);
+  // tarefa 327: o grupo inteiro numa linha, abaixo da linha da factory e do Ao vivo
+  const nome = (await page.getByTestId("faixa-nome").boundingBox())!;
+  const meio = (c: { y: number; height: number }) => c.y + c.height / 2;
+  expect(Math.abs(meio(personalizado) - meio(periodo))).toBeLessThan(8);
+  expect(Math.abs(meio(vivo) - meio(nome))).toBeLessThan(8);
+  expect(periodo.y).toBeGreaterThanOrEqual(vivo.y + vivo.height);
 });
 
 test("TT-16: a 1272 nenhuma linha da lista aparece cortada ao meio", async ({ page, start }) => {

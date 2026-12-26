@@ -295,7 +295,7 @@ test.describe("ao vivo em todas as telas", () => {
     await expect(na).toBeVisible();
     await page.clock.runFor(1_000);
     const primeira = (await na.boundingBox())!;
-    expect(Math.round(primeira.height), "altura final").toBe(32);
+    expect(Math.round(primeira.height), "altura final").toBe(28); // tarefa 327: na faixa a pílula tem 28 px
     expect(await page.locator("body").innerText(), "nunca reconectando").not.toMatch(/reconectando/);
     solta();
     await expect(page.getByText("Carregando", { exact: true })).toHaveCount(0);

@@ -150,7 +150,7 @@ test("PI-6: cabe na janela do dono e na menor, nos dois temas: nada corta, nada 
     const cortes = await page.locator(".indicador :is(h2, p)").evaluateAll((es) => es.filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent));
     expect(cortes, `${width}: texto cortado`).toEqual([]);
     const alvos = await page.locator('[data-testid^="periodo-"]').evaluateAll((es) => es.map((e) => e.getBoundingClientRect().height));
-    expect(Math.min(...alvos), `${width}: altura dos botões de período`).toBeGreaterThanOrEqual(width === 390 ? 44 : 36);
+    expect(Math.min(...alvos), `${width}: altura dos botões de período`).toBeGreaterThanOrEqual(width >= 1200 ? 28 : 44); // tarefa 327: 28 px de 1200 para cima, 44 px abaixo
     if (width > 900) {
       const topos = await page.locator('[data-testid^="indicador-"]').evaluateAll((es) => es.map((e) => Math.round(e.getBoundingClientRect().top)));
       expect(new Set(topos).size, `${width}: os quatro na mesma linha`).toBe(1);

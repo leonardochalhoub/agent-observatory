@@ -26,7 +26,8 @@ const vigia = (page: Page) => page.getByTestId("vigia");
 const titulo = (page: Page) => page.locator(".quadro-cab h2");
 /** A linha só se mede assentada: sem conexão, a pílula do quadro ocupa a direita e quebra a linha, com ou sem o Vigia (folha ao-vivo-em-todas: a pílula é o aviso). */
 const assentada = async (page: Page) => {
-  await expect(page.locator(".quadro-cab .ao-pilula")).not.toHaveAttribute("data-estado", "sem-conexao");
+  // tarefa 327: a pílula mora na faixa, não mais no quadro
+  await expect(page.locator("[data-testid=faixa] .ao-pilula")).not.toHaveAttribute("data-estado", "sem-conexao");
   await expect(page.getByTestId("quadro")).toHaveAttribute("aria-busy", "false");
 };
 
