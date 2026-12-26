@@ -90,12 +90,15 @@ test("LN-6 (B-8): três idiomas, dois temas e 1248, 984 e 390 px sem rolagem hor
     await expect(page.getByLabel("Filtrar colunas")).toBeVisible();
     await expect(page.locator("[data-contador]")).toHaveAttribute("aria-live", "polite");
   }
-  await page.getByRole("radio", { name: "Español (España)", exact: true }).dispatchEvent("click");
+  // o seletor de idioma só está à vista em tela larga
+  await page.setViewportSize({ width: 1248, height: 790 });
+  await page.getByRole("radio", { name: "Español (España)", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Linaje");
   await expect(page).toHaveURL(/\/linaje$/);
-  await page.getByRole("radio", { name: "English (United States)", exact: true }).dispatchEvent("click");
+  await page.getByRole("radio", { name: "English (United States)", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Lineage");
   await expect(page).toHaveURL(/\/lineage$/);
+  await page.setViewportSize({ width: 390, height: 844 });
   const altura = await page.locator("table.colunas tbody tr").first().evaluate((tr) => tr.getBoundingClientRect().height);
   expect(altura, "linha de coluna a 390 px").toBeGreaterThanOrEqual(44);
 });
