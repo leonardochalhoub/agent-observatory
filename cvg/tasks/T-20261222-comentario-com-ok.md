@@ -1,7 +1,7 @@
 ---
 id: T-20261222-comentario-com-ok
 title: "Rascunho do supervisor: publicar com o seu ok, não publicar, e o aviso da publicação"
-titulo: "Rascunho do supervisor: publicar com o seu ok, não publicar, e o aviso da publicação"
+titulo: "Rascunho do supervisor só entra na história com o seu ok"
 status: ready
 format_version: 3
 profile: standard
@@ -192,7 +192,7 @@ Reverter os arquivos da folha. Os rascunhos e as decisões já gravados em `pain
 
 ## Do-Not-Touch
 - testes existentes, congelados (o eval roda, o executor não muda): `tests/unit/conversas.spec.ts`, `tests/unit/comentario-conversa.spec.ts`, `tests/unit/comentario-aviso.spec.ts`, `tests/unit/comentario-rotas.spec.ts`, `tests/unit/comentario-tela.spec.ts`, `tests/unit/comentario-orca-falso.ts`, `tests/e2e/comentario-conversa.spec.ts`, `tests/e2e/comentario-orca.ts`, `tests/e2e/conversa-na-tarefa.spec.ts`, `tests/fixtures/idioma/**`; os novos desta folha (`tests/unit/comentario-rascunho.spec.ts`, `tests/unit/comentario-decisao.spec.ts`, `tests/e2e/comentario-com-ok.spec.ts`) só mudam se o contrato mudar antes
-- `src/server/comentarios.ts` além do parâmetro `publicado` (a parte 1 não muda); `src/server/redact.ts` (só se usa); `src/server/runtime.ts`, `src/server/db.ts`, `src/server/adapters/**` (só leitura)
+- `src/server/redact.ts` (só se usa); `src/server/runtime.ts`, `src/server/db.ts`, `src/server/adapters/**` (só leitura)
 - `src/components/ComentarioDono.tsx`, `src/components/comentario-dono.css`, `src/i18n/conversa.json`, `src/i18n/tokenomics.json`, `src/i18n/principal.json`, `src/app/tarefas/**`
 - `CLAUDE.md`, `.claude/**`, `cvg/**` (exceto esta folha), `tasks/_state.yaml`, o `painel.jsonl` real do dono
 
