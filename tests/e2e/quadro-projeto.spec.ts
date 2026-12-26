@@ -4,7 +4,7 @@
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./app";
 import { cartao, cena as cenaDashboard, type Colunas, quadroFalso } from "./dashboard-cena";
 
@@ -243,5 +243,121 @@ test("QP-7 o link para um cartão recolhido das tarefas o revela, no computador 
     await page.goto(app.url("/?historia=409"));
     await expect(link(page, 409), `${width}`).toBeFocused();
     await expect(link(page, 409), `${width}`).toBeInViewport();
+  }
+});
+
+// Ajustes do quadro de projeto (folha quadro-projeto-ajustes, B-1 a B-7). Mesmas rotas simuladas e mesma cena das QP acima.
+const faixaDe = (page: Page, nome: string) => painel(page).locator("section.qe-faixa").filter({ has: page.locator(".qe-faixa-cab b", { hasText: new RegExp(`^${nome}$`) }) });
+/** Texto de um elemento com os espaços normalizados (o `textContent` não põe espaço entre elementos). */
+const texto = async (loc: Locator) => ((await loc.textContent()) ?? "").replace(/\s+/g, " ").trim();
+
+test("AJ-1 (B-1, R-1): a sigla vem no começo do nome do cartão, na linha do título, e não abaixo dele", async ({ page, start }) => {
+  const app = await sobe(start);
+  await prepara(page);
+  await page.setViewportSize({ width: 1272, height: 649 });
+  await page.goto(app.url("/agile?visao=quadro&sprint=tudo"));
+  const titulo = item(page, 101).locator('[data-testid="quadro-titulo"]');
+  const sigla = titulo.locator(".agile-chave");
+  await expect(sigla).toHaveText("LAU-101");
+  expect(await texto(titulo), "a sigla antes do título, com um espaço").toMatch(/^LAU-101 Pagamento na hora/);
+  // a sigla está na primeira linha do título: a caixa dela começa a menos de 20 px do topo da caixa do título
+  const [s, t] = [(await sigla.boundingBox())!, (await titulo.boundingBox())!];
+  expect(s.y - t.y, "sigla na primeira linha do título").toBeLessThan(20);
+  await expect(item(page, 101).locator(".qe-alto .agile-chave"), "nenhuma sigla abaixo do título").toHaveCount(0);
+});
+
+test("AJ-2 (B-2, R-1): o cabeçalho de cada épico começa pela sigla, com um espaço de texto, e o nome fica no <b>", async ({ page, start }) => {
+  const app = await sobe(start);
+  await prepara(page);
+  await page.setViewportSize({ width: 1272, height: 649 });
+  await page.goto(app.url("/agile?visao=quadro&sprint=tudo"));
+  for (const [chave, nome] of [["EP-1", "Checkout sem atrito"], ["EP-2", "Catálogo confiável"]] as const) {
+    const cab = faixaDe(page, nome).locator(".qe-faixa-cab");
+    await expect(cab.locator("b"), chave).toHaveText(nome);
+    expect(await texto(cab), chave).toMatch(new RegExp(`^${chave} ${nome}`));
+  }
+});
+
+test("AJ-3 (B-3): história concluída não diz (em aberto), mesmo que o servidor a mande como aberta; em andamento continua dizendo", async ({ page, start }) => {
+  const app = await sobe(start);
+  await prepara(page);
+  // o servidor manda a 103 (concluída) como aberta: é o defeito da prévia (relatório 333, item 2); a rota mais nova vence a de prepara
+  await page.route(/\/api\/agile\/trabalho(\?.*)?$/, (r) => r.fulfill({ json: { custos: {}, parciais: [], tempos: { ...TEMPOS, "103": { previstoMin: 150, realMin: 180, aberta: true } }, epicos: {}, passagens: {} } }));
+  await page.setViewportSize({ width: 1272, height: 649 });
+  await page.goto(app.url("/agile?visao=quadro&sprint=tudo"));
+  await expect(item(page, 103)).toContainText(/Tempo previsto 2\sh\s30 · real 3\sh/);
+  await expect(item(page, 103)).not.toContainText("(em aberto)");
+  await expect(item(page, 101)).toContainText(/real 2\sh \(em aberto\)/);
+});
+
+test("AJ-4 (B-4): a soma do épico fica na linha do nome, no cabeçalho da faixa, e não depois dos cartões", async ({ page, start }) => {
+  const app = await sobe(start);
+  await prepara(page);
+  await page.setViewportSize({ width: 1272, height: 649 });
+  await page.goto(app.url("/agile?visao=quadro&sprint=tudo"));
+  const faixa = faixaDe(page, "Checkout sem atrito");
+  const cab = faixa.locator(".qe-faixa-cab");
+  // nome · N histórias · valor · pontos, numa linha só: o nome é o <b>, e a soma vem depois dele com " · "
+  expect(await texto(cab), "linha do nome").toMatch(/Checkout sem atrito · 2 histórias · ≈\sUS\$\s162,70 \(parcial\) · 13 pontos/);
+  const soma = somaEpico(page, "EP-1");
+  await expect(soma).toBeVisible();
+  expect(await soma.evaluate((e) => !!e.closest(".qe-faixa-cab")), "soma dentro do cabeçalho da faixa").toBe(true);
+  const [c, s] = [(await cab.boundingBox())!, (await soma.boundingBox())!];
+  const meio = s.y + s.height / 2;
+  expect(meio, "a soma está na altura do cabeçalho").toBeGreaterThanOrEqual(c.y);
+  expect(meio).toBeLessThanOrEqual(c.y + c.height);
+  if (await faixa.locator(".quadro-grade").count()) {
+    const grade = (await faixa.locator(".quadro-grade").boundingBox())!;
+    expect(s.y + s.height, "a soma vem antes dos cartões").toBeLessThanOrEqual(grade.y);
+  }
+});
+
+test("AJ-5 (B-5, prova 1272 × 649): o total fica no alto, na linha de Quadro do projeto, e o total e a soma do primeiro épico se veem sem rolar", async ({ page, start }) => {
+  const app = await sobe(start);
+  await prepara(page);
+  await page.setViewportSize({ width: 1272, height: 649 });
+  await page.goto(app.url("/agile?visao=quadro&sprint=tudo"));
+  await expect(total(page)).toBeVisible();
+  const cab = (await painel(page).locator(".quadro-cab").boundingBox())!;
+  expect(await total(page).evaluate((e) => !!e.closest(".quadro-cab")), "total dentro do cabeçalho do quadro").toBe(true);
+  const t = (await total(page).boundingBox())!;
+  expect(t.y + t.height / 2, "total na altura de Quadro do projeto").toBeGreaterThanOrEqual(cab.y);
+  expect(t.y + t.height / 2).toBeLessThanOrEqual(cab.y + cab.height);
+  // 649 px de janela: a conta é a caixa dentro de 0 a 649, sem rolar
+  for (const caixa of [t, (await somaEpico(page, "EP-1").boundingBox())!]) {
+    expect(caixa.y, "começa dentro da janela").toBeGreaterThanOrEqual(0);
+    expect(caixa.y + caixa.height, "termina dentro da janela de 649 px").toBeLessThanOrEqual(649);
+  }
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
+
+test("AJ-6 (B-6): as abas da aba Agile têm a mesma borda, altura e letra em todas as visões", async ({ page, start }) => {
+  const app = await sobe(start);
+  await prepara(page);
+  await page.setViewportSize({ width: 1272, height: 649 });
+  await page.goto(app.url("/agile?visao=quadro&sprint=tudo"));
+  const botoes = page.locator(".agile-visoes button");
+  const n = await botoes.count();
+  expect(n).toBeGreaterThanOrEqual(3);
+  for (let i = 0; i < n; i++) {
+    await botoes.nth(i).click();
+    await expect(botoes.nth(i), `visão ${i}`).toHaveAttribute("aria-pressed", "true");
+    const medidas = await botoes.evaluateAll((es) => es.map((e) => { const c = getComputedStyle(e); return `${c.borderTopWidth} ${c.borderTopStyle} ${Math.round(e.getBoundingClientRect().height)}px ${c.fontSize}`; }));
+    expect([...new Set(medidas)], `visão ${i}`).toEqual(["0px none 28px 13px"]);
+  }
+});
+
+test("AJ-7 (B-7): em Épicos, Fechar todos fica na linha da busca de 1248 a 1300 px", async ({ page, start }) => {
+  const app = await sobe(start);
+  await prepara(page);
+  await page.goto(app.url("/agile?visao=epicos"));
+  const todos = page.locator(".agile-todos");
+  const busca = page.locator(".agile-busca").first();
+  await expect(todos).toBeVisible();
+  // a largura muda sem recarregar; com o mínimo de 220 px o botão cai em 1248 (faltam poucos pixels), com 200 px cabe
+  for (let largura = 1248; largura <= 1300; largura += 4) {
+    await page.setViewportSize({ width: largura, height: 649 });
+    const [a, b] = [(await todos.boundingBox())!, (await busca.boundingBox())!];
+    expect(Math.abs(a.y - b.y), `largura ${largura} px`).toBeLessThan(4);
   }
 });
