@@ -62,7 +62,7 @@ describe("IU-3: as linhas dos indicadores", () => {
   });
   test("em espanhol", () => {
     expect(em("es", todas("ayer"))).toEqual([
-      "▲ 20% vs. ayer", "▼ 20% frente a ayer", "0% frente a ayer", "antes: 0", null,
+      "▲ 20% vs. ayer", "▼ 20% vs. ayer", "0% vs. ayer", "antes: 0", null,
       "1510 de 1870 etapas · ▲ 32 puntos", "1 de 1 etapa", "51 de 100 etapas · ▲ 1 punto", "ninguna etapa en el período",
       "ahora", "hace 5 min", "hace 2 h", "hace 1 día", "hace 2 días",
     ]);
