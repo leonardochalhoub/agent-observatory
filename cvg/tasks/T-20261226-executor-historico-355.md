@@ -42,15 +42,8 @@ tests:
     - tests/e2e/executor-historico-355.spec.ts
 signed_off: true
 signed_off_by: supervisor:Loggerhead
-signed_off_at: 2026-12-26T18:46:34Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:ad158b28f003aa357702bc3294fae960bdef85a028b3befc0690ae95abdd457e
-accepted: true
-accepted_by: leochalhoub
-accepted_at: 2026-12-26T18:39:54Z
-accepted_tier: 1
-accepted_attempt_id: 2cff55ff-8600-4463-8599-396cb3edb849
-accepted_authorization_ref: hmac-sha256-v3:705d1b9b:7aebe69af7466c1751fde8d91cb6a6ed8c364105413bb62e1879e1122df43a29
-acceptance_record_digest: sha256:1bc7400880224ed08871e8fcf00450713f2f0891ab543a1e0206159d031ea6ee
+signed_off_at: 2026-12-26T18:48:31Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:3965cea82eec6e23845b6612fa950073e8c4da7b38cbba9a5924f58d50ef60c3
 ---
 
 Papel: worker Bento | task-architect.
