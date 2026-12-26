@@ -15,11 +15,11 @@ created: 2026-12-26T15:15:00Z
 touches_paths:
   - config/prices.json
 creates_paths: []
-signed_off: true
+signed_off: false
 accepted: false
-signed_off_by: dono:e5139
-signed_off_at: 2026-12-26T15:23:48Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:663af248b71e5cee91a9c301ab2c206250915056af919ed26d8b441deccf49c8
+tests:
+  paths:
+    - tests/unit/pricing.spec.ts
 ---
 
 # Custo dos modelos Luna e Sol
@@ -43,12 +43,12 @@ Use o padrão das linhas OpenAI existentes. Fonte https://developers.openai.com/
 
 ## Bordas
 
-- entrada: a faixa conta a entrada nova e a entrada em cache.
-- legado: a tarifa Astra e as linhas Anthropic seguem valendo.
-- colisao: cada modelo tem duas faixas com limites diferentes.
-- tempo: a vigência começa em 26/12/2026.
-- falha: uso inválido segue aparecendo sem custo.
-- real: o SUPERVISOR confere a sessão do piloto em banco isolado.
+- entrada: a faixa conta a entrada nova e a entrada em cache (eval_1).
+- legado: a tarifa Astra e as linhas Anthropic seguem valendo (eval_1).
+- colisao: cada modelo tem duas faixas com limites diferentes (eval_1).
+- tempo: a vigência começa em 26/12/2026 (eval_1).
+- falha: uso inválido segue aparecendo sem custo (eval_1).
+- real: o SUPERVISOR confere a sessão do piloto em banco isolado (eval_2).
 
 ## Success Criteria
 
@@ -98,6 +98,12 @@ agent_contract:
 ```bash
 eval_1 && eval_2
 ```
+
+## Papéis
+
+- supervisor: Codex | agentspec:architect:genai-architect
+- worker: Luna | agentspec:python:python-developer
+- juiz: Vera | agentspec:python:code-reviewer
 
 ## Rollback Plan
 
