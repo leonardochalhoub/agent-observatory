@@ -4,7 +4,7 @@ import type { EstadoAgente } from "../lib/estado";
 import type { Papel } from "../lib/papel";
 import type { OrcaState } from "./adapters/orca";
 import type { Db } from "./db";
-import { calcularEstado, type EntradaEstado } from "./estado";
+import { calcularEstado, type EntradaEstado, pastaDoLaco, saidasDoCodex, terminouNaPasta } from "./estado";
 import { esperasDoGithub } from "./espera-github";
 import { idDoDespacho, judgments, primeirosPedidos } from "./metrics";
 import { FECHADOS, voltas } from "./volta";
@@ -305,6 +305,30 @@ function veredictoDe(verdict: string | null): "aceito" | "refutado" | null {
   return verdict === "UPHELD" ? "aceito" : verdict === "REFUTED" ? "refutado" : null;
 }
 
+/**
+ * Executor Codex do laço que o SUPERVISOR que o lançou encerrou: o resultado desse pai, pareado por `call_id`, traz o término
+ * da pasta exata do executor. Resultado de outro supervisor não conta.
+ */
+function terminosDoLaco(db: Db, execucoes: Execucao[], paiDe: Map<number, number>): Set<number> {
+  const alvos = execucoes.flatMap((r) => {
+    const pai = paiDe.get(r.id);
+    const pasta = r.source === "codex" ? pastaDoLaco(r.cwd) : null;
+    return pai === undefined || pasta === null ? [] : [{ id: r.id, pai, pasta }];
+  });
+  const feitos = new Set<number>();
+  if (alvos.length === 0) return feitos;
+  const pais = [...new Set(alvos.map((a) => a.pai))];
+  const resultados = consulta<{ run_id: number; body: string | null }>(
+    db,
+    `SELECT tr.run_id, tr.body FROM event tr JOIN event tc ON tc.ref = tr.ref AND +tc.run_id = tr.run_id AND tc.type = 'tool_call'
+      WHERE tr.type = 'tool_result' AND tr.run_id IN (${marcas(pais.length)}) AND tr.body LIKE '%accept-task:%'`,
+    pais,
+  );
+  for (const a of alvos)
+    if (resultados.some((x) => x.run_id === a.pai && terminouNaPasta(saidasDoCodex(x.body ?? ""), a.pasta))) feitos.add(a.id);
+  return feitos;
+}
+
 /** De onde veio a leitura: a prova que decidiu, em português simples. Sem prova de registro, a leitura é da sessão. */
 function origemDe(r: Execucao, decide: Decisao | undefined, despacho: EstadoDespacho | null, resultadoPai: "ok" | "erro" | null): string {
   if (r.source === "fabrica" || (decide !== undefined && (decide.aceita !== null || decide.superada))) return "registro da Factory";
@@ -355,6 +379,7 @@ export function estadosDe(db: Db, ids: number[], contexto: ContextoEstado): Map<
     visiveis.flatMap((r) => (r.tool_use_id === null ? [] : [r.tool_use_id])),
   );
   const decisoes = decisoesDasFolhas(db, visiveis);
+  const terminos = terminosDoLaco(db, visiveis, paiDe);
 
   // filho ativo: turno aberto e escrita nos últimos 30 min
   const ativo = (r: Execucao): boolean => {
@@ -443,7 +468,10 @@ export function estadosDe(db: Db, ids: number[], contexto: ContextoEstado): Map<
       githubDesde: esperas.get(r.id) ?? null,
       // executor de folha: "Em teste" quando o SUPERVISOR trabalha ou quando a folha tem passo vivo em teste (F62 B-10)
       emTeste: folha !== null && (supervisorTrabalha(paiDoRegistro === undefined ? undefined : porId.get(paiDoRegistro)) || (contexto.folhasEmTeste?.has(folha) ?? false)),
-      origem: veredito !== null ? "veredito do JUIZ no registro da Factory" : origemDe(r, decide, despacho, resultadoPai),
+      terminouLaco: terminos.has(r.id),
+      origem: veredito !== null
+        ? "veredito do JUIZ no registro da Factory"
+        : terminos.has(r.id) ? "resultado do exec do supervisor, pareado por call_id" : origemDe(r, decide, despacho, resultadoPai),
     };
     saida.set(r.id, calcularEstado(entrada));
   }
