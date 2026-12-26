@@ -137,3 +137,42 @@ test("B-8: a 390 px o cartão e a página cabem sem rolagem de lado", async ({ p
   await expect(page.getByTestId("vigia-acoes").getByRole("columnheader")).toHaveCount(0);
   expect(await sobra()).toBeLessThanOrEqual(0);
 });
+
+test("VC-2: olho, cartão e histórico distinguem custo positivo, zero e ausência", async ({ page, start }) => {
+  const dir = cena();
+  escreve(dir, "estado.json", {
+    estado: "olhando",
+    batida: agora(),
+    custo_hoje: 0.000008,
+    custo_hora: 0,
+    custo_total: 0.000008,
+  });
+  escreve(dir, "chamadas.jsonl", [
+    { hora: agora(), tarefa: 1, custo: 1e-21 },
+    { hora: agora(), tarefa: 2, custo: 0 },
+    { hora: agora(), tarefa: 3 },
+  ].map((linha) => JSON.stringify(linha)).join("\n"));
+  await page.setViewportSize({ width: 1272, height: 790 });
+  const app = await start({ env: { FABRICA_VIGIA_DIR: dir } });
+  const custo = page.getByTestId("vigia-custo");
+  const cartao = page.getByTestId("vigia-cartao");
+  for (const [idioma, valor, zero, rotulo] of [
+    ["pt", "0,000008", "0,00", "Custo na última hora"],
+    ["es", "0,000008", "0,00", "Coste en la última hora"],
+    ["en", "0.000008", "0.00", "Cost in the last hour"],
+  ] as const) {
+    await page.context().addCookies([{ name: "obs-idioma-escolhido", value: idioma, url: app.origin }]);
+    await page.goto(app.url("/"));
+    await expect(custo).toContainText(`US$ ${valor}`);
+    await expect(custo).not.toContainText("/h");
+    await custo.click();
+    await expect(cartao.locator("dl > div").filter({ has: page.getByText(rotulo, { exact: true }) })).toContainText(`US$ ${zero}`);
+    await expect(cartao).toContainText(`US$ ${valor}`);
+  }
+  await page.context().addCookies([{ name: "obs-idioma-escolhido", value: "pt", url: app.origin }]);
+  await page.goto(app.url("/vigia"));
+  const analises = page.getByTestId("vigia-analises");
+  await expect(analises.getByText("≈ US$ 1E-21", { exact: true })).toBeVisible();
+  await expect(analises.getByText("≈ US$ 0,00", { exact: true })).toBeVisible();
+  await expect(analises.getByRole("row").filter({ has: page.getByRole("cell", { name: "3", exact: true }) }).locator('[data-rotulo="Custo"]')).toHaveText("sem dado");
+});
