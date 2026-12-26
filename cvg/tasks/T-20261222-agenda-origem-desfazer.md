@@ -46,6 +46,9 @@ Papel: worker Eva | especialista-telas.
 ## Pedido do dono
 > os defeitos confirmados foram corrigidos
 
+## Context
+A prova focal reproduziu o defeito no SHA da suíte com uma fixture temporária.
+
 ## Goal
 O aviso de desfazer conserva a origem da ação de ritual após uma troca de factory na Agenda.
 
