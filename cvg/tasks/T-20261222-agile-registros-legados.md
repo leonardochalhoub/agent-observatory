@@ -17,7 +17,7 @@ touches_paths:
   - src/server/agile/rituais.ts
 creates_paths: []
 source_note: "F18a agile-registros-legados"
-created: 2026-12-26T20:56:33Z
+created: 2026-12-26T20:57:09Z
 tags: []
 owner: (none)
 priority: P1
@@ -68,6 +68,40 @@ eval_1() {
   set -o pipefail
   npx vitest run tests/unit/agile-registros-legados.spec.ts tests/unit/sprints.spec.ts tests/unit/agenda-edicao.spec.ts --maxWorkers=2 2>&1 | tail -40
 }
+```
+
+## Validation Card
+
+```yaml
+success_criteria:
+  - id: eval_1
+    description: Prova unitária sintética focal do contrato
+    runnable: bash
+    check_type: deterministic
+    verifies: [B-1, B-2]
+    terminal: true
+    expected_duration_sec: 30
+retry_policy:
+  max_iterations: 3
+  circuit_breaker_no_progress: 2
+  on_terminal_failure: park_with_context
+agent_contract:
+  version: 2
+  read: [intent, behavior, contract, guardrails]
+  produce: [code]
+  required_tools: [git, bash]
+  timeout_minutes: 15
+  sandbox_type: host
+  output_artifacts: []
+  mcp_dependencies: []
+  emit: [pass, fail, retry_with_reason, parked_with_context]
+  backend_metadata: {}
+```
+
+## Exit Check
+
+```bash
+eval_1
 ```
 
 ## Papéis
