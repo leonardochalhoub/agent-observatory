@@ -64,6 +64,7 @@ Na spec 359 v3, o dono pediu "eu quero saber início real, quantidade de pausas,
 A spec 359 v3 registra o caso em que a imagem do despacho lê o início do Orca e a duração de outro intervalo. O resumo tempo está disponível na árvore e nos despachos.
 
 ## Goal
+O comando rápido fornecido ao executor roda apenas eval_1 e deve passar na base. Implemente B-1 a B-7 mesmo se esse comando estiver verde. O laço executa eval_2 depois das alterações e verifica TR-1/TR-2. A ausência de permissão para o executor rodar Playwright diretamente não impede a implementação. Use a saída do teste rápido para a regressão unitária e deixe a prova de navegador para o laço.
 Concluir a segunda folha da tarefa 359: apresentar o cabeçalho temporal coerente e a exportação legível na execução e na tarefa, reutilizando resumo comum e agrupamento existente.
 
 ## Behavior
