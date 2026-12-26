@@ -96,7 +96,7 @@ eval_1() {
   cd "$(git rev-parse --show-toplevel)" && npm run typecheck && npx vitest run tests/unit/dias.spec.ts tests/unit/barras.spec.ts
 }
 # eval_2: build fora da trava; depois, só os casos que medem o desenho, sob a trava compartilhada
-eval_2() { cd "$(git rev-parse --show-toplevel)" && npm run build && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/finops-desenho.spec.ts tests/e2e/finops-barras.spec.ts tests/e2e/finops-dias.spec.ts -g "DS-|BA-3|D-2|D-4|D-8"; }
+eval_2() { cd "$(git rev-parse --show-toplevel)" && export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib" && npm run build && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/finops-desenho.spec.ts tests/e2e/finops-barras.spec.ts tests/e2e/finops-dias.spec.ts -g "DS-|BA-3|D-2|D-4|D-8"; }
 ```
 
 ## Validation Card
