@@ -1,5 +1,5 @@
 ---
-id: T-20261225-agenda-na-hora
+id: T-20261222-agenda-na-hora
 title: "Agenda e sprint leem a árvore pronta, sem montá-la a cada pedido"
 titulo: "Agenda e sprint leem a árvore pronta, sem montá-la a cada pedido"
 status: ready
@@ -141,7 +141,7 @@ eval_1 && eval_2
 
 ## Papéis
 
-- supervisor: Bia | agentspec:architect:genai-architect
+- supervisor: Heloísa | agentspec:architect:genai-architect
 - worker: Rui | especialista-dados-ts
 - juiz: Bruno | agentspec:python:code-reviewer
 
