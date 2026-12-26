@@ -10,3 +10,4 @@ src/components/format.ts
 src/lib/indicadores.ts
 src/components/Tentativas.tsx
 src/components/TempoDosAgentes.tsx
+src/components/Sigla.tsx
