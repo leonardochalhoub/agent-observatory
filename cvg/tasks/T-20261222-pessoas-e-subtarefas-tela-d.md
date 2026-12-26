@@ -101,7 +101,7 @@ A amostra aprovada é o desenho: `~/.local/state/obs-f335/amostra/index.html` (f
 - `src/components/Agile.tsx`: `Agile()` trata `visao=pessoas` como as outras (`h1` de leitor "Agile", `AoVivo`, `VisoesDaAgile`); em `HistoriaNaGaveta`, o `corpo` ganha `<Subtarefas key={ver} .../>` depois da seção de descrição. Conserto pedido: hoje o toque no fundo deixa o foco no `body` (Esc devolve à história). No `onPointerDown` do `dialog` da gaveta, um `ev.preventDefault()` faz o foco voltar.
 - `src/components/ComoTrabalhamos.tsx`: só a linha `["pessoas", "Pessoas"]` no fim de `VISOES`.
 - novo `src/i18n/pessoas.json` e o `import` dele em `src/lib/idioma.ts`: exatamente as chaves de `tests/fixtures/idioma/pessoas.json`. As demais ("Nome", "Papel", "Pessoa", "Apagar", "Salvar", "Cancelar", "Pontos", "Situação", "sem pontos", "{n} pontos" etc.) já existem: não repetir.
-- `src/components/agile.css` (linhas 33 a 44, `.agile-cab`): a 390 a barra de cima passa 3 px (pílula "Ao vivo", busca e botão "Pontos"), na agenda (ED-7) e em Épicos atrás da gaveta (PT-5). Conserte ali, sem mexer em `agenda.css`.
+- `src/components/agile.css` (linhas 33 a 44, `.agile-cab`): a 390 a barra de cima passa 3 px (pílula "Ao vivo", busca e botão "Pontos"), na agenda (ED-7) e em Épicos atrás da gaveta (PT-5). Conserte ali, sem mexer em `agenda.css`. Causa medida: o `span.ao-pilula` tem `flex: none` e `white-space: nowrap` (`ao-vivo.css`). Regra provada no navegador (PT-5 e ED-7 verdes), dentro de `@media (max-width: 700px)`: `.agile .agile-cab .ao-pilula { flex: 0 1 auto; min-width: 0; height: auto; min-height: 32px; white-space: normal; }`.
 - `README.md`, `README.pt-BR.md`, `README.es.md`: a frase das visões (perto da linha 278) e o que Pessoas e Subtarefas fazem.
 
 ## Context
