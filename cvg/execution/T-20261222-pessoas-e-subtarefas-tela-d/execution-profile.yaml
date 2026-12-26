@@ -11,7 +11,7 @@
         "epoch_change"
       ]
     },
-    "epoch": "T-20261222-pessoas-e-subtarefas-tela-d@d0894b0dccdb",
+    "epoch": "T-20261222-pessoas-e-subtarefas-tela-d@d389091b2e18",
     "grants": [
       {
         "capability": "fs.read",
@@ -329,7 +329,7 @@
     "id": "T-20261222-pessoas-e-subtarefas-tela-d",
     "spec_ref": {
       "path": "cvg/tasks/T-20261222-pessoas-e-subtarefas-tela-d.md",
-      "sha256": "d0894b0dccdb8e5789e9e643ebaeb7df8fb327f9a57b2ba2fe6b11c69851c597"
+      "sha256": "d389091b2e18d37fd1ebcc8bdfe000e4ba1b64cf2d2d61e9546cce0faaab6089"
     }
   },
   "topology": {

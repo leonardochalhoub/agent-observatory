@@ -4,7 +4,7 @@
 
 - **Spec (canonical):** `cvg/tasks/T-20261222-pessoas-e-subtarefas-tela-d.md`
 - **Contract:** `cvg/execution/T-20261222-pessoas-e-subtarefas-tela-d/execution-profile.yaml`
-- **Epoch:** `T-20261222-pessoas-e-subtarefas-tela-d@d0894b0dccdb`
+- **Epoch:** `T-20261222-pessoas-e-subtarefas-tela-d@d389091b2e18`
 - **Project conventions:** `CLAUDE.md` (read it once; it is the router)
 
 ## Goal
