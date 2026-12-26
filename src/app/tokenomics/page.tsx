@@ -15,6 +15,7 @@ import { diaCurto, tk } from "@/components/format";
 import { useIdioma } from "@/components/Idioma";
 import { Quadro } from "@/components/Quadro";
 import { Autonomia } from "@/components/tokenomics/autonomia";
+import { Beaba } from "@/components/tokenomics/beaba";
 import { ApresentacaoBotao } from "@/components/tokenomics/apresentacao";
 import { Cena, RECORTE } from "@/components/tokenomics/cena";
 import { CamadasEntraSai } from "@/components/tokenomics/camadas";
@@ -26,6 +27,7 @@ import { Equipe, type Terceira } from "@/components/tokenomics/equipe";
 import { cenaDe, chaveDaTarefa, doEndereco, factoryDoAlto, INICIO, paraEndereco, type CenaFactory, type Escolha } from "@/components/tokenomics/filtro";
 import { Horas24 } from "@/components/tokenomics/horas24";
 import { Onde } from "@/components/tokenomics/onde";
+import { PdfBotao, PdfCabecalho } from "@/components/tokenomics/pdf";
 import { Risco } from "@/components/tokenomics/risco";
 import { ConteudoDaJanela, fontesDaPagina, Saiu, tituloDaJanela, type Janela } from "@/components/tokenomics/saiu";
 import config from "../../../config/tokenomics.json";
@@ -194,8 +196,10 @@ export default function Page() {
               {tk("Até")} <input id="f-ate" type="date" lang={IDIOMAS[idioma].lang} value={ate} onChange={(ev) => { if (ev.target.value) muda({ ...e, p: "intervalo", de: de > ev.target.value ? ev.target.value : de, ate: ev.target.value }); }} />
             </label>
             <ApresentacaoBotao c={c} dados={dados} cena={cena} cfg={CONFIG} e={e} de={de} ate={ate} />
+            <PdfBotao />
           </div>
         </div>
+        <PdfCabecalho de={de} ate={ate} factory={e.f ? nomeF(e.f) : null} />
         <div className="vivo">
           <p className="leg" role="status" data-testid="recorte">{tk("Mostrando {quem}.", { quem })}</p>
           <label className="busca-tarefa">
@@ -246,6 +250,7 @@ export default function Page() {
         </section>
         <CamadasEntraSai periodo={e.p} de={de} ate={ate} factory={e.f || null} camada={camada} mudaCamada={mudaCamada} irPara={escolheDatas} />
         <Centavo dados={dados} de={de} ate={ate} factory={e.f || null} />
+        <Beaba periodo={e.p} de={de} ate={ate} factory={e.f || null} tarefa={escolhida !== null} c={c} />
         <section id="b5">
           <Equipe c={c} eq={eq} cfg={CONFIG.equipe} quantos={quantos} padrao={padrao} tamanho={tamanho} escolheTamanho={escolheTamanho} mudaQuantos={setQuantos} horasUteis={HORAS_UTEIS} terceira={dados.terceira} tudo={tudo} fontes={fontes} abre={abre} />
         </section>
@@ -280,7 +285,7 @@ export default function Page() {
           <Como c={c} dados={dados} fontes={fontes} horasUteis={HORAS_UTEIS} abre={abre} />
         </section>
         <div className="fim leg">
-          <p>{tk("Dados gerados em {data}. Letras: Geist (© Vercel) e Fraunces (© The Fraunces Project Authors), licença SIL Open Font License 1.1. Desenhos próprios; fotos com crédito na legenda.", { data: gerado ? diaCurto(gerado) : tk("sem dado") })}</p>
+          <p>{tk("Dados gerados em {data}. Letras: Geist (© Vercel), licença SIL Open Font License 1.1. Desenhos próprios; fotos com crédito na legenda.", { data: gerado ? diaCurto(gerado) : tk("sem dado") })}</p>
         </div>
         <dialog ref={dlg} aria-labelledby="dlg-h" onClose={fecha}>
           {janela && (
