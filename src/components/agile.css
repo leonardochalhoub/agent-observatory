@@ -126,6 +126,8 @@
 @media (max-width: 1200px) {
   .agile .qe-cab .ao-vivo > button { height: 44px; margin: -6px 0; }
   .agile .quadro :is(.quadro-filtro, .quadro-selo) button { min-height: 44px; }
+  /* o Recolher do alto da coluna tem 44 px até 1200 px (B-13); acima disso, a pílula de 28 px */
+  .agile .quadro .quadro-coluna-cab .quadro-mais { min-height: 44px; }
 }
 /* até 900 px, a coluna não tem a folga de baixo: o primeiro cartão começa até 520 px do alto (AQ-9, 16 px a menos) */
 @media (max-width: 900px) {
