@@ -22,6 +22,8 @@ const store = globalThis as typeof globalThis & { observatory?: Runtime };
 const DESEMPENHO = "/api/desempenho";
 const AGILE = "/api/agile";
 const AGILE_TRABALHO = "/api/agile/trabalho";
+/** A página de uma tarefa não depende do número: toda `?tarefa=<n>` válida usa esta mesma resposta pronta. */
+export const PAGINA_DA_TAREFA = `${AGILE}?tarefa=0`;
 const CAMADAS = "/api/tokenomics/camadas";
 const DA_HORA = [DESEMPENHO, AGILE, AGILE_TRABALHO, CAMADAS];
 const TRACES = "/interno/traces";
@@ -36,6 +38,7 @@ const OITO = [
   AGILE,
   AGILE_TRABALHO,
   "/api/tokenomics",
+  PAGINA_DA_TAREFA,
 ];
 
 /**

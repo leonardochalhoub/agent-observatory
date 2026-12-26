@@ -227,6 +227,7 @@ OBS_FACTORIES=~/factories.yaml npm run start
 - `id`: letras minúsculas, números y guion. `nome` y `repos` son obligatorios. `resumo` es opcional.
 - `repos` lleva el **nombre** del repositorio (el de la carpeta), no la ruta. Un repositorio solo puede ser de una factory.
 - Sin el archivo, la pantalla avisa `Não encontrei o arquivo factories.yaml.` y todo queda en «Sin factory».
+- Encima de las tarjetas, el flujo de la Factory muestra qué hay en cada etapa ahora; al hacer clic en una etapa se abre su lista. Una etapa sin fuente dice «sin datos».
 
 ## Privacidad 🔒
 

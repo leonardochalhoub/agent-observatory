@@ -9,9 +9,11 @@ import { useSearchParams } from "next/navigation";
 import { AgendaDaSprint } from "./AgendaDaSprint";
 import { AoVivo } from "./AoVivo";
 import { ComoTrabalhamos, VisoesDaAgile } from "./ComoTrabalhamos";
+import { Conversa, Texto } from "./Conversa";
 import { useBatida, useBusca, useLiveCalmo } from "./data";
 import { contagem, dataCurta, diaCurto, int, NO_DATA, numero } from "./format";
 import { useIdioma } from "./Idioma";
+import { MUDOU_HISTORIA } from "./MudaHistoria";
 import { NovoEpico } from "./NovoEpico";
 import { periodoDaFaixa, usePeriodo } from "./FactoryNoTopo";
 import { QuadroAgile, type HistoriaDoQuadro } from "./QuadroAgile";
@@ -19,11 +21,15 @@ import { MUDOU_SPRINT } from "./sprint-quadro";
 import { Backlog } from "./Backlog";
 import { LinhaDoTempo } from "./LinhaDoTempo";
 import { Relatorios } from "./Relatorios";
+import { nomeDoAutor } from "@/lib/conversa";
+import { canonico } from "@/lib/endereco";
 import { haQuanto } from "@/lib/factories";
 import { datas, t, type Chave } from "@/lib/idioma";
 import { formatDateTime } from "@/lib/period";
 import { proximaSprint, sprintDoAno, type Sprint } from "@/lib/sprint";
 import type { IdColuna } from "@/server/quadro";
+import type { Historia as HistoriaDaConversa } from "@/server/agile/conversas";
+import type { Trabalho } from "@/server/agile/trabalho";
 import type { Aberta, Destino, Estado as EstadoDasSprints, Feita, NaoTerminada, Revisao } from "@/server/agile/sprints";
 import { conta, Fala, Icone, ICONES, iniciais, NOMES, PontosDaHistoria, realca, semAcento, Sinal, type Historia, type Situacao } from "./agile-pecas";
 
@@ -554,6 +560,214 @@ export function SprintBarra({ factory, historias, nomes }: { factory: string | n
   );
 }
 
+// ---------- a gaveta da história ----------
+
+/** O número da história de um link `/tarefas/<n>`, em qualquer idioma; outro link dá `null`. */
+function numeroDoLink(a: Element): number | null {
+  const m = /^\/tarefas\/(\d+)$/.exec(canonico((a.getAttribute("href") ?? "").split(/[?#]/)[0]!));
+  return m ? Number(m[1]) : null;
+}
+
+function verDoEndereco(): number | null {
+  const ver = new URLSearchParams(window.location.search).get("ver");
+  return ver && /^\d+$/.test(ver) ? Number(ver) : null;
+}
+
+/** O endereço de agora com a história aberta (`ver`), ou sem ela. */
+function enderecoCom(ver: number | null): URL {
+  const url = new URL(window.location.href);
+  if (ver === null) url.searchParams.delete("ver");
+  else url.searchParams.set("ver", String(ver));
+  return url;
+}
+
+/** O clique que sobra do toque fora não chega a quem está embaixo; o próximo toque já vale. */
+function engoleOClique() {
+  const engole = (ev: Event) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    solta();
+  };
+  const solta = () => {
+    window.removeEventListener("click", engole, true);
+    window.removeEventListener("pointerdown", solta, true);
+  };
+  window.addEventListener("click", engole, true);
+  // só depois deste evento, senão o próprio toque fora já soltaria
+  queueMicrotask(() => window.addEventListener("pointerdown", solta, true));
+}
+
+/** A história aberta por cima da visão, num `<dialog>` à direita; o endereço guarda qual é (`ver`). */
+function HistoriaNaGaveta({ dados }: { dados: Resposta | null }) {
+  const [ver, setVer] = useState<number | null>(null);
+  const [copia, setCopia] = useState<"Link copiado" | "Não foi possível copiar" | null>(null);
+  const dialogo = useRef<HTMLDialogElement>(null);
+  const aberta = useRef<number | null>(null);
+  const ultima = useRef<number | null>(null);
+  const abriu = useRef<HTMLAnchorElement | null>(null);
+  const conversa = useBusca<HistoriaDaConversa>(ver === null ? null : `/api/agile/historias/${ver}`, useLiveCalmo(10_000) + useBatida(10_000));
+  const trabalho = useBusca<Trabalho>(ver === null ? null : "/api/agile/trabalho");
+
+  const mostra = (n: number | null) => {
+    aberta.current = n;
+    setVer(n);
+    setCopia(null);
+  };
+
+  useEffect(() => {
+    // fase de bolha: o clique que sobra de um arrasto já chega com `defaultPrevented`
+    const clique = (ev: globalThis.MouseEvent) => {
+      if (ev.defaultPrevented || ev.button !== 0 || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
+      const link = (ev.target as Element).closest<HTMLAnchorElement>("a[href]");
+      // os links de dentro da gaveta levam à página
+      if (!link || link.closest("dialog.gaveta")) return;
+      const n = numeroDoLink(link);
+      if (n === null) return;
+      ev.preventDefault();
+      abriu.current = link;
+      window.history.pushState({ gaveta: n }, "", enderecoCom(n));
+      mostra(n);
+    };
+    const volta = () => mostra(verDoEndereco());
+    volta();
+    document.addEventListener("click", clique);
+    window.addEventListener("popstate", volta);
+    return () => {
+      document.removeEventListener("click", clique);
+      window.removeEventListener("popstate", volta);
+    };
+  }, []);
+
+  useEffect(() => {
+    const d = dialogo.current!;
+    if (ver !== null) {
+      ultima.current = ver;
+      if (!d.open) {
+        d.showModal();
+        // o foco é do diálogo, não do link da chave que o showModal escolheria (B-4)
+        d.focus();
+      }
+      return;
+    }
+    if (ultima.current === null) return;
+    if (d.open) d.close();
+    const link = abriu.current?.isConnected
+      ? abriu.current
+      : [...document.querySelectorAll<HTMLAnchorElement>(".agile a[href]")].find((a) => !a.closest("dialog") && numeroDoLink(a) === ultima.current);
+    link?.focus({ preventScroll: true });
+    ultima.current = null;
+    abriu.current = null;
+  }, [ver]);
+
+  useEffect(() => {
+    if (!copia) return;
+    const prazo = setTimeout(() => setCopia(null), 4_000);
+    return () => clearTimeout(prazo);
+  }, [copia]);
+
+  const fecha = () => {
+    const n = aberta.current;
+    if (n === null) return;
+    mostra(null);
+    // aberta por clique, o Voltar desfaz; aberta pelo endereço, só o `ver` sai
+    if (window.history.state?.gaveta === n) window.history.back();
+    else window.history.replaceState(null, "", enderecoCom(null));
+  };
+  const copiar = async () => {
+    try {
+      await navigator.clipboard.writeText(enderecoCom(ver).href);
+      setCopia("Link copiado");
+    } catch {
+      setCopia("Não foi possível copiar");
+    }
+  };
+
+  const item = dados?.historias.find((h) => h.numero === ver);
+  const epico = dados?.epicos.find((e) => e.chave === item?.epico);
+  const h = conversa.data?.numero === ver ? conversa.data : null;
+  const chave = ver === null ? "" : (item?.chave ?? t("OBS-{n}", { n: ver }));
+  const titulo = h?.titulo ?? item?.titulo ?? "";
+  const criada = h?.conversa.acontecimentos.find((a) => a.tipo === "criada");
+  const criterios = h?.prontoQuando?.split("\n").filter((linha) => linha.trim()) ?? [];
+  const s = item && situacao(item);
+
+  return (
+    <dialog
+      ref={dialogo}
+      className="gaveta"
+      tabIndex={-1}
+      aria-label={ver === null ? undefined : `${chave}: ${titulo}`}
+      // o `close` de um diálogo de dentro também sobe no React: só vale o desta
+      onClose={(ev) => {
+        if (ev.target === ev.currentTarget && !ev.currentTarget.open) fecha();
+      }}
+      onPointerDown={(ev) => {
+        if (ev.target !== ev.currentTarget || ev.clientX >= ev.currentTarget.getBoundingClientRect().left) return;
+        engoleOClique();
+        ev.currentTarget.close();
+        fecha();
+      }}
+    >
+      {ver !== null && (
+        <>
+          <div className="g-fita" data-cor-epico={epico?.cor} aria-hidden="true" />
+          <div className="g-topo">
+            <a className="agile-chave" href={`/tarefas/${ver}`}>{chave}</a>
+            <span className="fim">
+              <span role="status">{copia && t(copia)}</span>
+              <button type="button" className="g-acao" onClick={copiar}>{t("Copiar link")}</button>
+              <a className="g-acao" href={`/tarefas/${ver}`}>{t("Abrir em página")}</a>
+              <button type="button" aria-label={t("Fechar")} onClick={fecha}>
+                <Icone d={ICONES.limpa} />
+              </button>
+            </span>
+          </div>
+          <div className="g-cab">
+            <p className="g-epico" data-cor-epico={epico?.cor}>
+              {epico && <span className="agile-marca" aria-hidden="true" />}
+              {epico?.nome ?? t("Ainda sem épico")}
+              {epico && <span className="agile-chave">{epico.chave}</span>}
+            </p>
+            <div className="g-titulo">
+              <h2>{titulo}</h2>
+              {item && s && (
+                <span className="agile-situacao" data-situacao={s}>
+                  <Sinal s={s} lado={14} />
+                  {t(item.esperaVoce && item.coluna !== null ? "Esperando você" : NOMES[s])}
+                </span>
+              )}
+            </div>
+          </div>
+          <Conversa
+            key={ver}
+            busca={{ ...conversa, data: h }}
+            gaveta={{
+              custo: trabalho.data ? (trabalho.data.custos[String(ver)] ?? null) : undefined,
+              pediu: criada ? nomeDoAutor(criada.autor) : null,
+              corpo: h && (
+                <section className="sec">
+                  <h3>{t("Descrição")}</h3>
+                  {h.descricao ? <Texto texto={h.descricao} termo="" /> : <p>{t("sem dado")}</p>}
+                  <h3>{t("Critério de aceite")}</h3>
+                  {criterios.length ? (
+                    <ul>
+                      {criterios.map((linha, i) => (
+                        <li key={i}>{linha}</li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p>{t("sem dado")}</p>
+                  )}
+                </section>
+              ),
+            }}
+          />
+        </>
+      )}
+    </dialog>
+  );
+}
+
 export function Agile() {
   useIdioma();
   const params = useSearchParams();
@@ -578,6 +792,12 @@ export function Agile() {
   // a factory do diálogo "Novo épico", e o épico recém-criado que ainda espera o foco
   const [criandoEm, setCriandoEm] = useState<{ id: string; nome: string } | null>(null);
   const [criado, setCriado] = useState<{ factory: string; chave: string; nome: string } | null>(null);
+
+  // pontos ou épico gravados na gaveta: a árvore de trás pede de novo
+  useEffect(() => {
+    window.addEventListener(MUDOU_HISTORIA, tentar);
+    return () => window.removeEventListener(MUDOU_HISTORIA, tentar);
+  }, [tentar]);
 
   useEffect(() => {
     if (!criado) return;
@@ -633,6 +853,7 @@ export function Agile() {
 
   const historias = mostradas.flatMap((f) => f.historias);
   const agenda = params.get("visao") === "agenda";
+  const gaveta = <HistoriaNaGaveta dados={data} />;
   if (params.get("visao") === "tempo") {
     return (
       <div className="agile" onKeyDown={teclas}>
@@ -649,6 +870,7 @@ export function Agile() {
           tentar={tentar}
           factory={escolhida}
         />
+        {gaveta}
       </div>
     );
   }
@@ -669,6 +891,7 @@ export function Agile() {
           tentar={tentar}
           factory={escolhida}
         />
+        {gaveta}
       </div>
     );
   }
@@ -726,6 +949,7 @@ export function Agile() {
           factory={escolhida}
           q={q}
         />
+        {gaveta}
       </div>
     );
   }
@@ -733,6 +957,7 @@ export function Agile() {
     return (
       <div className="agile">
         <Backlog cab={cab} dados={data} falhou={falhou} tentar={tentar} factory={escolhida} q={q} />
+        {gaveta}
       </div>
     );
   }
@@ -850,6 +1075,7 @@ export function Agile() {
           )}
         </>
       )}
+      {!agenda && gaveta}
       {criandoEm && (
         <NovoEpico
           aberto

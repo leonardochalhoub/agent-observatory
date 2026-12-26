@@ -209,3 +209,39 @@
 @media (forced-colors: active) {
   .agile-barra > span, .agile-geral > span, .agile-marca { forced-color-adjust: none; }
 }
+
+/* a história na gaveta, à direita, por cima da visão */
+.agile .gaveta { position: fixed; inset: 0 0 0 auto; margin: 0; padding: 0; border: 0; width: min(640px, 100vw); height: 100dvh; max-width: none; max-height: none; overflow-x: hidden; overflow-y: auto; background: var(--color-canvas); color: var(--color-body); box-shadow: 0 16px 48px rgb(0 0 0 / .3); animation: entra .22s ease-out; overscroll-behavior: contain; }
+.agile .gaveta:focus { outline: none; }
+.agile .gaveta::backdrop { background: rgb(0 0 0 / .4); }
+@keyframes entra { from { transform: translateX(48px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .agile .gaveta { animation: none; } }
+.agile .g-fita { height: 4px; background: var(--epico, var(--linha)); }
+.agile .g-topo { position: sticky; top: 0; z-index: 8; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 48px; padding: 0 12px 0 20px; background: var(--color-canvas); border-bottom: 1px solid var(--linha); }
+.agile .g-topo .fim { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px; margin-left: auto; font-size: 13px; line-height: 16px; }
+.agile .g-topo a, .agile .g-topo button { display: inline-flex; align-items: center; justify-content: center; min-height: 32px; min-width: 32px; padding: 0 8px; border-radius: 8px; color: var(--color-ink); }
+.agile .g-topo a.agile-chave { justify-content: flex-start; padding: 0; color: var(--fraco); }
+.agile .g-topo .g-acao { border: 1px solid var(--contorno); text-decoration: none; }
+.agile .g-topo :is(a, button):hover { background: var(--passa); }
+.agile .g-cab { padding: 12px 18px; }
+.agile .g-epico { display: flex; align-items: center; gap: 8px; font-size: 12px; line-height: 16px; color: var(--fraco); }
+.agile .g-titulo { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 4px; }
+.agile .g-titulo h2 { margin: 0; font-size: 22px; line-height: 28px; font-weight: 600; color: var(--color-ink); }
+.agile .gaveta .conversa { grid-template-columns: minmax(0, 1fr); padding: 0 18px 24px; }
+.agile .gaveta .conversa-coluna { display: contents; }
+.agile .gaveta .conversa-espera { order: -2; }
+.agile .gaveta .conversa-detalhes { position: static; order: -1; }
+.agile .gaveta .conversa-detalhes dl { grid-template-columns: 84px minmax(0, 1fr) 84px minmax(0, 1fr); gap: 0 14px; }
+.agile .gaveta .sec { min-width: 0; padding: 16px 18px; border: 1px solid var(--contorno); border-radius: 12px; background: var(--color-subtle); }
+.agile .gaveta .sec h3 { margin: 0 0 6px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--color-ink); }
+.agile .gaveta .sec * + h3 { margin-top: 16px; }
+.agile .gaveta .sec ul { padding-left: 20px; list-style: disc; }
+@media (max-width: 1199px) { .agile .g-topo a, .agile .g-topo button { min-height: 44px; min-width: 44px; } }
+@media (max-width: 700px) {
+  /* 24 px de fundo à esquerda, para o toque fora */
+  .agile .gaveta { width: calc(100vw - 24px); }
+  .agile .g-topo { min-height: 56px; padding-left: 14px; }
+  .agile .g-cab { padding: 12px 14px; }
+  .agile .gaveta .conversa { padding: 0 14px 20px; }
+  .agile .gaveta .conversa-detalhes dl { grid-template-columns: 96px minmax(0, 1fr); }
+}

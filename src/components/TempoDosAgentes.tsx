@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { t } from "@/lib/idioma";
 import { tresTempos } from "@/lib/tempos";
 import { horasDePessoa, int, NO_DATA, usd } from "./format";
-import { Num, type Source } from "./Provenance";
+import { VerAFonte, type Source } from "./Provenance";
 
 /** Os números da faixa, em ms (o total e as partes). `null` quando falta o dado; zero de verdade quando não houve execução. */
 export interface DadosDaFaixa {
@@ -22,24 +22,32 @@ export interface FontesDaFaixa {
   aberto: Source;
 }
 
-function Parte({ id, valor, texto, nome, fonte, carregando }: { id: "agentes" | "bots" | "aberto"; valor: number | null; texto?: string; nome: string; fonte?: Source; carregando: boolean }) {
+/** Endereço da lista de cada parte; sem ele, o número não é link (o "tempo só aberto" não tem lista). */
+export interface ListasDaFaixa {
+  agentes?: string;
+  bots?: string;
+}
+
+function Parte({ id, valor, texto, nome, fonte, carregando, lista, semLista }: { id: "agentes" | "bots" | "aberto"; valor: number | null; texto?: string; nome: string; fonte?: Source; carregando: boolean; lista?: string; semLista?: boolean }) {
   // sem dado: a palavra no lugar do número e sem a unidade; carregando: a barra no lugar, na mesma geometria
   let numero: ReactNode;
   if (carregando) numero = <span className="esqueleto" aria-hidden="true" />;
   else if (valor === null) numero = texto ?? t(NO_DATA);
-  else numero = fonte ? <Num text={int(valor)} src={fonte} /> : int(valor);
+  else numero = lista ? <a className="abre" href={lista}>{int(valor)}</a> : int(valor);
   return (
     <div className="tempo-bloco" data-testid={`tempo-${id}`}>
       <span className={`tempo-marca ${id}`} aria-hidden="true" />
       <span className="tempo-numero">{numero}</span>
       {!carregando && valor !== null && <span className="tempo-unidade">h</span>}
       <span className="tempo-nome">{nome}</span>
+      {semLista && !carregando && valor !== null && <span className="nota-sem-lista">{t("sem lista com este número ainda")}</span>}
+      {fonte && !carregando && valor !== null && <VerAFonte src={fonte} id={id} />}
     </div>
   );
 }
 
 /** A faixa "Tempo dos agentes": o total e as três partes numa linha, com o "?" que explica (B-1 a B-16). */
-export function TempoDosAgentes({ dados, fontes }: { dados: DadosDaFaixa | null; fontes: FontesDaFaixa | null }) {
+export function TempoDosAgentes({ dados, fontes, listas = {} }: { dados: DadosDaFaixa | null; fontes: FontesDaFaixa | null; listas?: ListasDaFaixa }) {
   const carregando = dados === null;
   const [aberta, setAberta] = useState(false);
   const ajuda = useRef<HTMLDivElement>(null);
@@ -93,9 +101,9 @@ export function TempoDosAgentes({ dados, fontes }: { dados: DadosDaFaixa | null;
         {carregando ? <span className="esqueleto" aria-hidden="true" /> : horasDePessoa(tres?.trabalho ?? null)}
       </h2>
       <div className="tempo-partes">
-        <Parte id="agentes" valor={tres?.agentes ?? null} nome={t("agentes trabalhando")} fonte={fontes?.agentes} carregando={carregando} />
-        <Parte id="bots" valor={tres?.bots ?? null} texto={daFactory ? "–" : undefined} nome={nomeDosBots} fonte={daFactory ? undefined : fontes?.bots} carregando={carregando} />
-        <Parte id="aberto" valor={tres?.aberto ?? null} nome={t("tempo só aberto · não custa")} fonte={fontes?.aberto} carregando={carregando} />
+        <Parte id="agentes" valor={tres?.agentes ?? null} nome={t("agentes trabalhando")} fonte={fontes?.agentes} carregando={carregando} lista={listas.agentes} />
+        <Parte id="bots" valor={tres?.bots ?? null} texto={daFactory ? "–" : undefined} nome={nomeDosBots} fonte={daFactory ? undefined : fontes?.bots} carregando={carregando} lista={daFactory ? undefined : listas.bots} />
+        <Parte id="aberto" valor={tres?.aberto ?? null} nome={t("tempo só aberto · não custa")} fonte={fontes?.aberto} carregando={carregando} semLista />
       </div>
       <div className="tempo-ajuda" ref={ajuda} onMouseEnter={() => setAberta(true)} onMouseLeave={() => setAberta(false)}>
         <button
