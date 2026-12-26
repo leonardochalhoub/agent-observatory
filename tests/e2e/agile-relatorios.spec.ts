@@ -397,9 +397,10 @@ test("RL-6 (A-6, R-6): há quanto tempo está aberto: 12 abertas por idade, as c
   expect(await atributos(c5.locator("a[href^='/tarefas/']"), "href")).toEqual(["/tarefas/70", "/tarefas/22", "/tarefas/31", "/tarefas/61", "/tarefas/15"]);
   await expect(c5.locator("li").filter({ has: page.locator("a[href='/tarefas/70']") })).toContainText("23 d 3 h");
   await expect(c5.locator("li").filter({ has: page.locator("a[href='/tarefas/70']") })).toContainText("SEM-70");
-  // A-6: o clique abre a tarefa 70
+  // A-6: o clique abre a história 70 na gaveta (HG-1 de historia-na-gaveta.spec.ts); o endereço guarda `ver=70`
   await c5.locator("a[href='/tarefas/70']").click();
-  await expect(page).toHaveURL(/\/tarefas\/70$/);
+  await expect(page).toHaveURL(/ver=70/);
+  await expect(page.getByRole("dialog")).toHaveAttribute("aria-label", /^SEM-70: /);
 });
 
 test("RL-7 (A-7, R-7): onde está o que falta: até oito épicos com ponto aberto, do maior para o menor, com link para o épico", async ({ page, start }) => {
