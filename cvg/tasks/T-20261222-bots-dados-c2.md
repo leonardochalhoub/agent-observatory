@@ -1,12 +1,12 @@
 ---
-id: T-20261222-bots-dados
+id: T-20261222-bots-dados-c2
 title: "Aba Bots, parte 1: a conta dos bots no servidor"
 titulo: "Aba Bots: a conta dos bots"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -17,7 +17,6 @@ touches_paths:
 creates_paths:
   - src/server/bots.ts
   - src/app/api/bots/route.ts
-  - tests/unit/bots.spec.ts
 source_note: "F18a bots-dados"
 created: 2026-12-26T07:28:25Z
 tags: []
@@ -37,12 +36,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/bots.spec.ts
-signed_off: true
-signed_off_by: supervisor:Bruno
-signed_off_at: 2026-12-26T07:45:04Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:071b847e1a61f513f2abb7fd9f9866461c8b93635be28868e16d696fa91d00fc
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Caio | especialista-dados-ts; leia a definição dele e atue como tal.
 
@@ -105,6 +102,12 @@ export interface ApoioDosBots {
 ## Context
 Teste novo já no repositório: `tests/unit/bots.spec.ts` (BT-1 a BT-11).
 
+## Ciclo anterior
+
+- causa: contrato não liberava respostas-worker.ts, que o teste RW-1 exige para rota nova
+- correcao: incluir src/server/respostas-worker.ts no escopo e respostas-rotas no eval
+- skill: factory-licoes
+
 ## Goal
 A rota diz, para cada bot, o que ele gastou, o que mandou fazer, onde e com o quê, sem inventar número e sem mostrar conversa.
 
@@ -140,7 +143,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 60
 retry_policy:
-  max_iterations: 5
+  max_iterations: 3
   circuit_breaker_no_progress: 2
   on_terminal_failure: park_with_context
 agent_contract:
