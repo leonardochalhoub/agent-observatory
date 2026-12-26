@@ -37,9 +37,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/tokenomics-estimativas.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Amélia
+signed_off_at: 2026-12-26T20:25:42Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:a9f0dbf2dc51542bb66cf964cfc6cda23d7d5db8d147aefe2b59b0aed8429f8a
 ---
 Papel: worker Otto | especialista-dados-ts.
 
