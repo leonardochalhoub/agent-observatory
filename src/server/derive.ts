@@ -7,6 +7,7 @@ import type { Config } from "./config";
 import { TIPO_JUIZ, tipoDoPedido } from "../lib/papel";
 import type { Db } from "./db";
 import { repoOf } from "./label";
+import { saidasDoCodex } from "./estado";
 import { deriveAgentes } from "./papel";
 import { redact } from "./redact";
 import { type EventoDaFabrica, sessoesRecusadas } from "./recusadas";
@@ -240,6 +241,12 @@ const PROVAS = `SELECT tr.run_id, tc.ts AS called, tr.ts AS returned, tr.body,
 const LOOP_CALLS = `SELECT tc.run_id, tc.ts AS called, tr.ts AS returned, tc.body FROM event tc
   LEFT JOIN event tr ON tr.ref = tc.ref AND +tr.run_id = tc.run_id AND tr.type = 'tool_result'
   WHERE tc.type = 'tool_call' AND tc.name = 'Bash' AND tc.body LIKE '%cvg loop%'`;
+/** Resultados de `exec` do Codex que citam isolamento de worktree, só com a chamada pareada pelo `call_id`. */
+const ISOLAMENTO_EXEC = `SELECT tr.run_id, tr.ts AS returned, tr.body FROM event tr
+  JOIN event tc ON tc.ref = tr.ref AND +tc.run_id = tr.run_id AND tc.type = 'tool_call' AND tc.name = 'exec'
+  WHERE tr.type = 'tool_result' AND tr.body LIKE '%isolation: worktree %'`;
+/** Até quando, depois do início do executor Codex, o primeiro resultado de isolamento pode chegar. */
+const ISOLAMENTO_JANELA_MS = 10_000;
 
 const PARECER = "reasoning    ";
 /** Começo de um bloco de parecer que serve de chave; o menor bloco possível tem 34 letras. */
@@ -835,6 +842,35 @@ function deriveExecutors(db: Db, byId: Map<number, Run>, edge: Link, claimed: Se
   }
 }
 
+/**
+ * Executor Codex do `cvg loop` sem nascimento global: liga ao único supervisor Codex cujo `exec`, pareado pelo `call_id`,
+ * devolveu `isolation: worktree <pasta exata>` no `output` decodificado. O primeiro desse resultado tem de chegar até
+ * 10 s depois do início do executor; confirmações repetidas do mesmo supervisor não mudam a prova. Dois supervisores que
+ * isolam a pasta não ligam. Texto genérico de script, pasta parecida ou chamada sem par não provam nada.
+ */
+function deriveCodexExecutors(db: Db, byId: Map<number, Run>, edge: Link, claimed: Set<number>) {
+  const execs = [...byId.values()].filter((r) => r.source === "codex" && !isJudge(r) && isLoopExecutor(r) && !claimed.has(r.id));
+  if (!execs.length) return;
+  const isolamentos = (db.raw.prepare(ISOLAMENTO_EXEC).all() as any[]).flatMap((r) => {
+    const sup = byId.get(Number(r.run_id));
+    return sup?.source === "codex" && !isJudge(sup) && r.returned ? [{ sup, returned: Date.parse(r.returned), body: String(r.body) }] : [];
+  });
+  for (const run of execs) {
+    const [, path, dir] = run.cwd?.match(/^(.*\/(cvg-wt-[^/]+))/) ?? [];
+    const from = run.started_at ? Date.parse(run.started_at) : NaN;
+    if (!path || !dir || Number.isNaN(from)) continue;
+    const linha = new RegExp(String.raw`^isolation: worktree ${literal(path)}(?=[ \t\r]|$)`, "mu");
+    // o próprio executor e as sessões de dentro da pasta não são supervisores
+    const provas = isolamentos.filter((i) => i.sup.id !== run.id && !`${i.sup.cwd ?? ""}/`.startsWith(`${path}/`) && saidasDoCodex(i.body).some((s) => linha.test(s)));
+    if (!provas.length) continue;
+    const primeiro = Math.min(...provas.map((i) => i.returned));
+    if (!(from <= primeiro && primeiro <= from + ISOLAMENTO_JANELA_MS)) continue;
+    const supervisores = new Set(provas.map((i) => i.sup.id));
+    if (supervisores.size !== 1) continue;
+    ligaExecutor(db, edge, byId.get([...supervisores][0]!)!, run, `isolation: worktree ${dir} no resultado do exec pareado pelo call_id; chamada provada`, false);
+  }
+}
+
 function proveExecutor(run: Run, path: string, dir: string, indice: Indice, fim: Result[], byId: Map<number, Run>): { from: number; evidence: string; inferred: boolean } | undefined {
   const { started_at: from, ended_at: to } = run;
   if (!from || !to) return;
@@ -968,6 +1004,7 @@ export function derive(db: Db, config: Config, orca: OrcaState | null) {
   const claimed = deriveRegistro(db, byId, byExt, edge, nascimento.claimed);
   for (const id of nascimento.claimed) claimed.add(id);
   deriveExecutors(db, byId, edge, claimed, provas.filter((r) => r.executor));
+  deriveCodexExecutors(db, byId, edge, claimed);
   // o que o Orca prova como criado, com ou sem aresta: a reconciliação lê daqui quando não o alcança
   const proven = orca ? deriveOrca(db, runs, orca, edge, spawned, dispatched) : [];
   db.raw.prepare("INSERT OR REPLACE INTO meta VALUES ('orca_proven', ?)").run(JSON.stringify(proven));
