@@ -34,13 +34,16 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: false
+signed_off: true
 evidence_refs: []
 
 tests:
   paths:
     - tests/unit/fluxo.spec.ts
     - tests/e2e/fluxo-rota.spec.ts
+signed_off_by: supervisor:Otto
+signed_off_at: 2026-12-26T02:21:45Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:bb969c30df79603b78d893f6ea96b5ad9e0a98b49d773bba2f42de6ef1369ef6
 ---
 
 # Fluxo da Factory: os números
