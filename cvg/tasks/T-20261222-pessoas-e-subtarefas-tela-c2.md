@@ -13,9 +13,14 @@ depends_on: [T-20261222-pessoas-e-subtarefas-dados]
 supersedes: (none)
 
 touches_paths:
+  - tests/e2e/pessoas-tela.spec.ts
+  - tests/e2e/agile-tempo.spec.ts
+  - tests/unit/pessoas-tela.spec.ts
+  - tests/fixtures/idioma/pessoas.arquivos
+  - tests/fixtures/idioma/pessoas.json
   - src/components/Agile.tsx
   - src/components/ComoTrabalhamos.tsx
-  - src/components/agenda.css
+  - src/components/agile.css
   - src/lib/idioma.ts
   - README.md
   - README.pt-BR.md
@@ -93,10 +98,10 @@ A amostra aprovada é o desenho: `~/.local/state/obs-f335/amostra/index.html` (f
 - novo `src/components/Pessoas.tsx`: a visão; recebe o cabeçalho e a árvore (`data` de `/api/agile`, para chave e título da história). Lê com `useBusca` (`/api/agile/pessoas` e `/api/agile/subtarefas`) e relê depois de cada POST.
 - novo `src/components/Subtarefas.tsx`: a região da gaveta; recebe o número da história, os pontos e a escala dela.
 - novo `src/components/pessoas.css`: os dois; só tokens (`var(--...)`).
-- `src/components/Agile.tsx`: `Agile()` trata `visao=pessoas` como as outras (`h1` de leitor "Agile", `AoVivo`, `VisoesDaAgile`); em `HistoriaNaGaveta`, o `corpo` ganha `<Subtarefas key={ver} .../>` depois da seção de descrição. Fechar pelo fundo já devolve o foco: não mexer.
+- `src/components/Agile.tsx`: `Agile()` trata `visao=pessoas` como as outras (`h1` de leitor "Agile", `AoVivo`, `VisoesDaAgile`); em `HistoriaNaGaveta`, o `corpo` ganha `<Subtarefas key={ver} .../>` depois da seção de descrição. Conserto pedido: hoje o toque no fundo deixa o foco no `body` (Esc devolve à história). No `onPointerDown` do `dialog` da gaveta, um `ev.preventDefault()` faz o foco voltar.
 - `src/components/ComoTrabalhamos.tsx`: só a linha `["pessoas", "Pessoas"]` no fim de `VISOES`.
 - novo `src/i18n/pessoas.json` e o `import` dele em `src/lib/idioma.ts`: exatamente as chaves de `tests/fixtures/idioma/pessoas.json`. As demais ("Nome", "Papel", "Pessoa", "Apagar", "Salvar", "Cancelar", "Pontos", "Situação", "sem pontos", "{n} pontos" etc.) já existem: não repetir.
-- `src/components/agenda.css`: conserto do ED-7. Medido na base a 390: passa 3 px (até 393) o `span.ao-vivo` do `.agile-cab` (com `button` e `.ao-pilula`), não a gaveta. `como-trabalhamos.css` já resolve o mesmo para `.agile:has(.ct)`: fazer igual para `.agile:has(.agenda)`; a visão Pessoas, se sobrar, ganha a regra em `pessoas.css`.
+- `src/components/agile.css` (linhas 33 a 44, `.agile-cab`): a 390 a barra de cima passa 3 px (pílula "Ao vivo", busca e botão "Pontos"), na agenda (ED-7) e em Épicos atrás da gaveta (PT-5). Conserte ali, sem mexer em `agenda.css`.
 - `README.md`, `README.pt-BR.md`, `README.es.md`: a frase das visões (perto da linha 278) e o que Pessoas e Subtarefas fazem.
 
 ## Context
@@ -137,7 +142,7 @@ A pessoa cadastra quem faz o trabalho e divide uma história em subtarefas pela 
 ```bash
 # eval_1: tipos e unidade (até 2 min)
 eval_1() {
-  cd "$(git rev-parse --show-toplevel)" && set -o pipefail && test -f tests/unit/pessoas-tela.spec.ts && timeout 110 nice -n 10 npx vitest run tests/unit/pessoas-tela.spec.ts tests/unit/idioma.spec.ts tests/unit/idioma-cobertura.spec.ts tests/unit/idioma-principal.spec.ts tests/unit/docs.spec.ts tests/unit/static.spec.ts tests/unit/adapter.spec.ts tests/unit/como-no-padrao.spec.ts --maxWorkers=2 2>&1 | tail -40 && timeout 100 npm run typecheck 2>&1 | tail -30
+  cd "$(git rev-parse --show-toplevel)" && set -o pipefail && test -f tests/unit/pessoas-tela.spec.ts && timeout 110 nice -n 10 npx vitest run tests/unit/pessoas-tela.spec.ts tests/unit/idioma.spec.ts tests/unit/idioma-cobertura.spec.ts tests/unit/idioma-principal.spec.ts tests/unit/docs.spec.ts tests/unit/static.spec.ts tests/unit/adapter.spec.ts tests/unit/como-no-padrao.spec.ts --maxWorkers=2 --testTimeout=20000 2>&1 | tail -40 && timeout 100 npm run typecheck 2>&1 | tail -30
 }
 
 # eval_2: 24 casos de tela. PT-1 a PT-5 (novos); HG-1 a HG-12 (a gaveta que ganha a região); AQ-1, AQ-13, RL-1, LT-6,
@@ -219,4 +224,4 @@ Reverter os arquivos da folha. O que foi cadastrado continua na pasta da aba: ap
 - `src/i18n/agile.json`
 
 ## Open Questions
-- Se os oito botões não couberem numa linha a 1272 (LT-6), o ajuste vai em `pessoas.css`, sem mexer em `agile.css`.
+- Se os oito botões não couberem numa linha a 1272 (LT-6), o ajuste vai em `pessoas.css`.
