@@ -9,7 +9,7 @@ import { useSearchParams } from "next/navigation";
 import { AgendaDaSprint } from "./AgendaDaSprint";
 import { AoVivo } from "./AoVivo";
 import { ComoTrabalhamos, VisoesDaAgile } from "./ComoTrabalhamos";
-import { Conversa } from "./Conversa";
+import { Conversa, Texto } from "./Conversa";
 import { useBatida, useBusca, useLiveCalmo } from "./data";
 import { contagem, dataCurta, diaCurto, int, NO_DATA, numero } from "./format";
 import { useIdioma } from "./Idioma";
@@ -747,7 +747,7 @@ function HistoriaNaGaveta({ dados }: { dados: Resposta | null }) {
               corpo: h && (
                 <section className="sec">
                   <h3>{t("Descrição")}</h3>
-                  {h.descricao ? <p className="g-descricao">{h.descricao}</p> : <p>{t("sem dado")}</p>}
+                  {h.descricao ? <Texto texto={h.descricao} termo="" /> : <p>{t("sem dado")}</p>}
                   <h3>{t("Critério de aceite")}</h3>
                   {criterios.length ? (
                     <ul>
