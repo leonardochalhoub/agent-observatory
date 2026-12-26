@@ -130,3 +130,16 @@ test("DS-7 (guarda): clicar numa coluna continua trocando o período para aquele
   await expect.poll(() => new URL(page.url()).searchParams.get("de")).toMatch(/^2026-12-\d\d$/);
   expect(new URL(page.url()).searchParams.get("ate")).toBe(new URL(page.url()).searchParams.get("de"));
 });
+
+test("DS-8 (B-5): o valor fica centrado sobre a sua barra", async ({ page, start }) => {
+  const app = await start();
+  await page.setViewportSize({ width: 1248, height: 790 });
+  await comDias(page, app);
+  for (const id of ["finops-grafico-usd", "finops-grafico-chamadas"]) {
+    const meios = (l: (Element | SVGElement)[]) => l.map((e) => { const r = e.getBoundingClientRect(); return r.left + r.width / 2; });
+    const barras = await colunas(page, id).evaluateAll(meios);
+    const rotulos = await page.getByTestId(id).locator(".rotulo-valor").evaluateAll(meios);
+    expect(rotulos.length, id).toBe(barras.length);
+    rotulos.forEach((x, i) => expect(Math.abs(x - barras[i]!), `${id} ${i}`).toBeLessThanOrEqual(2));
+  }
+});

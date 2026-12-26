@@ -3,6 +3,7 @@ import { parentPort, workerData } from "node:worker_threads";
 import { GET as agentes } from "@/app/api/agentes/route";
 import { GET as agile } from "@/app/api/agile/route";
 import { GET as agileTrabalho } from "@/app/api/agile/trabalho/route";
+import { GET as bots } from "@/app/api/bots/route";
 import { GET as caminho } from "@/app/api/caminho/route";
 import { GET as dashboard } from "@/app/api/dashboard/route";
 import { GET as desempenho } from "@/app/api/desempenho/route";
@@ -27,6 +28,7 @@ const ROTAS = new Map<string, Rota>([
   ["/api/agentes", agentes],
   ["/api/agile", agile],
   ["/api/agile/trabalho", agileTrabalho],
+  ["/api/bots", bots],
   ["/api/caminho", caminho],
   ["/api/dashboard", dashboard],
   ["/api/desempenho", desempenho],
