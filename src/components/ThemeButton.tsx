@@ -18,7 +18,7 @@ const ABAS: readonly [Chave, string][] = [["Dashboard", "/"], ["Factories", "/fa
 /** As três abas que o caminho recorta: o número e o "só de" vêm da resposta de `/api/caminho`. */
 const RECORTADAS: Record<string, "tarefas" | "execucoes" | "traces"> = { "/tarefas": "tarefas", "/execucoes": "execucoes", "/traces": "traces" };
 /** As abas que levam o período junto com a factory: as nove do filtro (Dashboard e as outras oito) e Desempenho no menu. Ingestão não leva. */
-const LEVAM_PERIODO = ["/", "/factories", "/agile", "/tarefas", "/execucoes", "/traces", "/finops", "/tokenomics", "/desempenho"];
+const LEVAM_PERIODO = ["/", "/factories", "/agile", "/tarefas", "/execucoes", "/traces", "/finops", "/tokenomics", "/desempenho", "/bots"];
 
 /** O endereço de uma aba: a factory, e nas abas que levam período, o período do endereço atual (`busca`), com o intervalo junto. */
 export function enderecoDaAba(href: string, factory: string | null, busca: string): string {

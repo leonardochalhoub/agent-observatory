@@ -287,6 +287,7 @@ No botão de três pontos, no fim da barra, ficam as páginas que não cabem nel
 - ⏰ **Desempenho**: cada tarefa levou o tempo previsto? Se passou, onde e por quê?
 - 📥 **Ingestão**: os arquivos foram lidos? O que ficou de fora?
 - 👥 **Agentes**: quem são, quanto trabalham e quanto custam?
+- 🤖 **Bots**: quais bots usamos, onde, como e quanto custam?
 - 🧩 **Tipos de Tarefas**: quanto leva, custa e testa cada tipo de tarefa e de etapa, e o que fica fora do normal?
 
 ### Dentro de uma tarefa e de um trace
