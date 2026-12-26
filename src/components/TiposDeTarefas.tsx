@@ -1,16 +1,14 @@
 "use client";
 import "./tipos-de-tarefas.css";
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
-import { useSearchParams } from "next/navigation";
 import { AoVivo } from "./AoVivo";
 import { useCaminho } from "./Caminho";
 import { useBusca, useLiveCalmo } from "./data";
 import { Estado } from "./Estado";
-import { useFactory } from "./FactoryNoTopo";
+import { useFactory, usePeriodo } from "./FactoryNoTopo";
 import { contagem, duration, int, usd } from "./format";
 import { useIdioma } from "./Idioma";
-import { IDIOMAS, t, type Chave } from "@/lib/idioma";
-import { PERIODOS } from "@/lib/indicadores";
+import { t, type Chave } from "@/lib/idioma";
 import type { Medida } from "@/lib/medidas";
 import { buscaTipos, ordenaTipos, type Lingua, type Ordem } from "@/lib/tipos-tela";
 import type { Linha, Resposta } from "@/server/tipos";
@@ -96,34 +94,28 @@ function DetalheDoTipo({ linha, lingua }: { linha: Linha | undefined; lingua: Li
 }
 
 /**
- * A página /tipos-de-tarefas: o período (com o Personalizado, que pede as duas datas), a tabela de tipos com ordem, busca, detalhe e os avisos do que falta. Só lê `/api/tipos`.
+ * A página /tipos-de-tarefas: a tabela de tipos com ordem, busca, detalhe e os avisos do que falta, no período da faixa do topo. Só lê `/api/tipos`.
  */
 export function TiposDeTarefas() {
   const { idioma } = useIdioma();
-  const params = useSearchParams();
   const { mostraTitulo } = useCaminho();
   useEffect(() => {
     mostraTitulo("Tipos de Tarefas");
     return () => mostraTitulo(null);
   }, [mostraTitulo]);
-  // sem período na URL, a semana; "intervalo" é o Personalizado: só pede os dados com as duas datas
-  const lido = params.get("periodo");
-  const personalizado = lido === "intervalo";
-  const periodo = PERIODOS.find(([chave]) => chave === lido)?.[0] ?? "semana";
-  const [faixa, setFaixa] = useState({ de: "", ate: "" });
-  const pronto = !personalizado || (faixa.de !== "" && faixa.ate !== "");
+  // o período é o da faixa do topo (o endereço): Semana sem nada nele
+  const { escolha } = usePeriodo();
   // a factory é a do endereço ou da faixa do topo
   const factory = useFactory();
   const aoVivo = useLiveCalmo(30_000);
-  const pedido = new URLSearchParams({ periodo: personalizado ? "intervalo" : periodo });
+  const pedido = new URLSearchParams({ periodo: escolha.p });
   if (factory !== null) pedido.set("factory", factory);
-  if (personalizado) {
-    pedido.set("from", faixa.de);
-    pedido.set("to", faixa.ate);
+  if (escolha.p === "intervalo" && escolha.de && escolha.ate) {
+    pedido.set("from", escolha.de);
+    pedido.set("to", escolha.ate);
   }
   // sem `trocando`: a tela não mostra o dado de outro período ou factory enquanto o novo não chega; o pedido anterior é cancelado
-  const { data, falhou, tentar, certo } = useBusca<Resposta>(pronto ? `/api/tipos?${pedido}` : null, aoVivo);
-  const dado = pronto ? data : null;
+  const { data: dado, falhou, tentar, certo } = useBusca<Resposta>(`/api/tipos?${pedido}`, aoVivo);
   const [ordem, setOrdem] = useState<Ordem>("casos");
   const [busca, setBusca] = useState("");
   const [aberto, setAberto] = useState<string | null>(null);
@@ -166,12 +158,6 @@ export function TiposDeTarefas() {
     return () => observador.disconnect();
   }, []);
 
-  // trocar o período mantém a factory e tudo o mais do endereço
-  const escolhePeriodo = (chave: string) => {
-    const novo = new URLSearchParams(params.toString());
-    novo.set("periodo", chave);
-    window.history.replaceState(null, "", `${window.location.pathname}?${novo}`);
-  };
   // as setas para cima e para baixo andam pela lista, como numa lista de botões
   const andaLista = (e: KeyboardEvent<HTMLUListElement>) => {
     const passo = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
@@ -260,16 +246,6 @@ export function TiposDeTarefas() {
       </p>
       <div className="tipos-cab">
         <div className="tipos-periodo">
-          <div role="group" aria-label={t("Período")} className="periodos">
-            {PERIODOS.map(([chave, rotulo]) => (
-              <button key={chave} type="button" data-testid={`periodo-${chave}`} aria-pressed={!personalizado && periodo === chave} onClick={() => escolhePeriodo(chave)}>
-                {t(rotulo)}
-              </button>
-            ))}
-            <button type="button" data-testid="periodo-intervalo" aria-pressed={personalizado} onClick={() => escolhePeriodo("intervalo")}>
-              {t("Personalizado")}
-            </button>
-          </div>
           {dado?.intervalo && (
             <p className="tipos-intervalo" data-testid="intervalo">
               {t("{de} a {ate}", { de: diaMes(dado.intervalo.de), ate: diaMes(dado.intervalo.ate) })}
@@ -278,18 +254,6 @@ export function TiposDeTarefas() {
         </div>
         <AoVivo dados={certo} />
       </div>
-
-      {personalizado && (
-        <section className="card tipos-datas" aria-label={t("Personalizado")}>
-          <label>
-            {t("De")} <input type="date" lang={IDIOMAS[idioma].lang} value={faixa.de} onChange={(e) => setFaixa({ ...faixa, de: e.target.value })} />
-          </label>
-          <label>
-            {t("Até")} <input type="date" lang={IDIOMAS[idioma].lang} value={faixa.ate} onChange={(e) => setFaixa({ ...faixa, ate: e.target.value })} />
-          </label>
-          {!pronto && <p>{t("Escolha as duas datas para ver os tipos.")}</p>}
-        </section>
-      )}
 
       <section className="card tipos-filtros" aria-label={t("Filtros")}>
         <label>
@@ -308,7 +272,7 @@ export function TiposDeTarefas() {
         </label>
       </section>
 
-      {!pronto ? null : !dado && falhou ? (
+      {!dado && falhou ? (
         <Estado tipo="erro" acao={{ rotulo: t("Tentar de novo"), onClick: tentar }} />
       ) : !dado ? (
         <Estado tipo="carregando" linhas={5} />

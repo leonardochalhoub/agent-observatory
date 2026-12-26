@@ -75,21 +75,14 @@ for (const caminho of ["/factories", "/factories/sem-factory"]) {
   });
 }
 
-test("AB-3: o sinal fica na linha do título, à direita, acima dos botões, e não empurra nada, sem rolar a página de lado", async ({ browser, start }) => {
+test("AB-3: o sinal fica na faixa, sem rolar a página de lado", async ({ browser, start }) => {
   const app = await start();
   for (const [largura, altura] of [[1248, 790], [984, 662], [390, 800]] as const) {
     const page = await (await browser.newContext({ viewport: { width: largura, height: altura } })).newPage();
     await page.goto(app.url("/factories"));
     await expect(page.getByTestId("factory-faixa")).toBeVisible();
     await expect(sinal(page)).toHaveAttribute("data-estado", "vivo");
-    const titulo = (await page.locator("main h1").boundingBox())!;
-    const botoes = (await page.getByRole("group", { name: "Período" }).boundingBox())!;
-    const aviso = (await sinal(page).boundingBox())!;
-    const faixa = (await page.getByTestId("factory-faixa").boundingBox())!;
-    expect(Math.abs(aviso.y + aviso.height / 2 - (titulo.y + titulo.height / 2)), `${largura}: no meio da linha do título`).toBeLessThanOrEqual(1);
-    expect(aviso.x, `${largura}: depois do título`).toBeGreaterThan(titulo.x + titulo.width);
-    expect(aviso.y + aviso.height, `${largura}: acima dos botões`).toBeLessThanOrEqual(botoes.y);
-    expect(faixa.y - (botoes.y + botoes.height), `${largura}: os números não descem`).toBe(12);
+    await expect(page.locator("[data-testid=faixa] .ao-pilula"), `${largura}: o sinal está na faixa`).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${largura}: sem rolagem de lado`).toBe(true);
     await page.context().close();
   }

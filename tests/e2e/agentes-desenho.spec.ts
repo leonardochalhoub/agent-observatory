@@ -108,20 +108,13 @@ test("D-6: a linha é enxuta: tokens abreviados numa linha, rótulo entrada · s
   await ctx.close();
 });
 
-test("D-7: a faixa de período fica numa linha a 1272 e 984, e em no máximo duas a 390 (B-6)", async ({ browser, start }) => {
-  for (const [largura, altura, linhas] of [
-    [1272, 649, 1],
-    [984, 662, 1],
-    [390, 844, 2],
-  ] as const) {
+test("D-7: o período é o grupo da faixa, sem De e Até na página; numa linha a 1272 e 984 (B-6)", async ({ browser, start }) => {
+  for (const [largura, altura] of [[1272, 649], [984, 662]] as const) {
     const { page, ctx } = await abre(browser, start, largura, altura);
-    const grupo = (await page.getByRole("group", { name: "Período" }).boundingBox())!;
-    const de = (await page.getByLabel("De", { exact: true }).boundingBox())!;
-    const ate = (await page.getByLabel("Até", { exact: true }).boundingBox())!;
-    // linhas: ys ordenados; uma linha nova começa quando a diferença passa de 12 px
-    const ys = [grupo.y, de.y, ate.y].sort((a, b) => a - b);
-    const faixas = ys.reduce((n, y, i) => (i > 0 && y - ys[i - 1]! > 12 ? n + 1 : n), 1);
-    expect(faixas).toBeLessThanOrEqual(linhas);
+    const botoes = page.getByTestId("faixa").getByRole("group", { name: "Período", exact: true }).getByRole("button");
+    await expect(botoes.first()).toBeVisible();
+    expect(new Set(await botoes.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)))).size).toBe(1);
+    await expect(page.locator('main input[type="date"]')).toHaveCount(0);
     await ctx.close();
   }
 });
@@ -139,7 +132,7 @@ test("D-8: N execuções sem especialidade é botão: liga o filtro, mostra só 
   await ctx.close();
 });
 
-test("D-9: 390 × 844: o 1º cartão aparece com o nome e as chamadas; datas dentro da tela; seletor e sentido numa linha (B-8)", async ({ browser, start }) => {
+test("D-9: 390 × 844: o 1º cartão aparece com o nome e as chamadas; seletor e sentido numa linha (B-8)", async ({ browser, start }) => {
   const { page, ctx } = await abre(browser, start, 390, 844);
   const cartao = page.locator(".cartao-agente").first();
   await expect(cartao).toBeVisible();
@@ -148,9 +141,6 @@ test("D-9: 390 × 844: o 1º cartão aparece com o nome e as chamadas; datas den
     const c = (await alvo.boundingBox())!;
     expect(c.y + c.height).toBeLessThanOrEqual(844);
   }
-  // a faixa tem 16 px de margem: 390 − 16 = 374
-  const ate = (await page.getByLabel("Até", { exact: true }).boundingBox())!;
-  expect(ate.x + ate.width).toBeLessThanOrEqual(374);
   // três botões lado a lado (44 px, com folga até 60)
   expect((await page.locator(".rankings-seletor").boundingBox())!.height).toBeLessThanOrEqual(60);
   expect((await page.locator(".agentes-busca .sentido").boundingBox())!.height).toBeLessThanOrEqual(48);

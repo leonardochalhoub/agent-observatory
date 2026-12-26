@@ -5,8 +5,9 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Keyboar
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Caminho, useAcima, useCaminho, type Fabrica } from "./Caminho";
 import { useIdioma } from "./Idioma";
-import { AoVivo } from "./AoVivo";
+import { AoVivo, registraFaixa, registraLugar } from "./AoVivo";
 import { Periodo, type Intervalo } from "./Periodo";
+import { enderecoDaAba } from "./ThemeButton";
 import { doEndereco, paraEndereco, type Escolha } from "./tokenomics/filtro";
 import { t } from "@/lib/idioma";
 import { periodRange } from "@/lib/period";
@@ -128,9 +129,10 @@ export function FactoryNoTopo({ fabricas }: { fabricas: Fabrica[] }) {
   // Ingestão e as provas de Como trabalhamos valem para todas as factories: sem setinha
   const comoTrabalhamos = secao === "agile" && params.get("visao") === "como";
   const leitura = secao === "ingestao" || comoTrabalhamos;
-  // o grupo Período da faixa vale para Factories (a lista e a página de uma), Desempenho, FinOps, Tokenomics e as listas de Tarefas e Agile; o Dashboard tem o dele
+  // o grupo Período da faixa vale para Factories (a lista e a página de uma), Desempenho, FinOps, Tokenomics, Agentes, Tipos e as listas de Tarefas e Agile;
+  // Dashboard, Execuções e Traces desenham o deles, que também vai para a faixa
   const listaDeTarefasOuAgile = (secao === "tarefas" || secao === "agile") && sub === undefined;
-  const comPeriodo = !leitura && (secao === "factories" || secao === "desempenho" || secao === "finops" || secao === "tokenomics" || listaDeTarefasOuAgile);
+  const comPeriodo = comoTrabalhamos || (!leitura && (["factories", "desempenho", "finops", "tokenomics", "agentes", "tipos-de-tarefas"].includes(secao) || listaDeTarefasOuAgile));
   // a pílula ao vivo fica na faixa só na página de uma tarefa, à direita do nome da factory
   const naTarefa = secao === "tarefas" && sub !== undefined && !leitura;
   // os nomes vêm no HTML; o anel de quem trabalha entra quando /api/faixa responder
@@ -187,6 +189,32 @@ export function FactoryNoTopo({ fabricas }: { fabricas: Fabrica[] }) {
     return () => window.removeEventListener("click", fora, true);
   }, [aberto]);
 
+  // um link de uma tela para outra aba leva a factory e o período: o endereço é completado no clique, antes de o navegador seguir
+  useEffect(() => {
+    // o que cada link dizia antes de ser completado: o próximo clique parte dele, não do endereço já escrito
+    const completados = new WeakMap<HTMLAnchorElement, { de: string; para: string }>();
+    const completa = (e: MouseEvent) => {
+      const a = (e.target as Element).closest<HTMLAnchorElement>("a[href]");
+      if (!a || a.origin !== window.location.origin) return;
+      const escrito = a.getAttribute("href")!;
+      const antes = completados.get(a);
+      const original = antes?.para === escrito ? antes.de : escrito;
+      const url = new URL(original, window.location.href);
+      const aba = canonico(url.pathname);
+      // a mesma tela (limpar um filtro), a execução (`?run=`) e o link que já diz o período ficam como vieram
+      if (aba === canonico(window.location.pathname) || ["periodo", "de", "run"].some((c) => url.searchParams.has(c))) return;
+      const de = `${aba}${url.search}`;
+      // "/factories" sem id é a lista de todas: não ganha factory
+      const novo = enderecoDaAba(de, aba === "/factories" ? null : escolhida, window.location.search);
+      if (novo === de) return;
+      const para = `${novo}${url.hash}`;
+      completados.set(a, { de: original, para });
+      a.setAttribute("href", para);
+    };
+    window.addEventListener("click", completa, true);
+    return () => window.removeEventListener("click", completa, true);
+  }, [escolhida]);
+
   const anda = (passo: number) => setAtivo(ids[(ids.indexOf(atual!) + passo + ids.length) % ids.length]!);
   /** A letra (ou o começo do nome, digitado em seguida) leva à opção; "Factory " no começo do nome não conta. */
   const pelaLetra = (letra: string) => {
@@ -220,7 +248,7 @@ export function FactoryNoTopo({ fabricas }: { fabricas: Fabrica[] }) {
   const descendente = atual === undefined ? undefined : `op-${atual}`;
 
   return (
-    <div className="faixa" data-testid="faixa" data-titulo={titulo !== null ? "" : undefined}>
+    <div ref={registraFaixa} className="faixa" data-testid="faixa" data-titulo={titulo !== null ? "" : undefined} data-tarefa={naTarefa ? "" : undefined}>
       {acima !== null && (
         <button type="button" className="faixa-volta" aria-label={t("Voltar")} onClick={() => router.push(acima)}>
           <span aria-hidden="true">{"‹"}</span>
@@ -270,6 +298,8 @@ export function FactoryNoTopo({ fabricas }: { fabricas: Fabrica[] }) {
           onAplica={(dias) => troca("intervalo", dias)}
         />
       )}
+      {/* aqui se desenha o grupo Período, o desta faixa e o das páginas (portal) */}
+      <span ref={registraLugar} className="faixa-periodo" />
       {naTarefa && <AoVivo />}
       {visivel && (
         <div className="faixa-caixa" onKeyDown={teclado}>
