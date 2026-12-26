@@ -29,12 +29,15 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: false
+signed_off: true
 evidence_refs: []
 
 tests:
   paths:
     - tests/unit/agenda-na-hora.spec.ts
+signed_off_by: supervisor:Helena
+signed_off_at: 2026-12-26T12:42:27Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:3ab2b95d37055dec6324cacc2685daaa5c856a1bc7f6e1532a7b497e178bcf32
 ---
 
 # Agenda grava na hora: ritual e entrar/sair leem a guardada
