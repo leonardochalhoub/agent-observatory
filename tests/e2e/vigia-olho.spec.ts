@@ -90,10 +90,10 @@ test("VE-2 (B-4, B-5, B-6): clique desliga na hora e grava; clique religa; dois 
   await expect(vigia(page)).toHaveAttribute("data-estado", "ligando");
   await expect.poll(() => lido(dir).ligado).toBe(true);
 
-  // B-4: desliga; a barra aparece em até 1 000 ms do clique (limite de A-2), e o arquivo grava ligado false
+  // B-4: desliga; o olho fecha em até 1 000 ms do clique (limite de A-2), e o arquivo grava ligado false
   escreve(dir, "estado.json", estado("olhando"));
   await olho(page).click();
-  await expect(vigia(page), "barra em até 1 s").toHaveAttribute("data-estado", "desligado", { timeout: 1_000 });
+  await expect(vigia(page), "olho fechado em até 1 s").toHaveAttribute("data-estado", "desligado", { timeout: 1_000 });
   await expect.poll(() => lido(dir).ligado).toBe(false);
 
   // B-6: dois cliques seguidos, sem esperar: liga (1) e desliga (2); o último vale e o arquivo é JSON inteiro
@@ -204,10 +204,12 @@ test("VE-4 (B-9, B-10, B-12, B-7, B-11): dica por mouse e teclado com Esc; tecla
   }
 });
 
-test("VE-5 (B-7, B-11): a 390 px, com o botão de pausa na linha, o custo e o modelo ficam inteiros num bloco de 44 px ao lado do olho, nos três idiomas", async ({ page, start }) => {
+test("VE-5 (B-7, B-11): a 390 px, com o botão de pausa na linha, o custo e o nome do modelo ficam inteiros num bloco de 44 px ao lado do olho, nos três idiomas", async ({ page, start }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const dir = pasta();
   escreve(dir, "estado.json", estado("olhando"));
+  // o nome mais longo: com modelo e temperatura
+  writeFileSync(join(dir, "chamadas.jsonl"), `${JSON.stringify({ hora: new Date().toISOString(), modelo: "claude-haiku-5-5", nivel: "medium" })}\n`);
   const app = await start({ env: { FABRICA_VIGIA_DIR: dir } });
   // a cena tem cartão em andamento: a pílula do quadro (a pausa única) está à vista, como com os dados reais
   await cena(page);
@@ -220,13 +222,16 @@ test("VE-5 (B-7, B-11): a 390 px, com o botão de pausa na linha, o custo e o mo
     const texto = page.getByTestId("vigia-custo");
     const custo = (await texto.boundingBox())!;
     const o = (await vigia(page).getByRole("switch").boundingBox())!;
-    // bloco de 44 px, custo de hoje e etiqueta do modelo alinhados à esquerda, sem corte
+    // bloco de 44 px, custo de hoje e texto do modelo alinhados à esquerda, sem corte
     const bloco = (await vigia(page).locator(".vg-dados").boundingBox())!;
     const etiqueta = (await page.getByTestId("vigia-modelo").boundingBox())!;
     expect(bloco.height, `${idioma}: bloco de 44 px`).toBeGreaterThanOrEqual(44);
     expect(Math.abs(custo.x - etiqueta.x), `${idioma}: alinhados à esquerda`).toBeLessThanOrEqual(1);
-    expect(etiqueta.y, `${idioma}: etiqueta embaixo`).toBeGreaterThan(custo.y);
+    expect(etiqueta.y, `${idioma}: modelo embaixo`).toBeGreaterThan(custo.y);
     expect(await texto.evaluate((e) => e.scrollWidth - e.clientWidth), `${idioma}: sem corte`).toBeLessThanOrEqual(0);
     expect(custo.x, `${idioma}: à direita do olho`).toBeGreaterThanOrEqual(o.x + 36);
+    await expect(page.getByTestId("vigia-modelo")).toContainText("Claude Haiku 5.5");
+    expect(etiqueta.x + etiqueta.width, `${idioma}: modelo dentro da largura`).toBeLessThanOrEqual(390);
+    expect(await page.getByTestId("vigia-modelo").evaluate((e) => e.scrollWidth - e.clientWidth), `${idioma}: modelo sem corte`).toBeLessThanOrEqual(0);
   }
 });
