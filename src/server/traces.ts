@@ -30,6 +30,8 @@ export interface TraceRow {
   project: string;
   /** tarefa do dono (o item do Orca, a mesma do caminho no topo); sem ela, o título da folha; null sem as duas */
   tarefa: string | null;
+  /** número da tarefa do dono; título de folha ou sem tarefa: null */
+  tarefaNumero: number | null;
   /** motivo de não haver prova da folha (pasta temporária sem folha); null quando há ou não é temporária */
   semProva: string | null;
   model: string | null;
@@ -248,6 +250,7 @@ function nomeResolvido(nome: string, papel: Papel, especialista: string | null, 
 interface Identidade {
   /** a tarefa do dono; sem ela, o título da folha; null sem as duas */
   tarefa: string | null;
+  tarefaNumero: number | null;
   /** o título da folha da fábrica (o nome do agente usa este); null sem folha */
   folha: string | null;
   project: string;
@@ -272,7 +275,7 @@ function identidadeDe(node: RunSummary, folha: string | null, fab: Fabrica, dono
   const repoDaFolha = folha ? fab.projetos.get(folha) || null : null;
   const repo = repoDaFolha ?? (temporaria && execucao && !TEMPORARIA.test(execucao.project) ? repoOf(execucao.cwd, execucao.project) : null);
   const project = !temporaria ? redact(repoOf(node.cwd, node.project)) : repo ? redact(repo) : SEM_TAREFA;
-  return { tarefa: dono.tarefa ? redact(dono.tarefa.titulo) : folhaTitulo, folha: folhaTitulo, project, temporaria, repo };
+  return { tarefa: dono.tarefa ? redact(dono.tarefa.titulo) : folhaTitulo, tarefaNumero: dono.tarefa?.numero ?? null, folha: folhaTitulo, project, temporaria, repo };
 }
 
 /** O que a linha de uma sessão precisa: resumo, papel, identidade e contagens. Lista e detalhe montam a linha com ele. */
@@ -302,6 +305,7 @@ function linhaDe(s: Sessao, chamadas: Call[]): TraceRow {
     abertura: node.abertura,
     project: s.project,
     tarefa: s.tarefa,
+    tarefaNumero: s.tarefaNumero,
     semProva: s.temporaria && !s.repo ? SEM_FOLHA : null,
     model: node.model,
     effort: lastEffort(chamadas),

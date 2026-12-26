@@ -23,8 +23,13 @@ const LINHAS = [
     onde: [{ projeto: "Loja Aurora", agentes: 3, provados: 2, inferidos: 1 }, { projeto: "Padaria Sol", agentes: 2, provados: 2, inferidos: 0 }],
     ferramentas: [["Bash", 40], ["Read", 10], ["Grep", 6], ["Glob", 5]].map(([nome, chamadas]) => ({ nome, chamadas })),
     tarefas: [tarefa(12, "in_progress"), tarefa(11, "done"), tarefa(10, "done")],
+    // os campos novos (T-20261226-bots-nota9): a gaveta lê todos, mesmo nos testes antigos
+    duracao: null,
+    semFim: 0,
+    semProjeto: 0,
+    recentes: [],
   },
-  { nome: "Vitrine Parada", proprio: { sessoes: 0, chamadasModelo: 0, tokens: null, nanoUsd: null, semPreco: 0 }, chamou, modelos: [], ultimaVez: null, onde: [], ferramentas: [], tarefas: [] },
+  { nome: "Vitrine Parada", proprio: { sessoes: 0, chamadasModelo: 0, tokens: null, nanoUsd: null, semPreco: 0 }, chamou, modelos: [], ultimaVez: null, onde: [], ferramentas: [], tarefas: [], duracao: null, semFim: 0, semProjeto: 0, recentes: [] },
 ];
 const RESPOSTA = { linhas: LINHAS, total: { proprio: LINHAS[0]!.proprio, chamou }, orcaLido: true };
 const mocka = (page: Page) => page.route("**/api/bots?*", (r) => r.fulfill({ json: RESPOSTA }));
@@ -83,7 +88,10 @@ test("BD-2: a 390 px a gaveta ocupa a tela, sem rolar de lado; bot sem nada diz 
   const caixa = (await gaveta(page).boundingBox())!;
   expect([caixa.x, caixa.width, caixa.height]).toEqual([0, 390, 800]);
   for (const n of ["sessoes", "tokens", "custo", "ultima"]) await expect(numero(page, n)).toHaveText("no data");
-  for (const b of ["modelos", "onde", "como", "tarefas"]) await expect(bloco(page, b)).toContainText("no data");
+  await expect(gaveta(page).locator("[data-duracao]")).toContainText("no session with start and end");
+  for (const b of ["modelos", "onde", "como", "ultimas", "tarefas"]) await expect(bloco(page, b)).toContainText("no data");
+  // sem lacuna, o bloco "Sem dado" não aparece (T-20261226-bots-nota9)
+  await expect(gaveta(page).locator('details[data-bloco="semdado"]')).toHaveCount(0);
   await gaveta(page).locator("button.bots-fecha").click();
   await expect(gaveta(page)).toBeHidden();
   await expect(botao(page, "Vitrine Parada")).toBeFocused();

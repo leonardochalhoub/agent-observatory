@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { NOME_DA_CAUSA } from "./Desempenho";
 import { Desenho, DESENHO_DA_LEITURA } from "./DesempenhoLicoes";
 import { int } from "./format";
+import { Sigla, type Chaves } from "./Sigla";
 import { t, type Chave } from "@/lib/idioma";
 import { curto } from "@/lib/indicadores";
 import type { Causa, Desempenho as Resposta, Linha, LinhaCausa } from "@/server/desempenho";
@@ -83,12 +84,14 @@ function Licao({ l }: { l: LinhaDaCausa }) {
 
 export function DesempenhoCausas({
   linhas,
+  siglas,
   aberta,
   abre,
   comparadas = 0,
   base = "antes",
 }: {
   linhas: LinhaDaCausa[];
+  siglas: Chaves;
   aberta: ChaveDaCausa | null;
   abre: (causa: ChaveDaCausa | null) => void;
   comparadas?: number;
@@ -169,7 +172,8 @@ export function DesempenhoCausas({
                   <ul className="dc-lista" data-detalhe={l.causa}>
                     {l.tarefas.map((x) => (
                       <li key={x.tarefa}>
-                        <a href={destino(x.tarefa)}>{`${x.tarefa} · ${x.titulo}`}</a>
+                        <Sigla numero={x.tarefa} chave={siglas[x.tarefa]} />
+                        <a href={destino(x.tarefa)}>{siglas[x.tarefa] ? x.titulo : `${x.tarefa} · ${x.titulo}`}</a>
                         <i aria-hidden="true" />
                         <span>{duracao(x.minutos)}</span>
                       </li>

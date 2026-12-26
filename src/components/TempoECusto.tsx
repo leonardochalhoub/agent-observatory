@@ -8,6 +8,7 @@ import { SEM_FABRICA } from "@/lib/operacoes";
 import { contagem, dolar, duracaoTarefa, int, porcento } from "./format";
 import { Estado } from "./Estado";
 import { useImpressao } from "./RelatorioFinops";
+import { Sigla, useSiglas, type Chaves } from "./Sigla";
 import "./tempo-e-custo.css";
 
 type Recorte = BlocoTarefas["atual"];
@@ -102,7 +103,7 @@ function soma(linhas: LinhaDoBloco[], coluna: Coluna) {
   return sem ? `${texto} ${t("({n} sem dado)", { n: int(sem) })}` : texto;
 }
 
-function Linhas({ pedido, linhas }: { pedido: Pedido; linhas: LinhaDoBloco[] }) {
+function Linhas({ pedido, linhas, siglas }: { pedido: Pedido; linhas: LinhaDoBloco[]; siglas: Chaves }) {
   const marcada = maisPerto(linhas, pedido.tipico);
   const celula = (l: LinhaDoBloco, c: Coluna) => {
     if (c === "tempo") return duracaoTarefa(l.minutos);
@@ -122,6 +123,7 @@ function Linhas({ pedido, linhas }: { pedido: Pedido; linhas: LinhaDoBloco[] }) 
         {linhas.map((l, i) => (
           <tr key={`${l.tarefa}-${l.execucao}`} className={i === marcada ? "tipico" : undefined}>
             <th scope="row">
+              {l.tarefa !== null && <Sigla numero={l.tarefa} chave={siglas[l.tarefa]} />}
               {l.titulo}
               {i === marcada && <span className="marca-tipico">{t("típico")}</span>}
             </th>
@@ -146,6 +148,7 @@ function Linhas({ pedido, linhas }: { pedido: Pedido; linhas: LinhaDoBloco[] }) 
 function Lista({ dialogo, pedido, periodo, fecha }: { dialogo: RefObject<HTMLDialogElement | null>; pedido: Pedido | null; periodo: BlocoTarefas["periodo"] | undefined; fecha: () => void }) {
   const [carga, setCarga] = useState<{ pedido: Pedido; linhas?: LinhaDoBloco[] } | null>(null);
   const [tentativa, setTentativa] = useState(0);
+  const siglas = useSiglas(pedido !== null);
   // o gesto começou fora da caixa? Arrastar de dentro para fora (selecionar texto) não fecha
   const comecouFora = useRef(false);
   useEffect(() => {
@@ -197,7 +200,7 @@ function Lista({ dialogo, pedido, periodo, fecha }: { dialogo: RefObject<HTMLDia
       <div className="dlg-rola" tabIndex={0}>
         {pedido && !atual && <Estado tipo="carregando" />}
         {atual && !atual.linhas && <Estado tipo="erro" acao={{ rotulo: t("Tentar de novo"), onClick: () => setTentativa((n) => n + 1) }} />}
-        {atual?.linhas && <Linhas pedido={atual.pedido} linhas={atual.linhas} />}
+        {atual?.linhas && <Linhas pedido={atual.pedido} linhas={atual.linhas} siglas={siglas} />}
       </div>
     </dialog>
   );

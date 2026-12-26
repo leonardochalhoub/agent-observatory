@@ -20,7 +20,7 @@ const op = (x: Partial<Operacao> = {}): Operacao => ({
   modelos: ["claude-haiku-5-5"], cobranca: "subscription", tokens: 1500, nanoUsd: 2_500_000_000, missing: 0, calls: 99, factory: "padaria", ...x,
 });
 const trace = (x: Partial<TraceRow> = {}): TraceRow => ({
-  id: 11, name: "NOME-SECRETO", papel: "juiz", especialista: "revisor", abertura: null, project: "loja", tarefa: "TAREFA-SECRETA", semProva: null,
+  id: 11, name: "NOME-SECRETO", papel: "juiz", especialista: "revisor", abertura: null, project: "loja", tarefa: "TAREFA-SECRETA", tarefaNumero: null, semProva: null,
   model: "claude-sonnet-5-5", effort: "low", temperature: "1,0 · padrão fixo da API", startedAt: "2026-12-10T15:00:00.000Z", endedAt: null,
   durationMs: 61_400, tokens: 0, nanoUsd: 1_250_000, spans: 5, tools: 2, errors: 0, status: "done", ...x,
 });
