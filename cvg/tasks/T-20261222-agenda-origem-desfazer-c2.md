@@ -76,7 +76,7 @@ eval_1() {
   npx tsc --noEmit 2>&1 | tail -40
 }
 eval_2() {
-  export LD_LIBRARY_PATH=042$HOME/miniconda3/envs/dev-env/lib042
+  export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib"
   set -o pipefail
   npm run build 2>&1 | tail -40 &&
   flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/agenda.spec.ts -g 'AG-ORIGEM:|AG-3 B-4' 2>&1 | tail -40
