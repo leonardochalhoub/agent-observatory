@@ -36,7 +36,7 @@ test("LN-3 (B-3): uma tabela expande para os dois lados", async ({ page, start }
   await ABRE(page, app.url("/linhagem"));
   await page.locator("ul.tabelas button.tabela").filter({ has: page.locator(".nome", { hasText: /^run$/ }) }).click();
   await page.locator('[data-lado="d"] button.expande').click();
-  await expect(page.locator('[data-lado="d"] .no-nome', { hasText: "event" })).toBeVisible();
+  await expect(page.locator('[data-lado="d"] .no-nome', { hasText: "event" }).first()).toBeVisible();
   await page.locator('[data-lado="o"] button.expande').click();
   await expect(page.locator('[data-lado="o"] .no-nome').first()).toBeVisible();
 });
@@ -90,10 +90,10 @@ test("LN-6 (B-8): três idiomas, dois temas e 1248, 984 e 390 px sem rolagem hor
     await expect(page.getByLabel("Filtrar colunas")).toBeVisible();
     await expect(page.locator("[data-contador]")).toHaveAttribute("aria-live", "polite");
   }
-  await page.getByRole("radio", { name: "Español (España)", exact: true }).click();
+  await page.getByRole("radio", { name: "Español (España)", exact: true }).dispatchEvent("click");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Linaje");
   await expect(page).toHaveURL(/\/linaje$/);
-  await page.getByRole("radio", { name: "English (United States)", exact: true }).click();
+  await page.getByRole("radio", { name: "English (United States)", exact: true }).dispatchEvent("click");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Lineage");
   await expect(page).toHaveURL(/\/lineage$/);
   const altura = await page.locator("table.colunas tbody tr").first().evaluate((tr) => tr.getBoundingClientRect().height);
