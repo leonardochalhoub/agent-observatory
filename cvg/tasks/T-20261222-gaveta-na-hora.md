@@ -18,9 +18,6 @@ touches_paths:
   - src/components/Agile.tsx
   - src/components/Conversa.tsx
   - src/components/agile.css
-  - tests/integration/respostas-prontas.spec.ts
-  - tests/unit/traces-na-hora.spec.ts
-  - tests/e2e/historia-na-gaveta.spec.ts
 creates_paths:
   - tests/unit/gaveta-na-hora.spec.ts
 source_note: "Gaveta da história, folha gaveta-na-hora (tarefa 249, parte 3); a spec fica fora do repositório"
@@ -57,18 +54,23 @@ Trechos da spec:
 > "como já mudam na página da tarefa"
 > "Tudo DEVE funcionar nos três idiomas, nos dois temas, pelo teclado"
 > "O que sair diferente dela vai ao Designer e só fica com nota 9 ou mais"
+> "a primeira abertura de cada tarefa não pode refazer a árvore"
+> "não trave a rolagem do fundo"
+> "sem a chave do épico"
+
+- A URL canônica entra no FIM da lista `OITO` de `src/server/runtime.ts`, depois de `/api/tokenomics`.
 
 ## Behavior
 
 - **B-1** — GIVEN dois números de tarefa válidos WHEN a gaveta pede `/api/agile?tarefa=<n>` THEN as duas respostas usam a mesma chave de resposta pronta, `/api/agile?tarefa=0`, e a árvore não é montada por nenhum deles; se a resposta pronta falha, a página é montada aqui como hoje e responde 200 (GT-1, GT-4). [pedido: "como já mudam na página da tarefa"]
-- **B-2** — GIVEN o servidor ligando WHEN o aquecimento começa THEN a URL canônica `/api/agile?tarefa=0` entra no aquecimento, na fila da hora (GT-2).
-- **B-3** — GIVEN um valor que não é número de tarefa (`abc`, `7x`, vazio, 16 dígitos) WHEN a rota recebe `?tarefa=` THEN responde 400 antes de ler o banco ou a resposta pronta (GT-3).
+- **B-2** — GIVEN o servidor ligando WHEN o aquecimento começa THEN a URL canônica `/api/agile?tarefa=0` entra no aquecimento, na fila da hora (GT-2). [pedido: "a primeira abertura de cada tarefa não pode refazer a árvore"]
+- **B-3** — GIVEN um valor que não é número de tarefa (`abc`, `7x`, vazio, 16 dígitos) WHEN a rota recebe `?tarefa=` THEN responde 400 antes de ler o banco ou a resposta pronta (GT-3). [pedido: "como já mudam na página da tarefa"]
 - **B-4** — GIVEN a gaveta abre (clique ou Enter) WHEN ela aparece THEN `document.activeElement` é o próprio `dialog.gaveta` (tabIndex -1, sem contorno), não o link da chave; o Tab segue preso dentro dela e o Esc fecha (HG-10, HG-5, HG-8). [pedido: "Tudo DEVE funcionar nos três idiomas, nos dois temas, pelo teclado"]
 - **B-5** — GIVEN a gaveta aberta WHEN se olha o topo THEN "Copiar link" e "Abrir em página" têm o mesmo estilo: contorno de 1 px e sem sublinhado, nos dois temas (HG-11). [pedido: "Tudo DEVE funcionar nos três idiomas, nos dois temas, pelo teclado"]
 - **B-6** — GIVEN largura abaixo de 1200 px WHEN a gaveta aberta THEN os dois botões do topo e o ✕ têm alvo de 44 px de altura, e o ✕ também 44 px de largura (HG-11). [pedido: "Tudo DEVE funcionar nos três idiomas, nos dois temas, pelo teclado"]
-- **B-7** — GIVEN a gaveta aberta WHEN a pessoa rola além do fim THEN `.gaveta` tem `overscroll-behavior: contain` e a página de trás não rola (HG-11).
+- **B-7** — GIVEN a gaveta aberta WHEN a pessoa rola além do fim THEN `.gaveta` tem `overscroll-behavior: contain` e a página de trás não rola (HG-11). [pedido: "não trave a rolagem do fundo"]
 - **B-8** — GIVEN a gaveta com os detalhes WHEN se lê a coluna THEN a ordem é Pontos, Épico, Responsável, Quem pediu, Factory; a página da tarefa não muda (HG-11, conferida em pt). [pedido: "como já mudam na página da tarefa"]
-- **B-9** — GIVEN a gaveta aberta WHEN se olha o alto THEN a chave do épico (ex. EP-1) fica ao lado do nome do épico, na mesma linha, como na amostra (HG-11).
+- **B-9** — GIVEN a gaveta aberta WHEN se olha o alto THEN a chave do épico (ex. EP-1) fica ao lado do nome do épico, na mesma linha, como na amostra (HG-11). [pedido: "sem a chave do épico"]
 - **B-10** — GIVEN a gaveta aberta a 1272 × 649 WHEN se olha THEN título, situação, pontos e épico aparecem sem rolar (HG-11). [pedido: "título, situação, pontos e épico aparecem sem rolar"]
 - **B-11** — GIVEN os itens B-4 a B-10 WHEN a tela está em pt, es ou en, e em tema claro ou escuro THEN valem igual nos seis casos, e tudo funciona pelo teclado (HG-10, HG-11). [pedido: "Tudo DEVE funcionar nos três idiomas, nos dois temas, pelo teclado"]
 
