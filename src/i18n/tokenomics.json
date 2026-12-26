@@ -383,6 +383,7 @@
   "Baixar PDF": ["Descargar PDF", "Download PDF"],
   "Retrato": ["Vertical", "Portrait"],
   "Paisagem": ["Horizontal", "Landscape"],
+  "Cópia da tela em {data}": ["Copia de la pantalla del {data}", "Screen copy from {data}"],
   "Orientação do PDF": ["Orientación del PDF", "PDF orientation"],
   "Na janela de impressão, escolha salvar como PDF.": ["En la ventana de impresión, elige guardar como PDF.", "In the print window, choose save as PDF."],
   "nas datas escolhidas": ["en las fechas elegidas", "on the chosen dates"],
