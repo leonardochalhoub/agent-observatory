@@ -30,9 +30,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Heloísa
+signed_off_at: 2026-12-26T02:04:59Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
@@ -40,6 +40,7 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor (tests/unit/quadro-com-cartoes.spec.ts e os casos QU-2, QS-1, QS-3 e QS-4 em tests/e2e/agile-quadro-sprint.spec.ts), commitados antes do bind"
+signed_off_sig: hmac-sha256-v3:705d1b9b:175e0fdbff53d0531bc8b1d8721a8857753871fbadd7b647fb461124caa3a6b1
 ---
 
 Papel: worker Rui | especialista-telas.
