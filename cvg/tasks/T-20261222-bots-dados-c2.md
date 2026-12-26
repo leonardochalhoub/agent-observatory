@@ -14,6 +14,7 @@ supersedes: (none)
 
 touches_paths:
   - CLAUDE.md
+  - src/server/respostas-worker.ts
 creates_paths:
   - src/server/bots.ts
   - src/app/api/bots/route.ts
@@ -58,6 +59,7 @@ Papel: worker Caio | especialista-dados-ts; leia a definição dele e atue como 
 - **B-7** — Nenhum texto de conversa sai na resposta: nem corpo de evento, nem nome ou título de execução, nem resumo, pergunta ou espera de tarefa [pedido: "aba 'Bots' com tudo"]
 
 ## Onde mexer (arquivo e função)
+0. `src/server/respostas-worker.ts`: importe o `GET` de `@/app/api/bots/route` e acrescente `["/api/bots", …]` em `ROTAS`, como as outras rotas (o teste `respostas-rotas.spec.ts` RW-1 exige).
 1. `src/server/bots.ts` (novo), função `contaDosBots(db, q, apoio): ContaDosBots`, sem gravar nada:
 
 ```ts
@@ -127,7 +129,7 @@ A rota diz, para cada bot, o que ele gastou, o que mandou fazer, onde e com o qu
 ```bash
 # eval_1: tipos, a conta e a rota dos bots, e as varreduras do repositório
 eval_1() {
-  cd "$(git rev-parse --show-toplevel)" && set -o pipefail && npm run typecheck 2>&1 | tail -40 && npx vitest run tests/unit/bots.spec.ts tests/unit/static.spec.ts tests/unit/adapter.spec.ts tests/unit/docs.spec.ts 2>&1 | tail -40
+  cd "$(git rev-parse --show-toplevel)" && set -o pipefail && npm run typecheck 2>&1 | tail -40 && npx vitest run tests/unit/bots.spec.ts tests/unit/static.spec.ts tests/unit/adapter.spec.ts tests/unit/docs.spec.ts tests/unit/respostas-rotas.spec.ts 2>&1 | tail -40
 }
 ```
 
