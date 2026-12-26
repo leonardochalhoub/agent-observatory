@@ -30,12 +30,15 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: true
+accepted: false
 
 tests:
   paths:
     - tests/e2e/quadro-aberto.spec.ts
-signed_off: false
+signed_off: true
+signed_off_by: supervisor:Teo
+signed_off_at: 2026-12-26T06:25:31Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:59032aeb6b1d8e577102a7eafd917ca2b8f5fb6e51a4eb34ae48c3e56f6b92a1
 ---
 
 Papel: worker Caio | especialista-telas.
