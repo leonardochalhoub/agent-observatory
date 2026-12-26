@@ -15,8 +15,11 @@ created: 2026-12-26T15:15:00Z
 touches_paths:
   - config/prices.json
 creates_paths: []
-signed_off: false
+signed_off: true
 accepted: false
+signed_off_by: dono:e5139
+signed_off_at: 2026-12-26T15:23:48Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:663af248b71e5cee91a9c301ab2c206250915056af919ed26d8b441deccf49c8
 ---
 
 # Custo dos modelos Luna e Sol
