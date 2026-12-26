@@ -1,4 +1,6 @@
 // F38 respostas-prontas: a última resposta de cada tela pesada fica guardada; quem pede recebe a pronta, e a conta roda uma por vez.
+import { type Guardada, VALE_ARQUIVO_MS } from "./respostas-arquivo";
+
 export const VALE_MS = 10_000;
 export const ESPERA_MS = 1_000;
 export const VELHA_MS = 10 * 60_000;
@@ -33,11 +35,22 @@ interface Conta {
   reject: (e: unknown) => void;
 }
 
-/** `naHora`: havendo resposta guardada, ela sai sem esperar a conta nova. */
-export function criaProntas(calcula: (url: string) => Promise<Corpo>, avisa: () => void, relogio: () => number = Date.now, naHora = false) {
+/**
+ * `naHora`: havendo resposta guardada, ela sai sem esperar a conta nova.
+ * `aoGuardar`: roda uma vez por resposta 200 guardada, depois de guardá-la (é o aviso para gravar o arquivo).
+ */
+export function criaProntas(
+  calcula: (url: string) => Promise<Corpo>,
+  avisa: () => void,
+  relogio: () => number = Date.now,
+  naHora = false,
+  aoGuardar: () => void = () => {},
+) {
   let versao = 0;
   // a ordem do mapa é a de uso: o primeiro é o mais antigo e sai primeiro
   const guardadas = new Map<string, Pronta>();
+  // respostas lidas do arquivo: valem até VALE_ARQUIVO_MS na espera, não até VELHA_MS
+  const semeadas = new WeakSet<Pronta>();
   const fila: Conta[] = [];
   let emCurso: Conta | null = null;
 
@@ -80,6 +93,8 @@ export function criaProntas(calcula: (url: string) => Promise<Corpo>, avisa: () 
     const trocou = c.status === 200 && anterior !== undefined && anterior.corpo !== c.corpo && (naHora || conta.versao === versao);
     proxima();
     if (trocou) avisa();
+    // depois de avisar: se a gravação falhar, a fila e as telas já andaram
+    if (c.status === 200) aoGuardar();
   };
 
   const roda = (conta: Conta): void => {
@@ -133,8 +148,21 @@ export function criaProntas(calcula: (url: string) => Promise<Corpo>, avisa: () 
     if (g !== undefined && g.versao === versao && agora - g.em < VALE_MS) return Promise.resolve(g);
     const conta = junta(url, g !== undefined);
     if (naHora && g !== undefined) return Promise.resolve(g);
-    if (g === undefined || agora - g.em > VELHA_MS) return conta.pronta;
+    const velha = g !== undefined && semeadas.has(g) ? VALE_ARQUIVO_MS : VELHA_MS;
+    if (g === undefined || agora - g.em > velha) return conta.pronta;
     return espera(conta.pronta, g);
+  };
+
+  /** Põe como anteriores as respostas 200 lidas do arquivo e de até VALE_ARQUIVO_MS. Não avisa, não muda a versão e não grava de novo. */
+  const semeia = (entradas: Guardada[]): void => {
+    const agora = relogio();
+    for (const e of entradas) {
+      const idade = agora - e.em;
+      if (e.status !== 200 || !(idade >= 0 && idade <= VALE_ARQUIVO_MS)) continue;
+      const p: Pronta = { status: e.status, corpo: e.corpo, em: e.em, versao };
+      semeadas.add(p);
+      guarda(e.url, p);
+    }
   };
 
   /** Conta nova no fim da fila, mesmo havendo uma igual: é a volta do aquecimento. Rejeita se a conta falha. */
@@ -151,6 +179,9 @@ export function criaProntas(calcula: (url: string) => Promise<Corpo>, avisa: () 
     },
     pede,
     atualiza,
+    semeia,
+    /** As respostas 200 guardadas, na ordem de uso (a mais antiga primeiro). O mapa só guarda 200. */
+    guardadas: (): Guardada[] => Array.from(guardadas, ([url, p]) => ({ url, status: p.status, corpo: p.corpo, em: p.em })),
   };
 }
 

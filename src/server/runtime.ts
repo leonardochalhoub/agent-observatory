@@ -3,6 +3,7 @@ import { loadConfig, type Config } from "./config";
 import { openDb, type Db } from "./db";
 import { donasDe } from "./factories";
 import { aquece, BASE, criaProntas, type Corpo, type Prontas, type Pronta } from "./prontas";
+import { caminhoDoArquivo, gravaArquivo, leArquivo, versaoDoBuild } from "./respostas-arquivo";
 import { Worker } from "node:worker_threads";
 
 type Listener = (runIds: number[]) => void;
@@ -54,15 +55,58 @@ export function urlsDeCamadas(ids: string[]): string[] {
   return [...new Set(urls)];
 }
 
+/** A fila que `aquece` usa para um endereço: a da hora (Traces e as de DA_HORA) ou a normal. */
+const ehDaHora = (alvo: string): boolean => alvo === TRACES || DA_HORA.some((p) => alvo.startsWith(p));
+
+/**
+ * As duas filas. Cada resposta 200 guardada regrava o arquivo ao lado do banco com as respostas das duas;
+ * `gravou()` diz se a última gravação deu certo.
+ */
+function criaFilas(dbPath: string, avisa: () => void) {
+  const caminho = caminhoDoArquivo(dbPath);
+  const versao = versaoDoBuild(process.cwd());
+  let gravado = false;
+  const grava = () => {
+    gravado = gravaArquivo(caminho, versao, [...prontas.guardadas(), ...naHora.guardadas()]);
+  };
+  const prontas = criaProntas(linhaPesada(dbPath), avisa, Date.now, false, grava);
+  const naHora = criaProntas(linhaPesada(dbPath), avisa, Date.now, true, grava);
+  return { caminho, versao, prontas, naHora, gravou: () => gravado };
+}
+
+/**
+ * A volta antes da troca (`OBS_SO_CONTAS=1`): sem ingestão, vigia nem `aquece`. Pede uma conta nova para cada endereço, uma por vez,
+ * na fila que `aquece` usaria; a conta que falha é pulada. Sai com 0 se alguma saiu e a última gravação deu certo; senão, com 1.
+ */
+async function voltaDasContas(alvos: string[], filaDo: (alvo: string) => Prontas, gravou: () => boolean): Promise<void> {
+  let saiu = 0;
+  for (const alvo of alvos) {
+    try {
+      if ((await filaDo(alvo).atualiza(BASE + alvo)).status === 200) saiu++;
+    } catch {
+      // a conta que falha é pulada; sem o erro: pode citar caminho ou conteúdo
+    }
+  }
+  process.exit(saiu > 0 && gravou() ? 0 : 1);
+}
+
 export function runtime(): Runtime {
   if (!store.observatory) {
-    const config = loadConfig();
+    const volta = process.env.OBS_SO_CONTAS === "1";
     const dbPath = process.env.OBS_DB || "data/obs.db";
-    const db = openDb(dbPath);
+    let config: Config;
+    let db: Db;
+    try {
+      config = loadConfig();
+      db = openDb(dbPath, { readOnly: volta });
+    } catch (e) {
+      if (!volta) throw e;
+      // a volta sem banco sai com 1; sem o erro: pode citar caminho
+      process.exit(1);
+    }
     const listeners = new Set<Listener>();
     const avisa = () => listeners.forEach((l) => l([]));
-    const prontas = criaProntas(linhaPesada(dbPath), avisa);
-    const naHora = criaProntas(linhaPesada(dbPath), avisa, Date.now, true);
+    const { caminho, versao, prontas, naHora, gravou } = criaFilas(dbPath, avisa);
     store.observatory = { db, config, listeners, prontas, naHora };
     // as camadas vêm depois das dez de OITO; `donasDe` roda uma vez, ao ligar. Se ele lançar, sobe só com OITO
     let camadas: string[] = [];
@@ -71,6 +115,16 @@ export function runtime(): Runtime {
     } catch {
       // sem o erro: pode citar caminho
       camadas = [];
+    }
+    const alvos = [...OITO, ...camadas];
+    const filaDo = (alvo: string): Prontas => (ehDaHora(alvo) ? naHora : prontas);
+    if (volta) {
+      void voltaDasContas(alvos, filaDo, gravou);
+      return store.observatory;
+    }
+    // o arquivo da mesma versão entra nas filas antes de aquecer: cada resposta vai para a fila que `aquece` usaria
+    for (const g of leArquivo(caminho, versao, Date.now())) {
+      if (g.url.startsWith(`${BASE}/`)) filaDo(g.url.slice(BASE.length)).semeia([g]);
     }
     let ending = false;
     process.once("exit", () => (ending = true));
@@ -95,7 +149,7 @@ export function runtime(): Runtime {
       worker.on("exit", again);
     };
     start();
-    aquece([...OITO, ...camadas].map((alvo) => ({ fila: alvo === TRACES || DA_HORA.some((p) => alvo.startsWith(p)) ? naHora : prontas, url: BASE + alvo })));
+    aquece(alvos.map((alvo) => ({ fila: filaDo(alvo), url: BASE + alvo })));
   }
   return store.observatory;
 }
