@@ -32,14 +32,18 @@ execution_backend: any
 signed_off: true
 signed_off_by: supervisor:Heloísa
 signed_off_at: 2026-12-26T02:09:36Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T02:25:48Z
 evidence_refs: []
 
 tests:
   na: "testes do supervisor (tests/unit/agenda-na-hora.spec.ts e tests/integration/agenda-na-hora.spec.ts), commitados antes do bind"
 signed_off_sig: hmac-sha256-v3:705d1b9b:570ed83fbc12a531542006f69012ec429e4a112712baede1a516c5c4d9650026
+accepted_tier: 1
+accepted_attempt_id: 853a6658-f10b-4fb2-85cf-4cfdacc69033
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:570ed83fbc12a531542006f69012ec429e4a112712baede1a516c5c4d9650026
+acceptance_record_digest: sha256:b65ffb103644a07afb442268f8dd71e6425fbab7ccba28d71cc8a9524bcfc4e9
 ---
 
 Papel: worker Rui | especialista-dados-ts.
