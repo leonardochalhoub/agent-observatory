@@ -29,9 +29,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Lia
+signed_off_at: 2026-12-26T08:42:07Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
@@ -39,6 +39,7 @@ evidence_refs: []
 
 tests:
   na: "teste comitado antes da assinatura"
+signed_off_sig: hmac-sha256-v3:705d1b9b:59cbca879c0fd560f256a8cef6ffffad210e316a0e13fba778238a9686c810c9
 ---
 
 # Botão do CSV dos Traces na linha do ao vivo
