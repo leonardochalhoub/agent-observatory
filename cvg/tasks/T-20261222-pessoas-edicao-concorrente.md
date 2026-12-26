@@ -52,6 +52,10 @@ Impedir que uma edição aberta antes de outra gravação sobrescreva o cadastro
 
 A ação mudar envia todos os campos, mesmo os que ficaram sem edição. A rota relê o cadastro e hoje substitui esses campos sem comparar com os valores da abertura. O teste de unidade usa dois envios com a mesma cópia inicial em um cadastro fictício.
 
+## Goal
+
+Preservar a gravação mais recente e o rascunho de uma edição concorrente.
+
 ## Behavior
 
 - **B-1** — Ao abrir a edição, a tela guarda nome, papel e contato daquele cadastro. Envia os três no campo esperado do POST mudar. [pedido: "os defeitos confirmados foram corrigidos"]
