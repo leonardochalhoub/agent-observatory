@@ -4,6 +4,7 @@
 :root[data-theme="dark"] { --fluxo-humano:#e879d9; --fluxo-agente:#a493ff; --fluxo-gate:#4ade80; --fluxo-harness:#f0b429; --fluxo-sobre:#14060f; --fluxo-faixa:#141418; --fluxo-caixa:#1c1c22; --fluxo-linha:#8b8b96; }
 
 .fluxo{margin:12px 0;background:var(--color-subtle);border:1px solid var(--color-border);border-radius:8px;padding:10px 12px}
+.fluxo .fluxo-olho{margin:0;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--fluxo-humano)}
 .fluxo h2{margin:2px 0 8px;font-size:20px;min-width:0;overflow-wrap:anywhere}
 .fluxo h2 span{color:var(--fluxo-humano)}
 .fluxo .fluxo-cab{display:flex;justify-content:space-between;gap:8px;align-items:center}
@@ -42,6 +43,9 @@
 .fluxo .fluxo-pe p{margin:0}
 .fluxo .fluxo-pe .fluxo-frase{font-size:15px;flex:none;max-width:52%}
 .fluxo .fluxo-pe .fluxo-frase em{font-style:normal;font-weight:700;color:var(--fluxo-humano)}
+.fluxo .fluxo-pe .fluxo-frase s{text-decoration:none;color:var(--color-muted)}
+.fluxo .fluxo-pe div{flex:1;min-width:0}
+.fluxo .fluxo-pe small{display:block;font-size:12px;color:var(--color-muted);letter-spacing:.06em;text-transform:uppercase}
 .fluxo .fluxo-lista{margin-top:8px;border:1.5px solid var(--color-muted);border-radius:8px;padding:8px 12px;overflow-wrap:anywhere}
 .fluxo .fluxo-lista h3{margin:0 0 4px;font-size:14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .fluxo .fluxo-lista p{margin:4px 0}
