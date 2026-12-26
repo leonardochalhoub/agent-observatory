@@ -89,7 +89,7 @@ test("BTL-2: factory e período vêm da faixa, como nas outras abas, e a pílula
   const pedidos = await mocka(page);
   await page.goto(app.url("/bots?factory=horta&periodo=mes"));
   await expect.poll(() => pedidos.map(String)).toContain("period=mes&factory=horta");
-  await expect(page.locator("main.bots .ao-cab > *")).not.toHaveCount(0);
+  await expect(page.getByTestId("faixa").locator(".ao-pilula")).toBeVisible();
   await page.getByTestId("faixa").getByRole("button", { name: "Semana", exact: true }).click();
   await expect.poll(() => pedidos.map(String)).toContain("period=semana&factory=horta");
 });
