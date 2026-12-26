@@ -67,7 +67,7 @@ Igualar a contagem de Execuções na navegação à da lista para a factory e o 
 
 ## Success Criteria
 
-```sh
+```bash
 eval_1() {
   set -o pipefail
   npx vitest run tests/unit/caminho-dados.spec.ts --maxWorkers=2 2>&1 | tail -40
