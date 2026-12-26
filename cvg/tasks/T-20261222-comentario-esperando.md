@@ -5,7 +5,7 @@ titulo: "Rascunho diz Esperando seu ok, como o quadro"
 status: ready
 format_version: 3
 profile: standard
-effort: XS
+effort: S
 budget_iterations: 3
 agent: any
 parent: (none)
@@ -46,6 +46,12 @@ Papel: worker Bia | nextjs-developer.
 
 ## Pedido do dono
 - P4 (dono, 25/12, Revisão 1, item 23): "Com ok, publica e a tarefa acaba; sem ok, fica em espera"
+
+## Context
+Uma regra do painel-v1 (NU-2) chama o estado de "Esperando" e proíbe "Aguardando" nas tabelas de texto.
+
+## Goal
+O rascunho diz "Esperando seu ok".
 
 ## Behavior
 - **B-1** — O rótulo do rascunho sem decisão é "Esperando seu ok" (espanhol "Esperando tu ok", inglês "Waiting for your OK", como hoje), em `src/i18n/comentario.json`, `Conversa.tsx` e README.pt-BR.md. Nenhuma tabela de `src/i18n` tem a palavra "Aguardando" (`tests/unit/numero-na-lista.spec.ts`, NU-2). [pedido: "sem ok, fica em espera"]
@@ -127,6 +133,9 @@ eval_2
 - supervisor: Teo | agentspec:architect:the-planner
 - worker: Bia | nextjs-developer
 - juiz: Vera | agentspec:python:code-reviewer
+
+## Open Questions
+- A spec 320 (R-11) escreve "Aguardando seu ok"; o dono decide no pull request se quer manter a regra do quadro.
 
 ## Rollback Plan
 Reverter os três arquivos.
