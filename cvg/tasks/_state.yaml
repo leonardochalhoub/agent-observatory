@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-26T16:00:00Z
-graph_revision_digest: sha256:14de50cd3a19687c8c4c9e52ff53b1ba1c5b28eb5d43dad0757f8924e2be08a2
+graph_revision_digest: sha256:4fcdf349f12c4bc750cfe53c646419e84e6baf9af56e21a9886d2278cc112880
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1601,6 +1601,12 @@ tasks:
   effort: S
   last_validated: 2026-12-26T16:00:00Z
   validator_version: 2
+- id: T-20261222-catalogo
+  path: cvg/tasks/T-20261222-catalogo.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-26T16:00:00Z
+  validator_version: 2
 - id: T-20261222-centavo-chegada-nome
   path: cvg/tasks/T-20261222-centavo-chegada-nome.md
   status: ready
@@ -1645,6 +1651,12 @@ tasks:
   validator_version: 2
 - id: T-20261222-chamada-legivel
   path: cvg/tasks/T-20261222-chamada-legivel.md
+  status: ready
+  effort: XS
+  last_validated: 2026-12-26T16:00:00Z
+  validator_version: 2
+- id: T-20261222-codex-precos-355
+  path: cvg/tasks/T-20261222-codex-precos-355.md
   status: ready
   effort: XS
   last_validated: 2026-12-26T16:00:00Z
@@ -3710,6 +3722,7 @@ ready_queue:
   - T-20261222-caminho-no-topo
   - T-20261222-cartao-arrasta-c2
   - T-20261222-cartao-das-tentativas-c2
+  - T-20261222-catalogo
   - T-20261222-centavo-chegada-nome
   - T-20261222-centavo-chegada-total
   - T-20261222-centavo-chegada
@@ -3718,6 +3731,7 @@ ready_queue:
   - T-20261222-centavo-designer
   - T-20261222-centavo-primeiro-nivel-c2
   - T-20261222-chamada-legivel
+  - T-20261222-codex-precos-355
   - T-20261222-codigo-por-dia
   - T-20261222-codigo-til
   - T-20261222-coluna-esperando-texto
@@ -3995,8 +4009,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 573
-  ready: 544
+  total: 575
+  ready: 546
   in_progress: 0
   blocked: 0
   done: 0

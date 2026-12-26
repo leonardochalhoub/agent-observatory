@@ -4,6 +4,9 @@ import { lerDeclaracao } from "../src/server/factories";
 import { horasDaFactory, trocaMarcas } from "../src/server/horas";
 import { redact } from "../src/server/redact";
 
+/** O que vai em `docs/horas.json`. Campo novo pede texto em `src/server/catalogo.ts`. */
+export type Horas = { versao: string; horas: number; data: string };
+
 // erro pode trazer caminho; a saída também é redigida
 process.on("uncaughtException", (e) => {
   console.error(redact(String(e.message)));
@@ -35,7 +38,7 @@ const agora = new Date(process.env.OBS_NOW || Date.now());
 const data = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(agora);
 
 const textos = README.map(([arquivo, idioma]) => [arquivo, trocaMarcas(readFileSync(arquivo, "utf8"), { horas, versao, data }, idioma)] as const);
-const json = `${JSON.stringify({ versao, horas, data }, null, 2)}\n`;
+const json = `${JSON.stringify({ versao, horas, data } satisfies Horas, null, 2)}\n`;
 
 writeFileSync("docs/horas.json", json);
 for (const [arquivo, novo] of textos) writeFileSync(arquivo, novo);

@@ -156,12 +156,15 @@ export function leVigia(agora: Date, pasta: string = pastaDoVigia()): Leitura {
   return { ...comum, situacao: doAgente as Situacao, ligando: false, custoHora: conta(estado?.custo_hora) };
 }
 
+/** O que vai em `ligado.json`. Campo novo pede texto em `catalogo.ts`. */
+export type Ligado = { ligado: boolean; desde: string };
+
 /** Grava `ligado.json` de forma atômica: arquivo novo na mesma pasta, depois `rename`. Falhou, lança. */
 export function gravaLigado(ligado: boolean, agora: Date, pasta: string = pastaDoVigia()): void {
   mkdirSync(pasta, { recursive: true, mode: 0o700 });
   const temporario = join(pasta, `.ligado.${randomUUID()}.tmp`);
   try {
-    writeFileSync(temporario, `${JSON.stringify({ ligado, desde: agora.toISOString() })}\n`, { mode: 0o600, flag: "wx" });
+    writeFileSync(temporario, `${JSON.stringify({ ligado, desde: agora.toISOString() } satisfies Ligado)}\n`, { mode: 0o600, flag: "wx" });
     renameSync(temporario, join(pasta, "ligado.json"));
   } catch (e) {
     rmSync(temporario, { force: true });
