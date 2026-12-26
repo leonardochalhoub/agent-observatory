@@ -31,7 +31,7 @@ function tarefasInventadas() {
   const agora = Date.parse("2026-12-22T18:00:00.000Z");
   const iso = new Date(agora).toISOString();
   const linha = (numero: number, factory: string, estado = "done") => ({
-    numero, titulo: `Tarefa sintética ${numero}`, resumo: null, estado, bot: "bot-a", criadaEm: iso, atualizadaEm: iso,
+    marcos: { pedida: null, comecou: null, esperandoVoce: null, esperando: null, ultimoSinal: null, concluida: null, cancelada: null }, numero, titulo: `Tarefa sintética ${numero}`, resumo: null, estado, bot: "bot-a", criadaEm: iso, atualizadaEm: iso,
     despachos: [], execucoes: [], revisao: null, factory,
     total: { tokens: { input: 0, output: 0, cacheWriteShort: 0, cacheWriteLong: 0, cacheRead: 0, total: 0 }, nanoUsd: 0, missing: 0, calls: 0, startedAt: null, endedAt: null, durationMs: null, agents: 0 },
   });

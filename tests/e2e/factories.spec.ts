@@ -6,7 +6,9 @@ import { expect, test } from "./app";
 
 const AGORA = Date.now();
 const antes = (min: number) => new Date(AGORA - min * 60_000).toISOString();
-const tarefa = (numero: number, titulo: string, estado: string, over: Record<string, unknown> = {}) => ({ numero, titulo, estado, atualizadaEm: antes(numero * 10), execucoes: 2, agora: false, ...over });
+// sem marco (traço nas colunas Pedida, Começou e Concluída); o protótipo lê x.marcos em toda tarefa da factory
+const MARCOS = { pedida: null, comecou: null, esperandoVoce: null, esperando: null, ultimoSinal: null, concluida: null, cancelada: null };
+const tarefa = (numero: number, titulo: string, estado: string, over: Record<string, unknown> = {}) => ({ numero, titulo, estado, atualizadaEm: antes(numero * 10), execucoes: 2, agora: false, marcos: MARCOS, ...over });
 const factory = (id: string, nome: string, over: Record<string, unknown> = {}) => ({
   id, nome, resumo: `O resumo da ${nome}, com uma frase comprida que não cabe inteira na largura de um cartão da lista.`, repos: [id], estado: "parada", agentesAgora: 0, ultimaAtividade: antes(300),
   tarefas: [], concluidas: 0, execucoes: 0, nanoUsd: null, semPreco: 0, tokens: null, partes: [], listas: { execucoes: 0, traces: 0 }, ...over,
