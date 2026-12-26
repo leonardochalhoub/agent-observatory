@@ -1,0 +1,93 @@
+---
+id: T-20261222-agile-registros-legados
+title: "Registros Agile válidos sem LF"
+titulo: "Preserva eventos de sprints e rituais"
+status: ready
+format_version: 3
+profile: standard
+effort: S
+budget_iterations: 5
+agent: any
+parent: (none)
+depends_on: []
+supersedes: (none)
+
+touches_paths:
+  - src/server/agile/sprints.ts
+  - src/server/agile/rituais.ts
+creates_paths: []
+source_note: "F18a agile-registros-legados"
+created: 2026-12-26T20:56:33Z
+tags: []
+owner: (none)
+priority: P1
+severity: feature
+due_date: (none)
+precondition: (none)
+blocked_reason: (none)
+security_class: (none)
+source_action_item: (none)
+tracker_ref: (none)
+execution_backend: any
+accepted: false
+accepted_by: (none)
+accepted_at: (none)
+evidence_refs: []
+
+tests:
+  paths:
+    - tests/unit/agile-registros-legados.spec.ts
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
+---
+Papel: worker Hugo | especialista-dados-ts.
+
+## Pedido do dono
+> os defeitos confirmados foram corrigidos
+
+## Goal
+Preservar registros válidos de sprint e ritual ao acrescentar um evento a arquivos legados.
+
+## Behavior
+- **B-1** — Depois de fechar uma sprint cujo registro de início válido termina sem LF, os dois eventos devem ocupar linhas JSON distintas e a revisão deve continuar legível. [pedido: "os defeitos confirmados foram corrigidos"]
+- **B-2** — Depois de desfazer um ritual cujo registro de aceite válido termina sem LF, os dois eventos devem ocupar linhas JSON distintas e o ritual deve ficar desfeito. [pedido: "os defeitos confirmados foram corrigidos"]
+
+## Bordas
+- entrada: último registro válido sem LF em ambos os arquivos.
+- legado: arquivos ausentes, vazios ou já terminados por LF conservam o comportamento atual.
+- colisao: preservar ordem e conteúdo dos registros, acrescentando apenas a separação necessária.
+- tempo: fixtures fixam data e sprint.
+- falha: manter os erros de escrita existentes. Preserve a gravação aditiva.
+- real: as provas criam arquivos temporários com registros fictícios.
+
+## Success Criteria
+
+```bash
+eval_1() {
+  set -o pipefail
+  npx vitest run tests/unit/agile-registros-legados.spec.ts tests/unit/sprints.spec.ts tests/unit/agenda-edicao.spec.ts --maxWorkers=2 2>&1 | tail -40
+}
+```
+
+## Papéis
+- supervisor: Amélia | agentspec:architect:genai-architect
+- worker: Hugo | especialista-dados-ts
+- juiz: Bruno | agentspec:python:code-reviewer
+
+## Rollback Plan
+
+Reverter os arquivos da folha; estacionar com contexto.
+
+## Observability Hooks
+(none)
+
+## Anti-Patterns
+- editar qualquer teste existente ou os dois testes da folha
+- mexer em tela, dado ou estilo que o contrato não cita; cor fixa nova
+
+## Do-Not-Touch
+- `src/lib/*`, `src/server/label.ts`, `src/server/derive.ts`, os testes
+
+## Open Questions
+(none)
