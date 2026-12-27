@@ -29,9 +29,9 @@ security_class: (none)
 source_action_item: 359
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-27T02:49:36Z
 evidence_refs: []
 
 tests:
@@ -41,6 +41,10 @@ signed_off: true
 signed_off_by: supervisor:Leo
 signed_off_at: 2026-12-27T02:46:14Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:7215418422010ffe3ca8799b1eb5c045e9f8dcc108a4bef31d426ce72bc7b70c
+accepted_tier: 1
+accepted_attempt_id: 14d9c150-a1a1-46a8-b245-ae33900d293f
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:7215418422010ffe3ca8799b1eb5c045e9f8dcc108a4bef31d426ce72bc7b70c
+acceptance_record_digest: sha256:61a79a6df24e442ff9ef087cbe696df6ff923e27dcbf16947f449f100e319e85
 ---
 Papel: worker reuso | task-architect.
 
