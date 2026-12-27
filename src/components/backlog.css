@@ -43,3 +43,7 @@
   .bl-quando { grid-column: 1 / -1; justify-self: start; }
   .bl .quadro-posicao { right: auto; top: auto; translate: none; align-self: center; margin-right: 8px; }
 }
+/* B-4: a 390 px o select Épico cai na coluna `auto` do cabeçalho, e agile.css zera a largura dele (18 px). Esta regra, mais específica, dá 120 px de mínimo sem passar da coluna (max-width: 100%) */
+@media (max-width: 700px) {
+  .agile .agile-cab .qe-barra.bl-barra > select { width: 0; min-width: 120px; max-width: 100%; }
+}

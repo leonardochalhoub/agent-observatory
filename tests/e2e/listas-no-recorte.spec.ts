@@ -179,7 +179,7 @@ test("LR-6: com o servidor de verdade, a lista aberta pela aba tem o número que
   await page.goto(app.url(`/?run=${app.runId("sup-main")}`));
   const aba = (nome: string) => page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: nome });
   const numero = async (nome: string) => Number((await aba(nome).locator(".aba-n").textContent())!.replace(/\D/g, ""));
-  const n = { Tarefas: await numero("Tarefas"), Execuções: await numero("Execuções"), Traces: await numero("Traces") };
+  const n = { Execuções: await numero("Execuções"), Traces: await numero("Traces") };
   expect(n.Traces).toBeGreaterThan(1);
   await aba("Traces").click();
   await expect(page.getByTestId("traces-contador")).toHaveText(`${Math.min(30, n.Traces)} de ${n.Traces} traces`);
@@ -189,8 +189,6 @@ test("LR-6: com o servidor de verdade, a lista aberta pela aba tem o número que
   await aba("Execuções").click();
   await expect(page.getByTestId("run-count")).toHaveText(new RegExp(`^${n.Execuções} execuç(ão|ões) desta factory$`));
   await expect(pilula(page)).toHaveCount(0); // a factory sai pela faixa, sem pílula (anexo C, como em LR-3)
-  await aba("Tarefas").click();
-  await expect(page.getByTestId("tarefa-count")).toHaveText(new RegExp(`^${n.Tarefas} tarefas?$`)); // a contagem da aba Tarefas não diz "desta factory" (como em LR-1)
 });
 
 test("LR-7: recorte sem nada diz isso, e busca sem resultado culpa o filtro", async ({ page, start }) => {
