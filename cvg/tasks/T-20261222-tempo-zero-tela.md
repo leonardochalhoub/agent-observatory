@@ -61,7 +61,7 @@ Definir a apresentação, em PainelPontos e Conversa, da conta de execução ass
 ## Context
 A história expõe `contaExecucao`, `medidoMin`, `comparacao`, `terminadaEm` e pontos com `depoisDoFecho`; os campos são definidos pela conta assinada. `null` em medidas/comparação representa ausência e não deve ser convertido em zero. Execução agregada tem origem declarada no modelo; conversa e espera/inatividade não provam execução. Ponto estritamente posterior ao fecho conserva valor e timestamp, mas não participa da comparação; ponto no fecho continua elegível.
 
-A entrega desta tela limita-se a `PainelPontos`, `Conversa` e `src/i18n/agile-tempo.json`, com mensagens em português, espanhol e inglês. Factory monta ficha e papéis via `spec2.sh`. Não criar controles, destinos ou divisão de escopo da 413; não alterar nem produzir código ou teste nesta entrega.
+A entrega desta tela limita-se a `PainelPontos`, `Conversa` e `src/i18n/agile-tempo.json`, com mensagens em português, espanhol e inglês. Factory monta ficha e papéis via `spec2.sh`. Não criar controles, destinos ou divisão de escopo da 413. O executor altera somente a apresentação nos arquivos citados; os testes estão selados.
 
 ## Behavior
 - **B-1** [pedido: "Sem filhas ou agentes, mostrar sem execução registrada em vez de zero ou comparação."] Quando não houver execução comprovada, PainelPontos informa "sem execução registrada"; não apresenta duração/custo como zero nem comparação. Mantém começo, fecho e demais marcos administrativos disponíveis.
