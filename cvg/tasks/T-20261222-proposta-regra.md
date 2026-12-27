@@ -14,12 +14,11 @@ supersedes: (none)
 
 touches_paths:
   - src/server/agile/proposta.ts
-  - src/app/api/agile/proposta/route.ts
-  - tests/unit/proposta-regra-395.spec.ts
 creates_paths:
   - src/server/agile/proposta.ts
+  - tests/unit/proposta-regra-395.spec.ts
 source_note: "F18a proposta-regra"
-created: 2026-12-27T08:49:33Z
+created: 2026-12-27T08:50:29Z
 tags: []
 owner: (none)
 priority: P1
