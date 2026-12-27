@@ -31,7 +31,7 @@ header.top button.mais:focus-visible .pontos::before { outline: 2px solid var(--
   header.top:has(.mais) nav:has(.aba-n) a { padding: 0 5px; }
 }
 
-#mais-paginas { box-sizing: border-box; width: 320px; padding: 8px; overflow: auto; white-space: normal; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-subtle); color: var(--color-ink); box-shadow: 0 12px 32px light-dark(rgb(24 24 27 / .16), rgb(0 0 0 / .5)); }
+#mais-paginas { box-sizing: border-box; width: 320px; max-height: calc(100vh - var(--barra) - 12px); max-height: calc(100dvh - var(--barra) - 12px); padding: 8px; overflow: auto; white-space: normal; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-subtle); color: var(--color-ink); box-shadow: 0 12px 32px light-dark(rgb(24 24 27 / .16), rgb(0 0 0 / .5)); }
 #mais-paginas:popover-open { display: flex; flex-direction: column; gap: 4px; }
 @media (max-width: 720px) { #mais-paginas::backdrop { top: var(--barra); background: rgb(0 0 0 / .4); } }
 /* com um cartão da barra aberto (três pontos ou idiomas), o clique na página só fecha o cartão; a barra segue com a cor cheia. O `*` e o `!important` vencem os cartões com `pointer-events: all` */
