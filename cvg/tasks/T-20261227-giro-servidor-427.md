@@ -33,8 +33,8 @@ evidence_refs: []
 tests:
   na: "tests/unit/giro.spec.ts é pré-fornecido pelo supervisor antes do bind"
 signed_off_by: supervisor:Gil
-signed_off_at: 2026-12-27T19:16:24Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:8d9ad60ee754510a4da24f796208f7e79033ba76553102d3350c42ae6475f00e
+signed_off_at: 2026-12-27T19:16:58Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:f1bba93cd401b504021b6f4f1d475cfa18dce6b131b7ab3cd316f9886e1aabb2
 ---
 Papel: worker Nina | agentspec:python:ai-prompt-specialist.
 
@@ -120,6 +120,7 @@ agent_contract:
 ## Papéis
 - supervisor: Gil | agentspec:architect:genai-architect
 - worker: Nina | agentspec:python:ai-prompt-specialist
+- juiz: Vera | agentspec:python:code-reviewer
 
 ## Rollback Plan
 Remover os dois arquivos criados.
