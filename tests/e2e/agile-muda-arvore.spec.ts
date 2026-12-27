@@ -5,7 +5,7 @@
 // Marcação e textos: ~/.local/share/agent-observatory-specs/F85/ensaio.mjs (função monta) e agile-muda.json.
 import { type Page } from "@playwright/test";
 import { expect, test } from "./app";
-import { EPICOS, resposta } from "./agile-epicos-cena";
+import { EPICOS, HISTORIAS, resposta } from "./agile-epicos-cena";
 
 // 14:30 de São Paulo (UTC-3) = 17:30Z do dia 24/12/2026
 const AGORA = new Date("2026-12-24T17:30:00Z");
@@ -29,12 +29,18 @@ const TEXTO: Record<Idioma, { tit: string; nome: string; dica: string; obj: stri
 const PT_SO = ["Novo épico", "Nome do épico", "O que muda para quem usa", "Por que isso existe", "Criar épico", "Dê um nome ao épico.", "Ardósia"];
 
 /** Serve `/api/agile` com a árvore inventada e os épicos que forem criados (o mock guarda o que o POST mandou). */
-async function abreArvore(page: Page, app: { url: (p: string) => string }, idioma: Idioma, largura = 1272, altura = 649) {
+async function abreArvore(page: Page, app: { url: (p: string) => string }, idioma: Idioma, largura = 1272, altura = 649, historiaAssociada?: (typeof HISTORIAS)[number]) {
   await page.clock.setFixedTime(AGORA);
   await page.context().addCookies([{ name: "obs-idioma-escolhido", value: idioma, url: app.url("/") }]);
   const criados: any[] = [];
   const gravacoes: { url: string; corpo: any }[] = [];
-  await page.route(/\/api\/agile(\?.*)?$/, (r) => r.fulfill({ json: { ...resposta(), epicos: [...EPICOS, ...criados] } }));
+  await page.route(/\/api\/agile(\?.*)?$/, (r) => {
+    const criada = criados.at(-1);
+    const historias = historiaAssociada && criada
+      ? HISTORIAS.map((historia) => historia === historiaAssociada ? { ...historia, epico: criada.chave } : historia)
+      : HISTORIAS;
+    return r.fulfill({ json: resposta({ historias, epicos: [...EPICOS, ...criados] }) });
+  });
   await page.route("**/api/agile/epicos", async (r) => {
     const corpo = r.request().postDataJSON();
     gravacoes.push({ url: r.request().url(), corpo });
@@ -61,9 +67,11 @@ async function novoEpico(page: Page, nome: string, idioma: Idioma = "pt") {
 test.use({ timezoneId: "America/Sao_Paulo" });
 test.afterEach(async ({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
 
-test("AM-5 (A-4, R-4): 'Novo épico' da árvore abre o diálogo da factory, o nome ganha o foco, e criar põe a linha dele naquela factory", async ({ page, start }) => {
+test("AM-5 (A-4, R-4): 'Novo épico' da árvore abre o diálogo da factory, o nome ganha o foco, e criar põe a linha dele naquela factory quando o retorno já tem história associada", async ({ page, start }) => {
   const app = await start();
-  const { gravacoes } = await abreArvore(page, app, "pt");
+  const historia = HISTORIAS.find((item) => item.chave === "PAD-17");
+  if (!historia) throw new Error("A história da Padaria deve existir na fixture de AM-5.");
+  const { gravacoes } = await abreArvore(page, app, "pt", 1272, 649, historia);
   const dialogo = await novoEpico(page, "Padaria");
   await expect(dialogo).toBeVisible();
   // o diálogo diz a factory em que o botão foi clicado (D4): "Padaria", sem pedir a factory
