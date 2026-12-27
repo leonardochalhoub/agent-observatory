@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-27T00:17:27Z
-graph_revision_digest: sha256:87b37248034f7fe6bab0663c368f84586f6c59c16242c0c52e72e68800933998
+graph_revision_digest: sha256:76d3308a9338136d99d432d56e1d6a33f0e6dc0c94a2b98d1bbe89836c397912
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1985,6 +1985,12 @@ tasks:
   effort: S
   last_validated: 2026-12-27T00:17:27Z
   validator_version: 2
+- id: T-20261222-estimativa-campos-publicos
+  path: cvg/tasks/T-20261222-estimativa-campos-publicos.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-27T00:17:27Z
+  validator_version: 2
 - id: T-20261222-execucao-na-hora-c2
   path: cvg/tasks/T-20261222-execucao-na-hora-c2.md
   status: ready
@@ -3936,6 +3942,7 @@ ready_queue:
   - T-20261222-estado-funcao
   - T-20261222-estado-ligacao-c2
   - T-20261222-estado-uma-vez
+  - T-20261222-estimativa-campos-publicos
   - T-20261222-execucao-na-hora-c2
   - T-20261222-execucoes-contagem-periodo
   - T-20261222-execucoes-e-traces-e
@@ -4184,8 +4191,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 600
-  ready: 571
+  total: 601
+  ready: 572
   in_progress: 0
   blocked: 0
   done: 0
