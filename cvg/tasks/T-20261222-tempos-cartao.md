@@ -1,7 +1,7 @@
 ---
 id: T-20261222-tempos-cartao
-title: "Contrato do cartão de tempos separados por origem"
-titulo: "Contrato para separar e reconciliar horas e custos de agentes, conversas e listas"
+title: "Horas e custos por origem"
+titulo: "Separar e reconciliar horas e custos por origem e listas"
 status: ready
 format_version: 3
 profile: standard
@@ -15,7 +15,9 @@ supersedes: (none)
 touches_paths:
   - src/components/Dashboard.tsx
   - src/components/TempoDosAgentes.tsx
-  - principal.json
+  - src/i18n/principal.json
+  - src/server/dashboard.ts
+  - src/lib/tempos.ts
   - src/server/lista.ts
   - src/components/Lista.tsx
 creates_paths: []
@@ -47,68 +49,68 @@ signed_off_at: (none)
 ---
 Papel: worker Paula | task-architect.
 
-# Contrato do cartão de tempos separados por origem
-
 ## Pedido do dono
-A tela precisa mostrar quantidade de horas e custos dos agentes separados dos bots e conversas. Na imagem da Revisão 2, com factory selecionada, agentes trabalhando mostram 644 h e custo, enquanto “fora das factories” aparece como traço e “só no total”. Corrigir a separação para que as parcelas e suas listas correspondam.
+- **P1** · Leo, 27/12/2026: "eu pedi modificação aqui, precisa constar quantidade de horas e custos dos agentes separados dos bots e conversas. Antes estava só o total com as outras conversas, agora o total está apenas nos agentes, e zerado nos outros. conserte."
+- **P3** · Revisão 2, decisão D8: "Para horas e custos, uma conversa só ganha Factory com vínculo comprovado. Atividade sem vínculo pode ser apresentada separadamente, com seu próprio recorte explícito."
+- **Evidência visual** · `14.png`: com factory selecionada, agentes trabalhando mostram 644 h e custo; “fora das factories” aparece como traço e “só no total”.
+
+## Goal
+O cartão e as listas exibem horas e custos por origem com a mesma conta reconciliada, respeitando factory, período, vínculo comprovado e estados sem dados/preço.
+
+## Context
+A spec 380 v1 define A-1 a A-6. A Revisão 2 (imagem `14.png`) mostra 644 h e custo de agentes com factory selecionada, enquanto fora das factories aparece como traço e “só no total”. A API `dashboard.origens` já está estável no branch. A-5 migra a prova de `66aaa3a7`; a lista deve extrair/reusar só a conta do período, sem calcular comparativo anterior nem refazer toda a resposta do dashboard. Medição local informada: dashboard inteiro levou 47,8 s a frio e 11,4 s na segunda chamada sob carga. Custo por origem pode usar `metricasPorGrupo` e evitar repetir o recorte de duração aberta de `resumoPorFactory`, desde que preserve a indicação de preços ausentes. A prova A-6 é manual, dirigida e com dados reais, incluindo lista; a nota Designer fica para o dono.
 
 ## Behavior
-- **B-1** — O cartão sempre apresenta agentes de factories, fora das factories e total, cada parte com horas e custo; tempo aberto/parado fica separado e fora da soma. Reutiliza a API estável de `dashboard.origens` do branch.
-- **B-2** — Sem factory, agentes inclui todo trabalho de agentes; fora das factories inclui conversas com bots e entre bots. Com factory, agentes ficam nessa factory e conversas incluem somente vínculos comprovados a tarefas dela. Conversas sem vínculo aparecem em parcela global explicitamente nomeada e nunca entram no total da factory.
-- **B-3** — Exibir os agentes sempre, mesmo sem conversas ligadas à factory. Distinguir zero real, período sem dados, conversa sem vínculo e custo sem preço, com texto próprio em PT/ES/EN no `principal.json`. Na semana real, maioria das conversas não tem tarefa e nenhuma tem tarefa de factory; o estado não pode ser apenas um traço.
-- **B-4** — Mesma hora/custo não pode contar em duas partes. Parcelas por factory mais parcela sem vínculo fecham com o total, em horas inteiras e centavos, para Dia, Semana, Mês e intervalo. Reusar `custosEmCentavos` e API existente; alterar `src/server/dashboard.ts` ou `src/lib/tempos.ts` somente se necessário para reconciliação.
-- **B-5** — Listas abertas de cada parte usam mesmo período, factory e conta das parcelas do cartão. A-5 migra a prova de `66aaa3a7`: links e lista de horas somam cada parte pela mesma conta, com quatro parâmetros novos e legado mantido. Em `src/server/lista.ts` e `src/components/Lista.tsx`, reservar somente caso horas e parâmetros de horas; não alterar sessões nem linhas Agentes.
-- **B-6** — Traduzir rótulos e estados em PT/ES/EN seguindo formatação existente. Respeitar a API já estável de `dashboard.origens`; sem CSS fora do escopo.
+- **B-1** [pedido: "quantidade de horas e custos dos agentes separados dos bots e conversas"] O cartão sempre mostra agentes, fora das factories e total, cada parte com horas e custo; tempo aberto/parado fica separado e fora da soma. Reusar a API estável de `dashboard.origens`.
+- **B-2** [pedido: "uma conversa só ganha Factory com vínculo comprovado"] Sem factory, agentes inclui todo trabalho de agentes e conversas inclui bots e conversas entre bots. Com factory, conversas vinculadas incluem somente vínculo comprovado com tarefa dela; parcela global sem vínculo fica nomeada e fora do total daquela factory. Soma das factories mais sem vínculo reconcilia com o agregado global.
+- **B-3** [pedido: "Atividade sem vínculo pode ser apresentada separadamente, com seu próprio recorte explícito."] Mostrar sempre agentes, inclusive quando a factory não tem conversas. Diferenciar zero real, período sem dados, sem vínculo e custo sem preço com texto em PT/ES/EN. Na semana real, maioria das conversas não tem tarefa e nenhuma tem tarefa de factory; não mostrar só traço nem confundir esses estados.
+- **B-4** [pedido: "o total está apenas nos agentes, e zerado nos outros. conserte."] A conta reconciliada é única; parcelas não se sobrepõem e fecham com o total em horas inteiras e centavos para Dia, Semana, Mês e intervalo. Conversas do total incluem vinculadas e sem vínculo sem arredondar duas vezes; ratear globalmente entre factories e sem vínculo, inclusive frações de hora/centavo.
+- **B-5** [pedido: "quantidade de horas e custos"] As listas usam os mesmos blocos e a mesma conta das parcelas, inclusive custo. Links e lista somam cada parte pela mesma conta, com quatro parâmetros novos e legado mantido. Em `src/server/lista.ts` e `src/components/Lista.tsx`, reservar somente caso horas e parâmetros de horas; não alterar sessões nem linhas Agentes.
+- **B-6** [pedido: "separados dos bots e conversas"] Traduzir rótulos e estados em `src/i18n/principal.json` para PT/ES/EN, seguindo formatação existente. Sem CSS fora do escopo.
 
 ## Escopo
-Arquivos de cartão: `src/components/Dashboard.tsx`, `src/components/TempoDosAgentes.tsx`, `principal.json`; listas: `src/server/lista.ts`, `src/components/Lista.tsx`. `src/server/dashboard.ts` e `src/lib/tempos.ts` só se indispensável para reuso e fechamento aritmético.
+Arquivos de cartão: `src/components/Dashboard.tsx`, `src/components/TempoDosAgentes.tsx`, `src/i18n/principal.json`; listas: `src/server/lista.ts`, `src/components/Lista.tsx`. `src/server/dashboard.ts` e `src/lib/tempos.ts` só se indispensável para reuso e fechamento aritmético.
 
 ## Bordas
-- entrada: Dia/Semana/Mês/intervalo e filtro ausente ou factory escolhida usam as parcelas corretas; cobrir em `tests/e2e/dashboard-tres-tempos.spec.ts`.
-- legado: parâmetros legados seguem válidos; quatro parâmetros novos representam listas/horas sem quebrar links existentes; cobrir `tests/e2e/listas.spec.ts`.
-- colisao: conversas sem vínculo ficam na parcela global nomeada e fora de cada factory; conversa vinculada entra só na factory comprovada; cobrir TD e LT afetados.
-- tempo: mudar faixa mantém horas/custo consistentes; tempo aberto/parado não altera parcelas. A-5 links e lista reproduzem a mesma soma e conta.
-- falha: distinguir fábrica sem conversa, período sem dado, zero real, conversa sem vínculo e custo sem preço; falha de preço não vira custo zero.
-- real: na semana real, a maioria das conversas não tem tarefa e nenhuma tem tarefa de factory; exibir a parcela sem vínculo explicitamente, nunca apenas “—” ou “só no total”.
+- entrada: [pedido: "quantidade de horas e custos dos agentes separados dos bots e conversas"] (eval_2) cobrir filtro ausente/factory e Dia, Semana, Mês e intervalo em `tests/e2e/dashboard-tres-tempos.spec.ts`.
+- legado: [pedido: "Antes estava só o total com as outras conversas"] (eval_2) preservar links e parâmetros legados junto dos quatro parâmetros novos em `tests/e2e/listas.spec.ts`.
+- colisao: [pedido: "uma conversa só ganha Factory com vínculo comprovado"] (eval_2) conversa sem vínculo fica apenas na parcela global; conversa vinculada entra uma vez na factory comprovada; cobrir reconciliação global.
+- tempo: [pedido: "quantidade de horas"] (eval_2) faixa/intervalo não duplica arredondamento e tempo aberto/parado não muda parcelas; A-5 lista e cartão usam mesma conta.
+- falha: [pedido: "o total está apenas nos agentes, e zerado nos outros. conserte."] (eval_2) distinguir zero, período vazio, ausência de vínculo e custo sem preço; erro de preço não vira zero.
+- real: [pedido: "Atividade sem vínculo pode ser apresentada separadamente, com seu próprio recorte explícito."] (n/a — A-6 é prova manual do dono com dados reais; avaliação do Designer pertence ao dono) conferir semana real agregada sem exibir dados pessoais.
 
 ## Success Criteria
 
 ```bash
-# eval_1: teste do cartão cobre A-1 a A-4 e A-6, os estados vazios e tempo aberto
-npx playwright test tests/e2e/dashboard-tres-tempos.spec.ts
-# eval_2: lista reproduz cada parte e preserva os parâmetros legados (A-5)
-npx playwright test tests/e2e/listas.spec.ts
-# eval_3: tipos
-npm run typecheck
+eval_1() {
+  npm run typecheck
+}
+eval_2() {
+  export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+  npm run build && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/dashboard-tres-tempos.spec.ts tests/e2e/listas.spec.ts -g "TD-|LT-[235]:|LT-15:" --workers=1
+}
 ```
-
-TD afetados: todos os cenários de separação, filtro, estados e reconciliação em `dashboard-tres-tempos.spec.ts`. LT afetados: links/listas filtrados por origem, horas e parâmetros legados em `listas.spec.ts`. Incluir explicitamente um caso A-5 que compara soma da lista com a parte do cartão usando a mesma conta.
+A-1 a A-4: cartão separa origens, estados e tempo aberto em todos os recortes; parcelas e total fecham em horas e centavos. A-5: links/listas de cada parte reproduzem horas e custo pela mesma conta e preservam legado; não calcular comparativo anterior nem refazer a resposta completa do dashboard para exibir a conta de horas. A-6: prova manual dirigida com dados reais no cartão e na lista; nota Designer fica para o dono.
+TD afetados: cenários `TD-` de filtros, estados e reconciliação em `tests/e2e/dashboard-tres-tempos.spec.ts`. LT afetados: `LT-2`, `LT-3`, `LT-5` e `LT-15` em `tests/e2e/listas.spec.ts`; `LT-15` prova A-5.
 
 ## Validation Card
 
 ```yaml
 success_criteria:
   - id: eval_1
-    description: "cartão separa agentes, conversas e total com/sem factory; textos distinguem zero, sem dado, sem vínculo e sem preço; tempo aberto fica fora; parcelas fecham em horas e centavos"
-    runnable: bash
-    check_type: deterministic
-    verifies: [B-1, B-2, B-3, B-4]
-    terminal: true
-    expected_duration_sec: 120
-  - id: eval_2
-    description: "listas reproduzem as parcelas por mesma conta, incluindo A-5, quatro parâmetros novos e legado"
-    runnable: bash
-    check_type: deterministic
-    verifies: [B-5]
-    terminal: true
-    expected_duration_sec: 120
-  - id: eval_3
-    description: "guarda de tipos"
+    description: "typecheck do branch sem erros"
     runnable: bash
     check_type: deterministic
     verifies: [B-1, B-5, B-6]
     terminal: true
     expected_duration_sec: 60
+  - id: eval_2
+    description: "build e e2e TD-/LT-[235]: verificam separação, reconciliação e listas"
+    runnable: bash
+    check_type: deterministic
+    verifies: [B-1, B-2, B-3, B-4, B-5, B-6]
+    terminal: true
+    expected_duration_sec: 240
 retry_policy:
   max_iterations: 5
   circuit_breaker_no_progress: 2
@@ -116,7 +118,7 @@ retry_policy:
 agent_contract:
   version: 2
   read: [intent, behavior, contract, guardrails]
-  produce: [code, tests]
+  produce: [implementation, tests]
   required_tools: [git, bash]
   timeout_minutes: 30
   sandbox_type: host
@@ -126,8 +128,14 @@ agent_contract:
   backend_metadata: {}
 ```
 
+## Exit Check
+```bash
+eval_1
+eval_2
+```
+
 ## Papéis
-- supervisor: Paula | agentspec:architect:genai-architect
+- supervisor: Marina | agentspec:architect:genai-architect
 - worker: Paula | task-architect
 - juiz: Bruno | agentspec:python:code-reviewer
 
@@ -143,7 +151,7 @@ Reverter os arquivos da folha; estacionar com contexto.
 - mexer em tela, dado ou estilo que o contrato não cita; cor fixa nova
 
 ## Do-Not-Touch
-- `src/lib/*`, `src/server/label.ts`, `src/server/derive.ts`, os testes
+- `src/server/label.ts`, `src/server/derive.ts`, sessões e linhas Agentes em `src/server/lista.ts`/`src/components/Lista.tsx`, todos os demais arquivos sem escopo explícito e os testes exceto os dois declarados
 
 ## Open Questions
 (none)
