@@ -30,9 +30,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-27T00:17:27Z
 evidence_refs: []
 
 tests:
@@ -42,6 +42,10 @@ signed_off: true
 signed_off_by: supervisor:nomes-formais
 signed_off_at: 2026-12-27T00:04:17Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:7f87c339f936df4ac99198e539d91b741b2a6684dec1e5d82c3d3e9fc8515eb9
+accepted_tier: 1
+accepted_attempt_id: 3a623408-ddc8-46a6-a629-93910e03dadb
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:7f87c339f936df4ac99198e539d91b741b2a6684dec1e5d82c3d3e9fc8515eb9
+acceptance_record_digest: sha256:4491018eecfc42adb896bad5a3009217b63f19bc17509fe6855ce01c14e71ac2
 ---
 Papel: worker Registro | especialista-dados-ts.
 
