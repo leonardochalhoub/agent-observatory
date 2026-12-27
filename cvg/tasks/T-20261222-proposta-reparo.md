@@ -29,9 +29,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-27T11:31:45Z
 evidence_refs: []
 
 tests:
@@ -41,6 +41,10 @@ signed_off: true
 signed_off_by: supervisor:Beatriz
 signed_off_at: 2026-12-27T11:22:50Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:05e658975d2caaf3575736014afb73c0bf3ef6a5b0c6b752cd255f58751df177
+accepted_tier: 1
+accepted_attempt_id: e2cf34b4-6e2a-47a7-a546-c10731ce3315
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:05e658975d2caaf3575736014afb73c0bf3ef6a5b0c6b752cd255f58751df177
+acceptance_record_digest: sha256:597f3f5bda4526614e22028aae9a7971b3d13d10826d41b2ec9a752027be7f40
 ---
 Papel: worker chamada | especialista-dados-ts.
 
