@@ -40,9 +40,9 @@ const estado = (page: Page) =>
 test("G-1: clicar no grupo de 8 juízes abre uma lista de 8 linhas no painel, REFUTED primeiro", async ({ page, start }) => {
   const app = await start();
   await abrir(page, app, 8, 2);
-  await expect(grupo(page, /juízes/)).toContainText("Ver os 8");
-  await expect(grupo(page, /juízes/)).not.toContainText("Expandir");
-  await grupo(page, /juízes/).click();
+  await expect(grupo(page, /JUÍZES/)).toContainText("Ver os 8");
+  await expect(grupo(page, /JUÍZES/)).not.toContainText("Expandir");
+  await grupo(page, /JUÍZES/).click();
   await expect(page.getByTestId("grupo-lista")).toBeVisible();
   await expect(linhas(page)).toHaveCount(8);
   const textos = await linhas(page).allInnerTexts();
@@ -60,7 +60,7 @@ test("G-2: abrir o grupo não muda o zoom nem a posição de nenhum nó, e o tex
   await abrir(page, app, 8, 6);
   await expect(page.getByTestId("node-group")).toHaveCount(2);
   const antes = await estado(page);
-  await grupo(page, /juízes/).click();
+  await grupo(page, /JUÍZES/).click();
   await expect(linhas(page)).toHaveCount(8);
   await page.waitForTimeout(500);
   expect(await estado(page)).toEqual(antes);
@@ -71,7 +71,7 @@ test("G-2: abrir o grupo não muda o zoom nem a posição de nenhum nó, e o tex
 test("G-3: Esc fecha o painel e devolve o foco ao nó do grupo", async ({ page, start }) => {
   const app = await start();
   await abrir(page, app, 8, 2);
-  const no = page.locator(".react-flow__node").filter({ has: grupo(page, /juízes/) });
+  const no = page.locator(".react-flow__node").filter({ has: grupo(page, /JUÍZES/) });
   await no.focus();
   await page.keyboard.press("Enter");
   await expect(linhas(page)).toHaveCount(8);
@@ -83,7 +83,7 @@ test("G-3: Esc fecha o painel e devolve o foco ao nó do grupo", async ({ page, 
 test("G-4: clicar numa linha abre o agente, com Voltar ao grupo que devolve a lista", async ({ page, start }) => {
   const app = await start();
   await abrir(page, app, 2, 6);
-  await grupo(page, /workers/).click();
+  await grupo(page, /WORKERS/).click();
   await expect(linhas(page)).toHaveCount(6);
   await page.locator('[data-testid="grupo-linha"][data-external-id="w3"] button').click();
   await expect(page.getByTestId("agent-card")).toBeVisible();
@@ -96,17 +96,17 @@ test("G-4: clicar numa linha abre o agente, com Voltar ao grupo que devolve a li
 test("G-4b: com um agente do grupo aberto, clicar no grupo de novo mostra a lista", async ({ page, start }) => {
   const app = await start();
   await abrir(page, app, 2, 6);
-  await grupo(page, /workers/).click();
+  await grupo(page, /WORKERS/).click();
   await page.locator('[data-testid="grupo-linha"][data-external-id="w1"] button').click();
   await expect(page.getByTestId("agent-card")).toBeVisible();
-  await grupo(page, /workers/).click();
+  await grupo(page, /WORKERS/).click();
   await expect(linhas(page)).toHaveCount(6);
 });
 
 test("G-5: 35 workers: 30 linhas visíveis e 'Mais 5 itens' recolhido", async ({ page, start }) => {
   const app = await start();
   await abrir(page, app, 2, 35);
-  await grupo(page, /workers/).click();
+  await grupo(page, /WORKERS/).click();
   await expect(page.getByTestId("grupo-lista").getByTestId("grupo-linha")).toHaveCount(30);
   const mais = page.getByTestId("detail").locator("details").filter({ hasText: "Mais 5 itens" });
   await expect(mais).toHaveCount(1);
@@ -121,7 +121,7 @@ test.describe("toque a 390 px", () => {
     await abrir(page, app, 8, 2, 390);
     await page.locator(".barra-mais").click();
     await page.getByRole("button", { name: "Centralizar tudo", exact: true }).click();
-    await grupo(page, /juízes/).tap();
+    await grupo(page, /JUÍZES/).tap();
     const folha = page.getByRole("dialog");
     await expect(folha).toBeVisible();
     await expect(folha.getByTestId("grupo-linha")).toHaveCount(8);
@@ -131,7 +131,7 @@ test.describe("toque a 390 px", () => {
 test("G-7: o ícone de cada linha acompanha o veredito (REFUTED ✕, UPHELD ✓) e a lista não tem marcadores", async ({ page, start }) => {
   const app = await start();
   await abrir(page, app, 8, 2);
-  await grupo(page, /juízes/).click();
+  await grupo(page, /JUÍZES/).click();
   await expect(linhas(page)).toHaveCount(8);
   const pares = await linhas(page).evaluateAll((ls) => ls.map((l) => [l.querySelector('[data-testid="grupo-icone"]')?.textContent, l.textContent?.includes("REFUTED") ? "REFUTED" : "UPHELD"]));
   expect(pares).toEqual([["✕", "REFUTED"], ["✕", "REFUTED"], ...Array.from({ length: 6 }, () => ["✓", "UPHELD"])]);

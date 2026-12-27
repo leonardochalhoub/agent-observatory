@@ -4,7 +4,7 @@ import { expect, test } from "./app";
 test("FE-1: a primeira carga falha; a tentativa automática demora 12 s e a página mostra os números, sem erro", async ({ page, start }) => {
   const app = await start({});
   let pedidos = 0;
-  await page.route(/\/api\/finops\?period=mes/, async (route) => {
+  await page.route(/\/api\/finops\?period=semana/, async (route) => {
     pedidos++;
     if (pedidos === 1) return route.abort();
     const resposta = await route.fetch();
