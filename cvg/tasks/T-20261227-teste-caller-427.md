@@ -35,6 +35,13 @@ tests:
 signed_off_by: supervisor:Gil
 signed_off_at: 2026-12-27T22:01:50Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:f79336ae4f9f277c9fc9b38d3d76a3b6af222bb1a47a71e1453861fe6a0fdf29
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-27T22:11:19Z
+accepted_tier: 1
+accepted_attempt_id: ce4e22a5-e10e-4df6-b612-ac0dc30a04a0
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:f79336ae4f9f277c9fc9b38d3d76a3b6af222bb1a47a71e1453861fe6a0fdf29
+acceptance_record_digest: sha256:55186af4321bbe81307e5cd5b8971e940bf6755ad1288c013da56368f72a63b4
 ---
 Papel: worker Dora | react-specialist.
 
