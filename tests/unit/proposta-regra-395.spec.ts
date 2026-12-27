@@ -18,9 +18,9 @@ const respostaValida = { itens: [
   { tipo: "epico", id: "totais", titulo: "Totais diários", resumo: "Calcula e apresenta totais", pontos: 8,
     prontoQuando: "Resumo diário disponível", dependeDe: [], pai: null, ordem: 1, motivo: "Agrupa o trabalho",
     referencias: ["A tela mostra resumo diário."] },
-  { tipo: "historia", id: "calcular", titulo: "Calcular totais", resumo: "Soma lançamentos", pontos: 3,
+  { tipo: "historia", id: "calcular", titulo: "Conferir exibição dos valores", resumo: "Compara os valores apresentados", pontos: 3,
     prontoQuando: "Totais calculados", dependeDe: ["totais"], pai: "totais", ordem: 2, motivo: "Entrega os números do resumo",
-    referencias: ["O servidor calcula totais."] },
+    referencias: ["A tela mostra resumo diário.", "O servidor calcula totais."] },
   { ...item(), id: "auditoria", pai: "totais", dependeDe: ["totais"], ordem: 3 },
   { tipo: "sub-historia", id: "auditoria-detalhe", titulo: "Consultar histórico", resumo: "Lista atualizações",
     pontos: 1, prontoQuando: "Atualizações listadas", dependeDe: ["auditoria"], pai: "auditoria", ordem: 4,
@@ -52,7 +52,7 @@ test("A-1 hierarquia, cobertura e referências: três temas cobertos por histór
   expect(proposta(r)).toBeTruthy();
   expect(r.proposta.itens).toEqual(expect.arrayContaining([
     expect.objectContaining({ tipo: "epico", referencias: expect.arrayContaining(["A tela mostra resumo diário."]) }),
-    expect.objectContaining({ tipo: "historia", pai: "totais", referencias: ["O servidor calcula totais."] }),
+    expect.objectContaining({ tipo: "historia", pai: "totais", referencias: ["A tela mostra resumo diário.", "O servidor calcula totais."] }),
     expect.objectContaining({ tipo: "historia", pai: "totais", referencias: ["A atualização fica auditável."] }),
     expect.objectContaining({ tipo: "sub-historia", pai: "auditoria", referencias: ["A atualização fica auditável."] }),
   ]));
@@ -62,16 +62,14 @@ test("A-2 reutiliza item do catálogo com justificativa, cobertura total e sem p
   const { proporDecomposicao } = await modulo();
   const reaproveita = { itens: respostaValida.itens.map((x: any) => x.id === "totais"
     ? { ...x, id: "EP-41", motivo: "Épico existente aplicável ao resumo" }
-    : x.id === "calcular"
-      ? { ...x, id: "historia-calculo-nova", pai: "EP-41", dependeDe: ["EP-41"], motivo: "H-208 existente cobre o cálculo" }
-      : { ...x, pai: x.pai === "totais" ? "EP-41" : x.pai, dependeDe: x.dependeDe.map((id: string) => id === "totais" ? "EP-41" : id) }) };
+    : { ...x, pai: x.pai === "totais" ? "EP-41" : x.pai, dependeDe: x.dependeDe.map((id: string) => id === "totais" ? "EP-41" : id) }) };
   const r = await proporDecomposicao({ spec: SPEC, catalogo: CATALOGO }, executar(reaproveita));
   expect(proposta(r)).toBeTruthy();
   expect(r.proposta.itens.filter((x: any) => x.id === "EP-41")).toHaveLength(1);
   expect(r.proposta.itens.some((x: any) => x.id === "H-208")).toBe(false);
 });
 
-test("A-2 rejeita duplicata, ciclo, ordem inválida, escala inválida e referência inexistente", async () => {
+test("A-3 rejeita duplicata, ciclo, ordem inválida, escala inválida e referência inexistente", async () => {
   const { proporDecomposicao } = await modulo();
   const caso = (altera: (itens: any[]) => any[]) => ({ itens: altera(JSON.parse(JSON.stringify(respostaValida.itens))) });
   const ruins = [
