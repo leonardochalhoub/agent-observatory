@@ -23,10 +23,12 @@ function estoque(dir: string) {
 }
 const card = (page: Page, n: number) => page.locator(`[data-testid="quadro-cartao"][data-numero="${n}"]`);
 const ids = (alvo: Locator) => alvo.locator('[data-testid="quadro-cartao"]').evaluateAll((els) => els.map((el) => Number((el as HTMLElement).dataset.numero)));
-async function moveToTop(page: Page, moving: Locator, first: Locator) {
-  const a = (await moving.boundingBox())!; const b = (await first.boundingBox())!;
-  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2); await page.mouse.down();
-  await page.mouse.move(a.x + a.width / 2, b.y + 4, { steps: 8 }); await page.mouse.up();
+async function sendToTop(page: Page, n: number) {
+  const button = page.getByRole("button", { name: `Mudar a posição de “Tarefa ${n}”`, exact: true });
+  await button.focus();
+  await page.keyboard.press("Enter");
+  await page.getByRole("menuitem", { name: "Para o topo", exact: true }).focus();
+  await page.keyboard.press("Enter");
 }
 
 // A-1: Dashboard e Agile usam a ordenação automática das datas reais do mesmo endpoint.
@@ -57,22 +59,34 @@ test("T376-A-1: cinco concluídas seguem a cronologia no Dashboard e no quadro A
 test("T376-A-3: ordem manual fica isolada por coluna e restaurar Concluída recupera a cronologia", async ({ page, start }) => {
   const app = await start({ prepare: estoque, env: { OBS_NOW: AGORA } });
   await page.setViewportSize({ width: 1272, height: 1600 });
-  await page.goto(app.url("/"));
-  const planejada = page.getByTestId("coluna-planejada");
+  const pedidos: unknown[] = [];
+  await page.route("**/api/quadro/ordem", async (route) => { pedidos.push(route.request().postDataJSON()); await route.continue(); });
+  await page.goto(app.url("/agile?visao=quadro&por=nada"));
+  const planejada = page.locator(".qe-cel[data-situacao=planejada]");
   await expect(card(page, 611)).toBeVisible(); await expect(card(page, 612)).toBeVisible();
-  await moveToTop(page, card(page, 612), card(page, 611));
-  const seloPlan = planejada.getByTestId("coluna-ordem").getByRole("button");
+  expect(await ids(planejada)).toEqual([612, 611]);
+  await sendToTop(page, 611);
+  await expect.poll(() => pedidos.length).toBe(1);
+  expect(pedidos[0]).toEqual({ topo: [611], coluna: "planejada" });
+  const seloPlan = page.getByTestId("coluna-planejada").getByTestId("coluna-ordem").getByRole("button");
   await expect(seloPlan).toHaveAccessibleName("Ordem sua. Voltar à ordem automática");
-  const concluida = page.getByTestId("coluna-concluida");
+  const concluida = page.locator(".qe-cel[data-situacao=concluida]");
   const listaAntes = await ids(concluida);
   expect(listaAntes).toEqual(cronologica);
-  const top = card(page, 601); const primeiro = card(page, 605);
-  await moveToTop(page, top, primeiro);
-  const seloDone = concluida.getByTestId("coluna-ordem").getByRole("button");
+  await sendToTop(page, 601);
+  await expect.poll(() => pedidos.length).toBe(2);
+  expect(pedidos[1]).toEqual({ topo: [601], coluna: "concluida" });
+  const seloDone = page.getByTestId("coluna-concluida").getByTestId("coluna-ordem").getByRole("button");
   await expect(seloDone).toHaveAccessibleName("Ordem sua. Voltar à ordem automática");
-  expect(await ids(concluida)).not.toEqual(cronologica);
+  expect(await ids(concluida)).toEqual([601, 605, 604, 603, 602]);
+  await page.reload();
+  await expect.poll(() => ids(planejada)).toEqual([611, 612]);
+  await expect.poll(() => ids(concluida)).toEqual([601, 605, 604, 603, 602]);
   await seloDone.click();
+  await expect.poll(() => pedidos.length).toBe(3);
+  expect(pedidos[2]).toEqual({ automatica: [601], coluna: "concluida" });
   await expect(seloDone).toHaveAccessibleName(/Ordem dos bots/);
   await expect.poll(() => ids(concluida)).toEqual(cronologica);
   await expect(seloPlan).toHaveAccessibleName("Ordem sua. Voltar à ordem automática");
+  expect(await ids(planejada)).toEqual([611, 612]);
 });
