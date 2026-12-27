@@ -32,9 +32,9 @@ security_class: (none)
 source_action_item: 359
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-27T01:59:57Z
 evidence_refs:
   - cvg/contracts/359/dados-e-intervalo.md
 
@@ -45,6 +45,10 @@ signed_off: true
 signed_off_by: supervisor:Leo
 signed_off_at: 2026-12-27T01:40:02Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:9682b31655d33fb6005b14666b5b1b3ad4ad0935d2ff9016ae5933540f1369c8
+accepted_tier: 1
+accepted_attempt_id: e1ce7269-048d-4d4b-8dd5-a743e6e639a4
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:9682b31655d33fb6005b14666b5b1b3ad4ad0935d2ff9016ae5933540f1369c8
+acceptance_record_digest: sha256:c573caf49cf67b4420c1017d004eb9af5e9263397a52bc273f124686283d9001
 ---
 Papel: worker comparativo | task-architect.
 
