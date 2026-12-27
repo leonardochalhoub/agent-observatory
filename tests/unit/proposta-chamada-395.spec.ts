@@ -84,7 +84,7 @@ test("POST recusa origem externa, content-type incorreto, teto excedido e chave 
   const post = await POST();
   expect((await post(request({ spec: SPEC }, { origin: "https://externo.invalid" }))).status).toBe(403);
   expect((await post(request({ spec: SPEC }, { "content-type": "text/plain" }))).status).toBe(403);
-  expect((await post(new Request(`${origem}/api/agile/proposta`, { method: "POST", headers: { origin, "content-type": "application/json" }, body: `{"spec":"${"x".repeat(200_000)}"}` }))).status).toBe(413);
+  expect((await post(new Request(`${origem}/api/agile/proposta`, { method: "POST", headers: { origin: origem, "content-type": "application/json" }, body: `{"spec":"${"x".repeat(200_000)}"}` }))).status).toBe(413);
   expect((await post(request({ spec: SPEC, catalogo: pedido.catalogo }))).status).toBe(400);
   expect(fake.chamadas).toHaveLength(0);
 });
@@ -92,7 +92,7 @@ test("POST recusa origem externa, content-type incorreto, teto excedido e chave 
 test("POST válido usa catálogo inventado do servidor e retorna proposta, custo e duração", async () => {
   const post = await POST();
   fake.respostas.push({ structured_output: { itens: itensValidos }, total_cost_usd: 0.02 });
-  const r = await post(request({ spec: "A tela mostra resumo inventado." }));
+  const r = await post(request({ spec: "A tela mostra um resumo inventado." }));
   expect(r.status).toBe(200);
   expect(await r.json()).toMatchObject({ ok: true, proposta: { itens: itensValidos }, duracaoMs: expect.any(Number), custoUsd: 0.02 });
   expect(fake.chamadas).toHaveLength(1);
