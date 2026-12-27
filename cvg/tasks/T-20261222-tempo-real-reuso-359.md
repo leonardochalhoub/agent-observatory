@@ -37,9 +37,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/tempo-real-dados359.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Leo
+signed_off_at: 2026-12-27T02:46:14Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:7215418422010ffe3ca8799b1eb5c045e9f8dcc108a4bef31d426ce72bc7b70c
 ---
 Papel: worker reuso | task-architect.
 
