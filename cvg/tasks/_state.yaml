@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-27T00:17:27Z
-graph_revision_digest: sha256:76d3308a9338136d99d432d56e1d6a33f0e6dc0c94a2b98d1bbe89836c397912
+graph_revision_digest: sha256:c0ea69bb40abc2c1fbb424fae4c11223bab9493e17454bab4b254eee1db5404e
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1235,6 +1235,12 @@ tasks:
   effort: S
   last_validated: 2026-12-27T00:17:27Z
   validator_version: 2
+- id: T-20261222-agenda-origem-desfazer-c2
+  path: cvg/tasks/T-20261222-agenda-origem-desfazer-c2.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-27T00:17:27Z
+  validator_version: 2
 - id: T-20261222-agentes-conta-d
   path: cvg/tasks/T-20261222-agentes-conta-d.md
   status: ready
@@ -1363,6 +1369,12 @@ tasks:
   validator_version: 2
 - id: T-20261222-agile-registro-d
   path: cvg/tasks/T-20261222-agile-registro-d.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-27T00:17:27Z
+  validator_version: 2
+- id: T-20261222-agile-registros-legados
+  path: cvg/tasks/T-20261222-agile-registros-legados.md
   status: ready
   effort: S
   last_validated: 2026-12-27T00:17:27Z
@@ -1561,6 +1573,12 @@ tasks:
   validator_version: 2
 - id: T-20261222-bots-tela-c2
   path: cvg/tasks/T-20261222-bots-tela-c2.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-27T00:17:27Z
+  validator_version: 2
+- id: T-20261222-cache-por-banco
+  path: cvg/tasks/T-20261222-cache-por-banco.md
   status: ready
   effort: S
   last_validated: 2026-12-27T00:17:27Z
@@ -2453,6 +2471,12 @@ tasks:
   effort: XS
   last_validated: 2026-12-27T00:17:27Z
   validator_version: 2
+- id: T-20261222-orca-derive-pendente
+  path: cvg/tasks/T-20261222-orca-derive-pendente.md
+  status: ready
+  effort: XS
+  last_validated: 2026-12-27T00:17:27Z
+  validator_version: 2
 - id: T-20261222-orca-execfile-355
   path: cvg/tasks/T-20261222-orca-execfile-355.md
   status: ready
@@ -2587,6 +2611,12 @@ tasks:
   validator_version: 2
 - id: T-20261222-pessoas-e-subtarefas-tela-d
   path: cvg/tasks/T-20261222-pessoas-e-subtarefas-tela-d.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-27T00:17:27Z
+  validator_version: 2
+- id: T-20261222-pessoas-edicao-concorrente
+  path: cvg/tasks/T-20261222-pessoas-edicao-concorrente.md
   status: ready
   effort: S
   last_validated: 2026-12-27T00:17:27Z
@@ -3817,6 +3847,7 @@ ready_queue:
   - T-20261222-agenda-984-305-c2
   - T-20261222-agenda-grava-na-hora
   - T-20261222-agenda-na-hora
+  - T-20261222-agenda-origem-desfazer-c2
   - T-20261222-agentes-conta-d
   - T-20261222-agentes-desenho-copia
   - T-20261222-agentes-desenho-dois
@@ -3839,6 +3870,7 @@ ready_queue:
   - T-20261222-agile-quadro-390
   - T-20261222-agile-quadro-f
   - T-20261222-agile-registro-d
+  - T-20261222-agile-registros-legados
   - T-20261222-agile-sprints-barra
   - T-20261222-agile-sprints-cabe-c2
   - T-20261222-agile-sprints-dados
@@ -3872,6 +3904,7 @@ ready_queue:
   - T-20261222-bots-nota9-e
   - T-20261222-bots-nota9
   - T-20261222-bots-tela-c2
+  - T-20261222-cache-por-banco
   - T-20261222-caixa-brilho
   - T-20261222-camadas-limpo
   - T-20261222-camadas-primeiro-e
@@ -4020,6 +4053,7 @@ ready_queue:
   - T-20261222-operacoes-acabamento
   - T-20261222-operacoes-dados
   - T-20261222-operacoes-respiro
+  - T-20261222-orca-derive-pendente
   - T-20261222-orca-execfile-355
   - T-20261222-orca-fila-355
   - T-20261222-orca-ligacao-355
@@ -4043,6 +4077,7 @@ ready_queue:
   - T-20261222-pessoas-como-na-amostra
   - T-20261222-pessoas-e-subtarefas-dados
   - T-20261222-pessoas-e-subtarefas-tela-d
+  - T-20261222-pessoas-edicao-concorrente
   - T-20261222-ponto-de-partida-c2
   - T-20261222-pontos-nota
   - T-20261222-pontos-painel-c2
@@ -4191,8 +4226,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 601
-  ready: 572
+  total: 606
+  ready: 577
   in_progress: 0
   blocked: 0
   done: 0
