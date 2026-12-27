@@ -45,8 +45,8 @@ tests:
     - tests/e2e/cartao-codex-363.spec.ts
 signed_off: true
 signed_off_by: supervisor:humpback
-signed_off_at: 2026-12-27T00:39:50Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:3c741a9c281ec453fcda0f3186b1d871582a2ba5d6ab3c0459d5301171e6098e
+signed_off_at: 2026-12-27T03:24:10Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:4336f67353766d577ad0ab46b3f598951cdea89032e0ee8c43f2e03207ae88d0
 ---
 Papel: worker Caio | especialista-telas.
 
