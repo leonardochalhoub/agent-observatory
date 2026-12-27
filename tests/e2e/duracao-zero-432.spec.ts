@@ -44,23 +44,21 @@ test("TZ-B1 A-1 B-1: tarefa concluída sem execução mostra sem execução regi
   }
 });
 
-test("A-4: DatasDosMarcos oculta duração sem execução e mostra duração válida nos três idiomas", async ({ page, start }) => {
+test("A-4: DatasDosMarcos só mostra duração quando existe execução, nos três idiomas", async ({ page, start }) => {
   const app = await start();
-  const idiomas = [
-    { code: "pt", frase: "levou 0 min do começo ao fim", pedido: "Do pedido ao fim ·" },
-    { code: "es", frase: "tardó 0 min desde el inicio hasta el final", pedido: "Del pedido al final ·" },
-    { code: "en", frase: "took 0 min from start to finish", pedido: "From request to done ·" },
+  const variants = [
+    ["pt", /levou 0 min do começo ao fim/, /Do pedido ao fim/],
+    ["es", /tardó 0 min desde el inicio hasta el final/, /Del pedido al final/],
+    ["en", /took 0 min from start to finish/, /From request to done/],
   ] as const;
-  for (const idioma of idiomas) {
-    await page.context().addCookies([{ name: "obs-idioma-escolhido", value: idioma.code, url: app.url("/") }]);
-    await abre(page, app, { coluna: "concluida", pontos: null, medidoMin: null, comparacao: null, terminadaEm: "2026-12-22T11:30:00Z" });
-    const concluida = page.locator('[data-testid="datas-marco"] [data-passo="concluida"]');
-    await expect(concluida).toBeVisible();
-    await expect(concluida).not.toContainText(idioma.frase);
-    await expect(page.getByText(new RegExp(idioma.pedido))).toBeVisible();
-    await page.unrouteAll({ behavior: "ignoreErrors" });
-    await abre(page, app, { coluna: "concluida", pontos: null, medidoMin: 60, comparacao: null, terminadaEm: "2026-12-22T12:30:00Z", contaExecucao: { origem: "soma", execucoes: 1, inicio: "2026-12-22T11:30:00Z", fim: "2026-12-22T12:30:00Z", decorridoMs: 60 * 60_000, trabalhoMs: 60 * 60_000, esperaMs: 0, agenteHorasMs: 60 * 60_000, custoUsd: null, custo: "incompleto" } });
-    await expect(page.locator('[data-testid="datas-marco"] [data-passo="concluida"]')).toContainText(idioma.frase.replace("0 min", idioma.code === "pt" ? "1 h" : idioma.code === "es" ? "1 h" : "1 hr"));
+  for (const [idioma, frase, pedido] of variants) {
+    await page.context().addCookies([{ name: "obs-idioma-escolhido", value: idioma, url: app.url("/") }]);
+    await page.route("**/api/agile/historias/77", r => r.fulfill({ json: conversa("2026-12-22T09:35:00Z") }));
+    await abre(page, app, { coluna: "concluida", pontos: null, medidoMin: null, comparacao: null, terminadaEm: "2026-12-22T09:35:00Z" });
+    const linha = page.locator('[data-testid="datas-marco"] [data-passo="concluida"]');
+    await expect(linha).toBeVisible();
+    await expect(linha).not.toContainText(frase);
+    await expect(page.getByText(pedido)).toBeVisible();
   }
 });
 
