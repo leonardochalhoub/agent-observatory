@@ -30,6 +30,7 @@ import { Onde } from "@/components/tokenomics/onde";
 import { PdfBotao, PdfCabecalho } from "@/components/tokenomics/pdf";
 import { Risco } from "@/components/tokenomics/risco";
 import { ConteudoDaJanela, fontesDaPagina, Saiu, tituloDaJanela, type Janela } from "@/components/tokenomics/saiu";
+import { Topo } from "@/components/tokenomics/topo";
 import config from "../../../config/tokenomics.json";
 import "@/components/tokenomics.css";
 
@@ -228,6 +229,7 @@ export default function Page() {
         </div>
         <section id="b1" aria-labelledby="h1">
           <Cena factories={fabricas.factories} sem={fabricas.sem} periodo={e.p} agora={geradoEm(dados.janela).getTime()} escolhida={e.f} escolhe={escolheFactory} pendente={pendente} />
+          <Topo periodo={e.p} de={de} ate={ate} f={e.f} c={c} />
         </section>
         <section id="b2">
           <Horas24 periodo={e.p} de={de} ate={ate} factory={e.f} horasDoDia={dados.horasDoDia} linhas={dados.dias} fabricas={dados.factories} agora={geradoEm(dados.janela).toISOString()} fotos={CONFIG.fotos} escolhe={escolheDatas} />
