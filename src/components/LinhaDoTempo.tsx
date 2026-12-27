@@ -66,7 +66,9 @@ function periodoDe(hs: Historia[]): [number, number | null] | null {
     return d ? [Date.parse(d)] : [];
   });
   if (!inicios.length) return null;
-  const fim = vivas.every((h) => h.coluna === "concluida") ? Math.max(...vivas.map((h) => Date.parse(h.terminadaEm ?? ""))) : null;
+  // um fim ausente (ou inválido) não vira data: o grupo fica "ainda não acabou", sem inventar conclusão
+  const fins = vivas.map((h) => (h.terminadaEm ? Date.parse(h.terminadaEm) : Number.NaN));
+  const fim = vivas.every((h) => h.coluna === "concluida") && fins.every((f) => !Number.isNaN(f)) ? Math.max(...fins) : null;
   return [Math.min(...inicios), fim];
 }
 
@@ -255,7 +257,7 @@ export function LinhaDoTempo({ cab, dados, falhou, tentar, factory }: { cab: Rea
                     <a href={`/tarefas/${h.numero}`}>{h.titulo}</a>
                   </span>
                 </div>
-                <Faixa id={`h:${h.numero}`} nome={h.titulo} trechos={tr} acabou={h.coluna === "concluida" ? Date.parse(h.terminadaEm ?? "") : null} ini={ini} fim={fim} agora={agora} abre={abre} />
+                <Faixa id={`h:${h.numero}`} nome={h.titulo} trechos={tr} acabou={h.coluna === "concluida" && h.terminadaEm ? Date.parse(h.terminadaEm) : null} ini={ini} fim={fim} agora={agora} abre={abre} />
               </div>
             );
           })}
