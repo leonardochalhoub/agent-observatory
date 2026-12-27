@@ -11,6 +11,9 @@
   --escrita: light-dark(#62626c, #a1a1aa);
 }
 .desempenho-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-height: 36px; }
+@media (min-width: 1200px) {
+  .desempenho-cab:not(:has(.filtro-tarefa-pilula, .ao-vivo)) { min-height: 4px; }
+}
 .desempenho .desempenho-cab h1 { margin: 0; }
 .desempenho-cab .filtros { margin: 0 0 0 auto; }
 .desempenho-avisos { margin: 8px 0; padding: 0; list-style: none; font-size: 12px; line-height: 16px; color: var(--color-muted); }
