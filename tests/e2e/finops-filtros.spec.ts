@@ -29,14 +29,13 @@ test("F-1: os filtros ficam num cartão com borda, raio de 8 px e margem interna
   await context.close();
 });
 
-test("F-2: os períodos são um grupo 'Período' de cinco botões com aria-pressed; Semana é o padrão e o clique troca", async ({ browser, start }) => {
+test("F-2: os períodos são um grupo 'Período' de nove botões com aria-pressed; Semana é o padrão e o clique troca", async ({ browser, start }) => {
   const app = await start();
   const { page, context } = await abrir(browser, app, 1440, "light");
   const grupo = page.getByRole("group", { name: "Período" });
   await expect(grupo).toBeVisible();
   const botoes = grupo.getByRole("button");
-  await expect(botoes).toHaveCount(5);
-  await expect(botoes.nth(0)).toHaveText("Hoje");
+  await expect(botoes).toHaveText(["24 h", "Hoje", "Ontem", "Semana", "Mês", "6 meses", "12 meses", "Geral", "Personalizado"]);
   await expect(grupo.locator('[aria-pressed="true"]')).toHaveCount(1);
   // Semana sem nada no endereço (periodo-finops-tokenomics B-2): antes era Mês
   await expect(page.getByTestId("periodo-semana")).toHaveAttribute("aria-pressed", "true");

@@ -120,6 +120,8 @@ header.top button.tema { margin-left: 0; }
 }
 /* A-1: 4 px também entre as linhas da barra */
 @media (max-width: 720px) { header.top nav[aria-label] { row-gap: 4px } }
+/* A-1: 4 px entre as abas também de 421 a 720 px. mais-paginas.css zera o vão de 421 a 600 e deixa 2 px de 601 a 720; este seletor é mais específico e vence nas duas faixas */
+@media (max-width: 720px) { header.top:has(.mais) nav[aria-label]:has(.mais) { column-gap: 4px } }
 button.num { background: none; border: 0; padding: 0; text-align: left; text-decoration: none; text-underline-offset: 3px; overflow-wrap: normal; }
 button.num:hover, button.num:focus-visible { text-decoration: underline; }
 
