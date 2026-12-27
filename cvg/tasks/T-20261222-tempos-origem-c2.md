@@ -1,12 +1,12 @@
 ---
-id: T-20261222-tempos-origem
+id: T-20261222-tempos-origem-c2
 title: "Separar horas e custos por origem"
 titulo: "uma conta por origem"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -15,8 +15,7 @@ supersedes: (none)
 touches_paths:
   - src/server/dashboard.ts
   - src/lib/tempos.ts
-creates_paths:
-  - tests/unit/dashboard-tempos-origem.spec.ts
+creates_paths: []
 source_note: "F18a tempos-origem"
 created: 2026-12-27T07:57:12Z
 tags: []
@@ -36,18 +35,22 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/dashboard-tempos-origem.spec.ts
-signed_off: true
-signed_off_by: supervisor:Marina
-signed_off_at: 2026-12-27T08:15:19Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:6d3acf3400b8ff30215410f072cc7d62f2e3ff9ae8c5c9d7183ffa592c5e6856
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Helena | task-architect.
 
 ## Pedido do dono
 - **P1** · Leo, 27/12/2026: "[Image #5] eu pedi modificação aqui, precisa constar quantidade de horas e custos dos agentes separados dos bots e conversas. Antes estava só o total com as outras conversas, agora o total está apenas nos agentes, e zerado nos outros. conserte."
 - **P3** · Revisão 2, decisão D8: "Para horas e custos, uma conversa só ganha Factory com vínculo comprovado. Atividade sem vínculo pode ser apresentada separadamente, com seu próprio recorte explícito."
+
+## Ciclo anterior
+
+- causa: Factory da tarefa diferente da base classificava agente como conversa
+- correcao: Origem agente vem da classificação base, factory do recorte segue o despacho e só base sem factory entra como conversa
+- skill: especialista-dados-ts
 
 ## Goal
 O servidor calcula corretamente horas e custos por origem, com cobertura e reconciliação por período/factory, sem atribuir a uma factory conversas sem vínculo comprovado. A tela e suas traduções pertencem à folha seguinte.
