@@ -941,5 +941,32 @@ export const CATALOGO = {
         },
       },
     },
+    "planos/<impressao>.jsonl": {
+      porque: "Cada plano aceito da aba Agile: a proposta conferida de novo e gravada inteira, um arquivo por conteúdo. Quem grava é o serviço de planos (src/server/agile/planos.ts), e só ele. Só cresce: cada plano vira um arquivo novo, e um arquivo já gravado nunca é trocado nem apagado pelo painel.",
+      tipos: {
+        linha: {
+          id: {
+            porque: "Impressão do conteúdo (sha256 da spec e dos itens): a mesma proposta aceita de novo tem o mesmo id, e é o nome do arquivo. Por isso o aceite repetido não cria outro plano.",
+            de: "src/server/agile/planos.ts, pelo hash do conteúdo no aceite",
+            para: "src/server/agile/planos.ts, na listagem, e src/app/api/agile/planos/route.ts, que a devolve no GET",
+          },
+          itens: {
+            porque: "Os itens do plano, na ordem da proposta conferida. Cada item guarda: tipo (`epico`, `historia` ou `sub-historia`), id, titulo, resumo, pontos, prontoQuando, pai (nulo quando não tem), dependeDe, ordem, motivo e referencias (trechos literais da spec). Nada além destes campos entra.",
+            de: "src/server/agile/planos.ts, com a proposta que a rota recebe e que src/server/agile/proposta.ts confere antes de gravar",
+            para: "src/server/agile/planos.ts, na listagem, e src/app/api/agile/planos/route.ts, que a devolve no GET",
+          },
+          em: {
+            porque: "Quando o aceite gravou o plano, em UTC. Um aceite repetido devolve esta mesma hora, e a listagem ordena por ela.",
+            de: "src/server/agile/planos.ts, pelo relógio do servidor",
+            para: "src/server/agile/planos.ts, que ordena a listagem",
+          },
+          origem: {
+            porque: "Dentro de origem, só `impressaoSpec`: a impressão (sha256) da spec. O texto da spec não é guardado, para o plano não carregar o pedido inteiro.",
+            de: "src/server/agile/planos.ts, pelo hash da spec no aceite",
+            para: "src/server/agile/planos.ts, que confere a forma na leitura e a devolve no GET",
+          },
+        },
+      },
+    },
   },
 } satisfies Catalogo;

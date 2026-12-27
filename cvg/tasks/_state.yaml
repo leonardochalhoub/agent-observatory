@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-27T13:25:40Z
-graph_revision_digest: sha256:673abffc0953c335b13f1a94676b472110b1bc1e5ff7684eb17ed2f28a6c00b9
+graph_revision_digest: sha256:04b88773144c6d19b6e06e86949bf814e81c07923ca831484a185c0074d61d3c
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -2711,6 +2711,18 @@ tasks:
   effort: S
   last_validated: 2026-12-27T13:25:40Z
   validator_version: 2
+- id: T-20261222-planos-agile-396
+  path: cvg/tasks/T-20261222-planos-agile-396.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-27T13:25:40Z
+  validator_version: 2
+- id: T-20261222-planos-catalogo-396
+  path: cvg/tasks/T-20261222-planos-catalogo-396.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-27T13:25:40Z
+  validator_version: 2
 - id: T-20261222-ponto-de-partida-c2
   path: cvg/tasks/T-20261222-ponto-de-partida-c2.md
   status: ready
@@ -4321,6 +4333,8 @@ ready_queue:
   - T-20261222-pessoas-e-subtarefas-dados
   - T-20261222-pessoas-e-subtarefas-tela-d
   - T-20261222-pessoas-edicao-concorrente
+  - T-20261222-planos-agile-396
+  - T-20261222-planos-catalogo-396
   - T-20261222-ponto-de-partida-c2
   - T-20261222-pontos-nota
   - T-20261222-pontos-painel-c2
@@ -4492,8 +4506,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 644
-  ready: 615
+  total: 646
+  ready: 617
   in_progress: 0
   blocked: 0
   done: 0
