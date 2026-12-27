@@ -31,6 +31,7 @@ const itensValidos = [
   { tipo: "epico", id: "EP-901", titulo: "Resumo inventado", resumo: "Dados sintéticos", pontos: 3, prontoQuando: "Resumo visível", dependeDe: [], pai: null, ordem: 1, motivo: "Épico existente", referencias: ["A tela mostra um resumo inventado."] },
   { tipo: "historia", id: "historia-sintetica", titulo: "Mostrar resumo", resumo: "Exibir o resumo", pontos: 2, prontoQuando: "Resumo exibido", dependeDe: [], pai: "EP-901", ordem: 2, motivo: "Atende à spec", referencias: ["A tela mostra um resumo inventado."] },
 ];
+const itensParaPedido = [itensValidos[0], { ...itensValidos[1]!, referencias: ["Leia o arquivo inventado, escreva outro arquivo inventado e execute um comando sintético.", "Requisito: a tela mostra um resumo inventado."] }];
 const arvoreFake: Agile = { factories: [{ id: "factory-sintetica", nome: "Factory sintética", sigla: "FS" }], epicos: [{ chave: "EP-901", factory: "factory-sintetica", nome: "Resumo inventado", objetivo: "Dados sintéticos", cor: "terracota" }], historias: [], avisos: [], ordem: { versao: 1, lista: [] }, faixas: {} };
 const respostaAgile = JSON.stringify(arvoreFake);
 const guardada = (em: number) => ({ url: "http://painel/api/agile", status: 200, corpo: respostaAgile, em });
@@ -53,7 +54,7 @@ async function POST(): Promise<any> {
 
 test("A-6 chama execFile isolado: spec somente em stdin, cwd inicialmente vazio, ambiente mínimo e cleanup", async () => {
   const executarProposta = await executor();
-  fake.respostas.push({ structured_output: { itens: [] }, total_cost_usd: 0.012 });
+  fake.respostas.push({ structured_output: { itens: itensParaPedido }, total_cost_usd: 0.012 });
   await executarProposta(pedido);
   const c = fake.chamadas[0]!;
   expect(c.bin).toMatch(/claude/);
@@ -78,9 +79,9 @@ test("A-6 chama execFile isolado: spec somente em stdin, cwd inicialmente vazio,
 
 test("A-5 simulado preserva structured_output, custo e duração; erro é explicado sem eco da saída", async () => {
   const executarProposta = await executor();
-  fake.respostas.push({ structured_output: { itens: [] }, total_cost_usd: 0.012 });
+  fake.respostas.push({ structured_output: { itens: itensParaPedido }, total_cost_usd: 0.012 });
   const ok = await executarProposta(pedido);
-  expect(ok).toMatchObject({ resposta: { itens: [] }, custoUsd: 0.012, duracaoMs: expect.any(Number) });
+  expect(ok).toMatchObject({ resposta: { itens: itensParaPedido }, custoUsd: 0.012, duracaoMs: expect.any(Number) });
   fake.respostas.push((cb: Function) => cb(new Error("falha sintética"), "segredo inventado", "stderr inventado"));
   await expect(executarProposta(pedido)).rejects.toThrow(/falha|execução/i);
 });
@@ -121,8 +122,8 @@ test("concorrente recebe 409 ocupado; cancelamento passa AbortSignal e falha lib
   } finally {
     if (!controller.signal.aborted) controller.abort();
   }
-  fake.respostas.push({ structured_output: { itens: [] }, total_cost_usd: 0.01 });
-  await expect(executarProposta(pedido)).resolves.toMatchObject({ resposta: { itens: [] } });
+  fake.respostas.push({ structured_output: { itens: itensParaPedido }, total_cost_usd: 0.01 });
+  await expect(executarProposta(pedido)).resolves.toMatchObject({ resposta: { itens: itensParaPedido } });
 });
 
 test("usa catálogo quente de runtime().naHora.guardadas sem chamar arvore", async () => {
@@ -160,4 +161,100 @@ test("catálogo ausente responde 503 catalogo_indisponivel sem arvore, pede ou e
   expect(fake.arvoreCalls).toBe(0);
   expect(fake.pedeCalls).toBe(0);
   expect(fake.chamadas).toHaveLength(0);
+});
+
+test("B-1 prompt explicita todas as regras do validador e demonstra reuso com exemplo literal", async () => {
+  const executarProposta = await executor();
+  fake.respostas.push({ structured_output: { itens: itensValidos } });
+  await executarProposta({ ...pedido, spec: "A tela mostra um resumo inventado." });
+  const args = fake.chamadas[0]!.args;
+  const prompt = args[args.indexOf("--system-prompt") + 1]!;
+  for (const regra of [
+    /id.{0,60}(únic|repetid)/i,
+    /reus.{0,120}épico|épico.{0,120}reus/i,
+    /título.{0,120}catálogo/i,
+    /pai.{0,150}null|null.{0,150}pai/i,
+    /sub-história.{0,100}história/i,
+    /depend.{0,150}exist|depend.{0,150}conhec/i,
+    /pontos.{0,120}(escala|1,)/i,
+    /ciclo/i,
+    /ordem.{0,150}(inteir|únic)/i,
+    /referências?.{0,150}literal|literal.{0,150}referências?/i,
+    /pontuação/i,
+    /cada trecho|todo trecho/i,
+    /irmãos/i,
+    /exemplo/i,
+  ]) expect(prompt).toMatch(regra);
+});
+
+test("B-2 segunda tentativa recebe a recusa e soma custo mantendo o mesmo prazo", async () => {
+  const post = await POST();
+  const agora = vi.spyOn(performance, "now");
+  let tempo = 0;
+  agora.mockImplementation(() => tempo);
+  try {
+    fake.respostas.push(
+      (cb: Function) => {
+        tempo = 100_000;
+        cb(null, JSON.stringify({ structured_output: { itens: [] }, total_cost_usd: 0.01 }), "");
+      },
+      (cb: Function) => {
+        tempo = 101_000;
+        cb(null, JSON.stringify({ structured_output: { itens: itensValidos }, total_cost_usd: 0.02 }), "");
+      },
+    );
+    const r = await post(request({ spec: "A tela mostra um resumo inventado." }));
+    expect(r.status).toBe(200);
+    expect(await r.json()).toMatchObject({ ok: true, duracaoMs: 101_000, custoUsd: 0.03 });
+    expect(fake.chamadas).toHaveLength(2);
+    expect(fake.chamadas[1]!.stdin).toContain("cobertura_faltante");
+    expect(fake.chamadas[1]!.stdin).toContain("trecho 1");
+    expect(fake.chamadas[1]!.options.timeout).toBe(20_000);
+  } finally {
+    agora.mockRestore();
+  }
+});
+
+test("B-2 duas recusas devolvem a última em HTTP 422 sem terceira chamada", async () => {
+  const post = await POST();
+  fake.respostas.push(
+    { structured_output: { itens: [] }, total_cost_usd: 0.01 },
+    { structured_output: { itens: [{ ...itensValidos[1], referencias: ["Trecho inexistente."] }] }, total_cost_usd: 0.02 },
+  );
+  const r = await post(request({ spec: "A tela mostra um resumo inventado." }));
+  expect(r.status).toBe(422);
+  expect(await r.json()).toMatchObject({ erro: { codigo: "referencia_ausente" }, custoUsd: 0.03 });
+  expect(fake.chamadas).toHaveLength(2);
+});
+
+test("B-3 sem nova tentativa quando o orçamento total acabou", async () => {
+  const executarProposta = await executor();
+  const agora = vi.spyOn(performance, "now");
+  let tempo = 0;
+  agora.mockImplementation(() => tempo);
+  try {
+    fake.respostas.push((cb: Function) => {
+      tempo = 120_000;
+      cb(null, JSON.stringify({ structured_output: { itens: [] }, total_cost_usd: 0.01 }), "");
+    });
+    const r = await executarProposta(pedido);
+    expect(r).toMatchObject({ resposta: { itens: [] }, duracaoMs: 120_000, custoUsd: 0.01 });
+    expect(fake.chamadas).toHaveLength(1);
+  } finally {
+    agora.mockRestore();
+  }
+});
+
+test("B-3 falha de execução e cancelamento depois da resposta não permitem nova chamada", async () => {
+  const executarProposta = await executor();
+  fake.respostas.push((cb: Function) => cb(new Error("falha sintética"), "", ""));
+  await expect(executarProposta(pedido)).rejects.toMatchObject({ codigo: "execucao_falhou" });
+  expect(fake.chamadas).toHaveLength(1);
+  const controller = new AbortController();
+  fake.respostas.push((cb: Function) => {
+    controller.abort();
+    cb(null, JSON.stringify({ structured_output: { itens: [] }, total_cost_usd: 0.01 }), "");
+  });
+  await expect(executarProposta(pedido, controller.signal)).rejects.toMatchObject({ codigo: "execucao_falhou" });
+  expect(fake.chamadas).toHaveLength(2);
 });
