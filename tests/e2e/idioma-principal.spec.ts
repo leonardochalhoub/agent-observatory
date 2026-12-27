@@ -24,8 +24,8 @@ const cheia = (page: Page, motivosDoPainel = true) => {
         custo: { nanoUsd: 12_873_880_000_000, antes: 11_500_000_000_000, semPreco: 1640, modelosSemPreco: ["claude-sonnet-5-6"] },
         leitura: { em: AGORA, orcaForaDesde: "2026-12-22T21:35:00.000Z", arquivosComErro: 2, arquivos: ["aa11bb22cc33", "dd44ee55ff66"] },
       }),
-    // no IP-1 a Concluída vai com 4: quantos cartões cabem muda com o idioma, e o teste compara os que estão à vista
-    quadro: (p) => quadroFalso(p, colunas({ ...(motivosDoPainel ? {} : { concluida: prontas(4) }), erro: so(COM_ERRO), planejada: [cartao(601, TITULO, "criado", "Planejada", 12, { motivo: MOTIVO }), ...so(colunas().planejada.slice(1))] })),
+    // IP-1 fixa três cartões concluídos para comparar a mesma amostra de operação nos três idiomas
+    quadro: (p) => quadroFalso(p, colunas({ ...(motivosDoPainel ? {} : { concluida: prontas(3) }), erro: so(COM_ERRO), planejada: [cartao(601, TITULO, "criado", "Planejada", 12, { motivo: MOTIVO }), ...so(colunas().planejada.slice(1))] })),
   });
 };
 const abre = (browser: Browser, app: App, i: Idioma, prepara: (page: Page) => Promise<unknown> = cheia) => abreTelaEm(browser, app.url("/"), i, { prepara, pronta });
@@ -57,7 +57,7 @@ test("IP-2: cada indicador, aviso e período nos dois idiomas, com os números e
     es: {
       nomes: [/^Equivalente en API.*semana$/, /^Tareas completadas.*semana$/, /^Agentes.*semana$/, /^Aceptadas a la primera.*semana$/],
       faixa: /^Tiempo de los agentes · sin datos$/,
-      valores: [["≈ US$ 12.873,88", "▲ 12% frente a la semana anterior"], ["31", "▲ 11% frente a la semana anterior"], ["1.491", "▲ 66% frente a la semana anterior"], ["81%", "151 de 187 etapas · ▲ 32 puntos"]],
+      valores: [["≈ US$ 12.873,88", "▲ 12% vs. la semana anterior"], ["31", "▲ 11% vs. la semana anterior"], ["1.491", "▲ 66% vs. la semana anterior"], ["81%", "151 de 187 etapas · ▲ 32 puntos"]],
       periodos: ["24 h", "Hoy", "Ayer", "Semana", "Mes", "6 meses", "12 meses", "Todo", "Personalizado"],
       grupo: "Período",
       periodo: "21/12/2026 a 27/12/2026 · datos del 22/12 19:00",
@@ -100,7 +100,7 @@ test("IP-3: o quadro traduz colunas, resumos e os motivos do painel; o título, 
     },
     es: {
       nomes: ["Planificada", "En curso", "En espera", "Con error", "Completada"],
-      resumos: ["en la cola", "2 con alguien · 1 entre etapas", "11 te esperan a ti · 6 otra cosa", "falló y nadie lo rehace", "esta semana"],
+      resumos: ["en la cola", "2 con alguien · 1 entre etapas", "11 te esperan · 6 otra cosa", "falló y nadie lo rehace", "esta semana"],
       falha: "El último intento falló",
       etapa: "Terminó una etapa. La siguiente está en la cola.",
       entre: "Entre una etapa y otra",
