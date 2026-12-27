@@ -4,7 +4,7 @@ import { afterEach, describe, expect, test } from "vitest";
 import { Como } from "@/components/tokenomics/como";
 import { Saiu } from "@/components/tokenomics/saiu";
 import { define } from "@/lib/idioma";
-import { calc, type ContasJson } from "@/lib/tokenomics";
+import { calc, type ContasJson, type Tarefa } from "@/lib/tokenomics";
 import { DADOS } from "../e2e/tokenomics-dados";
 
 afterEach(() => define("pt"));
@@ -13,7 +13,7 @@ describe.each([
   { casos: 9, cauda: /maior/, ausente: /p90|p99/ },
   { casos: 10, cauda: /p90.*p99/, ausente: /maior/ },
 ])("R-11 em Tokenomics com $casos casos válidos", ({ casos, cauda, ausente }) => {
-  const modelo = DADOS.tarefas[0]!;
+  const modelo: Tarefa = { ...DADOS.tarefas[0]!, situacao: "concluida", fora: null };
   const tarefas = Array.from({ length: casos }, (_, indice) => ({
     ...modelo,
     n: indice + 1,
