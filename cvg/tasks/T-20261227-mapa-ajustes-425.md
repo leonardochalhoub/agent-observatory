@@ -32,11 +32,14 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: false
+signed_off: true
 evidence_refs: []
 tests:
   paths:
     - tests/unit/percurso-mapa.spec.ts
+signed_off_by: supervisor:Nara
+signed_off_at: 2026-12-27T19:11:17Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:415ba08d5fb2dcf3f812a948cb778268424acbd33c668469fde9dcc1e51730f3
 ---
 Papel: worker Lia | especialista-telas.
 
