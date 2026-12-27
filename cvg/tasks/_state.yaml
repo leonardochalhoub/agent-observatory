@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-27T14:21:51Z
-graph_revision_digest: sha256:e87461a16c63d5aa6f79e32b72e9b05033b3a1fb2590aa1648695d7c650f2998
+graph_revision_digest: sha256:6c751a8191d32b68c415002c7e4dfc28188fdd35d6efde91d4b7611537b38284
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -3209,6 +3209,12 @@ tasks:
   effort: S
   last_validated: 2026-12-27T14:21:51Z
   validator_version: 2
+- id: T-20261222-tempo-zero-conta
+  path: cvg/tasks/T-20261222-tempo-zero-conta.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-27T14:21:51Z
+  validator_version: 2
 - id: T-20261222-tempos-cartao-c2
   path: cvg/tasks/T-20261222-tempos-cartao-c2.md
   status: ready
@@ -4422,6 +4428,7 @@ ready_queue:
   - T-20261222-tempo-real-tela-359
   - T-20261222-tempo-real-traducao-359
   - T-20261222-tempo-so-trabalho
+  - T-20261222-tempo-zero-conta
   - T-20261222-tempos-cartao-c2
   - T-20261222-tempos-cartao-celular
   - T-20261222-tempos-origem-c2
@@ -4513,8 +4520,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 647
-  ready: 618
+  total: 648
+  ready: 619
   in_progress: 0
   blocked: 0
   done: 0
