@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-27T00:17:27Z
-graph_revision_digest: sha256:8c32b7949459883bbaefd1533b1c69ec26ff68dade01e52f9970d9fb625c1a65
+graph_revision_digest: sha256:0d93902c7b28cb1f7cc7169856c4f502f24608b9dfb48321ceacc1e16425aa36
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1297,6 +1297,12 @@ tasks:
   validator_version: 2
 - id: T-20261222-agile-conversa
   path: cvg/tasks/T-20261222-agile-conversa.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-27T00:17:27Z
+  validator_version: 2
+- id: T-20261222-agile-css
+  path: cvg/tasks/T-20261222-agile-css.md
   status: ready
   effort: S
   last_validated: 2026-12-27T00:17:27Z
@@ -3810,6 +3816,7 @@ ready_queue:
   - T-20261222-agile-backlog-c2
   - T-20261222-agile-chave-e
   - T-20261222-agile-conversa
+  - T-20261222-agile-css
   - T-20261222-agile-epico
   - T-20261222-agile-epicos-d
   - T-20261222-agile-lista-epicos
@@ -4170,8 +4177,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 598
-  ready: 569
+  total: 599
+  ready: 570
   in_progress: 0
   blocked: 0
   done: 0
