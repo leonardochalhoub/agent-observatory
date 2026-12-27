@@ -19,7 +19,7 @@ touches_paths:
   - tests/e2e/lista-agentes388.spec.ts
 creates_paths: []
 source_note: "F18a agentes-lista-legivel"
-created: 2026-12-27T12:32:33Z
+created: 2026-12-27T12:33:33Z
 tags: []
 owner: (none)
 priority: P1
@@ -106,7 +106,7 @@ success_criteria:
     terminal: true
 retry_policy:
   max_iterations: 1
-  circuit_breaker_no_progress: 2
+  circuit_breaker_no_progress: 1
   on_terminal_failure: park_with_context
 agent_contract:
   version: 2
