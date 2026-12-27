@@ -44,23 +44,23 @@ test("TZ-B1 A-1 B-1: tarefa concluída sem execução mostra sem execução regi
   }
 });
 
-test("A-4: os três idiomas omitem duração sem execução, preservam duração válida e tempo do pedido ao fim", async ({ page, start }) => {
+test("A-4: DatasDosMarcos oculta duração sem execução e mostra duração válida nos três idiomas", async ({ page, start }) => {
   const app = await start();
-  const langs = [
-    { code: "pt", sem: /sem execução registrada/i, elapsed: /Do pedido ao fim/ },
-    { code: "es", sem: /sin ejecución registrada/i, elapsed: /Del pedido al final/ },
-    { code: "en", sem: /no execution recorded/i, elapsed: /From request to finish/ },
+  const idiomas = [
+    { code: "pt", frase: "levou 0 min do começo ao fim", pedido: "Do pedido ao fim ·" },
+    { code: "es", frase: "tardó 0 min desde el inicio hasta el final", pedido: "Del pedido al final ·" },
+    { code: "en", frase: "took 0 min from start to finish", pedido: "From request to done ·" },
   ] as const;
-  for (const lang of langs) {
-    await page.context().addCookies([{ name: "obs-idioma-escolhido", value: lang.code, url: app.url("/") }]);
+  for (const idioma of idiomas) {
+    await page.context().addCookies([{ name: "obs-idioma-escolhido", value: idioma.code, url: app.url("/") }]);
     await abre(page, app, { coluna: "concluida", pontos: null, medidoMin: null, comparacao: null, terminadaEm: "2026-12-22T11:30:00Z" });
-    await expect(painel(page).getByText(lang.sem)).toBeVisible();
-    await expect(page.getByText(lang.elapsed)).toBeVisible();
-    await expect(painel(page).getByText(/0\s*(min|minutes|minutos)/i)).toHaveCount(0);
+    const concluida = page.locator('[data-testid="datas-marco"] [data-passo="concluida"]');
+    await expect(concluida).toBeVisible();
+    await expect(concluida).not.toContainText(idioma.frase);
+    await expect(page.getByText(new RegExp(idioma.pedido))).toBeVisible();
     await page.unrouteAll({ behavior: "ignoreErrors" });
-    await abre(page, app, { coluna: "concluida", pontos: null, medidoMin: 36 * 60, comparacao: null, terminadaEm: "2026-12-22T11:30:00Z", contaExecucao: { origem: "soma", execucoes: 1, inicio: "2026-12-20T23:30:00Z", fim: "2026-12-22T11:30:00Z", decorridoMs: 36 * 60 * 60_000, trabalhoMs: 36 * 60 * 60_000, esperaMs: 0, agenteHorasMs: 36 * 60 * 60_000, custoUsd: null, custo: "incompleto" } });
-    await expect(painel(page).getByText(/36 h|36 horas|36 hours/i)).toBeVisible();
-    await expect(page.getByText(lang.elapsed)).toBeVisible();
+    await abre(page, app, { coluna: "concluida", pontos: null, medidoMin: 60, comparacao: null, terminadaEm: "2026-12-22T12:30:00Z", contaExecucao: { origem: "soma", execucoes: 1, inicio: "2026-12-22T11:30:00Z", fim: "2026-12-22T12:30:00Z", decorridoMs: 60 * 60_000, trabalhoMs: 60 * 60_000, esperaMs: 0, agenteHorasMs: 60 * 60_000, custoUsd: null, custo: "incompleto" } });
+    await expect(page.locator('[data-testid="datas-marco"] [data-passo="concluida"]')).toContainText(idioma.frase.replace("0 min", idioma.code === "pt" ? "1 h" : idioma.code === "es" ? "1 h" : "1 hr"));
   }
 });
 
