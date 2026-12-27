@@ -18,7 +18,7 @@ touches_paths:
 creates_paths:
   - src/app/api/agile/proposta/route.ts
 source_note: "F18a proposta-chamada-d"
-created: 2026-12-27T10:19:43Z
+created: 2026-12-27T10:21:31Z
 tags: []
 owner: (none)
 priority: P1
@@ -72,7 +72,7 @@ A chamada permitida é `execFile` (sem shell e sem Orca), Claude Code 2.1.358, c
 - **B-7** [pedido: "A chamada **DEVE** ir ao modelo sem nenhuma ferramenta, sem servidor MCP, sem configuração do projeto e em pasta vazia, com limite de tempo, cancelamento, um pedido por vez e o custo registrado"] Provas automatizadas usam mock do executor/child process e spec inventada; não invocam modelo real nem ferramentas, e preservam cobertura existente de catálogo/escritores e endereço, incluindo cinco arquivos de teste unitário. A-5/A-6 reais ficam para execução externa pela supervisora. (eval_1)
 - **B-8** [pedido: "A chamada **DEVE** ir ao modelo sem nenhuma ferramenta, sem servidor MCP, sem configuração do projeto e em pasta vazia, com limite de tempo, cancelamento, um pedido por vez e o custo registrado"] A prova de isolamento inspeciona opções/argv/cwd/env/stdin via mock e confirma que a spec hostil não causa leitura, escrita ou comando; nenhum arquivo de prova real é tocado. (eval_1)
 - **B-9** [pedido: "vai trazer Specs"] A rota procura `${BASE}/api/agile` em `runtime().naHora.guardadas().find` e usa apenas a resposta guardada, inclusive cache quente ou velha; nunca chama diretamente `arvore` nem altera `arvore.ts`. Em cache miss, recusar imediatamente com HTTP 503/código `catalogo_indisponivel`; não esperar cálculo nem criar linha de execução nova. (eval_1)
-- **B-10** [pedido: "A resposta do modelo **DEVE** ser conferida por código antes de aparecer"] Resposta de catálogo ausente, com erro ou conteúdo inválido devolve HTTP 503/código `catalogo_indisponivel` e não chama CLI/modelo. (eval_1)
+- **B-10** [pedido: "vai trazer Specs"] Resposta de catálogo ausente, com erro ou conteúdo inválido devolve HTTP 503/código `catalogo_indisponivel` e não chama CLI/modelo. (eval_1)
 
 ## Bordas
 - entrada: JSON inválido, chave extra ou corpo acima do limite é recusado antes da execução (eval_1).
