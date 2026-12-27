@@ -430,5 +430,7 @@
   "Origem das chamadas ausente; histórico: sem dado.": ["Falta la fuente de llamadas; historial: sin datos.", "Call source is missing; history: no data."],
   "Origem das propostas ausente; histórico: sem dado.": ["Falta la fuente de propuestas; historial: sin datos.", "Proposal source is missing; history: no data."],
   "Origem das paradas ausente; histórico: sem dado.": ["Falta la fuente de paradas; historial: sin datos.", "Stop source is missing; history: no data."],
-  "Atividade, efeitos, custos e propostas do Vigia, com o que fica sem dado.": ["Actividad, efectos, costos y propuestas de Vigia, con lo que queda sin datos.", "Vigia activity, effects, costs, and proposals, including what has no data."]
+  "Atividade, efeitos, custos e propostas do Vigia, com o que fica sem dado.": ["Actividad, efectos, costos y propuestas de Vigia, con lo que queda sin datos.", "Vigia activity, effects, costs, and proposals, including what has no data."],
+  "Teste Simples": ["Prueba simple", "Simple Test"],
+  "Executa uma pergunta pela Factory e mostra a resposta com os tempos.": ["Envía una pregunta por Factory y muestra la respuesta con los tiempos.", "Sends a question through the Factory and shows the answer with timings."]
 }

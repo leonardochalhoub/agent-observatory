@@ -299,6 +299,7 @@ No botão de três pontos, no fim da barra, ficam as páginas que não cabem nel
 - 🧩 **Tipos de Tarefas**: quanto leva, custa e testa cada tipo de tarefa e de etapa, e o que fica fora do normal?
 - 🔗 **Linhagem**: de onde vem cada tabela e coluna, e como se ligam.
 - 👁️ **Vigia**: o que o Vigia fez, analisou e propôs no período, com as ordens observadas, o custo das chamadas e as propostas.
+- 🧪 **Teste Simples**: faça uma pergunta pelo fluxo atual da Factory e veja a resposta e os tempos.
 
 ### Dentro de uma tarefa e de um trace
 
