@@ -10,7 +10,7 @@ import { papelNaTela, type Papel } from "@/lib/papel";
 import { PERIODOS, porcento } from "@/lib/indicadores";
 import { useBusca, useLiveCalmo } from "./data";
 import { Estado } from "./Estado";
-import { dateTime, horasDePessoa, int, NO_DATA, usd } from "./format";
+import { dateTime, horasDePessoa, int, NO_DATA, tk, usd } from "./format";
 import { useIdioma } from "./Idioma";
 import { pedidoDoPeriodo, useFactory, usePeriodo } from "./FactoryNoTopo";
 import { textoDoIntervalo } from "./Periodo";
@@ -88,29 +88,24 @@ function conteudoDa(lista: ListaDoEndereco, dados: Resposta, nomeDe: (id: string
       const r = dados as Extract<Resposta, { linhas: LinhaAgente[] }>;
       const custo = r.total.nanoUsd === null ? t("custo não calculado") : usd(r.total.nanoUsd);
       return {
-        cabecalho: [t("Agente"), t("Tarefa"), t("Factory"), t("Data"), t("Modelo"), t("Esforço"), t("Custo")],
+        cabecalho: [t("Agente"), t("Tarefa"), tk("Especialidade"), t("Factory"), t("Data"), t("Modelo"), t("Esforço"), t("Custo")],
         linhas: r.linhas.map((l) => {
-          // papel e especialidade vão sob o nome; o nome que falta diz "não registrado", nunca o título
+          // papel e tipo de sessão formam a segunda linha; a especialidade fica em coluna própria
           // o papel sai como a tela o escreve (caixa alta e nome traduzido, `papelNaTela`); o que o painel não conhece sai como veio
           const papel = l.papel === null ? null : papelNaTela(l.papel as Papel);
-          const sub = [papel, l.especialidade].filter((x): x is string => !!x).join(" · ");
-          // o que falta diz o motivo e, sem nome, o tipo da sessão; o motivo vem pronto do servidor, então passa por `traduz`
-          const faltas = [
-            l.nome === null ? traduz(l.motivoNome ?? "") : null,
-            l.nome === null && l.tipoSessao ? t(TIPO_DE_SESSAO[l.tipoSessao]) : null,
-            l.especialidade === null && l.motivoEspecialidade ? traduz(l.motivoEspecialidade) : null,
-          ].filter((x): x is string => !!x).join(" · ");
+          const sessao = l.tipoSessao ? t(TIPO_DE_SESSAO[l.tipoSessao]) : null;
+          const sub = [...new Set([papel, sessao].filter((x): x is string => !!x))].join(" · ");
           return [
-            <>
-              {l.nome ?? t("Sem nome registrado")}
-              {sub && <small>{sub}</small>}
-              {faltas && <small>{faltas}</small>}
-            </>,
+            <div className="lista-agente">
+              <span className={`lista-agente-nome${l.nome === null ? " lista-agente-ausente" : ""}`}>{l.nome ?? t("Sem nome registrado")}</span>
+              {sub && <small className="lista-agente-sub">{sub}</small>}
+            </div>,
             l.tituloTarefa ?? t("não registrado"),
+            l.especialidade || "—",
             nomeDe(l.factoryId),
             dateTime(l.data),
-            l.modelos.length > 0 ? <strong>{l.modelos.join(", ")}</strong> : ausente(l.motivoModelo),
-            l.esforcos.length > 0 ? l.esforcos.join(", ") : ausente(l.motivoEsforco),
+            l.modelos.length > 0 ? <strong>{l.modelos.join(", ")}</strong> : "—",
+            l.esforcos.length > 0 ? l.esforcos.join(", ") : "—",
             l.custo === null ? t("custo não calculado") : usd(l.custo),
           ];
         }),
@@ -221,7 +216,7 @@ export function Lista({ tipo, parte }: { tipo: string; parte: string | null }) {
         </div>
       ) : (
         <div className="rolagem">
-          <table>
+          <table className={lista.tipo === "agentes" ? "lista-agentes" : undefined}>
             <thead>
               <tr>
                 {conteudo.cabecalho.map((c) => (
