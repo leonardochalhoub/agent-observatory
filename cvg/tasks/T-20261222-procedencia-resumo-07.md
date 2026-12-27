@@ -5,7 +5,7 @@ titulo: "E-PROV-TEMPO: proveniência da árvore"
 status: ready
 format_version: 3
 profile: standard
-effort: S
+effort: M
 budget_iterations: 5
 agent: any
 parent: (none)
@@ -15,9 +15,10 @@ supersedes: (none)
 touches_paths:
   - src/components/RunTabs.tsx
   - src/i18n/fonte.json
+  - tests/e2e/procedencia.spec.ts
 creates_paths: []
 source_note: "F18a procedencia-resumo-07"
-created: 2026-12-27T08:02:14Z
+created: 2026-12-27T08:04:07Z
 tags: []
 owner: (none)
 priority: P1
@@ -57,7 +58,6 @@ Atribuir as três durações do resumo à origem associada àquela execução e 
 - **B-2** [pedido: "os defeitos confirmados foram corrigidos"] O painel apresenta linhas dos registros que sustentam a medida e a regra correspondente. O resumo usa totalRuns da árvore, com trechosDasExecucoes e vidasDasExecucoes. Trabalho é a união dos trechos, Espera é decorrido menos trabalho e Agente-horas soma as vidas de agentes sem unir as sobreposições.
 - **B-3** [pedido: "os defeitos confirmados foram corrigidos"] Conservar valores exibidos, recorte, rótulos nos três idiomas, apresentação do resumo e cartão de pausas/reinício. Nenhuma mudança na fórmula, escrita, esquema, preço, login ou escopo de acesso.
 
-## Do-Not-Touch
 
 `src/server/metrics.ts` é referência de leitura para as fórmulas vigentes. O teste já foi incluído antes da assinatura.
 
