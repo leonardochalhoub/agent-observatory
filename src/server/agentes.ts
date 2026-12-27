@@ -30,6 +30,9 @@ export interface Identidade {
 const CABECALHO_DA_TAREFA = "=== TASK ===";
 /** A forma inteira da linha inicial, com os papéis que o `derive.ts` conhece: `Papel: <papel> <nome> | <especialidade>`. */
 const LINHA_PAPEL = /^Papel: (supervisor|worker|sub-worker|juiz) (.+?) \| (.+)$/;
+const IDENTIFICADOR_ESPECIALIDADE = /^[\p{L}\p{N}:_.-]+$/u;
+const ESPECIALIDADES_GENERICAS = new Set(["especialista", "agentspec"]);
+const PREPOSICOES_INICIAIS = new Set(["a", "ante", "após", "até", "com", "contra", "de", "desde", "em", "entre", "para", "perante", "por", "sem", "sob", "sobre", "trás"]);
 /** A sessão está numa pasta de bot do Orca: `.orca/bots/<bot>` no caminho. Outra pasta não conta. */
 const PASTA_DE_BOT = /(?:^|\/)\.orca\/bots\/([^/]+)(?:\/|$)/;
 
@@ -44,10 +47,26 @@ export function linhaPapel(mensagem: string | null): { nome: string; especialida
   for (const linha of [linhas[0], apos >= 0 ? linhas[apos + 1] : undefined]) {
     const m = linha?.match(LINHA_PAPEL);
     const nome = m?.[2]?.trim() ?? "";
-    const especialidade = m?.[3]?.trim() ?? "";
-    if (m && nome !== "" && especialidade !== "") return { nome, especialidade };
+    const especialidade = m ? extraiEspecialidade(m[3]!) : null;
+    if (m && nome !== "" && especialidade !== null) return { nome, especialidade };
+    if (m && nome !== "") return { nome, especialidade: m[3]!.trim() };
   }
   return null;
+}
+
+/** Usa somente o primeiro termo declarado. Texto posterior nunca vira substituto do identificador. */
+function extraiEspecialidade(valor: string): string | null {
+  const bruto = valor.trim();
+  const termo = bruto.startsWith("<") ? bruto.slice(1).split(">")[0] ?? "" : bruto.split(/\s+/u, 1)[0] ?? "";
+  const identificador = termo.replace(/[.,;!?…]+$/u, "");
+  if (!IDENTIFICADOR_ESPECIALIDADE.test(identificador) || ESPECIALIDADES_GENERICAS.has(identificador.toLocaleLowerCase("pt-BR"))) return null;
+  return identificador;
+}
+
+function nomeValido(nome: string | null): nome is string {
+  if (nome === null || nome.trim() === "") return false;
+  const inicio = nome.trim().split(/\s+/u, 1)[0]!.toLocaleLowerCase("pt-BR").replace(/[.,;:!?]+$/u, "");
+  return !PREPOSICOES_INICIAIS.has(inicio);
 }
 
 /** O nascimento de uma sessão: nome e especialista da última linha com nome. */
@@ -128,14 +147,16 @@ export function identidade(sessao: string, cwd: string | null, mensagem: string 
   const vinculo = vinculos.get(sessao) ?? null;
   const linha = linhaPapel(mensagem);
   const bot = botDaPasta(cwd);
-  const nome = vinculo?.nome ?? linha?.nome ?? bot ?? null;
-  const especialidade = vinculo?.especialista ?? linha?.especialidade ?? null;
+  const nomeDeclarado = vinculo?.nome ?? linha?.nome ?? bot ?? null;
+  const nome = nomeValido(nomeDeclarado) ? nomeDeclarado : null;
+  const especialidadeBruta = vinculo?.especialista ?? linha?.especialidade ?? null;
+  const especialidade = especialidadeBruta === null ? null : extraiEspecialidade(especialidadeBruta);
   return {
     nome,
     origem: vinculo ? "factory" : linha ? "mensagem" : bot ? "bot" : null,
-    motivoNome: nome !== null ? null : mensagem === null ? "sem mensagem inicial, sem vínculo da Factory e fora de pasta de bot" : "primeira mensagem sem a forma Papel, sem vínculo da Factory e fora de pasta de bot",
+    motivoNome: nome !== null ? null : nomeDeclarado !== null ? "nome iniciado por preposição" : mensagem === null ? "sem mensagem inicial, sem vínculo da Factory e fora de pasta de bot" : "primeira mensagem sem a forma Papel, sem vínculo da Factory e fora de pasta de bot",
     especialidade,
-    motivoEspecialidade: especialidade !== null ? null : mensagem === null ? "sem mensagem inicial" : "primeira mensagem sem a forma Papel com especialidade",
+    motivoEspecialidade: especialidade !== null ? null : especialidadeBruta !== null ? "especialidade sem identificador inicial válido" : mensagem === null ? "sem mensagem inicial" : "primeira mensagem sem a forma Papel com especialidade",
   };
 }
 
