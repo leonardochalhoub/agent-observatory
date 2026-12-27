@@ -5,19 +5,17 @@ titulo: "validar e persistir plano aceito"
 status: ready
 format_version: 3
 profile: standard
-effort: M
+effort: S
 budget_iterations: 5
 agent: any
 parent: (none)
 depends_on: []
 supersedes: (none)
 
-touches_paths:
-  - src/app/api/agile/proposta/route.ts
+touches_paths: []
 creates_paths:
   - src/server/agile/planos.ts
   - src/app/api/agile/planos/route.ts
-  - tests/unit/planos-agile.spec.ts
 source_note: "F18a planos-agile-396"
 created: 2026-12-27T11:44:38Z
 tags: []
@@ -37,8 +35,7 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/planos-agile.spec.ts
+  na: "teste tests/unit/planos-agile.spec.ts preparado e commitado antes do bind, somente leitura para o executor"
 signed_off: false
 signed_off_by: (none)
 signed_off_at: (none)
@@ -60,7 +57,7 @@ Guardar e devolver cada plano aceito inteiro, uma vez só, preservando hierarqui
 ## Context
 Referência: spec 396 v1.
 
-`src/server/agile/proposta.ts` já faz proposta pura com `proporDecomposicao`, validando itens e catálogo; não grava. A rota `src/app/api/agile/proposta/route.ts` gera proposta. Permitir alteração nela somente para mover a leitura compartilhada do catálogo guardado para `src/server/agile/planos.ts` e chamar essa leitura dos dois pontos, sem export extra no arquivo de rota Next. Criar `src/server/agile/planos.ts` e `src/app/api/agile/planos/route.ts`: POST recebe `{spec, proposta}` e GET lista planos. Resposta: POST 201 `{ok:true, plano}` ou 200 no aceite idempotente; erro de validação 422 `{ok:false, erro:{codigo,motivo}}`; conflito concorrente resolvido no mesmo plano. GET 200 `{ok:true, planos:[...]}`. Persistir exatamente `id`, `itens` (cada item com `tipo`, `id`, `titulo`, `resumo`, `pontos`, `prontoQuando`, `pai`, `dependeDe`, `ordem`, `motivo`, `referencias`), `em` e `origem: {impressaoSpec}`. A spec recebida serve para validar referências e calcular identidade; não guardar o texto bruto, somente a impressão identificável da spec. Cada arquivo fica em `OBS_AGILE/planos/<impressao>.jsonl`, uma linha JSON com impressão do conteúdo. Usar `lePedido` de `painel-arquivo.ts` para autorização, respeitando o teto existente. Criar pasta 0700 e temporário exclusivo 0600 na mesma pasta; publicar com operação atômica sem substituição (`link`/equivalente no mesmo filesystem, ou recurso com semântica no-replace), nunca rename que sobrescreva. Se outro processo vencer, ler e devolver exatamente a linha vencedora, inclusive o `em`; remover temporário próprio em sucesso/falha. Escritor privado do painel só grava `painel.jsonl`, não o reutilizar. Respeitar o trabalho 375 em `painel-arquivo.ts`, `catalogo.ts` e `arvore.ts`: painel e registro Factory não são destino do aceite, e leitura de catálogo deve usar o caminho pronto/cacheado, sem calcular árvore na rota. Os relatos 395/REPARO mostram que a geração pode levar dezenas de segundos e que a rota precisa evitar trabalho síncrono adicional que paralise o site.
+`src/server/agile/proposta.ts` já faz proposta pura com `proporDecomposicao`, validando itens e catálogo; não grava. A geração existente em `src/app/api/agile/proposta/route.ts` fica intacta. Criar somente `src/server/agile/planos.ts` e `src/app/api/agile/planos/route.ts`: POST recebe `{spec, proposta}` e GET lista planos. A nova rota obtém a mesma resposta guardada de `http://painel/api/agile` por `runtime().naHora.guardadas()`, aplicando a mesma projeção de épicos e histórias usada pelo serviço, sem recalcular a árvore; então reutiliza o mesmo validador de `proposta.ts`. Resposta: POST 201 `{ok:true, plano}` ou 200 no aceite idempotente; erro de validação 422 `{ok:false, erro:{codigo,motivo}}`; conflito concorrente resolvido no mesmo plano. GET 200 `{ok:true, planos:[...]}`. Persistir exatamente `id`, `itens` (cada item com `tipo`, `id`, `titulo`, `resumo`, `pontos`, `prontoQuando`, `pai`, `dependeDe`, `ordem`, `motivo`, `referencias`), `em` e `origem: {impressaoSpec}`. A spec recebida serve para validar referências e calcular identidade; não guardar o texto bruto, somente a impressão identificável da spec. Cada arquivo fica em `OBS_AGILE/planos/<impressao>.jsonl`, uma linha JSON com impressão do conteúdo. Usar `lePedido` de `painel-arquivo.ts` para autorização, respeitando o teto existente. Criar pasta 0700 e temporário exclusivo 0600 na mesma pasta; publicar com operação atômica sem substituição (`link`/equivalente no mesmo filesystem, ou recurso com semântica no-replace), nunca rename que sobrescreva. Se outro processo vencer, ler e devolver exatamente a linha vencedora, inclusive o `em`; remover temporário próprio em sucesso/falha. Escritor privado do painel só grava `painel.jsonl`, não o reutilizar. Respeitar o trabalho 375 em `painel-arquivo.ts`, `catalogo.ts` e `arvore.ts`: painel e registro Factory não são destino do aceite, e leitura de catálogo deve usar o caminho pronto/cacheado, sem calcular árvore na rota. Os relatos 395/REPARO mostram que a geração pode levar dezenas de segundos e que a rota precisa evitar trabalho síncrono adicional que paralise o site.
 
 ## Behavior
 - **B-1** [pedido: "O plano só DEVE ser gravado depois de um pedido explícito de aceite, separado do pedido que gera a proposta."] A proposta e recusa não escrevem; aceite explícito grava em `OBS_AGILE`.
@@ -110,7 +107,7 @@ agent_contract:
   required_tools: [git, bash]
   timeout_minutes: 45
   sandbox_type: host
-  output_artifacts: [src/server/agile/planos.ts, src/app/api/agile/planos/route.ts, tests/unit/planos-agile.spec.ts]
+  output_artifacts: [src/server/agile/planos.ts, src/app/api/agile/planos/route.ts]
   mcp_dependencies: []
   emit: [pass, fail, retry_with_reason, parked_with_context]
   backend_metadata: {}
@@ -141,6 +138,8 @@ Reverter apenas o serviço, a rota de planos e a prova da tarefa 396; preservar 
 - Tratar A-7 como E2E ou pôr chamada real demorada do modelo no eval curto.
 
 ## Do-Not-Touch
+- `tests/unit/planos-agile.spec.ts`, `tests/unit/proposta-chamada-395.spec.ts`, `tests/unit/proposta-regra-395.spec.ts`: já comitados; o executor não os altera.
+- `src/app/api/agile/proposta/route.ts`: geração existente intacta.
 - `src/server/painel-arquivo.ts`, `src/server/catalogo.ts`, `src/server/agile/arvore.ts`: preservar trabalho 375 e formatos/fluxos existentes.
 - `factory.jsonl` e `painel.jsonl`: leitura permitida, escrita proibida por este escopo.
 - `src/server/agile/proposta.ts`: reutilizar validação; sem mudar contrato da proposta existente.
