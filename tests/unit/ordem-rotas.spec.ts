@@ -118,3 +118,25 @@ test("R-6 (B-8) content-type com charset também vale; sem arquivo, a primeira g
   expect(await r.json()).toEqual({ versao: 1 });
   expect(existsSync(arquivo())).toBe(true);
 });
+
+test("R-7 (T375-B-2) POST com coluna grava v1 e POST legado continua aceito", async () => {
+  const POST = await rota("ordem");
+  const nova = await POST(pede({ topo: [103, 101], coluna: "planejada" }));
+  expect(nova.status).toBe(200);
+  expect(JSON.parse(readFileSync(arquivo(), "utf8").trim())).toMatchObject({ v: 1, moveu: 101, lista: [103, 101], coluna: "planejada" });
+  const antiga = await POST(pede({ topo: [102] }));
+  expect(antiga.status).toBe(200);
+  await expect(antiga.json()).resolves.toEqual({ versao: 2 });
+  expect(readFileSync(arquivo(), "utf8").trim().split("\n").map((x) => JSON.parse(x).lista)).toEqual([[103, 101], [102, 103, 101]]);
+});
+
+test("R-8 (T375-B-3) POST automático remove só IDs enviados e preserva os de fora", async () => {
+  const POST = await rota("ordem");
+  const global = [103, 101, 102, 104];
+  writeFileSync(arquivo(), JSON.stringify({ v: 1, tipo: "ordem", moveu: 104, lista: global }) + "\n");
+  const r = await POST(pede({ automatica: [101, 104] }));
+  expect(r.status).toBe(200);
+  const ultima = JSON.parse(readFileSync(arquivo(), "utf8").trim().split("\n").at(-1)!);
+  expect(ultima.lista).toEqual([103, 102]);
+  expect(global.filter((id) => ![101, 104].includes(id))).toEqual(ultima.lista);
+});
