@@ -280,8 +280,8 @@ Si los dos lectores no tienen diferencias, el comando termina bien. Eso no confi
 ### Qué responde cada pestaña
 
 - 📊 **Panel**: ¿qué está pasando ahora y cómo fue el período? Trae el **Tablero Kanban**, con una columna para cada estado de la tarea.
-- 🏭 **Factories**: ¿cuánto trabajó y gastó cada equipo de agentes?
 - 🧭 **Agile**: ¿cómo van las épicas, las historias y los sprints?
+- 🏭 **Factories**: ¿cuánto trabajó y gastó cada equipo de agentes?
   - La pestaña se abre en las **Épicas**. Un botón cambia de vista: **Épicas**, **Tablero**, **Backlog**, **Línea de tiempo**, **Informes**, **Cómo trabajamos**, **Agenda** y **Personas**.
   - **Personas** guarda quién hace el trabajo (nombre, función y contacto opcional) solo en tu computadora. La historia abierta al lado admite **subtareas** con nombre, fecha límite, puntos, estado y persona; sus puntos no se suman a la historia ni a la épica.
 - 📋 **Tareas**: ¿qué se pidió, en qué estado está y qué espera por mí?
