@@ -125,8 +125,8 @@ test("S-3 B-3 B-4 B-5 B-6 Fechar abre a revisão com a conta de pontos, a 102 va
   await expect(gaveta).toContainText("Feitas (1)");
   await expect(gaveta).toContainText("Não terminadas (2): para onde vão?");
   // A-3: as duas vêm marcadas para a Sprint 27; a 102 (5 pts) vai para o backlog, e a frase passa a dizer 2 pts
-  for (const n of [102, 103]) await expect(gaveta.getByRole("combobox", { name: `OBS-${n}` })).toHaveValue("27");
-  await gaveta.getByRole("combobox", { name: "OBS-102" }).selectOption({ label: "Voltar ao backlog" });
+  for (const n of [102, 103]) await expect(gaveta.getByRole("combobox", { name: String(n), exact: true })).toHaveValue("27");
+  await gaveta.getByRole("combobox", { name: "102", exact: true }).selectOption({ label: "Voltar ao backlog" });
   await expect(gaveta).toContainText("3 pts prontos de 10. 2 pts seguem adiante.");
   await gaveta.getByRole("button", { name: "Fechar a Sprint 26" }).click();
   await expect(page.getByTestId("sprint-barra").getByRole("status")).toContainText("Sprint 26 fechada. Passaram adiante: 1");
@@ -225,7 +225,7 @@ test("S-7 B-8 R-2 /agile sem factory, 1272 × 649, com as seis factories: a pág
   writeFileSync(join(dir, "factory.jsonl"), JSON.stringify({ tipo: "factory", id: "sem-factory", sigla: "SEM" }) + "\n");
   const app = await start({ env: ambiente(dir), prepare: estoqueDeTarefas });
   await page.setViewportSize({ width: 1272, height: 649 });
-  await page.goto(app.url("/agile"));
+  await page.goto(app.url("/agile?periodo=mes"));
   const barra = page.getByTestId("sprint-barra");
   await expect(barra).toBeVisible();
   await expect(barra.getByTestId("sprint-factory")).toHaveText("Sem factory");
