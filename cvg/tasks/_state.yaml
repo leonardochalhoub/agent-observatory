@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-27T00:23:08Z
-graph_revision_digest: sha256:f575db66e7fa6b4fa793b085dd83fe5355ccce8ebc7a865922c3d71ca00c919d
+graph_revision_digest: sha256:58910b4df7c56c7f1d67355c1cef4b0cf8b6fe3afe3222a8fb5e14f83dc662ff
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1565,6 +1565,12 @@ tasks:
   effort: S
   last_validated: 2026-12-27T00:23:08Z
   validator_version: 2
+- id: T-20261222-cache-por-banco
+  path: cvg/tasks/T-20261222-cache-por-banco.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-27T00:23:08Z
+  validator_version: 2
 - id: T-20261222-caixa-brilho
   path: cvg/tasks/T-20261222-caixa-brilho.md
   status: ready
@@ -1981,6 +1987,12 @@ tasks:
   validator_version: 2
 - id: T-20261222-estado-uma-vez
   path: cvg/tasks/T-20261222-estado-uma-vez.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-27T00:23:08Z
+  validator_version: 2
+- id: T-20261222-estimativa-campos-publicos
+  path: cvg/tasks/T-20261222-estimativa-campos-publicos.md
   status: ready
   effort: S
   last_validated: 2026-12-27T00:23:08Z
@@ -2447,6 +2459,12 @@ tasks:
   effort: XS
   last_validated: 2026-12-27T00:23:08Z
   validator_version: 2
+- id: T-20261222-orca-derive-pendente
+  path: cvg/tasks/T-20261222-orca-derive-pendente.md
+  status: ready
+  effort: XS
+  last_validated: 2026-12-27T00:23:08Z
+  validator_version: 2
 - id: T-20261222-orca-execfile-355
   path: cvg/tasks/T-20261222-orca-execfile-355.md
   status: ready
@@ -2581,6 +2599,12 @@ tasks:
   validator_version: 2
 - id: T-20261222-pessoas-e-subtarefas-tela-d
   path: cvg/tasks/T-20261222-pessoas-e-subtarefas-tela-d.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-27T00:23:08Z
+  validator_version: 2
+- id: T-20261222-pessoas-edicao-concorrente
+  path: cvg/tasks/T-20261222-pessoas-edicao-concorrente.md
   status: ready
   effort: S
   last_validated: 2026-12-27T00:23:08Z
@@ -2979,6 +3003,12 @@ tasks:
   path: cvg/tasks/T-20261222-tempo-e-custo-na-tela.md
   status: ready
   effort: S
+  last_validated: 2026-12-27T00:23:08Z
+  validator_version: 2
+- id: T-20261222-tempo-real-comparativo-359
+  path: cvg/tasks/T-20261222-tempo-real-comparativo-359.md
+  status: ready
+  effort: M
   last_validated: 2026-12-27T00:23:08Z
   validator_version: 2
 - id: T-20261222-tempo-real-dados-359-c2
@@ -3890,6 +3920,7 @@ ready_queue:
   - T-20261222-bots-nota9-e
   - T-20261222-bots-nota9
   - T-20261222-bots-tela-c2
+  - T-20261222-cache-por-banco
   - T-20261222-caixa-brilho
   - T-20261222-camadas-limpo
   - T-20261222-camadas-primeiro-e
@@ -3960,6 +3991,7 @@ ready_queue:
   - T-20261222-estado-funcao
   - T-20261222-estado-ligacao-c2
   - T-20261222-estado-uma-vez
+  - T-20261222-estimativa-campos-publicos
   - T-20261222-execucao-na-hora-c2
   - T-20261222-execucoes-contagem-periodo
   - T-20261222-execucoes-e-traces-e
@@ -4037,6 +4069,7 @@ ready_queue:
   - T-20261222-operacoes-acabamento
   - T-20261222-operacoes-dados
   - T-20261222-operacoes-respiro
+  - T-20261222-orca-derive-pendente
   - T-20261222-orca-execfile-355
   - T-20261222-orca-fila-355
   - T-20261222-orca-ligacao-355
@@ -4060,6 +4093,7 @@ ready_queue:
   - T-20261222-pessoas-como-na-amostra
   - T-20261222-pessoas-e-subtarefas-dados
   - T-20261222-pessoas-e-subtarefas-tela-d
+  - T-20261222-pessoas-edicao-concorrente
   - T-20261222-ponto-de-partida-c2
   - T-20261222-pontos-nota
   - T-20261222-pontos-painel-c2
@@ -4126,6 +4160,7 @@ ready_queue:
   - T-20261222-tempo-e-custo-acertos
   - T-20261222-tempo-e-custo-na-resposta-c2
   - T-20261222-tempo-e-custo-na-tela
+  - T-20261222-tempo-real-comparativo-359
   - T-20261222-tempo-real-dados-359-c2
   - T-20261222-tempo-real-detalhes-359-c2
   - T-20261222-tempo-real-fonte-359
@@ -4212,8 +4247,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 604
-  ready: 575
+  total: 609
+  ready: 580
   in_progress: 0
   blocked: 0
   done: 0

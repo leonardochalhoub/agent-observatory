@@ -129,6 +129,23 @@ test("B-2 muda reescrevendo o arquivo inteiro por troca atômica: outro inode, 0
   expect(readdirSync(dir).sort()).toEqual(["factory.jsonl", "pessoas.json"]);
 });
 
+test("B-2a edição concorrente: precondição antiga conflita sem mudar bytes nem avisar", async () => {
+  await cria();
+  const esperado = { nome: NOME, papel: PAPEL, contato: CONTATO };
+  cena.aviso = 0;
+  const aceita = await manda("pessoas", { acao: "mudar", id: 1, esperado, nome: "Marina Atualizada", papel: "Curadoria", contato: null });
+  expect(aceita.status, "vermelho inicial: API atual ainda não aceita esperado").toBe(200);
+  expect(aceita.corpo.pessoa).toEqual({ id: 1, nome: "Marina Atualizada", papel: "Curadoria", contato: null });
+  const depois = bytes("pessoas.json");
+  expect(cena.aviso).toBe(1);
+
+  const conflito = await manda("pessoas", { acao: "mudar", id: 1, esperado, nome: "Marina Desatualizada", papel: "Cliente", contato: "obsoleto@loja-aurora.example" });
+  expect(conflito.status).toBe(409);
+  expect(bytes("pessoas.json")).toBe(depois);
+  expect(cena.aviso).toBe(1);
+  expect(await (await le("pessoas")).json()).toEqual({ pessoas: [aceita.corpo.pessoa] });
+});
+
 test("B-3 (A-1) apagar pede confirmação dizendo as subtarefas; confirmado, nome e contato somem e o número não volta", async () => {
   await cria();
   await manda("pessoas", { acao: "criar", nome: "Otavio", papel: "Fornecedor" });
