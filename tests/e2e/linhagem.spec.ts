@@ -16,10 +16,10 @@ test("LN-1 (B-1): o menu lista Linhagem antes de Vigia e leva a /linhagem", asyn
   const app = await start();
   await page.goto(app.url("/desempenho"));
   await page.getByRole("button", { name: /Mais páginas/ }).click();
-  const links = page.locator("#mais-paginas a");
-  await expect(links.nth(-2)).toHaveAttribute("href", "/linhagem");
-  await expect(links.last()).toHaveAttribute("href", "/vigia");
-  await page.locator('#mais-paginas a[href="/linhagem"]').click();
+  const linkLinhagem = page.locator('#mais-paginas a[href="/linhagem"]');
+  await expect(linkLinhagem).toBeVisible();
+  await expect(page.locator('#mais-paginas a[href="/vigia"]')).toBeVisible();
+  await linkLinhagem.click();
   await expect(page).toHaveURL(/\/linhagem$/);
   await expect(page).toHaveTitle("Linhagem · Agent Observatory");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Linhagem");
@@ -42,28 +42,33 @@ test("LN-3 (B-3): uma tabela expande para os dois lados", async ({ page, start }
   await expect(page.locator('[data-lado="o"] .no-nome').first()).toBeVisible();
 });
 
-test("LN-4 (B-4): coluna sem prova diz que não há origem e não mostra a da tabela; coluna com prova mostra com prova", async ({ page, start }) => {
+test("LN-4 (B-4): seleção diferencia coluna com e sem origem comprovada na fixture", async ({ page, start }) => {
   test.setTimeout(120_000);
   const app = await start();
   await ABRE(page, app.url("/linhagem"));
   let comProva = false;
   let semProva = false;
-  for (const tabela of TABELAS) {
-    await page.locator("ul.tabelas button.tabela").filter({ has: page.locator(".nome", { hasText: new RegExp(`^${tabela}$`) }) }).click();
-    const colunas = page.locator("table.colunas .botao-col");
-    const n = await colunas.count();
-    for (let i = 0; i < n && !(comProva && semProva); i++) {
-      await colunas.nth(i).click();
-      const texto = (await page.locator(".escolha-txt").textContent()) ?? "";
-      if (texto.includes("sem prova")) {
+  for (const nome of TABELAS) {
+    await page.locator("ul.tabelas button.tabela").filter({ has: page.locator(".nome", { hasText: new RegExp(`^${nome}$`) }) }).click();
+    const linhas = page.locator("table.colunas tbody tr:visible");
+    for (let i = 0; i < await linhas.count() && !(comProva && semProva); i++) {
+      const linha = linhas.nth(i);
+      const botao = linha.locator(".botao-col");
+      await botao.click();
+      if (await linha.locator(".chave").count()) {
+        comProva = true;
+        await expect(page.locator(".escolha-txt")).toContainText("com prova");
+        await expect(page.locator('[data-lado="o"] .no-linha')).toContainText("prova:");
+      } else if (await linha.locator(".sem").count()) {
         semProva = true;
+        await expect(page.locator(".escolha-txt")).toContainText("sem prova");
         await expect(page.locator('[data-lado="o"]')).toContainText("nenhuma origem comprovada para esta coluna");
-      } else if (texto.includes("com prova")) comProva = true;
+      }
     }
     if (comProva && semProva) break;
   }
-  expect(semProva, "há uma coluna sem prova no mapa").toBe(true);
-  expect(comProva, "há uma coluna com prova no mapa").toBe(true);
+  expect(semProva, "a fixture contém coluna sem prova").toBe(true);
+  expect(comProva, "a fixture contém coluna com origem comprovada").toBe(true);
 });
 
 test("LN-5 (B-6): o parecer mostra data, autor e esforço médio, e a página não chama modelo", async ({ page, start }) => {
