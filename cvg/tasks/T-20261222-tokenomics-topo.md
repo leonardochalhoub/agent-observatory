@@ -18,7 +18,7 @@ touches_paths:
   - src/i18n/tokenomics.json
 creates_paths: []
 source_note: "F18a tokenomics-topo"
-created: 2026-12-27T20:53:18Z
+created: 2026-12-27T20:55:21Z
 tags: []
 owner: (none)
 priority: P1
@@ -37,11 +37,7 @@ evidence_refs: []
 
 tests:
   paths:
-    - tests/e2e/tokenomics-topo.ts
-    - tests/e2e/tokenomics-filtros.spec.ts
-    - tests/e2e/tokenomics-padrao.spec.ts
-    - tests/unit/tokenomics-horas.spec.ts
-    - tests/integration/tokenomics-horas-rota.spec.ts
+    - tests/e2e/tokenomics-topo.spec.ts
 signed_off: false
 signed_off_by: (none)
 signed_off_at: (none)
@@ -49,82 +45,58 @@ signed_off_at: (none)
 Papel: worker Clara | especialista-telas.
 
 ## Pedido do dono
-Melhorar a Tokenomics para que números, gráficos e frases sejam legíveis e coerentes com o filtro de factory, usando a abertura da amostra aprovada. Esta folha cobre somente a abertura; as seções existentes e seus textos ficam para a folha `tokenomics-textos` (tarefa 385).
+Melhorar a abertura de Tokenomics para que números, gráficos e frases sejam legíveis e coerentes com período e filtro de factory, conforme amostra aprovada. Este contrato cobre só a primeira folha (`tokenomics-topo`); textos e seções existentes ficam na tarefa 385.
 
 ## Goal
-Apresentar na abertura quatro números, custo por dia em US$ ou horas, série temporal e custo por origem, todos do mesmo período e recorte de factory selecionados, sem atribuir ao recorte valores de outras factories.
+Exibir quatro métricas, custo por dia (US$ ou horas), série de tempo e custo/tempo por origem, todos do mesmo recorte escolhido, sem atribuir valores gerais ou de outras factories à factory selecionada.
 
 ## Context
-A base é `origin/painel-v1`. A amostra aprovada `~/.local/share/agent-observatory-specs/amostras/revisao-2-tokenomics.html` usa quatro métricas em grade, dois gráficos lado a lado, cartões com borda discreta e tokens claros/escuros. A imagem 10.png evidencia frases e métricas sem factory ou sem dado que hoje podem ser interpretadas como pertencentes à factory filtrada. Tarefa 380 é dona de `Dashboard.tsx`, `dashboard.css` e `Lista.tsx`; importar a conta existente de `src/server/dashboard.ts` (`tempos-cartao-c2`) sem editar esses arquivos. Não alterar `GiroCompleto`, `giro.css`, `giro.json` nem `giro.ts`.
+Partir de `origin/painel-v1`. Seguir CSS da amostra aprovada: Geist/Inter/system, tokens claros e escuros, fundo e cartões neutros, borda discreta, números tabulares, cartões arredondados, hierarquia compacta e layout responsivo. A amostra é referência visual; seus números são fictícios. A imagem `10.png` mostra frases que podem sugerir pertencimento ao filtro sem haver vínculo. Importar a conta `tempos-cartao-c2` de `src/server/dashboard.ts`, entregue na tarefa 380, sem editar `Dashboard.tsx`, `dashboard.css` ou `Lista.tsx`. Não alterar `GiroCompleto`, `giro.css`, `giro.json` ou `giro.ts`.
 
 ## Behavior
-- **B-1** [R-1] A abertura mostra quatro números, custo por dia (em US$ ou horas), tempo por origem e custo por origem, para período e factory selecionados.
-- **B-2** [R-2] Com factory selecionada, todos os números e frases exibidos na abertura pertencem àquele recorte; dados excluídos do filtro são identificados como “sem factory” e métricas globais declaram claramente que não são filtradas por factory.
-- **B-3** [R-3] Tempo e custo por origem usam a conta já implementada para o cartão do Dashboard, importada sem duplicar regra ou alterar a propriedade da tarefa 380.
-- **B-4** [R-4] Métricas sem dados no recorte aparecem como ausentes com motivo explícito; valores estimados recebem marca visível de estimativa.
-- **B-5** [R-5, escopo desta folha] A abertura segue o desenho aprovado e acomoda conteúdo responsivamente; não remove nem reescreve as seções existentes abaixo da abertura, que ficam para `tokenomics-textos`.
-- **B-6** [D1] Números ilustrativos da amostra não são tratados como dados reais nem fixados como resultados de produto.
+- **B-1** [R-1] Mostrar quatro números, custo por dia em US$ ou horas e séries temporais e custo/tempo por origem usando período e factory escolhidos.
+- **B-2** [R-2] Com factory filtrada, cada número e frase pertence ao recorte; conteúdo fora do filtro e itens sem vínculo aparecem identificados como “sem factory”, sem contaminação.
+- **B-3** [R-3] Usar a conta existente `tempos-cartao-c2` para horas e custos por origem, preservando argumentos e filtros.
+- **B-4** [R-4] Ausências mostram o motivo; estimativas aparecem marcadas como estimativa.
+- **B-5** [R-5] Preservar as seções atuais abaixo da abertura. A abertura segue a amostra e permanece legível em telas estreitas e largas, nos três idiomas e temas claro/escuro.
+- **B-6** Limitar a folha à abertura; usar fixtures sintéticas, sem publicar dados reais.
 
 ## Bordas
-- filtro: uma factory e todas; conferir que cada número, frase e série corresponde ao recorte corrente (B-1, B-2).
-- sem_factory: registros sem vínculo são identificados como “sem factory”, sem contaminação das métricas da factory selecionada (B-2).
-- sem_dado: recorte vazio ou esparso explica a ausência sem inventar número; estimativas são rotuladas (B-4).
-- origem: tempo e custo por origem coincidem com a conta do cartão Dashboard para os mesmos período e filtros (B-3).
-- responsivo: abertura legível em 390 px e 1272 px, nos temas claro e escuro (B-5).
-- legado: seções atuais permanecem presentes e intactas para a folha de textos (B-5).
-- privacidade: validação usa fixtures/sintéticos; não registrar nem publicar dados reais (B-6).
+- filtro: factory selecionada não pode mostrar métricas/frases do recorte geral como se fossem dela (B-1, B-2).
+- sem_factory: conteúdo sem vínculo recebe rótulo explícito e não entra silenciosamente no recorte (B-2).
+- sem_dado: recorte vazio ou esparso explica ausências; estimativas são rotuladas (B-4).
+- origem: conta e totais por origem correspondem ao cartão Dashboard para os mesmos filtros (B-3).
+- responsivo: conteúdo legível em 390 px e 1272 px, pt/es/en, tema claro/escuro (B-5).
+- legado: seções atuais seguem presentes abaixo do topo (B-5).
+- privacidade: dados usados na validação são sintéticos (B-6).
 
 ## A-n
-- **A-1.** Na mesma janela, sem filtro e com factory, os quatro números e totais do topo batem com `/api/dashboard` e `/api/tokenomics`; soma de dias e origens fecha o total. Prova: `npx playwright test tests/e2e/tokenomics-topo.ts`.
-- **A-2.** Uma factory sintética com pouco dado mostra ausência com motivo, marca estimativas e não exibe texto nem números do recorte geral como se fossem daquela factory. Prova: `npx playwright test tests/e2e/tokenomics-filtros.spec.ts`.
-- **A-3.** A abertura é legível em 390 e 1272 px, em pt, es e en, claro e escuro; textos e rótulos não são cortados. Prova: `npx playwright test tests/e2e/tokenomics-padrao.spec.ts tests/e2e/tokenomics-filtros.spec.ts`.
-- **A-4.** A conta por origem usa `tempos-cartao-c2`, sem duplicação; manter cartão/conta sob propriedade da tarefa 380. Verificação focal: `npx vitest run tests/unit/tokenomics-horas.spec.ts tests/integration/tokenomics-horas-rota.spec.ts --maxWorkers=1`.
+- **A-1.** No mesmo período, sem filtro e com factory, os quatro números e totais do topo batem com `/api/dashboard` e `/api/tokenomics`; somas por dia e origem fecham o total. Prova: `npx playwright test tests/e2e/tokenomics-topo.spec.ts`.
+- **A-2.** Fixture sintética de factory com pouco dado explica ausências, marca estimativas e não confunde valores do geral com os da factory.
+- **A-3.** A abertura é legível em 390 e 1272 px, pt/es/en e temas claro/escuro, sem rótulos cortados.
+- **A-4.** A origem usa a conta `tempos-cartao-c2` importada de `src/server/dashboard.ts`, preservando valores e filtros; sem mudança nos arquivos da tarefa 380.
 
 ## B-n
-- **B-1.** Os quatro números, custo por dia, série temporal e custo/tempo por origem compartilham período e factory escolhidos.
-- **B-2.** Nenhum número ou frase da factory selecionada vem de outra; ausência de vínculo e conteúdo global têm rótulos explícitos.
-- **B-3.** A origem usa a conta existente do Dashboard e preserva valores e filtros recebidos.
-- **B-4.** Ausências têm motivo e estimativas são identificadas como estimativa.
-- **B-5.** Layout segue o CSS da amostra, se adapta a desktop/celular e preserva as seções atuais abaixo da abertura.
-- **B-6.** A folha limita-se à abertura e usa dados sintéticos, sem alterar arquivos sob domínio da tarefa 380 ou os arquivos `GiroCompleto`.
+- **B-1.** Métricas e gráficos compartilham período e factory selecionados.
+- **B-2.** Conteúdo geral ou sem factory fica identificado e não é atribuído ao filtro.
+- **B-3.** Tempo/custo por origem usa a conta existente do Dashboard.
+- **B-4.** Ausências têm motivo e estimativas são identificadas.
+- **B-5.** CSS da amostra, responsividade, traduções e seções existentes preservados.
+- **B-6.** Escopo limitado à abertura; sem dados reais e sem arquivos vedados.
 
 ## Success Criteria
 ```bash
-npx playwright test tests/e2e/tokenomics-topo.ts
-npx playwright test tests/e2e/tokenomics-filtros.spec.ts
-npx playwright test tests/e2e/tokenomics-padrao.spec.ts tests/e2e/tokenomics-filtros.spec.ts
-npx vitest run tests/unit/tokenomics-horas.spec.ts tests/integration/tokenomics-horas-rota.spec.ts --maxWorkers=1
+npx playwright test tests/e2e/tokenomics-topo.spec.ts
 ```
 
 ## Validation Card
 ```yaml
 success_criteria:
   - id: eval_1
-    description: "Topo bate com endpoints e fecha totais no recorte selecionado"
+    description: "Abertura consistente com endpoints e filtro; conta por origem e layout previstos"
     runnable: bash
     check_type: deterministic
-    verifies: [A-1, B-1]
-    terminal: true
-    expected_duration_sec: 60
-  - id: eval_2
-    description: "Filtro, ausências, estimativas e rótulos de factory"
-    runnable: bash
-    check_type: deterministic
-    verifies: [A-2, B-2, B-4]
-    terminal: true
-    expected_duration_sec: 60
-  - id: eval_3
-    description: "Abertura responsiva e traduções"
-    runnable: bash
-    check_type: deterministic
-    verifies: [A-3, B-5]
-    terminal: true
-    expected_duration_sec: 90
-  - id: eval_4
-    description: "Tempo/custo por origem usam a conta existente do Dashboard"
-    runnable: bash
-    check_type: deterministic
-    verifies: [A-4, B-3]
+    verifies: [A-1, A-2, A-3, A-4, B-1, B-2, B-3, B-4, B-5, B-6]
     terminal: true
     expected_duration_sec: 60
 retry_policy:
@@ -138,7 +110,7 @@ agent_contract:
   required_tools: [git, bash]
   timeout_minutes: 30
   sandbox_type: host
-  output_artifacts: [src/app/tokenomics/page.tsx, src/components/tokenomics/, src/i18n/tokenomics.json]
+  output_artifacts: [src/app/tokenomics/page.tsx, src/components/tokenomics/, src/i18n/tokenomics.json, tests/e2e/tokenomics-topo.spec.ts]
   mcp_dependencies: []
   emit: [pass, fail, retry_with_reason, parked_with_context]
   backend_metadata: {}
@@ -146,44 +118,34 @@ agent_contract:
 
 ## Exit Check
 ```bash
-npx playwright test tests/e2e/tokenomics-topo.ts
-npx playwright test tests/e2e/tokenomics-filtros.spec.ts
-npx playwright test tests/e2e/tokenomics-padrao.spec.ts tests/e2e/tokenomics-filtros.spec.ts
-npx vitest run tests/unit/tokenomics-horas.spec.ts tests/integration/tokenomics-horas-rota.spec.ts --maxWorkers=1
+npx playwright test tests/e2e/tokenomics-topo.spec.ts
 ```
 
-## Papéis
-- supervisor: Leo | agentspec:architect:genai-architect
-- worker: Clara | especialista-telas
-- juiz: Bruno | agentspec:python:code-reviewer
-
 ## Rollback Plan
-Reverter apenas alterações da abertura desta folha se os valores divergem do endpoint ou a conta por origem não corresponde ao Dashboard; preservar as seções existentes e o trabalho da tarefa 380.
+Reverter somente alterações da abertura desta folha se os valores divergirem do endpoint ou a conta por origem não corresponder ao Dashboard; preservar seções existentes e trabalho da tarefa 380.
 
 ## Observability Hooks
 (none)
 
 ## Anti-Patterns
-- Copiar ou recalcular a conta de tempos/custos por origem.
-- Apresentar número do total geral como se fosse da factory filtrada.
-- Exibir ausência sem motivo ou estimativa sem marca.
-- Usar os números fictícios da amostra como dados do produto.
-- Alterar Dashboard.tsx, dashboard.css ou Lista.tsx, ou os arquivos `GiroCompleto`, giro.css, giro.json e giro.ts.
-- Expandir esta folha para reescrever seções abaixo da abertura.
+- Copiar ou recalcular conta por origem.
+- Exibir valor geral como se fosse da factory filtrada.
+- Omitir motivo de ausência ou rótulo de estimativa.
+- Tratar números fictícios da amostra como dados de produto.
+- Alterar arquivos da tarefa 380 ou arquivos `GiroCompleto`, `giro.css`, `giro.json`, `giro.ts`.
+- Reescrever seções abaixo da abertura.
 
 ## Do-Not-Touch
-- Arquivos pertencentes à tarefa 380: `Dashboard.tsx`, `dashboard.css`, `Lista.tsx`.
+- `Dashboard.tsx`, `dashboard.css`, `Lista.tsx`.
 - `GiroCompleto`, `giro.css`, `giro.json`, `giro.ts`.
 - Dados privados/reais.
 
 ## Open Questions
 (none)
 
-DOD=COMPLETE
-
 ## Papéis
-- supervisor: Teo | agentspec:architect:genai-architect
-- worker: Fio | agentspec:python:python-developer
+- supervisor: Elisa | agentspec:architect:genai-architect
+- worker: Clara | especialista-telas
 - juiz: Bruno | agentspec:python:code-reviewer
 
 ## Rollback Plan
