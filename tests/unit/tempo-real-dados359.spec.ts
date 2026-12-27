@@ -131,6 +131,7 @@ describe("Dados e intervalo: interfaces temporais de produção", () => {
       const comparacao = {
         casos: 8,
         mediana: { trabalhoMs: 4 * min, esperaMs: 16 * min },
+        maior: { trabalhoMs: 4 * min, esperaMs: 16 * min },
         p90: null,
         p99: null,
         href: "/desempenho?periodo=intervalo&from=2026-12-20&to=2026-12-20",
@@ -157,9 +158,9 @@ describe("Dados e intervalo: interfaces temporais de produção", () => {
     }
   });
 
-  it("B-5 usa a coorte exata nos limites de 19 e 20 casos", () => {
+  it("B-5 usa a mesma coorte com maior e percentis em 9, 10, 19 e 20 casos", () => {
     vi.stubEnv("FABRICA_DESEMPENHO_DIR", tmp());
-    for (const n of [19, 20]) {
+    for (const n of [9, 10, 19, 20]) {
       const coorte = comparisonScene(n);
       try {
         const filtro = { periodo: "intervalo" as const, factory: null, intervalo: { from: "2026-12-20", to: "2026-12-20" } };
@@ -168,8 +169,9 @@ describe("Dados e intervalo: interfaces temporais de produção", () => {
         expect(arvore.tempo.comparacao).toMatchObject({
           casos: n,
           mediana: { trabalhoMs: esperado.mediana, esperaMs: 16 * min },
-          p90: { trabalhoMs: esperado.p90, esperaMs: n >= 10 ? 16 * min : null },
-          p99: { trabalhoMs: esperado.p99, esperaMs: n >= 10 ? 16 * min : null },
+          maior: { trabalhoMs: esperado.maior, esperaMs: 16 * min },
+          p90: n >= 10 ? { trabalhoMs: esperado.p90, esperaMs: 16 * min } : null,
+          p99: n >= 10 ? { trabalhoMs: esperado.p99, esperaMs: 16 * min } : null,
         });
       } finally {
         coorte.close();

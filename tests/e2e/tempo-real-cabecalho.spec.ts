@@ -91,7 +91,7 @@ test("TR-3 resumo detalha pausas, motivo, reinícios e comparação via teclado 
   expect.soft(nota).toContain("Decorrido: 19 h 30 min");
 });
 
-test("TR-4 comparação aplica os cortes 7, 8, 19 e 20 com uma fixture mutável", async ({ page, start }) => {
+test("TR-4 comparação mostra maior em 8 e 9 e percentis a partir de 10", async ({ page, start }) => {
   await page.setViewportSize({ width: 1272, height: 649 });
   await caminho(page);
   let casos = 7;
@@ -101,7 +101,14 @@ test("TR-4 comparação aplica os cortes 7, 8, 19 e 20 com uma fixture mutável"
       tree.tempo = {
         inicio: "2026-12-26T03:35:23.428Z", fim: "2026-12-26T17:30:20.876Z", decorridoMs: 50_097_448,
         trabalhoMs: 600_000, esperaMs: 49_497_448, pausas: [], reinicios: [],
-        comparacao: { casos, mediana: { trabalhoMs: 300_000, esperaMs: 600_000 }, p90: { trabalhoMs: 420_000, esperaMs: 900_000 }, p99: { trabalhoMs: 570_000, esperaMs: 1_100_000 }, href: "/desempenho?tarefa=359&periodo=6meses" },
+        comparacao: {
+          casos,
+          mediana: { trabalhoMs: 300_000, esperaMs: 600_000 },
+          maior: { trabalhoMs: 600_000, esperaMs: 1_200_000 },
+          p90: casos >= 10 ? { trabalhoMs: 420_000, esperaMs: 900_000 } : null,
+          p99: casos >= 10 ? { trabalhoMs: 570_000, esperaMs: 1_100_000 } : null,
+          href: "/desempenho?tarefa=359&periodo=6meses",
+        },
       };
     },
   });
@@ -109,13 +116,15 @@ test("TR-4 comparação aplica os cortes 7, 8, 19 e 20 com uma fixture mutável"
   await abreExecucao(page, app, "tree-main");
   const painel = page.getByRole("tabpanel");
   await expect(painel.getByText(/casos|mediana|p90|p99/i)).toHaveCount(0);
-  for (casos of [8, 19, 20]) {
+  for (casos of [8, 9, 10, 19, 20]) {
     await page.reload();
     await page.getByTestId("tab-arquitetura").click();
     await expect(painel.getByText(new RegExp(`${casos} casos`))).toBeVisible();
     await expect(painel.getByText("Mediana trabalho: 5 min 00 s")).toBeVisible();
-    if (casos < 20) {
+    if (casos < 10) {
       await expect(painel.getByText(/p90|p99/i)).toHaveCount(0);
+      await expect(painel.getByText("Maior trabalho: 10 min 00 s")).toBeVisible();
+      await expect(painel.getByText("Maior espera: 20 min 00 s")).toBeVisible();
     } else {
       await expect(painel.getByText("p90 trabalho: 7 min 00 s")).toBeVisible();
       await expect(painel.getByText("p99 trabalho: 9 min 30 s")).toBeVisible();

@@ -75,6 +75,8 @@ export interface ParDeTempo {
 export interface Comparacao {
   casos: number;
   mediana: ParDeTempo;
+  /** Optional for compatibility with older serialized comparisons. */
+  maior?: ParDeTempo;
   p90: ParDeTempo | null;
   p99: ParDeTempo | null;
   href: string;
