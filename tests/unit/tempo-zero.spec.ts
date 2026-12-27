@@ -148,7 +148,7 @@ test.each([
   { nome: "antes", em: "2026-12-20T11:00:00.000Z", elegivel: true },
   { nome: "no fecho", em: "2026-12-20T12:00:00.000Z", elegivel: true },
   { nome: "depois", em: "2026-12-20T12:01:00.000Z", elegivel: false },
-])("A-1 linked usa conta de execuções comprovadas, deduplica run e $nome", ({ em, elegivel }) => {
+])("A-1/B-5 linked usa conta de execuções comprovadas, deduplica run e $nome", ({ em, elegivel }) => {
   const numero = 319;
   const ref = "ctx_despacho-outra-tarefa";
   const inicio = Date.parse("2026-12-20T10:00:00.000Z");
@@ -159,18 +159,21 @@ test.each([
     { runId: "run-sem-vinculo", despacho: "ctx-alheio", inicio, fim: inicio + 90 * minuto, custoUsd: 9 },
   ];
   const base = entrada({
-    tarefas: [tarefa(numero, { estado: "done", criadaEm: "2026-12-20T09:00:00.000Z", terminadaEm: "2026-12-20T12:00:00.000Z", despachos: [{ ref }] })],
+    tarefas: [
+      tarefa(numero, { estado: "done", criadaEm: "2026-12-20T09:00:00.000Z", terminadaEm: "2026-12-20T12:00:00.000Z" }),
+      tarefa(320, { despachos: [{ ref }] }),
+    ],
     eventos: [eventoInicio(numero, "2026-12-20T10:00:00.000Z"), { numero, tipo: "linked", em: "2026-12-20T10:01:00.000Z", dados: { links: [`dispatch:${ref}`] } }],
+    registro: registro(new Map([[numero, historia(numero, { valor: 3, origem: "medido", porque: null })]])),
     escolhas: escolha(numero, 1, em),
   });
   // Contrato antecipado da fonte tipada; a fixture atravessa montaArvore sem tocar no produto.
   const comprovada = { ...base, contaExecucoes: new Map([[numero, execucoes]]) } as EntradaAgile & { contaExecucoes: Map<number, typeof execucoes> };
   const arvore = montaArvore(comprovada);
   const h = arvore.historias[0]!;
-  expect(h).toMatchObject({ medidoMin: 50, comparacao: elegivel ? expect.anything() : null });
+  expect(h).toMatchObject({ medidoMin: 50, comparacao: elegivel ? expect.anything() : null, contaExecucao: { origem: "soma", execucoes: 2, trabalhoMs: 50 * minuto, custoUsd: 0.25 } });
   expect(h.pontos?.mudado?.em).toBe(em);
-  expect(h.contaExecucao).toMatchObject({ origem: "soma", execucoes: 2, trabalhoMs: 50 * minuto, custoUsd: 0.25 });
 
   const semLink = montaArvore({ ...comprovada, eventos: [eventoInicio(numero, "2026-12-20T10:00:00.000Z")] } as typeof comprovada);
-  expect(semLink.historias[0]?.contaExecucao).toBeNull();
+  expect(semLink.historias[0]).toMatchObject({ contaExecucao: null });
 });
