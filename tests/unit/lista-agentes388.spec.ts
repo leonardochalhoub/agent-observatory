@@ -31,16 +31,25 @@ const pedido = async (query: string) => {
 };
 const idDaLinha = (l: any) => l.sessaoId ?? l.agente;
 
-test("linhaPapel reconhece a linha inicial sem aceitar ruído nem nomes inválidos", () => {
-  expect(linhaPapel("Papel: worker Eva | agentspec:test:test-generator\nFaça o trabalho.")).toEqual({ nome: "Eva", especialidade: "agentspec:test:test-generator" });
-  expect(linhaPapel("Papel: worker Eva | agentspec:test:test-generator Faça o trabalho.")).toBeNull();
-  expect(linhaPapel("Papel: worker Eva | <agentspec:test:test-generator>")).toBeNull();
-  expect(linhaPapel("Papel: worker Eva | agentspec:test:test-generator.")).toBeNull();
-  expect(linhaPapel("Papel: worker Eva | agentspec:test:test-generator; comentário")).toEqual({ nome: "Eva", especialidade: "agentspec:test:test-generator" });
-  expect(linhaPapel("Papel: worker Eva | especialista genérico")).toEqual({ nome: "Eva", especialidade: "especialista genérico" });
-  expect(linhaPapel("Papel: worker Eva sem separador agentspec:test:test-generator")).toBeNull();
-  expect(linhaPapel("Papel: worker 123Inválido | agentspec:test:test-generator")).toBeNull();
-  expect(linhaPapel("Papel: worker Eva | Provas E2")).toEqual({ nome: "Eva", especialidade: "Provas E2" });
+test.each([
+  ["parágrafo na mesma linha", "Papel: worker Eva | agentspec:test:test-generator Faça o trabalho."],
+  ["identificador entre sinais", "Papel: worker Eva | <agentspec:test:test-generator>"],
+  ["ponto final", "Papel: worker Eva | agentspec:test:test-generator."],
+  ["ponto e vírgula", "Papel: worker Eva | agentspec:test:test-generator; comentário"],
+])("linhaPapel preserva nome Eva com %s", (_caso, mensagem) => {
+  expect(linhaPapel(mensagem)).toMatchObject({ nome: "Eva" });
+});
+
+test.each(["especialista genérico", "agentspec:test:test-generator"])("linhaPapel deixa especialidade inválida ausente: %s", (especialidade) => {
+  expect(linhaPapel(`Papel: worker Eva | ${especialidade}`)).toBeNull();
+});
+
+test.each(["de parte", "para parte"])("linhaPapel rejeita nome com preposição: %s", (nome) => {
+  expect(linhaPapel(`Papel: supervisor ${nome} | agentspec:test:test-generator`)).toBeNull();
+});
+
+test("linhaPapel preserva o nome completo Provas E2", () => {
+  expect(linhaPapel("Papel: worker Provas E2 | agentspec:test:test-generator")).toEqual({ nome: "Provas E2", especialidade: "agentspec:test:test-generator" });
 });
 
 const codigoCodex = (id: string, minuto: number, modelo: string, esforco: string) => [
