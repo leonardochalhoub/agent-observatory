@@ -656,6 +656,12 @@ input[type="checkbox"]:checked::before { content: "✓"; background: var(--accen
 .trace-stat { display: flex; flex-direction: row; justify-content: space-between; align-items: baseline; gap: 8px; min-width: 0; padding: 6px 12px; background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-md); overflow-wrap: anywhere; }
 .trace-stat-rotulo { font-size: 12px; color: var(--color-muted); }
 .trace-stat-valor { font-size: 16px; line-height: 18px; font-weight: 600; color: var(--color-ink); font-variant-numeric: tabular-nums; }
+@media (min-width: 901px) and (max-width: 984px) {
+  .trace-recorte { margin-bottom: 2px; }
+  .trace-stats { gap: 4px 8px; }
+  .trace-stat { padding-block: 2px; }
+  .traces-filtros { margin-block: 2px; }
+}
 @media (max-width: 600px) {
   .traces-filtros label { min-height: 44px; }
   .traces-filtros label.busca { flex: 1 1 100%; }
