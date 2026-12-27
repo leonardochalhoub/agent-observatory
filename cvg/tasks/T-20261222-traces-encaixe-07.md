@@ -39,9 +39,10 @@ tests:
   paths:
     - tests/e2e/traces-cabe.spec.ts
     - tests/e2e/traces-estatisticas.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Amélia
+signed_off_at: 2026-12-27T07:41:02Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:9e25921037360edc64fadce25d6ef7762bc4d5a3e5a8182efa9d0e8a4c82c53b
 ---
 Papel: worker Nina | especialista-telas.
 
