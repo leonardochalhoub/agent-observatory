@@ -65,7 +65,8 @@ test("A-6 chama execFile isolado: spec somente em stdin, cwd inicialmente vazio,
   expect(c.stdin).toContain(SPEC);
   expect(c.stdin).toContain("EP-901");
   expect(c.stdin).toContain("Resumo inventado");
-  expect(c.options).toMatchObject({ shell: false, timeout: 120000, cwd: expect.any(String), signal: undefined, env: expect.objectContaining({ HOME: expect.any(String), PATH: expect.any(String), LANG: expect.any(String) }) });
+  expect(c.options).not.toHaveProperty("shell");
+  expect(c.options).toMatchObject({ timeout: 120000, cwd: expect.any(String), signal: undefined, env: expect.objectContaining({ HOME: expect.any(String), PATH: expect.any(String), LANG: expect.any(String) }) });
   const fs = await import("node:fs");
   expect(fs.existsSync(c.options.cwd)).toBe(false);
   expect(fake.dirs).toContainEqual([]);
