@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-27T00:17:27Z
-graph_revision_digest: sha256:c70760cc18c5cba16f68f392d4c75285c39cd55af7f9f4ff30861357d864f481
+graph_revision_digest: sha256:e48a6338c93bc5d33f17e084bc0eeed49c1ceda2aefda38ac95bc80b6808beae
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -2597,6 +2597,12 @@ tasks:
   effort: S
   last_validated: 2026-12-27T00:17:27Z
   validator_version: 2
+- id: T-20261222-pessoas-edicao-concorrente
+  path: cvg/tasks/T-20261222-pessoas-edicao-concorrente.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-27T00:17:27Z
+  validator_version: 2
 - id: T-20261222-ponto-de-partida-c2
   path: cvg/tasks/T-20261222-ponto-de-partida-c2.md
   status: ready
@@ -4050,6 +4056,7 @@ ready_queue:
   - T-20261222-pessoas-como-na-amostra
   - T-20261222-pessoas-e-subtarefas-dados
   - T-20261222-pessoas-e-subtarefas-tela-d
+  - T-20261222-pessoas-edicao-concorrente
   - T-20261222-ponto-de-partida-c2
   - T-20261222-pontos-nota
   - T-20261222-pontos-painel-c2
@@ -4198,8 +4205,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 602
-  ready: 573
+  total: 603
+  ready: 574
   in_progress: 0
   blocked: 0
   done: 0
