@@ -14,9 +14,11 @@ supersedes: (none)
 
 touches_paths:
   - src/server/agile/planos.ts
-  - src/app/api/agile/proposta/aceite/route.ts
+  - src/app/api/agile/planos/route.ts
+  - src/app/api/agile/proposta/route.ts
 creates_paths:
   - tests/unit/planos-agile.spec.ts
+  - src/app/api/agile/planos/route.ts
 source_note: "F18a planos-agile-396"
 created: 2026-12-27T11:44:38Z
 tags: []
@@ -42,16 +44,16 @@ signed_off: false
 signed_off_by: (none)
 signed_off_at: (none)
 ---
-Papel: worker Caio | task-architect.
+Papel: worker Caio | especialista-dados-ts.
 
 ## Pedido do dono
-A spec 396 pede: "vai trazer Specs, e se uma spec tiver tarefas grande demais para serem apenas Histórias ou Sub-Histórias, a AI ajuda a decidir Quais Épicos podem ser criados, em que ordem, para executar as tarefas de forma ótima."
+Referência: spec 396 v1. Pedido do dono: "vai trazer Specs, e se uma spec tiver tarefas grande demais para serem apenas Histórias ou Sub-Histórias, a AI ajuda a decidir Quais Épicos podem ser criados, em que ordem, para executar as tarefas de forma ótima."
 
 ## Goal
 Guardar e devolver cada plano aceito inteiro, uma vez só, preservando hierarquia, dependências e origem; recusa não deixa rastro.
 
 ## Context
-`src/server/agile/proposta.ts` já faz proposta pura com `proporDecomposicao`, validando itens e catálogo; não grava. A rota `src/app/api/agile/proposta/route.ts` é só POST para gerar proposta, usa catálogo pronto/cacheado e não calcula árvore. O aceite precisa de rota POST separada. Criar `src/server/agile/planos.ts` para conferir, gravar e ler planos. Cada plano fica em arquivo próprio sob `OBS_AGILE`, numa linha JSON única com impressão de conteúdo. `painel-arquivo.ts` grava append-only em `painel.jsonl`; não reutilizar nem alterar seu formato ou escritor. Respeitar o trabalho 375 em `painel-arquivo.ts`, `catalogo.ts` e `arvore.ts`: painel e registro Factory não são destino do aceite, e leitura de catálogo deve usar o caminho pronto/cacheado, sem calcular árvore na rota. Os relatos 395/REPARO mostram que a geração pode levar dezenas de segundos e que a rota precisa evitar trabalho síncrono adicional que paralise o site.
+`src/server/agile/proposta.ts` já faz proposta pura com `proporDecomposicao`, validando itens e catálogo; não grava. A rota `src/app/api/agile/proposta/route.ts` gera proposta. Permitir alteração nela somente para mover a leitura compartilhada do catálogo guardado para `src/server/agile/planos.ts` e chamar essa leitura dos dois pontos, sem export extra no arquivo de rota Next. Criar `src/server/agile/planos.ts` e `src/app/api/agile/planos/route.ts`: POST recebe `{spec, proposta}` e GET lista planos. Resposta: POST 201 `{ok:true, plano}` ou 200 no aceite idempotente; erro de validação 422 `{ok:false, erro:{codigo,motivo}}`; conflito concorrente resolvido no mesmo plano. GET 200 `{ok:true, planos:[...]}`. Persistir id, spec, proposta integral, data e origem, num arquivo próprio por plano sob a pasta retornada por `pasta()`/`OBS_AGILE`, uma linha JSON com impressão do conteúdo. Usar `lePedido` de `painel-arquivo.ts` para autorização, respeitando o teto existente. Escrita isolada atômica com temporário e rename, pasta 0700/arquivo 0600; escritor privado do painel só grava `painel.jsonl`, não o reutilizar. Respeitar o trabalho 375 em `painel-arquivo.ts`, `catalogo.ts` e `arvore.ts`: painel e registro Factory não são destino do aceite, e leitura de catálogo deve usar o caminho pronto/cacheado, sem calcular árvore na rota. Os relatos 395/REPARO mostram que a geração pode levar dezenas de segundos e que a rota precisa evitar trabalho síncrono adicional que paralise o site.
 
 ## Behavior
 - **B-1** [pedido: "o plano só DEVE ser gravado depois de um pedido explícito de aceite, separado do pedido que gera a proposta"] A proposta e recusa não escrevem; aceite explícito grava em `OBS_AGILE`.
@@ -59,7 +61,8 @@ Guardar e devolver cada plano aceito inteiro, uma vez só, preservando hierarqui
 - **B-3** [pedido: "o plano DEVE entrar inteiro ou não entrar"] Persistir um arquivo por plano, uma linha JSON com impressão do conteúdo; escrita interrompida não aparece como plano lido e arquivos anteriores ficam intactos.
 - **B-4** [pedido: "Aceitar a mesma proposta duas vezes ... sem duplicar"] Repetição sequencial ou concorrente retorna o mesmo plano e não cria segundo arquivo.
 - **B-5** [pedido: "manter tipo, título, resumo, pontos, pronto quando, pai, dependências, ordem, motivo e trechos citados, mais a data e a origem"] Leitura devolve o conteúdo integral aceito, data de aceite e origem da spec.
-- **B-6** [pedido: "não alterar o registro da Factory nem a ordem e os pontos já guardados pelo painel"] Nenhuma escrita em `factory.jsonl` ou `painel.jsonl`; rota de aceite separada da rota de proposta e sem cálculo direto de árvore que bloqueie leituras.
+- **B-6** [pedido: "não alterar o registro da Factory nem a ordem e os pontos já guardados pelo painel"] Nenhuma escrita em `factory.jsonl` ou `painel.jsonl`; leitura autorizada por `lePedido` com teto existente.
+- **B-7** [pedido: "a rota da proposta NÃO DEVE parar o site mais do que a leitura simples da mesma rodada, com folga de 200 ms"] Rota usa leitura compartilhada de catálogo guardado, sem calcular árvore; sonda mede cinco pedidos simulados contra leitura simples.
 
 ## Bordas
 - aceite: [pedido: "pedido explícito de aceite, separado do pedido que gera a proposta"] (A-1) gerar e recusar mantém registro byte a byte; aceite cria plano.
@@ -69,16 +72,9 @@ Guardar e devolver cada plano aceito inteiro, uma vez só, preservando hierarqui
 - conteúdo: [pedido: "manter tipo, título, resumo, pontos, pronto quando, pai, dependências, ordem, motivo e trechos citados"] (A-5) leitura equivale à proposta aceita com hierarquia e dependências.
 - cerca: [pedido: "não alterar o registro da Factory nem a ordem e os pontos já guardados pelo painel"] (A-6) `factory.jsonl` e `painel.jsonl` idênticos byte a byte; [pedido: "a rota da proposta NÃO DEVE parar o site mais do que a leitura simples da mesma rodada, com folga de 200 ms"] (A-7) medir cinco pedidos em cópia com modelo simulado, mediana e maior atraso vs leitura simples.
 
-## eval_1
-```bash
-eval_1() {
-  export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib"
-  npx vitest run tests/unit/planos-agile.spec.ts tests/unit/proposta-chamada-395.spec.ts tests/unit/proposta-regra-395.spec.ts --maxWorkers=1
-}
-```
-Teste curto e determinístico de serviço/rota, sem E2E: exercer A-1 a A-6 com diretório temporário em `OBS_AGILE`, injeção controlada de proposta/catálogo e falha de escrita; comparar arquivos do painel/Factory byte a byte. A-7 fica como medição focal da sonda já existente, não adicionar rodada longa de modelo ao eval.
-
 ## Success Criteria
+Um teste curto e determinístico, sem E2E, cobre A-1 a A-6 com `OBS_AGILE` temporário, prova concorrência/falha de gravação e compara painel/Factory byte a byte. A-7 usa sonda focal com modelo simulado.
+
 ```bash
 eval_1() {
   export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib"
@@ -93,7 +89,7 @@ success_criteria:
     description: "Aceite revalida catálogo, grava plano inteiro e idempotente, mantém dados e respeita a cerca"
     runnable: bash
     check_type: deterministic
-    verifies: [B-1, B-2, B-3, B-4, B-5, B-6]
+    verifies: [B-1, B-2, B-3, B-4, B-5, B-6, B-7]
     terminal: true
     expected_duration_sec: 30
 retry_policy:
@@ -107,7 +103,7 @@ agent_contract:
   required_tools: [git, bash]
   timeout_minutes: 45
   sandbox_type: host
-  output_artifacts: [src/server/agile/planos.ts, src/app/api/agile/proposta/aceite/route.ts, tests/unit/planos-agile.spec.ts]
+  output_artifacts: [src/server/agile/planos.ts, src/app/api/agile/planos/route.ts, tests/unit/planos-agile.spec.ts]
   mcp_dependencies: []
   emit: [pass, fail, retry_with_reason, parked_with_context]
   backend_metadata: {}
@@ -118,13 +114,9 @@ agent_contract:
 eval_1
 ```
 
-## Papéis
-- supervisor: Livia | agentspec: supervisor
-- worker: Caio | task-architect
-- juiz: revisor da especialidade | code-reviewer
 
 ## Rollback Plan
-Reverter apenas o serviço, a rota de aceite e a prova da tarefa 396; preservar `proposta.ts`, rota geradora, arquivos do painel e registro Factory.
+Reverter apenas o serviço, a rota de planos e a prova da tarefa 396; preservar `proposta.ts`, rota geradora, arquivos do painel e registro Factory.
 
 ## Observability Hooks
 (none)
@@ -144,24 +136,5 @@ Reverter apenas o serviço, a rota de aceite e a prova da tarefa 396; preservar 
 ## Open Questions
 (none)
 
-## Papéis
-- supervisor: Teo | agentspec:architect:genai-architect
-- worker: Fio | agentspec:python:python-developer
-- juiz: Bruno | agentspec:python:code-reviewer
 
-## Rollback Plan
-
-Reverter os arquivos da folha; estacionar com contexto.
-
-## Observability Hooks
-(none)
-
-## Anti-Patterns
-- editar qualquer teste existente ou os dois testes da folha
-- mexer em tela, dado ou estilo que o contrato não cita; cor fixa nova
-
-## Do-Not-Touch
-- `src/lib/*`, `src/server/label.ts`, `src/server/derive.ts`, os testes
-
-## Open Questions
-(none)
+DOD=COMPLETE
