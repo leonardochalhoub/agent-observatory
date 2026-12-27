@@ -37,6 +37,13 @@ tests:
 signed_off_by: supervisor:Teo
 signed_off_at: 2026-12-27T15:19:59Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:e8cc1178ff944738aed6333801f376c183249209bae2a38a74d964b8e6e84045
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-27T15:30:00Z
+accepted_tier: 1
+accepted_attempt_id: 6baf45c5-a6d4-436d-ad54-0b6d39640cd2
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:e8cc1178ff944738aed6333801f376c183249209bae2a38a74d964b8e6e84045
+acceptance_record_digest: sha256:02c30f20bce002cafae5722a7f9a099af3dd359b2c2f9b2c92bbe81cd336fbde
 ---
 Papel: worker Lia | especialista-dados-ts.
 
