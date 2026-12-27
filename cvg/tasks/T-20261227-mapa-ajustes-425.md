@@ -40,6 +40,13 @@ tests:
 signed_off_by: supervisor:Nara
 signed_off_at: 2026-12-27T19:11:17Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:415ba08d5fb2dcf3f812a948cb778268424acbd33c668469fde9dcc1e51730f3
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-27T19:17:01Z
+accepted_tier: 1
+accepted_attempt_id: 82d18a7f-252d-46e3-8a49-560ec26cddd5
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:415ba08d5fb2dcf3f812a948cb778268424acbd33c668469fde9dcc1e51730f3
+acceptance_record_digest: sha256:5fd43ab5781cdd1fb8b08ea89aeeba025c073b33fcbc00f27d432cc3dcb90fab
 ---
 Papel: worker Lia | especialista-telas.
 
