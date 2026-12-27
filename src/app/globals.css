@@ -89,6 +89,8 @@ header.top button.tema { margin-left: 0; }
   header.top nav a { height: 44px; padding: 0 4px; justify-content: center; font-size: 13px; }
   header.top .marca { height: 44px; font-size: 13px; }
   header.top button { height: 44px; min-width: 44px; }
+  header.top { padding-block: 3px; }
+  header.top button.tema { position: relative; z-index: 1; }
 }
 @media (max-width: 720px) {
   header.top nav, header.top nav:has(.aba-n) { display: flex; flex-wrap: wrap; justify-content: flex-start; column-gap: 4px; }

@@ -22,7 +22,7 @@
 @keyframes vigia-olha { 0%, 100% { transform: translateX(-3px); } 50% { transform: translateX(3px); } }
 @keyframes vigia-liga { 50% { opacity: .25; } }
 
-.vg-dados { display: inline-flex; align-items: center; gap: 16px; letter-spacing: .01em; min-height: 28px; padding: 0 4px; background: none; border: 0; font-size: 12px; line-height: 16px; color: var(--color-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.vg-dados { display: inline-flex; align-items: center; gap: 16px; letter-spacing: .01em; min-width: 24px; min-height: 28px; padding: 0 4px; background: none; border: 0; font-size: 12px; line-height: 16px; color: var(--color-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .vg-dados:focus-visible { outline: 2px solid var(--color-strong); outline-offset: 1px; }
 /* o modelo é só texto; meio transparente ainda acima de 4,5:1, cheio ao apontar ou focar */
 .vg-custo { opacity: .8; }
