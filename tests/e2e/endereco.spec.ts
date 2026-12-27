@@ -10,9 +10,9 @@ const ABAS = {
   en: ["/", "/factories", "/agile", "/tasks", "/runs", "/traces", "/finops", "/tokenomics"],
 };
 const MAIS = {
-  pt: ["/desempenho", "/ingestao", "/agentes", "/bots", "/tipos-de-tarefas", "/linhagem", "/vigia"],
-  es: ["/desempeno", "/ingesta", "/agentes", "/bots", "/tipos-de-tareas", "/linaje", "/vigia"],
-  en: ["/performance", "/ingestion", "/agents", "/bots", "/task-types", "/lineage", "/watcher"],
+  pt: ["/desempenho", "/ingestao", "/agentes", "/bots", "/tipos-de-tarefas", "/linhagem", "/vigia", "/teste-simples"],
+  es: ["/desempeno", "/ingesta", "/agentes", "/bots", "/tipos-de-tareas", "/linaje", "/vigia", "/teste-simples"],
+  en: ["/performance", "/ingestion", "/agents", "/bots", "/task-types", "/lineage", "/watcher", "/teste-simples"],
 };
 const links = async (page: Page, i: keyof typeof ABAS) => {
   await expect.poll(() => caminhos(page, "header.top nav a"), { message: `abas ${i}` }).toEqual(ABAS[i]);
