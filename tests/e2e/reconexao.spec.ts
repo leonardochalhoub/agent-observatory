@@ -489,6 +489,9 @@ for (const [name, period, later] of [
     writeFileSync(preload, `const fs = require("node:fs"); setInterval(() => { process.env.OBS_NOW = fs.readFileSync(${JSON.stringify(clock)}, "utf8") || process.env.OBS_NOW; }, 20).unref();`);
     const app = await start({ env: { NODE_OPTIONS: `--require ${JSON.stringify(preload)}` } });
     await openFinops(page, app);
+    // Examine um instantâneo escolhido pelo teste e mantenha a pausa durante a virada.
+    await page.getByRole("button", { name: /Abrir a pausa e os tempos/ }).click();
+    await page.getByRole("button", { name: "Pausar atualização", exact: true }).click();
     await page.getByTestId(`periodo-${period}`).click(); // Mês não é mais o padrão: a página abre em Semana
     await expect(page.getByTestId(`periodo-${period}`)).toHaveAttribute("aria-pressed", "true");
     await expect(totalUsd(page)).toBeVisible();
