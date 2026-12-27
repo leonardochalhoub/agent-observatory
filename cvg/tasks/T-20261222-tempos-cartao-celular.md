@@ -39,9 +39,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/dashboard-tres-tempos.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Marina
+signed_off_at: 2026-12-27T11:55:53Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:866a44dc416c5b47477de201f791939bc29966e253a9f6f0d4d6ccc5a9ba6f7d
 ---
 Papel: worker Clara | especialista-telas.
 
