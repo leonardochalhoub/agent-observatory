@@ -43,9 +43,10 @@ tests:
     - tests/e2e/linhagem-grafo.spec.ts
     - tests/e2e/linhagem.spec.ts
     - tests/e2e/endereco.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Heitor
+signed_off_at: 2026-12-27T23:39:05Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:b7691bd948b65c35f4ff4541054505188b4eb0535b61e3d67a2b5448041eeaf7
 ---
 Papel: worker Bia | especialista-telas.
 
