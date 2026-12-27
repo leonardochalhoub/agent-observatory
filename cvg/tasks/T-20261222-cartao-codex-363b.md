@@ -34,9 +34,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-27T03:28:23Z
 evidence_refs: []
 
 tests:
@@ -47,6 +47,10 @@ signed_off: true
 signed_off_by: supervisor:humpback
 signed_off_at: 2026-12-27T03:24:10Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:4336f67353766d577ad0ab46b3f598951cdea89032e0ee8c43f2e03207ae88d0
+accepted_tier: 1
+accepted_attempt_id: e3cf0041-256e-41e7-835d-af3fa8eed933
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:4336f67353766d577ad0ab46b3f598951cdea89032e0ee8c43f2e03207ae88d0
+acceptance_record_digest: sha256:a3b8bf1aa1a7e4832188d419d191cf95b2421d8721a6be045af1df3fefefa456
 ---
 Papel: worker Caio | especialista-telas.
 
