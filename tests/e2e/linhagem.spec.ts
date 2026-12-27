@@ -17,8 +17,9 @@ test("LN-1 (B-1): o menu lista Linhagem antes de Vigia e leva a /linhagem", asyn
   await page.goto(app.url("/desempenho"));
   await page.getByRole("button", { name: /Mais páginas/ }).click();
   const links = page.locator("#mais-paginas a");
-  await expect(links.nth(-2)).toHaveAttribute("href", "/linhagem");
-  await expect(links.last()).toHaveAttribute("href", "/vigia");
+  await expect(links.nth(-3)).toHaveAttribute("href", "/linhagem");
+  await expect(links.nth(-2)).toHaveAttribute("href", "/vigia");
+  await expect(links.last()).toHaveAttribute("href", "/teste-simples");
   await page.locator('#mais-paginas a[href="/linhagem"]').click();
   await expect(page).toHaveURL(/\/linhagem$/);
   await expect(page).toHaveTitle("Linhagem · Agent Observatory");
