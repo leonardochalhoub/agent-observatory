@@ -5,7 +5,7 @@ import "./quadro.css";
 import "./quadro-epico.css";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
-import { AbasDoQuadro, linkDoQuadro, Marcado, SINAL, useFaixa, useFala, useOrdem } from "./Quadro";
+import { AbasDoQuadro, linkDoQuadro, Marcado, SINAL, useFaixa, useFala, useOrdem, type AutoriaDaTela } from "./Quadro";
 import { BotaoPosicao, FaixaFalha, SeloOrdem, useArrasto } from "./MoverCartao";
 import { BotaoTirar, ConfirmaTirar, FalhaTirar } from "./TirarCartao";
 import { FiltroColuna } from "./FiltroColuna";
@@ -46,6 +46,8 @@ export interface DadosDoQuadro {
   epicos: EpicoDoQuadro[];
   historias: HistoriaDoQuadro[];
   ordem: { versao: number; lista: number[] };
+  /** a autoria da ordem, como em `/api/quadro` */
+  autoria?: AutoriaDaTela;
 }
 
 /** A coluna como `useOrdem` a espera (a do Dashboard); aqui só entram id, nome e cartões. */
@@ -181,7 +183,7 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
   const cheias = Object.fromEntries(COLUNAS.map((id) => [id, historias.filter((h) => !h.revisao && h.coluna === id).sort((a, b) => (a.lugar ?? 0) - (b.lugar ?? 0))])) as Record<IdColuna, HistoriaDoQuadro[]>;
   const colunasDoServidor = COLUNAS.map((id) => ({ id, nome: NOME[id], cartoes: cheias[id].map((h) => ({ numero: h.numero, titulo: h.titulo, esperaVoce: h.esperaVoce })) }));
   const colunasTipo = colunasDoServidor as unknown as ColunaDoServidor[];
-  const { naOrdem, aoMover, volta, desfaz, selo, falha, setFalha } = useOrdem({ colunas: colunasTipo, ordem: usa?.ordem, tentar, anuncia });
+  const { naOrdem, aoMover, volta, desfaz, selo, falha, setFalha } = useOrdem({ colunas: colunasTipo, ordem: usa ? { ...usa.ordem, autoria: usa.autoria } : undefined, tentar, anuncia });
   const colunaTipo = (id: IdColuna): ColunaDoServidor => colunasTipo.find((c) => c.id === id)!;
   const naTela = (id: IdColuna): HistoriaDoQuadro[] => naOrdem(colunaTipo(id)).cartoes.map((i) => porNumero.get(i.numero)!);
   const ordenadas = Object.fromEntries(COLUNAS.map((id) => [id, naTela(id)])) as Record<IdColuna, HistoriaDoQuadro[]>;
@@ -765,7 +767,7 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
                           <FiltroColuna coluna={t(NOME[id])} texto={textos[id]} ficam={final[id].length} total={vis[id].length} muda={(v) => mudaTexto(id, v)} emUso={ignora} />
                         )}
                         {/* sem tarefa na coluna, o selo de ordem não aparece (B-3) */}
-                        {s !== null && vis[id].length > 0 && <SeloOrdem automatica={s} volta={() => volta(id)} desfaz={() => desfaz(id)} />}
+                        {s !== null && vis[id].length > 0 && <SeloOrdem automatica={s.automatica} retorno={s.retorno} volta={() => volta(id)} desfaz={() => desfaz(id)} />}
                         {temMais(id) && (
                           <button
                             type="button"
