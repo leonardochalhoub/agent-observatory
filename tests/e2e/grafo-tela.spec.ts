@@ -48,7 +48,7 @@ test("execução inexistente avisa em vez de desenhar", async ({ page, start }) 
   }
 });
 
-test("id que a lista não mostra (juiz, executor, filho) não abre grafo", async ({ page, start }) => {
+test("raízes e despachadas abrem por id mesmo fora da primeira página; outros ids ficam sem grafo", async ({ page, start }) => {
   const app = await start();
   const { runs } = await app.json("/api/runs");
   await page.goto(app.url("/execucoes"));
@@ -67,6 +67,11 @@ test("id que a lista não mostra (juiz, executor, filho) não abre grafo", async
     if (await despachada(r)) {
       await expect(page.getByTestId("parte-de")).toBeVisible();
       await expect(page.getByText("Execução não encontrada")).toHaveCount(0);
+      continue;
+    }
+    // Uma raiz pode estar fora das linhas visíveis por paginação ou período.
+    if (!r.child && (r.kind === "main" || r.kind === "bot")) {
+      await expect(page.getByTestId("graph")).toBeVisible();
       continue;
     }
     await expect(page.getByText("Execução não encontrada")).toBeVisible();
