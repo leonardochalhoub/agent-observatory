@@ -135,6 +135,12 @@
   "até o primeiro especialista começar (mediana)": ["hasta que empieza el primer especialista (mediana)", "until the first specialist starts (median)"],
   "p90 {a}, p99 {b}, {n} casos": ["p90 {a}, p99 {b}, {n} casos", "p90 {a}, p99 {b}, {n} cases"],
   "o maior foi {a}, {n} casos": ["el mayor fue {a}, {n} casos", "the largest was {a}, {n} cases"],
+  "mediana {m}, maior {x}, em {n} casos": ["mediana {m}, mayor {x}, en {n} casos", "median {m}, highest {x}, across {n} cases"],
+  "mediana {m}; p90 {p} e p99 {q}, em {n} casos": ["mediana {m}; p90 {p} y p99 {q}, en {n} casos", "median {m}; p90 {p} and p99 {q}, across {n} cases"],
+  "mediana {m}%, maior {x}%, em {casos} casos": ["mediana {m}%, mayor {x}%, en {casos} casos", "median {m}%, highest {x}%, across {casos} cases"],
+  "mediana {m}%; p90 {p}% e p99 {q}%, em {casos} casos": ["mediana {m}%; p90 {p}% y p99 {q}%, en {casos} casos", "median {m}%; p90 {p}% and p99 {q}%, across {casos} cases"],
+  "Duas estimativas foram feitas em separado. No total provável de {n} tarefa, a primeira deu {a} e a segunda {b}. {resumo}": ["Se hicieron dos estimaciones por separado. En el total probable de {n} tarea, la primera dio {a} y la segunda {b}. {resumo}", "Two estimates were made separately. For the likely total of {n} task, the first was {a} and the second {b}. {resumo}"],
+  "Duas estimativas foram feitas em separado. No total provável de {n} tarefas, a primeira deu {a} e a segunda {b}. {resumo}": ["Se hicieron dos estimaciones por separado. En el total probable de {n} tareas, la primera dio {a} y la segunda {b}. {resumo}", "Two estimates were made separately. For the likely total of {n} tasks, the first was {a} and the second {b}. {resumo}"],
   "{n} dias": ["{n} días", "{n} days"],
 
   "Autonomia": ["Autonomía", "Autonomy"],
