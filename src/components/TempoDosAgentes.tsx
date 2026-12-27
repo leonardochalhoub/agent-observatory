@@ -40,7 +40,7 @@ function comCusto(parte: Parte, custa: (valor: string) => string, semCusto: stri
 }
 
 /** Um bloco: a marca, o número (com unidade quando há), e o nome com o custo embaixo. Sem dado, a palavra no lugar do número. */
-function BlocoDeTempo({ id, valor, nome, carregando, lista }: { id: Id; valor: number | null; nome: string; carregando: boolean; lista?: string }) {
+function BlocoDeTempo({ id, valor, nome, carregando, lista, detalhe }: { id: Id; valor: number | null; nome: string; carregando: boolean; lista?: string; detalhe?: ReactNode }) {
   // carregando: a barra no lugar do número, na mesma geometria
   let numero: ReactNode;
   if (carregando) numero = <span className="esqueleto" aria-hidden="true" />;
@@ -49,9 +49,9 @@ function BlocoDeTempo({ id, valor, nome, carregando, lista }: { id: Id; valor: n
   return (
     <div className="tempo-bloco" data-testid={`tempo-${id}`}>
       <span className={`tempo-marca ${id}`} aria-hidden="true" />
-      <span className="tempo-numero">{numero}</span>
-      {!carregando && valor !== null && <span className="tempo-unidade">h</span>}
+      <span className="tempo-medida"><span className="tempo-numero">{numero}</span>{!carregando && valor !== null && <span className="tempo-unidade">h</span>}</span>
       <span className="tempo-nome">{nome}</span>
+      {detalhe}
     </div>
   );
 }
@@ -106,6 +106,13 @@ export function TempoDosAgentes({ dados, listas = {} }: { dados: DadosDaFaixa | 
       : comCusto(dados.semVinculo, (u) => t("sem vínculo · custa {usd}", { usd: u }), t("sem vínculo · custo não calculado"));
   const nomeTotal = !dados ? t("total") : comCusto(dados.total, (u) => t("total · custa {usd}", { usd: u }), t("total · custo não calculado"));
   const nomeAberto = dados && dados.aberto === null ? t("sem dado neste período") : t("tempo só aberto · não custa");
+  const detalheSemVinculo = !carregando && (
+    <div className="tempo-sem-vinculo" data-testid="tempo-semVinculo">
+      <span className="tempo-marca semVinculo" aria-hidden="true" />
+      <span className="tempo-medida"><span className="tempo-sem-vinculo-valor">{dados?.semVinculo.horas === null ? t(NO_DATA) : int(dados?.semVinculo.horas ?? null)}</span>{dados?.semVinculo.horas !== null && <span className="tempo-unidade">h</span>}</span>
+      <span className="tempo-sem-vinculo-texto">{nomeSemVinculo}</span>
+    </div>
+  );
 
   return (
     <section className="tempos" data-testid="tempos-faixa" aria-busy={carregando}>
@@ -115,11 +122,11 @@ export function TempoDosAgentes({ dados, listas = {} }: { dados: DadosDaFaixa | 
       </h2>
       <div className="tempo-partes">
         <BlocoDeTempo id="agentes" valor={dados?.agentes.horas ?? null} nome={nomeAgentes} carregando={carregando} lista={listas.agentes} />
-        <BlocoDeTempo id="conversas" valor={dados?.conversas.horas ?? null} nome={nomeConversas} carregando={carregando} lista={daFactory ? undefined : listas.conversas} />
-        <BlocoDeTempo id="semVinculo" valor={dados?.semVinculo.horas ?? null} nome={nomeSemVinculo} carregando={carregando} />
+        <BlocoDeTempo id="conversas" valor={dados?.conversas.horas ?? null} nome={nomeConversas} carregando={carregando} lista={daFactory ? undefined : listas.conversas} detalhe={!daFactory ? detalheSemVinculo : undefined} />
         <BlocoDeTempo id="total" valor={dados?.total.horas ?? null} nome={nomeTotal} carregando={carregando} />
         <BlocoDeTempo id="aberto" valor={dados?.aberto ?? null} nome={nomeAberto} carregando={carregando} />
       </div>
+      {daFactory && detalheSemVinculo}
       {!carregando && listas.agentes && <a className="tempo-fonte" data-testid="fonte-tempos" href={listas.agentes}>{t("Ver a fonte")}</a>}
       <div className="tempo-ajuda" ref={ajuda} onMouseEnter={() => setAberta(true)} onMouseLeave={() => setAberta(false)}>
         <button
