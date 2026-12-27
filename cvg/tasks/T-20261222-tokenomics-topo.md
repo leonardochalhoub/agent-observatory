@@ -55,21 +55,20 @@ Exibir quatro métricas, custo por dia (US$ ou horas), série de tempo e custo/t
 Partir de `origin/painel-v1`. Seguir CSS da amostra aprovada: Geist/Inter/system, tokens claros e escuros, fundo e cartões neutros, borda discreta, números tabulares, cartões arredondados, hierarquia compacta e layout responsivo. A amostra é referência visual; seus números são fictícios. A imagem `10.png` mostra frases que podem sugerir pertencimento ao filtro sem haver vínculo. Importar a conta `tempos-cartao-c2` de `src/server/dashboard.ts`, entregue na tarefa 380, sem editar `Dashboard.tsx`, `dashboard.css` ou `Lista.tsx`. Não alterar `GiroCompleto`, `giro.css`, `giro.json` ou `giro.ts`.
 
 ## Behavior
-- **B-1** [pedido: "os gráficos estão bem feios também"] Mostrar quatro números, custo por dia em US$ ou horas, séries temporais e custo/tempo por origem usando o mesmo período e factory escolhidos. Os rótulos da amostra são `Equivalente em API`, `Tokens processados`, `Tempo de atividade` e `Custo por tarefa`.
-- **B-2** [pedido: "o tokenomics está filtrado por factory e o texto não fica perfeito"] Com factory filtrada, cada número e frase pertence ao recorte; conteúdo geral ou sem vínculo é identificado e não atribuído à factory. No agregado global, o custo por tarefa inclui factory; `sem factory` é uma categoria identificada, sem exclusão silenciosa do numerador global.
-- **B-3** [pedido: "tudo bem controlado, a qualidade do que estamos passando"] Usar a conta existente `tempos-cartao-c2` de `src/server/dashboard.ts` para horas e custos por origem, preservando argumentos e filtros.
-- **B-4** [pedido: "o texto não fica perfeito"] Ausências mostram o motivo; estimativas aparecem marcadas como estimativa.
-- **B-5** [pedido: "melhore"] Preservar as seções atuais abaixo da abertura. A abertura segue a amostra e permanece legível em 390 px e 1272 px, pt/es/en e temas claro/escuro.
-- **B-6** [pedido: "tudo bem controlado"] Limitar esta folha à abertura; usar fixtures sintéticas nos testes e não publicar dados privados.
+- **B-1** [pedido: "Melhorar a abertura de Tokenomics"] Mostrar quatro números, custo por dia em US$ ou horas, séries temporais e custo/tempo por origem usando período e factory escolhidos. Rótulos: `Equivalente em API`, `Tokens processados`, `Tempo de atividade` e `Custo por tarefa`.
+- **B-2** [pedido: "números, gráficos e frases sejam legíveis e coerentes com período e filtro de factory"] Com factory filtrada, cada número e frase pertence ao recorte; conteúdo geral ou sem vínculo é identificado e não atribuído à factory. No agregado global, o custo por tarefa inclui factory; `sem factory` é identificado e não excluído do numerador global.
+- **B-3** [pedido: "conforme amostra aprovada"] Usar a conta existente `tempos-cartao-c2` de `src/server/dashboard.ts` para horas e custos por origem, preservando argumentos e filtros.
+- **B-4** [pedido: "números, gráficos e frases sejam legíveis"] Ausências mostram o motivo; estimativas aparecem marcadas como estimativa.
+- **B-5** [pedido: "Este contrato cobre só a primeira folha (`tokenomics-topo`)"] Preservar seções atuais abaixo da abertura; manter legibilidade em 390 px e 1272 px, pt/es/en e temas claro/escuro.
+- **B-6** [pedido: "textos e seções existentes ficam na tarefa 385"] Limitar esta folha à abertura; usar fixtures sintéticas nos testes e não publicar dados privados.
 
 ## Bordas
-- **E-1 filtro.** [pedido: "o tokenomics está filtrado por factory"] A factory selecionada não mostra métricas/frases do recorte geral como se fossem dela (B-1, B-2).
-- **E-2 sem_factory.** [pedido: "tudo bem controlado"] Conteúdo sem vínculo recebe rótulo explícito e não entra silenciosamente no recorte filtrado; o global mantém esse custo no numerador (B-2).
-- **E-3 sem_dado.** [pedido: "o texto não fica perfeito"] Recorte vazio ou esparso explica ausências; estimativas são rotuladas (B-4).
-- **E-4 origem.** [pedido: "tudo bem controlado, a qualidade do que estamos passando"] Conta e totais por origem correspondem ao cartão Dashboard para os mesmos filtros (B-3).
-- **E-5 responsivo.** [pedido: "melhore"] Conteúdo legível em 390 px e 1272 px, pt/es/en, tema claro/escuro (B-5).
-- **E-6 legado.** [pedido: "pode continuar tudo automaticamente sem mim"] Seções atuais seguem presentes abaixo do topo (B-5).
-- **E-7 privacidade.** [pedido: "tudo bem controlado"] Fixtures de teste sintéticas; fotos de aceite A-4 usam dados reais (B-6).
+- entrada: [pedido: "números, gráficos e frases"] pouco dado e ausência com motivo (eval_1).
+- legado: [pedido: "seções existentes ficam na tarefa 385"] preservar soma diária e total por origem (eval_1).
+- colisao: [pedido: "filtro de factory"] fábrica filtrada e global não misturam recortes (eval_1).
+- tempo: [pedido: "coerentes com período"] janela selecionada é compartilhada por métricas e gráficos (eval_1).
+- falha: [pedido: "frases sejam legíveis"] campo ausente e estimativa aparecem identificados (eval_1).
+- real: [pedido: "conforme amostra aprovada"] fotos de A-4 com dados reais no desktop/celular e temas claro/escuro (eval_2).
 
 ## A-n
 - **A-1.** No mesmo período, sem filtro e com factory, os quatro números e totais do topo batem com `/api/dashboard` e `/api/tokenomics`; somas por dia e origem fecham o total. Prova: `npx playwright test tests/e2e/tokenomics-topo.spec.ts`.
@@ -89,7 +88,7 @@ Partir de `origin/painel-v1`. Seguir CSS da amostra aprovada: Geist/Inter/system
 ```bash
 set -o pipefail
 export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib"
-npx next build 2>&1 | tee /tmp/tokenomics-topo-build.log
+npm run build 2>&1 | tee /tmp/tokenomics-topo-build.log
 npx playwright test tests/e2e/tokenomics-topo.spec.ts 2>&1 | tee /tmp/tokenomics-topo-eval.log
 ```
 
@@ -152,6 +151,7 @@ Reverter somente alterações da abertura desta folha se os valores divergirem d
 - `Dashboard.tsx`, `dashboard.css`, `Lista.tsx`.
 - `GiroCompleto`, `giro.css`, `giro.json`, `giro.ts`.
 - Dados privados/reais.
+- `src/lib/*`, `src/server/label.ts`, `src/server/derive.ts` e os testes existentes.
 
 ## Open Questions
 (none)
@@ -161,19 +161,3 @@ Reverter somente alterações da abertura desta folha se os valores divergirem d
 - worker: Clara | especialista-telas
 - juiz: Bruno | agentspec:python:code-reviewer
 
-## Rollback Plan
-
-Reverter os arquivos da folha; estacionar com contexto.
-
-## Observability Hooks
-(none)
-
-## Anti-Patterns
-- editar qualquer teste existente ou os dois testes da folha
-- mexer em tela, dado ou estilo que o contrato não cita; cor fixa nova
-
-## Do-Not-Touch
-- `src/lib/*`, `src/server/label.ts`, `src/server/derive.ts`, os testes
-
-## Open Questions
-(none)
