@@ -35,6 +35,13 @@ tests:
 signed_off_by: supervisor:Gil
 signed_off_at: 2026-12-27T19:57:15Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:576feb96c9577bf2236e1568c66ef5d0966ffa4a89041de87f46020fa496e9ad
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-27T19:59:35Z
+accepted_tier: 1
+accepted_attempt_id: 923f67ea-d582-4e48-a6cc-bd700b298bc8
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:576feb96c9577bf2236e1568c66ef5d0966ffa4a89041de87f46020fa496e9ad
+acceptance_record_digest: sha256:86d17d90cf8582137d7d9b354537b00473530b6538ce6c75050ec26316c0a038
 ---
 Papel: worker Rui | agentspec:python:code-cleaner.
 
