@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-27T01:34:26Z
-graph_revision_digest: sha256:630f60dc81c00d4c3ff24e341a0d5319718a943a9d6ab1bfbe1227970f42d571
+graph_revision_digest: sha256:91f036d28c04691ff9d8e5f6360e48dc217a70ac14a08e5f8afcfcf422150fd2
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1951,6 +1951,12 @@ tasks:
   validator_version: 2
 - id: T-20261222-engenheiro-avisos-d
   path: cvg/tasks/T-20261222-engenheiro-avisos-d.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-27T01:34:26Z
+  validator_version: 2
+- id: T-20261222-epico-edicao-pendente-c2
+  path: cvg/tasks/T-20261222-epico-edicao-pendente-c2.md
   status: ready
   effort: S
   last_validated: 2026-12-27T01:34:26Z
@@ -3997,6 +4003,7 @@ ready_queue:
   - T-20261222-desenho-em-cada-tela
   - T-20261222-detalhe-idioma-d
   - T-20261222-engenheiro-avisos-d
+  - T-20261222-epico-edicao-pendente-c2
   - T-20261222-equipe-conta
   - T-20261222-equipe-prova
   - T-20261222-equipe-unidades-c2
@@ -4261,8 +4268,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 611
-  ready: 582
+  total: 612
+  ready: 583
   in_progress: 0
   blocked: 0
   done: 0

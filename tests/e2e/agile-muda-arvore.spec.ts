@@ -129,6 +129,48 @@ test("AM-6b (A-9, R-9): o servidor responde 500 ao criar; o diálogo fica aberto
   await expect(dialogo).toBeHidden();
 });
 
+test("AM-10 (A-4, gravação pendente): editar durante o POST preserva o texto novo sem perder a criação", async ({ page, start }) => {
+  const app = await start();
+  const { gravacoes } = await abreArvore(page, app, "pt");
+  let iniciou!: () => void;
+  const postIniciado = new Promise<void>((resolve) => { iniciou = resolve; });
+  let libera!: () => void;
+  const respostaPost = new Promise<void>((resolve) => { libera = resolve; });
+  await page.route("**/api/agile/epicos", async (r) => {
+    if (r.request().method() !== "POST") return r.fallback();
+    iniciou();
+    await respostaPost;
+    return r.fallback();
+  });
+  const dialogo = await novoEpico(page, "Padaria");
+  const nome = dialogo.getByLabel(TEXTO.pt.nome);
+  const objetivo = dialogo.getByLabel(TEXTO.pt.obj);
+  await nome.fill("Épico inicial");
+  await objetivo.fill("Objetivo inicial");
+  const botaoCriar = dialogo.getByRole("button", { name: TEXTO.pt.cria });
+  await botaoCriar.click();
+  await postIniciado;
+  if (!(await nome.isEditable())) {
+    await expect(objetivo).not.toBeEditable();
+    // Bloquear edição é aceitável quando a ação iniciada termina; os campos continuam identificados.
+    await expect(nome).toHaveAccessibleName(TEXTO.pt.nome);
+    await expect(objetivo).toHaveAccessibleName(TEXTO.pt.obj);
+    libera();
+    await expect(dialogo).toBeHidden();
+  } else {
+    // Com edição disponível, o texto digitado durante o POST não pode sumir quando ele responde.
+    await nome.fill("Nome editado durante a gravação");
+    await objetivo.fill("Objetivo editado durante a gravação");
+    libera();
+    await expect.poll(async () => !(await dialogo.isVisible()) || await botaoCriar.isEnabled()).toBe(true);
+    await expect(dialogo).toBeVisible();
+    await expect(nome).toHaveValue("Nome editado durante a gravação");
+    await expect(objetivo).toHaveValue("Objetivo editado durante a gravação");
+  }
+  expect(gravacoes).toHaveLength(1);
+  expect(gravacoes[0]!.corpo).toMatchObject({ factory: "padaria", nome: "Épico inicial", objetivo: "Objetivo inicial" });
+});
+
 for (const [largura, altura] of LARGURAS) {
   test(`AM-8d (A-12, A-13 no diálogo) a ${largura} × ${altura}: o diálogo cabe inteiro na janela, nada rola para o lado, as oito cores têm 44 px, e nos três idiomas nada do português fica`, async ({ page, start }) => {
     const app = await start();
