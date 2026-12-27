@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-27T01:34:26Z
-graph_revision_digest: sha256:287d784fe41ebe267828dff344369aa4a29fbd1e3ceede39b0ef71e148baadb0
+graph_revision_digest: sha256:a202e5c3d30866759ca97eea81ae78711455604fd0205dcc4c02d83dd0254492
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1735,6 +1735,12 @@ tasks:
   validator_version: 2
 - id: T-20261222-comentario-guarda-e-avisa-tela-d
   path: cvg/tasks/T-20261222-comentario-guarda-e-avisa-tela-d.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-27T01:34:26Z
+  validator_version: 2
+- id: T-20261222-comentario-preserva-rascunho
+  path: cvg/tasks/T-20261222-comentario-preserva-rascunho.md
   status: ready
   effort: S
   last_validated: 2026-12-27T01:34:26Z
@@ -3949,6 +3955,7 @@ ready_queue:
   - T-20261222-comentario-esperando
   - T-20261222-comentario-guarda-e-avisa-c2
   - T-20261222-comentario-guarda-e-avisa-tela-d
+  - T-20261222-comentario-preserva-rascunho
   - T-20261222-comentario-tipo-c2
   - T-20261222-como-copia
   - T-20261222-como-medido
@@ -4247,8 +4254,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 609
-  ready: 580
+  total: 610
+  ready: 581
   in_progress: 0
   blocked: 0
   done: 0
