@@ -1,5 +1,6 @@
 "use client";
 import "./trace-na-ordem.css";
+import "./trace-escala.css";
 import { useParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { t, traduz, type Chave } from "@/lib/idioma";
@@ -251,6 +252,24 @@ function Trace({ id }: { id: string }) {
     return () => mostraQuando(null);
   }, [quando, mostraQuando]);
 
+  // O Escape da seleção precisa existir também enquanto a página carrega: manter
+  // este hook acima dos retornos evita mudar a ordem dos hooks ao chegar o trace.
+  useEffect(() => {
+    if (sel === null || mais) return;
+    const esc = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      const linha = ul.current?.querySelector<HTMLElement>(`[data-testid="passo"][data-id="${CSS.escape(sel)}"]`);
+      if (!linha) return;
+      e.preventDefault();
+      setAbertas((a) => ({ ...a, [sel]: [] }));
+      setSel(null);
+      guarda(null);
+      linha.focus();
+    };
+    document.addEventListener("keydown", esc);
+    return () => document.removeEventListener("keydown", esc);
+  }, [sel, mais]);
+
   useEffect(() => {
     if (!mais) return;
     const esc = (e: globalThis.KeyboardEvent) => {
@@ -303,7 +322,6 @@ function Trace({ id }: { id: string }) {
     setAbertas((a) => ({ ...a, [p.id]: partes }));
     escolher(abriu ? p.id : partes.length === 0 && sel === p.id ? null : sel);
   };
-  const maximo = todos.reduce((n, p) => Math.max(n, p.duracaoMs ?? 0), 0);
   const temErro = todos.some((p) => p.erro);
   const proximoErro = () => {
     const depois = todos.slice(todos.findIndex((p) => p.id === sel) + 1).find((p) => p.erro) ?? todos.find((p) => p.erro);
@@ -385,6 +403,11 @@ function Trace({ id }: { id: string }) {
                 {t("Mostrar passos anteriores")}
               </button>
             )}
+            <div className="tno-eixo" aria-hidden="true">
+              <span />
+              <span />
+              <div className="tno-eixo-pista"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
+            </div>
             <ul ref={ul} aria-label={t("Passos")} data-testid="lista-passos" className="tno-lista">
               {itens.slice(inicio, inicio + PAGINA).map(({ p, nivel }) => (
                 <PassoLinha
@@ -392,10 +415,12 @@ function Trace({ id }: { id: string }) {
                   run={id}
                   p={p}
                   dados={passos}
+                  ordem={todos.findIndex((passo) => passo.id === p.id) + 1}
                   nivel={nivel}
                   abertas={abertasDe(p)}
                   escolhido={p.id === sel}
-                  maximo={maximo}
+                  inicioTrace={d.trace.startedAt}
+                  duracaoTrace={d.trace.durationMs}
                   recolhido={passa ? null : !!recolhidos[p.id]}
                   recolher={() => setRecolhidos((r) => ({ ...r, [p.id]: !r[p.id] }))}
                   abrir={(partes) => abrir(p, partes)}

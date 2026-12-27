@@ -176,5 +176,12 @@
   "Mostrar os {n} passos dentro": ["Mostrar los {n} pasos de dentro", "Show the {n} steps inside"],
   "Ocultar o passo dentro": ["Ocultar el paso de dentro", "Hide the step inside"],
   "Mostrar o passo dentro": ["Mostrar el paso de dentro", "Show the step inside"],
-  "duração total {d}": ["duración total {d}", "total duration {d}"]
+  "duração total {d}": ["duración total {d}", "total duration {d}"],
+  "Relações do passo": ["Relaciones del paso", "Step relationships"],
+  "Chamou": ["Llamó a", "Called"],
+  "Chamado por {nome} · span {id}": ["Llamado por {nome} · span {id}", "Called by {nome} · span {id}"],
+  "Chamou {nome} · span {id}": ["Llamó a {nome} · span {id}", "Called {nome} · span {id}"],
+  "Sem passo chamador": ["Sin paso llamador", "No caller step"],
+  "Nenhum passo chamado": ["Ningún paso llamado", "No called steps"],
+  "Voltar à linha": ["Volver a la línea", "Back to row"]
 }
