@@ -80,7 +80,31 @@ Retirar o aviso de vaga livre do Quadro sem espaço residual, preservando o resu
 
 ```bash
 eval_1() {
-  cd "$(git rev-parse --show-toplevel)" && npm run typecheck && npx vitest run tests/unit/fila-vagas.spec.ts --maxWorkers=2
+  cd "$(git rev-parse --show-toplevel)" || return 1
+  npm run typecheck && npx vitest run tests/unit/fila-vagas.spec.ts --maxWorkers=2 || return 1
+  python3 - <<'PY_CHECK'
+import json
+from pathlib import Path
+catalogo = json.loads(Path("src/i18n/principal.json").read_text())
+exclusivas = [
+    "Vaga livre {quando}: {motivo}",
+    "Vaga livre, sem a hora: {motivo}",
+    "a fila está vazia",
+    "falta memória na máquina",
+    "a vaga está guardada para outro projeto",
+    "a próxima da fila espera outra tarefa",
+    "a fila está abrindo a próxima",
+    "motivo não registrado pela fila",
+    "passou de 1 minuto",
+]
+presentes = [chave for chave in exclusivas if chave in catalogo]
+if presentes:
+    print("FALHA: chaves exclusivas do aviso ainda estão em src/i18n/principal.json:")
+    for chave in presentes:
+        print(f"  - {chave}")
+    raise SystemExit(1)
+print("OK: as duas frases de Vaga livre e todos os motivos exclusivos foram removidos do catálogo.")
+PY_CHECK
 }
 eval_2() {
   cd "$(git rev-parse --show-toplevel)" || return 1
