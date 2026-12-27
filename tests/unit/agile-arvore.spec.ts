@@ -367,11 +367,13 @@ test("AR-22 (E, D7) faixas da escala atual: por tamanho do nosso valor, com medi
 test("AR-23 (E, A-5, R-5) comparação com o dono: seu 1 de 1 a 5 e nosso 3, com 90 min medidos: você acima (subestimou), nós abaixo (superestimamos)", () => {
   // as três de tamanho 3 (AR-22) mais uma de 90 min (10:00Z a 11:30Z), nosso 3: 4 casos (90, 480, 600, 960), mediana 540, maior 960
   const base = tresConcluidas();
+  const escolhaAntesDoFecho = donos([371, 1, "cinco"]);
+  escolhaAntesDoFecho.pontos.set(371, { valor: 1, escala: "cinco", em: "2026-12-22T11:29:00Z" });
   const r = montaArvore(entrada({
     tarefas: [...base.tarefas, tarefa(371, { estado: "done", terminadaEm: "2026-12-22T11:30:00Z" })],
     eventos: [...base.eventos, comeca(371, "2026-12-22T10:00:00Z")],
     registro: reg({ historias: new Map([...base.registro.historias, [371, historia(371, null, medido(3))]]) }),
-    escolhas: donos([371, 1, "cinco"]),
+    escolhas: escolhaAntesDoFecho,
   }));
   expect(achada(r, 371)).toMatchObject({ medidoMin: 90, pontos: { valor: 1, escala: "cinco", mudado: { factory: 3 } } });
   expect(achada(r, 371).comparacao).toEqual({ voce: "acima", nos: "abaixo", faixaVoce: { desde: 0, ate: 30 }, faixaNos: { desde: 540, ate: 960 } });
