@@ -18,7 +18,7 @@ creates_paths:
   - src/server/agile/proposta.ts
   - tests/unit/proposta-regra-395.spec.ts
 source_note: "F18a proposta-regra"
-created: 2026-12-27T08:50:29Z
+created: 2026-12-27T08:53:58Z
 tags: []
 owner: (none)
 priority: P1
@@ -58,7 +58,7 @@ Parte 1 da spec 395 v2: A-1 a A-4. A-5/A-6 e chamada direta ao modelo pertencem 
 - **B-2** [pedido: "a AI ajuda a decidir"] A rota `POST /api/agile/proposta`, se incluída, recebe apenas `{ spec: string }`, monta o catálogo no servidor e chama a dependência simulada interna; rejeita chaves extras e nunca aceita resposta simulada, callback ou catálogo do cliente como autoridade. A interface simulada é injetável para teste e não implementa chamada real ao modelo.
 - **B-3** [pedido: "em que ordem"] Uma resposta válida cobre todo trecho relevante da spec, referencia apenas trechos existentes, tem pontos na escala do projeto, dependências existentes sem ciclo e ordem topológica. Cada divisão traz motivo, pronto-quando e resumo. Item de catálogo existente não é duplicado; épico existente é vinculado com justificativa quando couber.
 - **B-4** [pedido: "Specs"] Texto da spec, inclusive instruções embutidas, é dado não confiável. Resposta malformada, referência inexistente, cobertura faltante/órfã, ciclo, ordem impossível ou escala inválida retorna erro estruturado e nunca proposta válida.
-- **B-5** [pedido: "sem que nada seja criado"] Executar proposta não escreve painel, registro, arquivo nem entidade; A-4 compara os arquivos do painel e registro byte a byte antes/depois.
+- **B-5** [pedido: "vai trazer Specs, e se uma spec tiver tarefas grande demais para serem apenas Histórias ou Sub-Histórias, a AI ajuda a decidir Quais Épicos podem ser criados, em que ordem, para executar as tarefas de forma ótima."] Executar proposta não escreve painel, registro, arquivo nem entidade; A-4 compara os arquivos do painel e registro byte a byte antes/depois.
 
 ## Bordas
 - entrada: spec vazia e resposta simulada malformada retornam erro estruturado (eval_1)
