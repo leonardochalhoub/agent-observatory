@@ -32,9 +32,9 @@ execution_backend: any
 signed_off: true
 signed_off_by: supervisor:Gael
 signed_off_at: 2026-12-27T18:25:41Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-27T18:29:36Z
 evidence_refs: []
 
 titulo: "Abrir da faixa cada tarefa que está com o SUPERVISOR"
@@ -42,6 +42,10 @@ tests:
   paths:
     - tests/unit/fluxo-supervisor-links.spec.ts
 signed_off_sig: hmac-sha256-v3:705d1b9b:9cbb1a53229fddfdf3cf259cb007b2ad2464d1a015c9d414c6d617df02fa4a5c
+accepted_tier: 1
+accepted_attempt_id: a8922308-d625-4da0-82a7-3c875e7e2b1f
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:9cbb1a53229fddfdf3cf259cb007b2ad2464d1a015c9d414c6d617df02fa4a5c
+acceptance_record_digest: sha256:a78b0b13a9548fc2cb16a6f3787c91f2cb48cb62783cba7fcc4d44cf0dcf1edb
 ---
 Papel: worker Nina | especialista-telas.
 
