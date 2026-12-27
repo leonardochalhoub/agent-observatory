@@ -38,9 +38,10 @@ tests:
   paths:
     - tests/e2e/um-supervisor.spec.ts
     - tests/e2e/agile-quadro-sprint.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Amélia
+signed_off_at: 2026-12-27T08:41:17Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:c486ed6749ae22954d784a5900b050bc152865b832463417148db199f7df1afd
 ---
 Papel: worker Luana | especialista-telas.
 
