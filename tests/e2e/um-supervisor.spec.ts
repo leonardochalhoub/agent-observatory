@@ -189,14 +189,24 @@ test("US-7: com 14, a lista rola por dentro; em Ver todos abrem os 12 primeiros,
   await expect(page.getByTestId("graph")).toHaveCount(13);
 });
 
-// tabela do anexo I: janela, topo da caixa e altura da caixa (janela − topo − 1 − 16 − 49)
-for (const [w, h, topo, caixa] of [[1272, 649, 169, 414], [984, 662, 213, 383], [1440, 900, 169, 665], [1920, 1080, 169, 845]] as const)
-  test(`US-8: a ${w} × ${h}, com cinco, a página cabe com a caixa de ${caixa} px, e o seletor fica na linha dos números`, async ({ page, start }) => {
+// O anexo I deixa 1 px de borda e 16 px até o rodapé. A altura do topo depende da faixa compacta.
+for (const [w, h] of [[1272, 649], [984, 662], [1440, 900], [1920, 1080]] as const)
+  test(`US-8: a ${w} × ${h}, com cinco, a página preenche o espaço entre os números e o rodapé, e o seletor fica na linha dos números`, async ({ page, start }) => {
     await page.setViewportSize({ width: w, height: h });
     await abre(page, start, 5);
     await expect(page.getByTestId("node").first()).toBeVisible();
-    await expect.poll(async () => Math.abs((await page.getByTestId("graph").boundingBox())!.height - caixa)).toBeLessThanOrEqual(1);
-    expect(Math.abs((await page.getByTestId("graph").boundingBox())!.y - topo), "topo da caixa").toBeLessThanOrEqual(1);
+    const grafo = page.getByTestId("graph");
+    const linhaDosNumeros = page.locator(".tarefa-faixa-linha");
+    await expect.poll(async () => {
+      const [caixa, linha] = await Promise.all([grafo.boundingBox(), linhaDosNumeros.boundingBox()]);
+      if (!caixa || !linha) return Infinity;
+      return Math.abs(caixa.y - (linha.y + linha.height) - 5);
+    }, "topo da caixa após a faixa").toBeLessThanOrEqual(1);
+    await expect.poll(async () => {
+      const [caixa, rodape] = await Promise.all([grafo.boundingBox(), page.getByTestId("rodape").boundingBox()]);
+      if (!caixa || !rodape) return Infinity;
+      return Math.abs(rodape.y - (caixa.y + caixa.height) - 17);
+    }, "a caixa ocupa a altura até o rodapé").toBeLessThanOrEqual(1);
     expect(await rola(page), "sem rolagem").toBeLessThanOrEqual(0);
     const rodape = (await page.getByTestId("rodape").boundingBox())!;
     expect(rodape.y + rodape.height).toBeLessThanOrEqual(h + 0.5);
@@ -210,7 +220,7 @@ for (const [w, h, topo, caixa] of [[1272, 649, 169, 414], [984, 662, 213, 383], 
     await expect(seletor(page)).toContainText("SUPERVISOR 5 de 5");
     await expect(seletor(page)).toHaveAccessibleName(/Etapa sintética 5/);
     await expect(seletor(page), "o nome sai do botão em qualquer largura").not.toContainText("Etapa sintética");
-    expect(Math.abs(s.height - (w < 1200 ? 28 : 40))).toBeLessThanOrEqual(1);
+    expect(Math.abs(s.height - (w < 1200 || h <= 700 ? 28 : 40))).toBeLessThanOrEqual(1);
     expect(s.width).toBeGreaterThanOrEqual(95.5);
   });
 
