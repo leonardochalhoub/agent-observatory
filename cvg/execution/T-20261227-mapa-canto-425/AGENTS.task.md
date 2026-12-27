@@ -4,7 +4,7 @@
 
 - **Spec (canonical):** `cvg/tasks/T-20261227-mapa-canto-425.md`
 - **Contract:** `cvg/execution/T-20261227-mapa-canto-425/execution-profile.yaml`
-- **Epoch:** `T-20261227-mapa-canto-425@c14dd1b5febc`
+- **Epoch:** `T-20261227-mapa-canto-425@bf49349848ec`
 - **Project conventions:** `CLAUDE.md` (read it once; it is the router)
 
 ## Goal

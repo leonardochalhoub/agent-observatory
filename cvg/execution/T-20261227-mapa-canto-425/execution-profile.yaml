@@ -11,7 +11,7 @@
         "epoch_change"
       ]
     },
-    "epoch": "T-20261227-mapa-canto-425@c14dd1b5febc",
+    "epoch": "T-20261227-mapa-canto-425@bf49349848ec",
     "grants": [
       {
         "capability": "fs.read",
@@ -297,7 +297,7 @@
     "id": "T-20261227-mapa-canto-425",
     "spec_ref": {
       "path": "cvg/tasks/T-20261227-mapa-canto-425.md",
-      "sha256": "c14dd1b5febc47575e30a6d3500348c7c75425fe2d2327a50e96b6a4cb63c3f4"
+      "sha256": "bf49349848ecb71a26c5cdd0561c0931c010ee043c02d4c52bf2ef6e34906e52"
     }
   },
   "topology": {
