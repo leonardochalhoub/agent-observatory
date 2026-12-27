@@ -1,7 +1,7 @@
 ---
 id: T-20261227-percurso-designer-420
 title: "consertar os tres pontos da Designer no percurso"
-titulo: "Mostrar Resposta registrada, passagens numeradas e mapa ligado no celular"
+titulo: "Resposta registrada, passagens numeradas e mapa ligado no celular"
 status: ready
 format_version: 3
 profile: standard
@@ -41,8 +41,8 @@ tests:
     - tests/unit/percurso.spec.ts
     - tests/e2e/teste-simples-percurso.spec.ts
 signed_off_by: supervisor:Teo
-signed_off_at: 2026-12-27T16:47:31Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:2215eb17e1f1b9bb8eddebaff54f5a05cac1562683837dbd5048be09e1d4c13f
+signed_off_at: 2026-12-27T16:49:45Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:f4f013941452a7967da7d71df5ca051d6ad415a1a0fd7f8ca0464ade6318e295
 ---
 Papel: worker Rui | frontend-developer.
 
