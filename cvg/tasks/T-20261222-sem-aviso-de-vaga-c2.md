@@ -36,9 +36,10 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Codex-367
+signed_off_at: 2026-12-27T01:18:23Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:a2bb2bd036728fced0f8636d0efd4e796038db060f9fe71157c347c030efaea8
 ---
 Papel: worker Luana | especialista-telas.
 
