@@ -3,7 +3,7 @@
 Painel local das arquiteturas e execuções de agentes: lê os registros do Claude Code, do Codex, do Orca e da Factory, grava num SQLite e mostra na web.
 Next.js 16, React 19 e TypeScript. Trate o repositório como público.
 
-Antes de agir, leia `.claude/rules/limites.md`: escopo, o que exige o ok do dono e o que nunca pode vazar.
+Antes de agir, leia `.claude/rules/limites.md`: escopo, o que exige a autorização da pessoa responsável pelo projeto e o que nunca pode vazar.
 
 ## Regras de trabalho
 
@@ -80,7 +80,7 @@ Se o navegador dos testes reclamar de `libasound.so.2`, aponte `LD_LIBRARY_PATH`
 | `finops` | FinOps | custo estimado, dia a dia, modelo e projeto |
 | `ingestao` | Ingestão | menu de três pontos |
 | `tarefas` | Tarefas | `tarefas/[numero]` é a página de uma tarefa (abas Arquitetura, Spec, Conversa) |
-| `tokenomics` | Tokenomics | horas de agente, horas do dono e custo |
+| `tokenomics` | Tokenomics | horas de agente, horas da pessoa responsável e custo |
 | `traces` | Traces | `traces/[id]` é a página de um trace (pedido, resposta, passos, JSON) |
 | `vigia` | Vigia | o que o Vigia fez, analisou e propôs; abre pelo link do cartão do olho, sem aba |
 | `src/app/teste-simples` | Teste Simples | pergunta pelo fluxo atual da Factory, resposta, tempos e histórico |
@@ -107,7 +107,7 @@ Procure antes de criar outra. Todo arquivo de `src/server` e dos adapters está 
 | `contas-tarefas.ts` | blocos "Quanto leva e quanto custa" do FinOps: medida, tempo de trabalho e papel |
 | `gastos.ts`, `camadas.ts` | Tokenomics: gastos do primeiro nível (chamadas por dia, factory, papel e quem) e o bloco "O que entra e o que sai" (tokens por factory e tarefa) |
 | `camadas-tempo.ts` | gráfico no tempo do bloco "O que entra e o que sai": entrada, saída e chamadas por balde (dia de São Paulo; em Hoje, a hora) |
-| `tokenomics.ts` | números medidos da Tokenomics (horas de agente, horas do dono, tarefas, custo) e estimativas |
+| `tokenomics.ts` | números medidos da Tokenomics (horas de agente, horas da pessoa responsável, tarefas, custo) e estimativas |
 | `codigo.ts` | linhas de código prontas por dia e por factory, lidas do git de cada pasta do registro (roda na thread do vigia) |
 | `agentes.ts` | conta por agente: uma linha por especialidade e papel, com as somas do FinOps |
 | `bots.ts` | conta por bot: gasto próprio, o que chamou (arestas `spawn`), modelos, onde, ferramentas e tarefas, com as somas do FinOps |
@@ -169,7 +169,7 @@ Procure antes de criar outra. Todo arquivo de `src/server` e dos adapters está 
 | `agile/pessoas.ts` | pessoas das histórias em `pessoas.json` (0600), reescrito inteiro a cada gravação |
 | `agile/subtarefas.ts` | subtarefas das histórias em `subtarefas.jsonl` (só cresce); os pontos delas não somam no épico |
 | `painel-arquivo.ts` | ordem do quadro, tag Revisão, pontos e épicos guardados pelo painel em `painel.jsonl` |
-| `comentarios.ts` | comentário do dono numa tarefa: guarda no painel e, se pedido e ligado, avisa o bot dono pelo Orca (até 10 avisos por hora) |
+| `comentarios.ts` | comentário da pessoa responsável pelo projeto numa tarefa: guarda no painel e, se pedido e ligado, avisa o bot responsável pelo Orca (até 10 avisos por hora) |
 
 - Dado de pessoa (nome, papel, contato) mora só em `pessoas.json`, na pasta de `OBS_AGILE`, fora do repositório: não vai para log, outra resposta, outro arquivo nem pedido a agente.
 - Número na tela tem fonte que a pessoa abre (`/api/provenance`, `components/Provenance.tsx`).
@@ -193,7 +193,7 @@ Testes que varrem o repositório, em `tests/unit`:
 ## Documentação e versão
 
 - README em três idiomas: `README.md` (inglês), `README.pt-BR.md` e `README.es.md`. Mudou comando, campo ou aba, mude nos três.
-- Fotos em `docs/img`, só com dados inventados. A capa do README é a única exceção, e só com ok do dono.
+- Fotos em `docs/img`, só com dados inventados. A capa do README é a única exceção, e só com autorização da pessoa responsável pelo projeto.
 - O total de horas fica em `docs/horas.json` e nos três README. `npm run horas` lê o banco (`OBS_DB`, só leitura) e atualiza os quatro: não edite o número à mão. `npm version` e a entrega com versão nova (`factory/versao.sh`) chamam esse comando, e um teste reprova versão sem horas novas.
 
 ## Armadilhas
@@ -207,9 +207,9 @@ Testes que varrem o repositório, em `tests/unit`:
 
 ## Nunca
 
-- Escrever nas fontes (sessões, registros, Orca), a não ser a exceção do aviso ao bot: o painel manda mensagem ao bot dono pelo Orca (`orca orchestration send`), só quando o dono marca "Avisar o bot" num comentário (spec 320).
+- Escrever nas fontes (sessões, registros, Orca), a não ser a exceção do aviso ao bot: o painel manda mensagem ao bot responsável pelo Orca (`orca orchestration send`), só quando a pessoa responsável pelo projeto marca "Avisar o bot" num comentário (spec 320).
 - Pôr dado real, segredo ou caminho pessoal em algo que vai para o repositório.
 - Codar produto sem contrato assinado, ou mergear com defeito conhecido.
 - Levar mudança para `main` antes do julgamento final.
-- Apagar ou sobrescrever dado sem o ok do dono.
+- Apagar ou sobrescrever dado sem a autorização da pessoa responsável pelo projeto.
 - Mostrar zero ou um palpite onde falta dado.

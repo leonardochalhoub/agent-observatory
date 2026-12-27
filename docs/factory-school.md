@@ -269,7 +269,7 @@ Mover banco e serviço para nuvem seria um próximo passo, não a configuração
 
 **Exemplo.** Os registros contam ciclos e estimam algumas chamadas, mas não medem quanto valor cada mudança trouxe para quem usa os produtos.
 
-**Explicação.** Há ciclos sem tentativa identificável e custos sem preço completo; O método não atribuiu custo a Luna. Preço de API e cobrança da assinatura são medidas distintas. Os quantis históricos descrevem aquela amostra, mas não predizem custo ou duração deste filtro. Tempos não foram controlados por tamanho, risco, ambiente, especialidade, qualidade do pedido ou espera. Modelos não foram distribuídos ao acaso, então os números não comparam eficácia nem provam que subir esforço causou aceite.
+**Explicação.** Há ciclos sem tentativa identificável e custos sem preço completo; o método não atribuiu custo a Luna. Preço de API e cobrança da assinatura são medidas distintas. Os quantis históricos descrevem aquela amostra, mas não predizem custo ou duração deste filtro. Tempos não foram controlados por tamanho, risco, ambiente, especialidade, qualidade do pedido ou espera. Modelos não foram distribuídos ao acaso, então os números não comparam eficácia nem provam que subir esforço causou aceite.
 
 Os três casos foram marcados como aceitos no registro final, mas a avaliação do juiz não rodou. Testes e checkout limpo são a evidência anotada, não aprovação de juiz. As 210 lições, 1.610 entradas e 11.033 referências contam reuso registrado, não leitura, compreensão, efeito ou redução de defeitos. Isso exigiria medir esses resultados diretamente.
 
