@@ -467,38 +467,52 @@ test("AQ-8 (A-7, R-8, R-9): agrupar por responsável troca as faixas; épico, pe
   await expect(coluna(page, "planejada")).toContainText("1 de 14");
 });
 
-test("AQ-9 (A-12, R-18): a 390 px as cinco colunas passam com o dedo, sem cabeçalho de faixa, com o épico no cartão e sem rolar para o lado; o primeiro cartão começa até 700 px do alto", async ({ page, start }) => {
-  const app = await start();
-  const { aviso } = await prepara(page);
-  await abre(page, app, aviso, "/agile?visao=quadro", 390, 780);
-  await quadroPronto(page);
-  // até 900 px o ensaio põe por=nada: uma só faixa, SEM cabeçalho (.qe-faixa-cab). Não há cabeçalho de faixa nem botão de faixa.
-  await expect(page.locator(".qe-faixa-cab")).toHaveCount(0);
-  await expect(page.locator("section.qe-faixa")).toHaveCount(1);
-  // R-14: as cinco células da faixa à vista, uma por situação; a faixa passa com o dedo (quadro-no-celular, QC-8)
-  await expect(page.locator(".qe-cel:visible")).toHaveCount(5);
-  // duas listas do aparelho (B-16): a de visões (select.agile-visao, value "quadro") e a de épicos; os botões de visão ficam escondidos (visoes.css, até 700 px)
-  await expect(page.getByRole("combobox", { name: "Visão", exact: true })).toBeVisible();
-  await expect(page.getByRole("combobox", { name: "Visão", exact: true })).toHaveValue("quadro");
-  await expect(page.locator(".agile-visoes")).toBeHidden();
-  await expect(page.getByLabel("Épico", { exact: true })).toBeVisible();
+for (const [idioma, lang, visao, epico, andamento] of [
+  ["pt", "pt-BR", "Visão", "Épico", "Em andamento"],
+  ["es", "es-ES", "Vista", "Épica", "En curso"],
+  ["en", "en-US", "View", "Epic", "In progress"],
+] as const) {
+  test(`AQ-9 (A-12, R-18) ${idioma}: cinco colunas a 390 px, sem rolagem lateral e primeiro cartão até 830 px`, async ({ page, start }) => {
+    const app = await start();
+    await page.context().addCookies([{ name: "obs-idioma-escolhido", value: idioma, url: app.url("/") }]);
+    const { aviso } = await prepara(page);
+    await abre(page, app, aviso, "/agile?visao=quadro", 390, 780);
+    await quadroPronto(page);
+    await expect(page.locator("html")).toHaveAttribute("lang", lang);
+    const pilula = page.locator(".faixa-pilula");
+    const aoVivo = page.locator(".faixa > .ao-vivo > button");
+    await expect(pilula).toBeVisible();
+    await expect(aoVivo).toBeVisible();
+    const [f, a] = await Promise.all([pilula.boundingBox(), aoVivo.boundingBox()]);
+    expect(f!.height).toBeGreaterThanOrEqual(44);
+    expect(a!.height).toBeGreaterThanOrEqual(44);
+    expect(Math.abs(f!.y - a!.y)).toBeLessThan(1);
+    // até 900 px o ensaio põe por=nada: uma só faixa, SEM cabeçalho (.qe-faixa-cab). Não há cabeçalho de faixa nem botão de faixa.
+    await expect(page.locator(".qe-faixa-cab")).toHaveCount(0);
+    await expect(page.locator("section.qe-faixa")).toHaveCount(1);
+    // R-14: as cinco células da faixa à vista, uma por situação; a faixa passa com o dedo (quadro-no-celular, QC-8)
+    await expect(page.locator(".qe-cel:visible")).toHaveCount(5);
+    // duas listas do aparelho (B-16): a de visões (select.agile-visao, value "quadro") e a de épicos; os botões de visão ficam escondidos (visoes.css, até 700 px)
+    await expect(page.getByRole("combobox", { name: visao, exact: true })).toBeVisible();
+    await expect(page.getByRole("combobox", { name: visao, exact: true })).toHaveValue("quadro");
+    await expect(page.locator(".agile-visoes")).toBeHidden();
+    await expect(page.getByLabel(epico, { exact: true })).toBeVisible();
 
-  await page.locator(".quadro-abas button", { hasText: "Em andamento" }).click();
-  await expect(page.locator(".quadro-abas button", { hasText: "Em andamento" })).toHaveAttribute("aria-pressed", "true");
-  // o 511 é do EP-1: o nome do épico aparece no cartão (.qe-epico, ensaio: comEpico quando a tela é estreita)
-  await expect(um(page, 511).locator(".qe-epico")).toHaveText(EP1);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  // primeiro cartão da coluna: até 520 px do alto da página (y da janela + o que rolou).
-  // SEM CONTA ESCRITA: o 520 é o da spec (B-16); a altura do cabeçalho até o primeiro cartão não foi medida. Se o eval passar de 520, o número sobe com a conta.
-  const primeiro = (await um(page, 511).boundingBox())!;
-  const rolou = await page.evaluate(() => window.scrollY);
-  // tarefa 305: a amostra aprovada põe a barra da sprint, o seletor de papel e os sinais acima das colunas; o limite de 520 da 280 era da tela sem eles.
-  // quadro-no-celular (B-5): a 390 as cinco opções, com o sinal e os nomes em 12 px, quebram em duas linhas de 44 px.
-  // conta medida no protótipo: topo das opções 503 + 92 (duas linhas) + 8 (vão) + 61 (cabeçalho das colunas) + 8 (respiro do cartão) = 672; 680 deixa 8 px
-  // medido: 742 com a linha "sem sprint aberta" (quadro-com-cartoes, B-1) e 813 com a cabeça da 341 (filtro em linha própria, alvos de 44 px e o Vigia sem margem negativa)
-  // 333: o total subiu para o cabeçalho do quadro (B-5) e a medida foi a 822; 830 deixa 8 px
-  expect(primeiro.y + rolou).toBeLessThanOrEqual(830);
-});
+    await page.locator(".quadro-abas button", { hasText: andamento }).click();
+    await expect(page.locator(".quadro-abas button", { hasText: andamento })).toHaveAttribute("aria-pressed", "true");
+    // o 511 é do EP-1: o nome do épico aparece no cartão (.qe-epico, ensaio: comEpico quando a tela é estreita)
+    await expect(um(page, 511).locator(".qe-epico")).toHaveText(EP1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    const primeiro = (await um(page, 511).boundingBox())!;
+    const rolou = await page.evaluate(() => window.scrollY);
+    // tarefa 305: a amostra aprovada põe a barra da sprint, o seletor de papel e os sinais acima das colunas; o limite de 520 da 280 era da tela sem eles.
+    // quadro-no-celular (B-5): a 390 as cinco opções, com o sinal e os nomes em 12 px, quebram em duas linhas de 44 px.
+    // conta medida no protótipo: topo das opções 503 + 92 (duas linhas) + 8 (vão) + 61 (cabeçalho das colunas) + 8 (respiro do cartão) = 672; 680 deixa 8 px
+    // medido: 742 com a linha "sem sprint aberta" (quadro-com-cartoes, B-1) e 813 com a cabeça da 341 (filtro em linha própria, alvos de 44 px e o Vigia sem margem negativa)
+    // 333: o total subiu para o cabeçalho do quadro (B-5) e a medida foi a 822; 830 deixa 8 px
+    expect(primeiro.y + rolou).toBeLessThanOrEqual(830);
+  });
+}
 
 test("AQ-10 (A-6, R-7): rolando 600 px a 1272 × 649, os nomes das colunas ficam no alto e o nome da faixa logo abaixo deles", async ({ page, start }) => {
   const app = await start();
