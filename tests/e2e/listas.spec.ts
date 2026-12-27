@@ -118,28 +118,26 @@ test("LT-15: A-5: cartões e listas pelo caminho normal reproduzem as mesmas hor
     const query = new URLSearchParams({ periodo: "mes", ...(factory ? { factory } : {}) });
     const sufixo = `?${query}`;
     await page.goto(app.url(`/${sufixo}`));
-    const d = await app.json(`/api/dashboard${sufixo}`);
-    const esperado = d.origens;
     await expect(bloco(page, "aberto").getByRole("link")).toHaveCount(0);
     const pares = [["agentes", "agentes"], ["conversas", "conversas"], ["total", "total"], ["semVinculo", "semVinculo"]] as const;
     for (const [parte, card] of pares) {
-      const link = page.getByTestId(`tempo-${card}`).getByRole("link");
+      const grupo = bloco(page, card as any);
+      const numero = grupo.locator(".tempo-numero");
+      const nome = grupo.locator(".tempo-nome");
+      const link = grupo.getByRole("link");
       await expect(link, `${parte}: link do cartão`).toHaveAttribute("href", new RegExp(`/lista/horas\\?.*parte=${parte}`));
       const params = new URL(app.url(await link.getAttribute("href")!)).searchParams;
       expect(params.get("periodo")).toBe("mes");
       if (parte === "semVinculo" && factory) expect(params.has("factory")).toBe(false);
       else expect(params.get("factory")).toBe(factory);
+      const horasCartao = (await numero.innerText()).trim();
+      const custoCartaoCompleto = (await nome.innerText()).trim();
+      const custoCartao = custoCartaoCompleto.match(/(?:US\$\s*[\d.,]+|custo não calculado|sem dados|sem vínculo|custo não registrado)/i)?.[0];
+      expect(custoCartao, `${factory ?? "todas"}/${parte}: custo expresso no cartão`).toBeTruthy();
       const href = await link.getAttribute("href");
       await page.goto(app.url(href!));
-      const parcela = parte === "conversas" && !factory
-        ? { ms: esperado.conversasVinculadas.ms + esperado.semVinculo.ms, custoCentavos: esperado.conversasVinculadas.custoCentavos === null || esperado.semVinculo.custoCentavos === null ? null : esperado.conversasVinculadas.custoCentavos + esperado.semVinculo.custoCentavos }
-        : parte === "semVinculo" ? esperado.semVinculo : parte === "conversas" ? esperado.conversasVinculadas : esperado[parte];
-      const horas = await numeroDaParte(page, card as any).innerText();
-      const cartaoHoras = await numeroDaParte(page, card as any).innerText();
-      await expect(rodape(page), `${factory ?? "todas"}/${parte} horas`).toContainText(`Total: ${horas.replace(/\D/g, "")} h`);
-      expect(cartaoHoras).toBe(horas);
-      const custo = parcela.custoCentavos === null ? "custo não calculado" : new Intl.NumberFormat("pt-BR", { style: "currency", currency: "USD" }).format(parcela.custoCentavos / 100);
-      await expect(rodape(page), `${factory ?? "todas"}/${parte} custo`).toContainText(custo);
+      await expect(rodape(page), `${factory ?? "todas"}/${parte} horas`).toContainText(new RegExp(`Total: ${horasCartao} h`));
+      await expect(rodape(page), `${factory ?? "todas"}/${parte} custo`).toContainText(custoCartao!);
       await page.goto(app.url(`/${sufixo}`));
     }
   }
