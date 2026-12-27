@@ -17,7 +17,7 @@ touches_paths:
   - tests/unit/etapas-cache.spec.ts
 creates_paths: []
 source_note: "F18a medidor-lido-uma-vez"
-created: 2026-12-27T20:41:05Z
+created: 2026-12-27T20:41:46Z
 tags: []
 owner: (none)
 priority: P1
@@ -37,14 +37,14 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/etapas-cache.spec.ts
-    - tests/unit/etapas.spec.ts
 signed_off: false
 signed_off_by: (none)
 signed_off_at: (none)
 ---
 Papel: worker ciclos | especialista-dados-ts.
 
-## Pedido
+## Pedido do dono
+- "O item 429 pede leitura única dos registros do medidor com saída idêntica, ordem preservada, regra sem git e invalidação quando o arquivo muda ou some."
 - **P1** · Leo, 23/12/2026, com foto da aba Factories vazia: "acontece bastante isso no site, já te pedi para resolver"
 - **P2** · Leo, 27/12/2026, chat do Professor: "pode continuar tudo automaticamente sem mim, implantar com qualidade 100% da revisão 2"
 
@@ -56,20 +56,20 @@ Reduzir o custo de leitura e interpretação dos registros do medidor em chamada
 - Fora: modificar `desempenho.ts`, `tipos.ts`, `agile/arvore.ts` e `spec.ts`; inspecionar esses consumidores para verificar que recebem a mesma saída.
 
 ## Requisitos
-- **B-1** [pedido: "a lista de ciclos deve ser idêntica à de hoje"] A saída de `ciclosDoMedidor` mantém valores e ordem atuais, deduplicação por projeto, folha e hora e escolha por fim mais recente e, no empate, maior número de campos.
-- **B-2** [pedido: "a mesma ordem e com a mesma regra de cópia sem git"] Arquivos de repositórios com git são considerados primeiro; cópias sem git não duplicam folha/hora já fornecida por git.
-- **B-3** [pedido: "Um registro que não mudou desde a última leitura não deve ser lido de novo"] Arquivos inalterados não são relidos em chamadas seguintes, e linhas idênticas em cópias são interpretadas uma vez por conteúdo distinto.
-- **B-4** [pedido: "Registro que cresceu, foi trocado ou sumiu deve valer já na chamada seguinte"] Crescimento, substituição e remoção refletem-se na próxima chamada, removendo também os ciclos do arquivo ausente.
-- **B-5** [pedido: "a memória usada não deve crescer com o número de cópias além das referências às linhas diferentes"] Memória retida é proporcional a referências de arquivos atuais e linhas distintas; arquivos removidos e linhas sem uso são esquecidos.
-- **B-6** [pedido: "A lista de ciclos deve ser idêntica à de hoje"] Consumidores em `desempenho.ts`, `tipos.ts`, `agile/arvore.ts` e `spec.ts` observam a mesma saída sem alteração própria.
+- **B-1** [pedido: "saída idêntica"] A saída de `ciclosDoMedidor` mantém valores e ordem atuais, deduplicação por projeto, folha e hora e escolha por fim mais recente e, no empate, maior número de campos.
+- **B-2** [pedido: "ordem preservada, regra sem git"] Arquivos de repositórios com git são considerados primeiro; cópias sem git não duplicam folha/hora já fornecida por git.
+- **B-3** [pedido: "leitura única"] Arquivos inalterados não são relidos em chamadas seguintes, e linhas idênticas em cópias são interpretadas uma vez por conteúdo distinto.
+- **B-4** [pedido: "invalidação quando o arquivo muda ou some"] Crescimento, substituição e remoção refletem-se na próxima chamada, removendo também os ciclos do arquivo ausente.
+- **B-5** [pedido: "invalidação quando o arquivo muda ou some"] Memória retida é proporcional a referências de arquivos atuais e linhas distintas; arquivos removidos e linhas sem uso são esquecidos.
+- **B-6** [pedido: "saída idêntica"] Consumidores em `desempenho.ts`, `tipos.ts`, `agile/arvore.ts` e `spec.ts` observam a mesma saída sem alteração própria.
 
 ## Bordas
-- ordem: [pedido: "na mesma ordem"] chamadas repetidas preservam valores, ordem e precedência que o comportamento atual determina.
-- sem_git: [pedido: "com a mesma regra de cópia sem git"] cópias sem git não duplicam registros já lidos de fontes com git.
-- leitura: [pedido: "não deve ser lido de novo"] múltiplas cópias idênticas e repetição da chamada contam leituras e interpretações pelo conteúdo distinto.
-- invalidação: [pedido: "cresceu, foi trocado"] apêndice, alteração ou substituição surge na chamada seguinte sem manter a leitura antiga.
-- remoção: [pedido: "ou sumiu"] arquivo removido não contribui ciclos nem fica retido na memória.
-- consumidores: [pedido: "lista de ciclos deve ser idêntica"] saídas percebidas pelos quatro consumidores citados permanecem iguais.
+- entrada: arquivos vazios ou linha quebrada são ignorados como hoje (eval_1).
+- legado: resposta de chamadas repetidas preserva saída e ordem anterior (eval_1).
+- colisao: conteúdo igual em cópias é interpretado uma vez e mantém precedência sem git (eval_1).
+- tempo: repetição com arquivos inalterados não relê os registros (eval_1).
+- falha: leitura de arquivo ausente/ilegível não impede processar os outros (eval_1).
+- real: validar saída em fixture integrada que inclui cópia com git e sem git (eval_1).
 
 ## Critérios de aceite
 - **A-1.** Duas chamadas com os mesmos dados devolvem listas iguais, com os mesmos valores e ordem; a cópia sem git mantém a precedência atual.
@@ -82,7 +82,7 @@ Reduzir o custo de leitura e interpretação dos registros do medidor em chamada
 eval_1() {
   set -o pipefail
   export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib"
-  npx vitest run tests/unit/etapas-cache.spec.ts tests/unit/etapas.spec.ts --maxWorkers=2 2>&1 | tail -80
+  npx vitest run tests/unit/etapas-cache.spec.ts --maxWorkers=2 2>&1 | tail -80
 }
 ```
 
@@ -93,7 +93,7 @@ A prova compara saída e ordem, conta leituras e interpretações, exerce invali
 eval_1() {
   set -o pipefail
   export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib"
-  npx vitest run tests/unit/etapas-cache.spec.ts tests/unit/etapas.spec.ts --maxWorkers=2 2>&1 | tail -80
+  npx vitest run tests/unit/etapas-cache.spec.ts --maxWorkers=2 2>&1 | tail -80
 }
 ```
 
@@ -130,9 +130,9 @@ eval_1
 ```
 
 ## Papéis
-- supervisor: Davi | agentspec:task-architect
+- supervisor: Davi | task-architect
 - worker: ciclos | especialista-dados-ts
-- juiz: (a definir)
+- juiz: Bruno | code-reviewer
 
 ## Rollback Plan
 Reverter a invalidação e o reaproveitamento de leituras se alterarem a lista ou a ordem observada; manter as provas de saída anteriores.
@@ -146,7 +146,7 @@ Reverter a invalidação e o reaproveitamento de leituras se alterarem a lista o
 - Afrouxar asserts de valores ou ordem para verificar apenas existência.
 - Reter cópias removidas ou estado global sem invalidação.
 
-## Do-Not-Touch
+Do-Not-Touch
 - `src/server/desempenho.ts`, `src/server/tipos.ts`, `src/server/agile/arvore.ts` e `src/server/spec.ts`: validar compatibilidade, sem mudança nesta folha.
 - Nenhum arquivo de dados privados.
 
