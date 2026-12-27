@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-27T01:40:44Z
-graph_revision_digest: sha256:f7f06304e1c50fd21d33ade45374c9cd264eeabec50583a616387510fe99fd1b
+graph_revision_digest: sha256:058e6b290c45bc701a46da3eb80da63846a760328aaf7292b3be501c0033c014
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -2921,6 +2921,12 @@ tasks:
   effort: S
   last_validated: 2026-12-27T01:40:44Z
   validator_version: 2
+- id: T-20261222-sem-aviso-de-vaga-c2
+  path: cvg/tasks/T-20261222-sem-aviso-de-vaga-c2.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-27T01:40:44Z
+  validator_version: 2
 - id: T-20261222-sem-voltar
   path: cvg/tasks/T-20261222-sem-voltar.md
   status: ready
@@ -4164,6 +4170,7 @@ ready_queue:
   - T-20261222-seletor-bonito
   - T-20261222-seletor-cabe-no-botao
   - T-20261222-seletor-sem-corte
+  - T-20261222-sem-aviso-de-vaga-c2
   - T-20261222-sem-voltar
   - T-20261222-sigla-agile
   - T-20261222-sigla-base-c2
@@ -4268,8 +4275,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 612
-  ready: 583
+  total: 613
+  ready: 584
   in_progress: 0
   blocked: 0
   done: 0
