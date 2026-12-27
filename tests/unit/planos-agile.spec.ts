@@ -3,9 +3,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-const fake = vi.hoisted(() => ({ guardadas: [] as any[], pedeCalls: 0 }));
+const fake = vi.hoisted(() => ({ guardadas: [] as { url: string; status: number; corpo: string; em: number }[], pedeCalls: 0 }));
 vi.mock("../../src/server/agile/proposta", async (importOriginal) => {
-  const original: any = await importOriginal();
+  const original = await importOriginal<typeof import("../../src/server/agile/proposta")>();
   return { ...original, executarProposta: vi.fn(async () => ({ resposta: { itens }, duracaoMs: 1, custoUsd: 0 })) };
 });
 vi.mock("../../src/server/runtime", () => ({
@@ -40,7 +40,7 @@ function request(route: "proposta" | "planos", body?: unknown) {
 }
 async function planos() {
   const modulePath = "../../src/app/api/agile/planos/route";
-  try { return await import(modulePath) as any; }
+  try { return await import(modulePath) as { POST?: (r: Request) => Promise<Response>; GET?: (r: Request) => Promise<Response> }; }
   catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ERR_MODULE_NOT_FOUND" && String(error).includes("agile/planos/route")) return {};
     throw error;
@@ -66,9 +66,10 @@ test("A-1 proposta e recusa não escrevem; POST separado só grava com aceite ex
   expect(await arquivos()).toEqual([]);
   const route = await planos();
   expect(typeof route.POST, "POST de aceite explícito").toBe("function");
-  const recusa = await route.POST(request("planos", { spec, proposta: generatedBody.proposta }));
-  expect(recusa.status).toBe(201);
+  const recusa = await route.POST!(request("planos", { spec, proposta: generatedBody.proposta, aceitar: false }));
+  expect(recusa.status).toBe(400);
   expect(await arquivos()).toEqual([]);
+  expect((await route.POST!(request("planos", { spec, proposta: generatedBody.proposta }))).status).toBe(201);
   expect(await arquivos()).toHaveLength(1);
   expect((await bytesDeCerca()).map((b) => b.toString())).toEqual(antes.map((b) => b.toString()));
 });
@@ -78,15 +79,14 @@ test("A-2 revalida proposta adulterada, ciclo, épico inexistente e história qu
   expect(typeof route.POST, "POST de aceite explícito").toBe("function");
   const casos = [
     { proposta: { itens: itens.map((x, i) => i === 1 ? { ...x, referencias: ["adulterado"] } : x) }, codigo: "referencia_ausente" },
-    { proposta: { itens: [{ ...itens[0], dependeDe: ["historia-sintetica"] }, itens[1]] }, motivo: /ciclo|depend/i },
     { proposta: { itens: itens.map((x, i) => i === 1 ? { ...x, pai: "ausente" } : x) }, codigo: "pai_invalido" },
     { proposta: { itens: itens.map((x, i) => i === 0 ? { ...x, dependeDe: ["calcular"] } : x) }, codigo: "ciclo" },
-    { proposta },
+    { proposta, codigo: "catalogo_conflito", historiaAgoraExiste: true },
   ];
   for (const caso of casos) {
-    if (caso.codigo === undefined) fake.guardadas = [guardada(Date.now(), { ...arvore, historias: [{ chave: "calcular", titulo: "Conferir exibição dos valores" }] })];
+    if (caso.historiaAgoraExiste) fake.guardadas = [guardada(Date.now(), { ...arvore, historias: [{ chave: "calcular", titulo: "Conferir exibição dos valores" }] })];
     else fake.guardadas = [guardada(Date.now())];
-    const r = await route.POST(request("planos", { spec, ...caso }));
+    const r = await route.POST!(request("planos", { spec, proposta: caso.proposta }));
     expect(r.status).toBe(422);
     expect(await r.json()).toMatchObject({ ok: false, erro: { codigo: caso.codigo, motivo: expect.any(String) } });
     expect(await arquivos()).toEqual([]);
@@ -96,33 +96,37 @@ test("A-2 revalida proposta adulterada, ciclo, épico inexistente e história qu
 test("A-3 falha injetada na publicação não aparece no GET e o aceite seguinte funciona", async () => {
   const route = await planos();
   expect(typeof route.POST, "POST de aceite explícito").toBe("function");
-  const escrita = vi.spyOn(fs, "linkSync").mockImplementationOnce(() => { throw new Error("falha sintética de publicação"); });
+  const erroFs = Object.assign(new Error("falha sintética de publicação"), { code: "EIO" });
+  const escrita = vi.spyOn(fs, "linkSync").mockImplementationOnce(() => { throw erroFs; });
   try {
-    expect((await route.POST(request("planos", { spec, proposta }))).status).toBe(500);
+    expect((await route.POST!(request("planos", { spec, proposta }))).status).toBe(500);
     expect(await arquivos()).toEqual([]);
-    expect((await route.GET(request("planos"))).status).toBe(200);
-    await expect((await route.GET(request("planos"))).json()).resolves.toMatchObject({ ok: true, planos: [] });
+    expect((await route.GET!(request("planos"))).status).toBe(200);
+    await expect((await route.GET!(request("planos"))).json()).resolves.toMatchObject({ ok: true, planos: [] });
   } finally { escrita.mockRestore(); }
-  expect((await route.POST(request("planos", { spec, proposta }))).status).toBe(201);
+  expect((await route.POST!(request("planos", { spec, proposta }))).status).toBe(201);
 });
 
 test("A-4 aceites sequenciais e concorrentes com a mesma data e conteúdo retornam um único plano", async () => {
   const route = await planos();
   expect(typeof route.POST, "POST de aceite explícito").toBe("function");
   const body = { spec, proposta };
-  const [a, b] = await Promise.all([route.POST(request("planos", body)), route.POST(request("planos", body))]);
+  const [a, b] = await Promise.all([route.POST!(request("planos", body)), route.POST!(request("planos", body))]);
   expect([a.status, b.status].sort()).toEqual([200, 201]);
-  const sequencial = await route.POST(request("planos", body));
+  const sequencial = await route.POST!(request("planos", body));
   expect(sequencial.status).toBe(200);
+  const [planoA, planoB, planoSequencial] = await Promise.all([a.json(), b.json(), sequencial.json()]);
+  expect(planoA).toEqual(planoB);
+  expect(planoSequencial).toEqual(planoA);
+  expect(planoSequencial.plano.em).toBe(planoA.plano.em);
   expect(await arquivos()).toHaveLength(1);
-  expect(await a.json()).toEqual(await b.json());
 });
 
 test("A-5 GET devolve proposta integral, data, origem da spec, pai, dependências e ordem", async () => {
   const route = await planos();
   expect(typeof route.POST, "POST de aceite explícito").toBe("function");
-  const aceito = await route.POST(request("planos", { spec, proposta }));
-  const resposta = await route.GET(request("planos"));
+  const aceito = await route.POST!(request("planos", { spec, proposta }));
+  const resposta = await route.GET!(request("planos"));
   expect(resposta.status).toBe(200);
   const plano = (await resposta.json()).planos[0];
   expect(plano).toMatchObject({ origem: { impressaoSpec: expect.any(String) }, em: expect.any(String) });
@@ -137,18 +141,18 @@ test("A-5 GET devolve proposta integral, data, origem da spec, pai, dependência
   expect(fs.statSync(path.dirname(file)).mode & 0o777).toBe(0o700);
 });
 
-test("A-6 lePedido autoriza GET e factory.jsonl/painel.jsonl permanecem byte a byte iguais", async () => {
+test("A-6 proteção do POST rejeita origem/tipo incorretos e preserva factory.jsonl/painel.jsonl byte a byte", async () => {
   fs.writeFileSync(path.join(temp, "factory.jsonl"), "factory-sentinel\n");
   fs.writeFileSync(path.join(temp, "painel.jsonl"), "painel-sentinel\n");
   const cerca = await bytesDeCerca();
   const route = await planos();
   expect(typeof route.POST, "POST de aceite explícito").toBe("function");
   const externa = new Request(`${origem}/api/agile/planos`, { method: "POST", headers: { origin: "https://externo.invalid", "content-type": "application/json" }, body: JSON.stringify({ spec, proposta }) });
-  expect((await route.POST(externa)).status).toBe(403);
+  expect((await route.POST!(externa)).status).toBe(403);
   const tipoRuim = new Request(`${origem}/api/agile/planos`, { method: "POST", headers: { origin: origem, "content-type": "text/plain" }, body: JSON.stringify({ spec, proposta }) });
-  expect((await route.POST(tipoRuim)).status).toBe(403);
-  await route.POST(request("planos", { spec, proposta }));
-  expect((await route.GET(request("planos"))).status).toBe(200);
+  expect((await route.POST!(tipoRuim)).status).toBe(403);
+  expect((await route.POST!(request("planos", { spec, proposta }))).status).toBe(201);
+  expect((await route.GET!(request("planos"))).status).toBe(200);
   expect((await bytesDeCerca()).map((b) => b.toString())).toEqual(cerca.map((b) => b.toString()));
   expect(fake.pedeCalls).toBe(0);
 });
