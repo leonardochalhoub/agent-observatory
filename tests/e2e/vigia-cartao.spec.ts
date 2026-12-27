@@ -21,7 +21,7 @@ function cena(instante = agora()) {
 test("B-1, B-3: só olho, custo e modelo, nos três idiomas; desligado, ligando e ligado têm desenhos diferentes", async ({ page, start }) => {
   const dir = cena();
   const app = await start({ env: { FABRICA_VIGIA_DIR: dir } });
-  for (const idioma of ["pt", "es", "en"]) {
+  for (const idioma of ["pt", "es", "en"] as const) {
     await page.context().addCookies([{ name: "obs-idioma-escolhido", value: idioma, url: app.origin }]);
     await page.goto(app.url("/"));
     const controle = page.getByTestId("vigia");
