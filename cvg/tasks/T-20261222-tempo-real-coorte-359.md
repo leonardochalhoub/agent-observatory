@@ -42,9 +42,10 @@ tests:
   paths:
     - tests/unit/factory-nas-contas-entrega.spec.ts
     - tests/unit/tempo-real-dados359.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Leo
+signed_off_at: 2026-12-27T02:27:25Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:1886d7645c29f59cf7277e16a4826ef8e182c7ba8c083a328f69871658560e22
 ---
 Papel: worker coorte | task-architect.
 
