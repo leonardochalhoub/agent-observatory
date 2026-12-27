@@ -1,5 +1,5 @@
 // F18a: as etapas XS e S de cada tarefa, lidas dos `factory/runs.jsonl` que a ingestão achou e ligadas à tarefa pela sessão. Só leitura.
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { dirname } from "node:path";
 import { nomeDoProjeto } from "./adapters/fabrica";
 import type { OrcaState } from "./adapters/orca";
@@ -64,8 +64,53 @@ function cicloDe(linha: Record<string, unknown>, projeto: string): CicloDoMedido
   };
 }
 
-/** Cada ciclo uma vez, pela chave (projeto, folha, hora de início); a cópia sem git não repete o que um repositório trouxe. */
+/** Arquivo lido pela última vez: a identidade de quando foi lido e as linhas. */
+interface Lido {
+  sig: string;
+  linhas: string[];
+}
+
+/** Cache do medidor de um banco: só o que a última listagem ainda usa (o que some é descartado a cada chamada). */
+interface Cache {
+  lidos: Map<string, Lido>;
+  medidas: Map<string, Record<string, unknown> | null>;
+  ultima: { chave: string; ciclos: CicloDoMedidor[] } | null;
+}
+const caches = new WeakMap<Db, Cache>();
+
+function cacheDo(db: Db): Cache {
+  const existente = caches.get(db);
+  if (existente) return existente;
+  const novo: Cache = { lidos: new Map(), medidas: new Map(), ultima: null };
+  caches.set(db, novo);
+  return novo;
+}
+
+/** Identidade do arquivo sem lê-lo: inode, tamanho, mtime e ctime em nanossegundos. ctime não se ajusta à mão, o que tira de tamanho e mtime a prova sozinha.
+ * Limite (troca deliberada): sem ler o conteúdo, uma escrita de mesmo tamanho no mesmo tique do relógio do kernel pode passar. Upgrade: hash do conteúdo se isso aparecer. */
+function assinatura(path: string): string {
+  const s = statSync(path, { bigint: true });
+  return `${s.dev}:${s.ino}:${s.size}:${s.mtimeNs}:${s.ctimeNs}`;
+}
+
+/** A linha lida uma vez por conteúdo, por qualquer cópia; quebrada vira null. */
+function medida(medidas: Cache["medidas"], bruta: string): Record<string, unknown> | null {
+  let linha = medidas.get(bruta);
+  if (linha === undefined) {
+    try {
+      linha = obj(JSON.parse(bruta));
+    } catch {
+      linha = null;
+    }
+    medidas.set(bruta, linha);
+  }
+  return linha;
+}
+
+/** Cada ciclo uma vez, pela chave (projeto, folha, hora de início); a cópia sem git não repete o que um repositório trouxe.
+ * Arquivo inalterado não é relido e, sem nenhuma mudança na lista, a resposta anterior volta. Arquivo removido sai do cache. */
 export function ciclosDoMedidor(db: Db): CicloDoMedidor[] {
+  const cache = cacheDo(db);
   const arquivos = (db.raw.prepare("SELECT path FROM cursor WHERE removed = 0 AND path LIKE '%/factory/runs.jsonl'").all() as { path: string }[])
     .map(({ path }) => {
       const pasta = dirname(dirname(path));
@@ -73,36 +118,46 @@ export function ciclosDoMedidor(db: Db): CicloDoMedidor[] {
     })
     // com git primeiro: a cópia só é lida depois de se saber o que os repositórios trouxeram
     .sort((a, b) => Number(a.principal === null) - Number(b.principal === null));
-  const comGit = new Set<string>();
-  const ciclos = new Map<string, CicloDoMedidor>();
+  const vistos: { path: string; sig: string; principal: string | null; projeto: string; linhas: string[] }[] = [];
   for (const { path, pasta, principal } of arquivos) {
-    let projeto: string;
-    let linhas: string[];
     try {
-      projeto = nomeDoProjeto(principal ?? pasta);
-      linhas = readFileSync(path, "utf8").split("\n");
+      const sig = assinatura(path); // antes da leitura: se o arquivo mudar no meio, a próxima chamada vê outra identidade
+      let arquivo = cache.lidos.get(path);
+      if (!arquivo || arquivo.sig !== sig) {
+        arquivo = { sig, linhas: readFileSync(path, "utf8").split("\n") };
+        cache.lidos.set(path, arquivo);
+      }
+      vistos.push({ path, sig, principal, projeto: nomeDoProjeto(principal ?? pasta), linhas: arquivo.linhas });
     } catch {
       continue; // arquivo ou repositório que sumiu: os outros continuam
     }
+  }
+  const presentes = new Set(vistos.map((v) => v.path));
+  for (const path of cache.lidos.keys()) if (!presentes.has(path)) cache.lidos.delete(path);
+  const chave = JSON.stringify(vistos.map(({ path, sig, principal, projeto }) => [path, sig, principal, projeto]));
+  if (cache.ultima?.chave === chave) return [...cache.ultima.ciclos];
+  const comGit = new Set<string>();
+  const ciclos = new Map<string, CicloDoMedidor>();
+  for (const { principal, projeto, linhas } of vistos) {
     for (const bruta of linhas) {
-      let linha: Record<string, unknown>;
-      try {
-        linha = obj(JSON.parse(bruta));
-      } catch {
-        continue; // linha vazia ou quebrada
-      }
+      const linha = medida(cache.medidas, bruta);
+      if (!linha) continue; // linha quebrada
       const hora = text(linha.started_at) ?? text(linha.ts) ?? text(linha.ended_at);
       const daFolha = JSON.stringify([text(linha.task_id) ?? text(linha.task), hora]);
       if (principal !== null) comGit.add(daFolha);
       else if (comGit.has(daFolha)) continue;
       const novo = cicloDe(linha, projeto);
       if (!novo) continue;
-      const chave = JSON.stringify([projeto, novo.etapa.folha, hora]);
-      const velho = ciclos.get(chave);
-      if (!velho || novo.etapa.fim > velho.etapa.fim || (novo.etapa.fim === velho.etapa.fim && novo.campos > velho.campos)) ciclos.set(chave, novo);
+      const chaveCiclo = JSON.stringify([projeto, novo.etapa.folha, hora]);
+      const velho = ciclos.get(chaveCiclo);
+      if (!velho || novo.etapa.fim > velho.etapa.fim || (novo.etapa.fim === velho.etapa.fim && novo.campos > velho.campos)) ciclos.set(chaveCiclo, novo);
     }
   }
-  return [...ciclos.values()];
+  const usadas = new Set(vistos.flatMap((v) => v.linhas));
+  for (const bruta of cache.medidas.keys()) if (!usadas.has(bruta)) cache.medidas.delete(bruta);
+  const resposta = [...ciclos.values()];
+  cache.ultima = { chave, ciclos: resposta };
+  return [...resposta];
 }
 
 /** Despachos de `meta.orca` por id (ref ou latest). */
