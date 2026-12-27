@@ -86,7 +86,7 @@ test("TAC-1: cabeçalho a 1272 × 649 nos dois temas: estado, papel em maiúscul
   }
 });
 
-test("TAC-6: a 984 × 662, só 'Quem pediu' cede no cabeçalho e a página não rola", async ({ page, start }) => {
+test("TAC-6: a 984 × 662, só 'Quem pediu' cede e é possível rolar até o fim do trace", async ({ page, start }) => {
   const app = await start();
   await page.setViewportSize({ width: 984, height: 662 });
   await cena(page, { trace: DO_TRACE, passos: passos() });
@@ -96,7 +96,14 @@ test("TAC-6: a 984 × 662, só 'Quem pediu' cede no cabeçalho e a página não 
   await expect(page.getByTestId("passo").first()).toBeVisible();
   expect(await cortados(page, '[data-testid="cab-l2"] > [data-dado], [data-testid="cab-l3"] > [data-dado]')).toEqual(["quem"]);
   expect((await caixaDe(page.getByTestId("cabecalho"))).height).toBeLessThanOrEqual(82);
-  expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  // r1-traces-d B-7: o trabalho inteiro fica preso no alto enquanto a página rola.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  const ultimo = page.getByTestId("passo").last();
+  await ultimo.scrollIntoViewIfNeeded();
+  await expect(ultimo).toBeInViewport();
+  const rodape = page.getByTestId("rodape");
+  await rodape.scrollIntoViewIfNeeded();
+  await expect(rodape).toBeInViewport();
 });
 
 test("TAC-12: 'Mais detalhes' abre um cartão logo abaixo do botão, por cima das colunas e numa coluna só, e nada sai do lugar; o valor longo quebra à direita; o Esc fecha; no celular ele abre acima da lista, inteiro, sem cobrir nada", async ({ browser, start }) => {
