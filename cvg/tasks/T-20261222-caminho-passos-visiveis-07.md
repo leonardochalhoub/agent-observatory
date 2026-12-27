@@ -57,12 +57,12 @@ Manter os cinco passos do caminho legíveis dentro da faixa estreita.
 - **B-2** [pedido: "os defeitos confirmados foram corrigidos"] A faixa não força rolagem lateral nem cresce para além da altura já aprovada. Mantenha ordenação, destino dos links, foco, cores e teclado. Preserve o menu de passos no celular e a data no Trace.
 
 ## Bordas
-- entrada: cinco passos com último nome bem comprido a 984 × 662.
-- legado: 1248 × 790 e caminho de Trace sem span inválido.
-- colisao: prefixo e separador não consomem toda a largura do texto.
-- tempo: a data da execução continua na faixa e a troca de rota preserva o recorte.
-- falha: span ausente não introduz passo falso.
-- real: navegue pelos links da cena real de AS-2 e meça AS-3 sem simular classes do CSS.
+- entrada: cinco passos com último nome bem comprido a 984 × 662. (eval_2)
+- legado: 1248 × 790 e caminho de Trace sem span inválido. (eval_2)
+- colisao: prefixo e separador não consomem toda a largura do texto. (eval_2)
+- tempo: a data da execução continua na faixa e a troca de rota preserva o recorte. (eval_2)
+- falha: span ausente não introduz passo falso. (eval_2)
+- real: navegue pelos links da cena real de AS-2 e meça AS-3 sem simular classes do CSS. (eval_2)
 
 ## Success Criteria
 
