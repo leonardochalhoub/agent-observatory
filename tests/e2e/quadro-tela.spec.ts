@@ -221,12 +221,12 @@ test("QT-5: só quem está em andamento gira, devagar e no sentido horário; dá
   // a pausa é a da pílula do quadro (folha ao-vivo-em-todas): para dados e movimento juntos
   await page.locator("[data-testid=faixa] .ao-vivo > button").click();
   await page.locator(".ao-pausa").click();
-  await expect(page.locator(".quadro-cab .ao-pilula")).toHaveAttribute("data-estado", "pausado");
+  await expect(page.locator("[data-testid=faixa] .ao-pilula")).toHaveAttribute("data-estado", "pausado");
   await page.keyboard.press("Escape");
   expect((await giros(page)).map((g) => g.estado)).toEqual(["paused", "paused", "paused"]);
   // R-7: a pausa não sobrevive a recarregar, e o quadro volta a girar
   await page.reload();
-  await expect(page.locator(".quadro-cab .ao-pilula")).toHaveAttribute("data-estado", "vivo");
+  await expect(page.locator("[data-testid=faixa] .ao-pilula")).toHaveAttribute("data-estado", "vivo");
   await expect.poll(async () => (await giros(page)).map((g) => g.estado), "depois de recarregar, o quadro volta a girar").toEqual(["running", "running", "running"]);
 
   // movimento reduzido no sistema: começa parado, e o cartão que muda não desliza, só ganha o contorno
