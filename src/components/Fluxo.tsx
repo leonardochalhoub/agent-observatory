@@ -182,21 +182,21 @@ function Numero({ etapa, unidade }: { etapa: Etapa; unidade?: [Chave, Chave] }) 
   );
 }
 
-/** A marca do percurso na ficha: o número da passagem onde a pergunta passou (sem ✓, que lê como aprovação), "Pergunta aqui" no último marco, "sem registro" na etapa pulada. */
-function Marca({ estado, passagem }: { estado: EstadoNaEtapa; passagem: number }) {
+/** A marca do percurso na ficha: o número da passagem onde a pergunta (ou o giro) passou (sem ✓, que lê como aprovação), "Pergunta aqui" ("Giro aqui" no giro) no último marco, "sem registro" na etapa pulada. */
+function Marca({ estado, passagem, giro }: { estado: EstadoNaEtapa; passagem: number; giro: boolean }) {
   if (estado === "pulada") return <span className="fluxo-percurso-marca fluxo-sem">{t("pulada: sem registro")}</span>;
   return (
     <span className="fluxo-percurso-marca">
       <span className="fluxo-passagem" data-passagem={passagem}>
         {passagem}
       </span>
-      {estado === "aqui" && ` ${t("Pergunta aqui")}`}
+      {estado === "aqui" && ` ${t(giro ? "Giro aqui" : "Pergunta aqui")}`}
     </span>
   );
 }
 
 /** A lista de uma etapa, em partes de dez. No percurso, a hora em que a pergunta passou por ela; em "Só este teste", só isso. */
-function Lista({ id, nome, etapa, fechar, siglas, percurso }: { siglas: Chaves; id: IdEtapa; nome: string; etapa: Etapa; fechar: () => void; percurso?: { passo: PassoDaPergunta | null; soTeste: boolean } }) {
+function Lista({ id, nome, etapa, fechar, siglas, percurso }: { siglas: Chaves; id: IdEtapa; nome: string; etapa: Etapa; fechar: () => void; percurso?: { passo: PassoDaPergunta | null; soTeste: boolean; etapas: readonly string[]; giro: boolean } }) {
   const [quantos, setQuantos] = useState(PARTE);
   return (
     <>
@@ -207,8 +207,8 @@ function Lista({ id, nome, etapa, fechar, siglas, percurso }: { siglas: Chaves; 
         </button>
       </h3>
       {/* só as etapas com fonte no percurso dizem "sem registro"; as outras não têm como provar */}
-      {percurso && (percurso.passo || (ETAPAS_DO_PERCURSO as readonly string[]).includes(id)) && (
-        <p>{percurso.passo ? t("Passou às {hora}", { hora: horaDeSaoPaulo(percurso.passo.hora) }) : t("sem registro nesta pergunta")}</p>
+      {percurso && (percurso.passo || percurso.etapas.includes(id)) && (
+        <p>{percurso.passo ? t("Passou às {hora}", { hora: horaDeSaoPaulo(percurso.passo.hora) }) : t(percurso.giro ? "sem registro neste giro" : "sem registro nesta pergunta")}</p>
       )}
       {!percurso?.soTeste && (etapa.n === null ? (
         <p>{t(id === "spec" || id === "aprova" || id === "plano" ? "sem dado: o painel não tem fonte para esta etapa" : "sem dado: a fonte desta etapa não foi lida")}</p>
@@ -280,8 +280,11 @@ export function Fluxo({ factory, percurso }: { factory?: string; percurso?: Perc
   const linhas = [...LINHAS, ...comDesvio, ...(respondida ? [TRECHO_RESPOSTA] : [])];
   const ultimo = passos.at(-1);
   const destino = respondida ? PARADAS.find((p) => p.id === "resposta") : PARADAS.find((p) => p.id === ultimo?.etapa);
+  // com a ordem das etapas no percurso, é o giro: as nove etapas e os textos de giro
+  const ordemDasEtapas = percurso?.etapas ?? ETAPAS_DO_PERCURSO;
+  const doGiro = percurso?.etapas !== undefined;
   const estadoDe = (id: IdEtapa): EstadoNaEtapa | null => {
-    const estado = estadoNaEtapa(passos, id);
+    const estado = estadoNaEtapa(passos, id, ordemDasEtapas);
     return respondida && estado === "aqui" ? "passou" : estado; // com resposta, a última etapa marcada já passou
   };
   const { escolha } = usePeriodo();
@@ -448,7 +451,7 @@ export function Fluxo({ factory, percurso }: { factory?: string; percurso?: Perc
                   </strong>
                   <span className="fluxo-sub">{t(f.sub)}</span>
                   {!soTeste && <Numero etapa={etapas[f.id]} unidade={f.unidade} />}
-                  {estado && <Marca estado={estado} passagem={passos.findIndex((p) => p.etapa === f.id) + 1} />}
+                  {estado && <Marca estado={estado} passagem={passos.findIndex((p) => p.etapa === f.id) + 1} giro={doGiro} />}
                 </button>
               );
             })}
@@ -568,7 +571,7 @@ export function Fluxo({ factory, percurso }: { factory?: string; percurso?: Perc
             etapa={etapas[aberta]}
             fechar={fechar}
             siglas={siglas}
-            percurso={percurso && { passo: passos.find((p) => p.etapa === aberta) ?? null, soTeste }}
+            percurso={percurso && { passo: passos.find((p) => p.etapa === aberta) ?? null, soTeste, etapas: ordemDasEtapas, giro: doGiro }}
           />
         )}
       </div>

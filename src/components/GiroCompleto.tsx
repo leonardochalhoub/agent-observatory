@@ -2,7 +2,9 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useIdioma } from "./Idioma";
 import { t, traduz, type Chave } from "@/lib/idioma";
+import { percursoDoGiro } from "@/lib/percurso";
 import type { Etapa, EtapaResumo, GiroResumo, Papel, UsoDoAgente } from "@/server/giro";
+import { Fluxo } from "./Fluxo";
 import "./giro.css";
 
 // a ordem é a de ETAPAS em src/server/giro.ts; repetida aqui para o navegador não carregar o pipeline do servidor
@@ -130,6 +132,8 @@ export function GiroCompleto() {
         </div>
       </form>
       {erro ? <p role="alert" className="giro-erro">{erro}</p> : null}
+
+      <Fluxo percurso={percursoDoGiro(atual)} />
 
       <ol className="giro-mapa" data-testid="giro-mapa">
         {etapas.map((e) => (
