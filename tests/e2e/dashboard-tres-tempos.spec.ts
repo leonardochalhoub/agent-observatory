@@ -1,4 +1,4 @@
-// Tarefa 312 (dashboard-tres-tempos), B-1 a B-16 e A-2 (SPEC_F100 v3): "Tempo dos agentes" é uma faixa de uma linha (40 px), em largura toda,
+// Tarefa 380 folha tempos-cartao, A-1 a A-4; geometria herdada de Tarefa 312 (SPEC_F100 v3): faixa de uma linha em largura toda,
 // abaixo dos quatro cartões, com três partes (agentes, fora das factories, tempo só aberto), barra de 4 px e um "?" que explica.
 // Dados inventados (fa-loja, sem-factory): a resposta de `/api/dashboard` é falsa (`cena`). Cada número tem a conta ao lado (hora = 3.600.000 ms).
 // Seis casos, cada um com a própria carga de página, para caber no orçamento de navegador da folha (até 3 min com os antigos).
@@ -9,7 +9,7 @@ import { cena, dashboardFalso } from "./dashboard-cena";
 import { abreTelaEm } from "./idioma-tela";
 
 const HORA = 3_600_000;
-// Dados inventados (A-1): agentes das factories 546 h; conversas com bots (fora das factories) 133 h; tempo só aberto 1.340 h.
+// Fixture A-1: agentes 546 h (54600¢), conversa ligada 0 h, sem vínculo 133 h (200¢), total 679 h (54800¢); execuções 7. Tempo aberto 1.340 h fica fora.
 // O título soma só o trabalho: 546 + 133 = 679 h. O parado (1.340 h) fica à vista, separado, e de fora da soma.
 // Total do período: 546 + 133 + 1.340 = 2.019 h = 2.019 × 3.600.000 ms.
 const TOTAL = 2019 * HORA;
@@ -18,13 +18,15 @@ const BOTS = 133 * HORA;
 
 /** Resposta de `/api/dashboard` com a conta acima. "fa-loja": 546 h de agentes em 600 h no total (54 h abertas). "sem-factory": 133 h de bots em 1.419 h (1.286 h abertas). 600 + 1.419 = 2.019 h. */
 function tresFalso(periodo = "semana", muda: Record<string, unknown> = {}) {
+  const origem = (ms: number | null, custoCentavos: number | null, estado = ms === null ? "sem-dados" : "com-dados") => ({ ms, custoCentavos, semPreco: 0, execucoes: ms === null ? 0 : 1, cobertura: { estado } });
   return dashboardFalso(periodo, {
     tempo: { ms: TOTAL, antes: null },
     trabalho: { ms: AGENTES + BOTS },
     custo: { nanoUsd: 12_000_000_000, antes: null, semPreco: 0, modelosSemPreco: [] },
+    origens: { agentes: origem(546 * HORA, 54600), conversasVinculadas: origem(0, 0, "zero"), semVinculo: origem(133 * HORA, 200, "sem-vinculo"), total: origem(679 * HORA, 54800) },
     porFactory: {
-      "fa-loja": { custo: { nanoUsd: 10_000_000_000, antes: null, semPreco: 0, modelosSemPreco: [] }, execucoes: { total: 5, antes: null }, tempo: { ms: 600 * HORA, antes: null }, aceite: { aceitas: 1, total: 2, antes: null }, trabalho: { ms: AGENTES } },
-      "sem-factory": { custo: { nanoUsd: 2_000_000_000, antes: null, semPreco: 0, modelosSemPreco: [] }, execucoes: { total: 2, antes: null }, tempo: { ms: 1419 * HORA, antes: null }, aceite: { aceitas: 0, total: 0, antes: null }, trabalho: { ms: BOTS } },
+      "fa-loja": { custo: { nanoUsd: 10_000_000_000, antes: null, semPreco: 0, modelosSemPreco: [] }, execucoes: { total: 5, antes: null }, tempo: { ms: 600 * HORA, antes: null }, aceite: { aceitas: 1, total: 2, antes: null }, origens: { agentes: origem(546 * HORA, 54600), conversasVinculadas: origem(0, 0, "zero"), semVinculo: origem(0, 0, "zero"), total: origem(546 * HORA, 54600) } },
+      "sem-factory": { custo: { nanoUsd: 2_000_000_000, antes: null, semPreco: 0, modelosSemPreco: [] }, execucoes: { total: 2, antes: null }, tempo: { ms: 1419 * HORA, antes: null }, aceite: { aceitas: 0, total: 0, antes: null }, origens: { agentes: origem(0, 0, "zero"), conversasVinculadas: origem(0, 0, "zero"), semVinculo: origem(133 * HORA, 200, "sem-vinculo"), total: origem(133 * HORA, 200) } },
     },
     ...muda,
   });
@@ -40,7 +42,7 @@ const explicacao = (page: Page) => page.getByTestId("tempo-explicacao");
 const alturaDaFaixa = (page: Page) => faixa(page).evaluate((e) => e.getBoundingClientRect().height);
 const semRolagemDeLado = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 
-test("TD-1 os três tempos são uma faixa de 82 px (título em cima, três partes em grade, nome embaixo), em largura toda, abaixo dos quatro cartões; a página não rola a 1272 × 649 e o quadro fica com 285 px ou mais; rótulos numa linha e barra de 4 px (B-1, B-2, B-9, B-15, B-16, A-2)", async ({ page, start }) => {
+test("TD-1 A-1 sem factory agentes + conversa sem vínculo fecham em horas e centavos; tempo aberto separado; faixa mantém geometria (A-1, B-1, B-4)", async ({ page, start }) => {
   const app = await start();
   await cena(page, { dashboard: (p) => tresFalso(p) });
   await page.setViewportSize({ width: 1272, height: 649 });
@@ -98,7 +100,7 @@ test("TD-1 os três tempos são uma faixa de 82 px (título em cima, três parte
   expect(cortados, "nada cortado na faixa").toEqual([]);
 });
 
-test("TD-2 custo das conversas com bots: o valor do Sem factory aparece no \"?\"; sem custo, \"custo não calculado\" sem zero; o período troca os três números e o total juntos (B-4, B-5, B-13)", async ({ page, start }) => {
+test("TD-2 A-2 custo de conversa, sem preço e troca de período preservam parcelas; centavos e horas reconciliam (A-2, B-3, B-4)", async ({ page, start }) => {
   const app = await start();
   const c = await cena(page, { dashboard: (p) => tresFalso(p) });
   await page.setViewportSize({ width: 1272, height: 649 });
@@ -133,7 +135,7 @@ test("TD-2 custo das conversas com bots: o valor do Sem factory aparece no \"?\"
   await expect(numero(page, "aberto")).toHaveText("150");
 });
 
-test("TD-3 com uma factory escolhida, os bots mostram \"–\" e a parte diz \"só no total\"; sem total ou sem o campo novo, \"sem dado\" e a página segue; sem execução, \"0 h\" (B-6, B-7, B-8, entrada, falha, legado)", async ({ page, start }) => {
+test("TD-3 A-3 factory separa conversa ligada, zero real, sem vínculo global, período vazio e conversa sem preço (A-3, B-2, B-3)", async ({ page, start }) => {
   const app = await start();
   const c = await cena(page, { dashboard: (p) => tresFalso(p) });
   await page.setViewportSize({ width: 1272, height: 649 });
@@ -176,7 +178,7 @@ test("TD-3 com uma factory escolhida, os bots mostram \"–\" e a parte diz \"s�
   await expect(numero(page, "agentes")).toHaveText("0");
 });
 
-test("TD-4 a partir de 1140 px, as três partes numa linha; de 1139 px para baixo, o mesmo, com o rótulo visível e sem rolagem de lado; filtros e factory centralizados em 390 px; o \"?\" tem alvo de 44 px abaixo de 1200 px (B-1, B-2, B-7, B-8)", async ({ page, start }) => {
+test("TD-4 A-4 faixa responsiva mantém linhas, rótulos, filtros e alvo de toque (A-4, B-1)", async ({ page, start }) => {
   const app = await start();
   await cena(page, { dashboard: (p) => tresFalso(p) });
   await page.goto(app.url("/"));
@@ -233,7 +235,7 @@ test("TD-4 a partir de 1140 px, as três partes numa linha; de 1139 px para baix
   }
 });
 
-test("TD-5 o \"?\" abre a explicação por clique, Enter, Espaço e passagem do mouse; Esc e clique fora fecham e o foco volta ao botão; a explicação não empurra a linha (B-14)", async ({ page, start }) => {
+test("TD-5 A-4 explicação abre por clique e teclado, fecha com Esc e restaura foco (A-4)", async ({ page, start }) => {
   const app = await start();
   await cena(page, { dashboard: (p) => tresFalso(p) });
   await page.setViewportSize({ width: 1272, height: 649 });
@@ -269,7 +271,7 @@ test("TD-5 o \"?\" abre a explicação por clique, Enter, Espaço e passagem do 
   await expect(explicacao(page)).toBeHidden();
 });
 
-test("TD-6 em espanhol e em inglês a faixa sai no idioma, com os números iguais, e os textos têm 4,5:1 de contraste nos dois temas (B-11)", async ({ browser, start }) => {
+test("TD-6 A-4 espanhol e inglês traduzem parcelas e preservam contraste (A-4, B-6)", async ({ browser, start }) => {
   const app = await start();
   const casos = [
     { i: "es", cor: "light", rotulos: ["agentes trabajando · cuesta ≈ US$ 10,00", "fuera de las factories · cuesta", "tiempo solo abierto · no cuesta"], ajuda: "Explicar los tres tiempos", usos: "tú hablando con los bots, un bot hablando con otro, automatizaciones y otros usos sin factory" },
@@ -299,7 +301,7 @@ test("TD-6 em espanhol e em inglês a faixa sai no idioma, com os números iguai
   }
 });
 
-test("TD-7 o rótulo das conversas virou \"fora das factories\"; a explicação diz o que entra (você com os bots, um bot com outro, automações, outros usos sem factory); com custo na faixa, nada diz \"calculado\" (R-3, R-4)", async ({ page, start }) => {
+test("TD-7 A-2 parcela global sem vínculo é nomeada e explicada, sem alegar custo calculado (A-2, B-3)", async ({ page, start }) => {
   const app = await start();
   await cena(page, { dashboard: (p) => tresFalso(p) });
   await page.setViewportSize({ width: 1272, height: 649 });
