@@ -1,8 +1,8 @@
 // F26 caminho-dados: o recorte (run, tarefa ou factory) que as listas usam, e o caminho de um alvo até a factory.
 // Só lê o banco e o factories.yaml. Os passos e as abas saem das mesmas regras das listas: o `n` de cada aba é o `count` da lista.
-import { formatDateTime } from "../lib/period";
+import { formatDateTime, lePeriodo, periodRange } from "../lib/period";
 import type { Db } from "./db";
-import { donasDe, factoryDaTarefa, SEM_FACTORY, SEM_NOME } from "./factories";
+import { donasDe, factoryDaTarefa, intervaloDoPedido, SEM_FACTORY, SEM_NOME } from "./factories";
 import { alcance, contaListas } from "./metrics";
 import { donoDasSessoes, execucoesDaTarefa, type Tarefa } from "./tarefas";
 import { nomeDoTrace } from "./traces";
@@ -34,6 +34,21 @@ export function lerRecorte(p: Partes): Alvo | undefined | null {
   if (presente(p.tarefa)) return { tipo: "tarefa", numero: Number(p.tarefa) };
   if (presente(p.factory)) return { tipo: "factory", id: p.factory };
   return undefined;
+}
+
+/**
+ * O período do pedido, lido como `/api/runs` lê (`periodo=` ou `periodo=intervalo` com `from` e `to`). Sem `periodo`, `undefined`: a conta
+ * é a histórica. Malformado, `null` (a rota responde 400).
+ */
+export function lerTrecho(params: URLSearchParams, agora: Date): { from: Date; to: Date } | undefined | null {
+  const pedido = params.get("periodo");
+  if (pedido === null) return undefined;
+  if (pedido === "intervalo") {
+    const dias = intervaloDoPedido(params);
+    return dias === null ? null : periodRange("intervalo", agora, dias);
+  }
+  const periodo = lePeriodo(pedido);
+  return periodo === null ? null : periodRange(periodo, agora);
 }
 
 /** As sessões que o mapa de donas põe na factory, sem a linha sintética da Fábrica. */
@@ -92,8 +107,9 @@ export interface Caminho {
 /**
  * Caminho de um alvo até a factory, com as três abas. Alvo que o banco não conhece: `undefined`.
  * A tarefa de uma execução é a do dono (`donoDasSessoes`, a mesma da lista e da página); sem supervisor, "Sem tarefa registrada".
+ * `trecho`: o período da lista; só a conta da aba Execuções o usa (a de Traces e Tarefas segue histórica).
  */
-export function caminho(db: Db, alvo: Alvo, agora: Date): Caminho | undefined {
+export function caminho(db: Db, alvo: Alvo, agora: Date, trecho?: { from: Date; to: Date }): Caminho | undefined {
   const { peloProjeto: base, dona, declaradas, tarefas } = donasDe(db);
   const nomes = new Map<string, string>([[SEM_FACTORY, SEM_NOME], ...declaradas.map((d): [string, string] => [d.id, d.nome])]);
   const nomeDe = (f: string): string => nomes.get(f) ?? f;
@@ -132,11 +148,11 @@ export function caminho(db: Db, alvo: Alvo, agora: Date): Caminho | undefined {
 
   const porFactory = nomeDe(factory);
   const abaTarefas: Aba = { href: `/tarefas?factory=${factory}`, n: daFactoria(tarefas, base, factory).length, por: porFactory };
-  // execuções: as da tarefa; sem tarefa, as da factory
+  // execuções: as da tarefa; sem tarefa, as da factory; o período (se pedido) é o da lista
   const abaExecucoes: Aba =
     tarefa !== undefined
-      ? { href: `/execucoes?tarefa=${tarefa.numero}`, n: contaListas(db, new Set(tarefa.execucoes)).execucoes, por: `Tarefa ${tarefa.titulo}` }
-      : { href: `/execucoes?factory=${factory}`, n: contaListas(db, sessoesDaFactoria(db, dona, factory)).execucoes, por: porFactory };
+      ? { href: `/execucoes?tarefa=${tarefa.numero}`, n: contaListas(db, new Set(tarefa.execucoes), trecho).execucoes, por: `Tarefa ${tarefa.titulo}` }
+      : { href: `/execucoes?factory=${factory}`, n: contaListas(db, sessoesDaFactoria(db, dona, factory), trecho).execucoes, por: porFactory };
   // traces: os da execução; sem execução, os da tarefa ou os da factory
   const abaTraces: Aba =
     execucao !== undefined
