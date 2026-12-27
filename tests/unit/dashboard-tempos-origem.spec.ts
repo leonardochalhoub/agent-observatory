@@ -11,7 +11,7 @@ import { asstRow, config, ingest, tmp, userRow, writeLines } from "./helpers";
 const MIN = 60_000;
 const MODEL = "claude-sonnet-5-5";
 const AGORA = new Date("2026-12-22T22:00:00.000Z");
-const DECLARACAO = { declaradas: [{ id: "aurora", nome: "Aurora", resumo: "fixture", repos: ["aurora-app"] }], avisos: [] } as unknown as Declaracao;
+const DECLARACAO = { declaradas: [{ id: "aurora", nome: "Aurora", resumo: "fixture", repos: ["aurora-app"] }, { id: "horta", nome: "Horta", resumo: "fixture", repos: ["horta-app"] }], avisos: [] } as unknown as Declaracao;
 const T = (min: number) => new Date(AGORA.getTime() - min * MIN).toISOString();
 
 /** tool_use mantém a sessão ativa; a duração medida termina somente no tool_result correspondente. */
@@ -29,11 +29,11 @@ const tarefas = vi.hoisted(() => ({ itens: [] as any[] }));
 vi.mock("../../src/server/tarefas", async (importOriginal) => ({ ...(await importOriginal<any>()), tarefasDoOrca: () => tarefas.itens }));
 afterEach(() => { tarefas.itens = []; vi.unstubAllEnvs(); });
 
-async function cena(opcoes: { ligado?: boolean; semDados?: boolean; parada?: boolean; semPreco?: boolean } = {}) {
+async function cena(opcoes: { ligado?: boolean; semDados?: boolean; parada?: boolean; semPreco?: boolean; trocaFactory?: boolean } = {}) {
   const dir = tmp();
-  writeFileSync(join(dir, "factories.yaml"), "- { id: aurora, nome: Aurora, resumo: fixture, repos: [aurora-app] }\n");
+  writeFileSync(join(dir, "factories.yaml"), "- { id: aurora, nome: Aurora, resumo: fixture, repos: [aurora-app] }\n- { id: horta, nome: Horta, resumo: fixture, repos: [horta-app] }\n");
   writeLines(join(dir, "factory.jsonl"), [
-    { tipo: "epico", chave: "EP-11", factory: "aurora", nome: "Épico sintético", objetivo: "o", pronto_quando: "p" },
+    { tipo: "epico", chave: "EP-11", factory: opcoes.trocaFactory ? "horta" : "aurora", nome: "Épico sintético", objetivo: "o", pronto_quando: "p" },
     { tipo: "historia", numero: 11, epico: "EP-11" },
   ]);
   vi.stubEnv("OBS_FACTORIES", join(dir, "factories.yaml"));
@@ -50,8 +50,10 @@ async function cena(opcoes: { ligado?: boolean; semDados?: boolean; parada?: boo
   const runs = db.raw.prepare("SELECT id, cwd FROM run ORDER BY id").all() as { id: number; cwd: string }[];
   const id = (cwd: string) => runs.find((r) => r.cwd === cwd)?.id;
   const ligado = id("/home/fake/linked");
+  const agente = id("/home/fake/orca/workspaces/aurora-app/canteiro");
   // Tarefa Orca sintética com prova explícita: despacho ctx-fixture contém a execução da conversa ligada.
-  tarefas.itens = opcoes.ligado === false || ligado === undefined ? [] : [{ numero: 11, titulo: "Tarefa sintética", estado: "done", bot: "bot-a", criadaEm: T(30), atualizadaEm: T(1), terminadaEm: T(1), pergunta: null, espera: null, despachos: [{ ref: "ctx-fixture", latest: null, titulo: "Despacho sintético", estado: "done", inicio: T(30), fim: T(1), motivo: null, execucoes: [ligado] }], execucoes: [ligado] }];
+  const execucoes = [ligado, ...(opcoes.trocaFactory && agente !== undefined ? [agente] : [])].filter((n): n is number => n !== undefined);
+  tarefas.itens = opcoes.ligado === false || ligado === undefined ? [] : [{ numero: 11, titulo: "Tarefa sintética", estado: "done", bot: "bot-a", criadaEm: T(30), atualizadaEm: T(1), terminadaEm: T(1), pergunta: null, espera: null, despachos: [{ ref: "ctx-fixture", latest: null, titulo: "Despacho sintético", estado: "done", inicio: T(30), fim: T(1), motivo: null, execucoes }], execucoes }];
   const contas = donasDe(db);
   return { db, dona: contas.dona, peloProjeto: contas.peloProjeto };
 }
@@ -70,11 +72,14 @@ test("A-1: três origens somam globalmente factories e sem vínculo sem sobrepos
 });
 
 test("A-2: só despacho registrado vincula conversa à factory; título/cwd parecidos não provam vínculo", async () => {
-  const { db, dona } = await cena();
+  const { db, dona, peloProjeto } = await cena({ trocaFactory: true });
+  // O projeto base é Aurora; o despacho move essa sessão para Horta sem mudar sua origem de agente. A conversa avulsa segue conversa.
+  expect([...peloProjeto.values()].sort()).toEqual(["aurora", SEM_FACTORY, SEM_FACTORY].sort());
+  expect([...dona.values()].sort()).toEqual(["horta", "horta", SEM_FACTORY].sort());
   const d: any = dashboard(db, "semana", AGORA, DECLARACAO, dona);
-  expect(d.porFactory.aurora.origens.conversasVinculadas.ms).toBe(10 * MIN);
-  expect(d.porFactory.aurora.origens.semVinculo.ms).toBe(0);
-  expect(d.origens.semVinculo.ms).toBe(15 * MIN);
+  expect(d.porFactory.horta.origens.agentes.ms).toBe(20 * MIN); // base Aurora + factory do despacho Horta, ainda agentes
+  expect(d.porFactory.horta.origens.conversasVinculadas.ms).toBe(10 * MIN); // base sem factory + despacho comprovado, conversa
+  expect(d.origens.semVinculo.ms).toBe(15 * MIN); // conversa sem despacho continua conversa sem factory
   db.close();
 });
 
