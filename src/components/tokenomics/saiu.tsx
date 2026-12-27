@@ -1,5 +1,6 @@
 // Bloco 3: o que saiu, a janela e as peças que os blocos seguintes repetem (citação, fonte, medido). O quadro é o do Dashboard, em page.tsx.
 import { dia, foraDe, mediana, type Conta, type ContasJson, type Factory, type Fonte, type Situacao,type Tarefa } from "@/lib/tokenomics";
+import { medidas } from "@/lib/medidas";
 import { useIdioma } from "../Idioma";
 import { diaCurto, dolar, horasDePessoa, minutos, minutosDeHoras, numero, tk, type ChaveTk } from "../format";
 import { chaveDaTarefa } from "./filtro";
@@ -122,6 +123,10 @@ export function Saiu({ c, factories, abre }: { c: Conta; factories: readonly Fac
       </>
     );
   const rel = mediana(c.base.map((x) => x.relogioMin));
+  const amostraRelogio = medidas(c.base.flatMap((x) => finito(x.relogioMin) ? [x.relogioMin] : []));
+  const resumoRelogio = amostraRelogio === null ? null : amostraRelogio.p90 !== null && amostraRelogio.p99 !== null
+    ? tk("mediana {m}; p90 {p} e p99 {q}, em {n} casos", { m: minutos(amostraRelogio.mediana), p: minutos(amostraRelogio.p90), q: minutos(amostraRelogio.p99), n: numero(amostraRelogio.casos) })
+    : tk("mediana {m}, maior {x}, em {n} casos", { m: minutos(amostraRelogio.mediana), x: minutos(amostraRelogio.maior), n: numero(amostraRelogio.casos) });
   const parcial = c.est.length && c.est.length < c.base.length ? ` ${tk("(parcial: {n} de {m})", { n: numero(c.est.length), m: numero(c.base.length) })}` : "";
   const uma = c.base.length === 1;
   return (
@@ -141,7 +146,7 @@ export function Saiu({ c, factories, abre }: { c: Conta; factories: readonly Fac
         </button>
         <button type="button" className="num med" data-num="tempo" onClick={() => abre({ tipo: "tempo" })}>
           <b>{minutos(rel)}</b>
-          <span>{uma ? tk("de relógio nesta tarefa") : tk("de relógio na tarefa típica")} {tk("(medido)")}</span>
+          <span>{resumoRelogio ?? <>{uma ? tk("de relógio nesta tarefa") : tk("de relógio na tarefa típica")} {tk("(medido)")}</>}</span>
           <u>{tk("ver a conta")}</u>
         </button>
         {!c.sem && (
