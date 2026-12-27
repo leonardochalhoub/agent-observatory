@@ -77,7 +77,7 @@ function leitura(db: Db, agora: Date) {
 }
 
 // Origens do tempo e do custo. Cada execução entra numa só; a chave de contagem junta origem e factory (`origem|factory`).
-/** agentes: a sessão está na pasta da factory. conversasVinculadas: fora dela, mas ligada por despacho registrado a tarefa da factory. semVinculo: sem factory comprovada; nunca vai para uma factory. */
+/** agentes: a pasta (factory pelo projeto) é de uma factory, mesmo com despacho para outra. conversasVinculadas: sem pasta de factory, mas ligada por despacho registrado a tarefa da factory. semVinculo: sem factory comprovada; nunca vai para uma factory. */
 export type Origem = "agentes" | "conversasVinculadas" | "semVinculo";
 /** Estado da parcela sem vínculo: sem dado no recorte, zero real, sem vínculo (conversa sem despacho) ou parcial (há as duas). */
 export type Cobertura = "sem-dados" | "zero" | "parcial" | "sem-vinculo";
@@ -85,9 +85,10 @@ export type Cobertura = "sem-dados" | "zero" | "parcial" | "sem-vinculo";
 const SEP = "|";
 const NANO_POR_CENTAVO = 10_000_000;
 
+/** A origem sai da base (`pasta`, a factory pelo projeto); o despacho (`dona`) só diz a factory do recorte. */
 export function origemDe(dona: string, pasta: string): Origem {
   if (dona === SEM_FACTORY) return "semVinculo";
-  return pasta === dona ? "agentes" : "conversasVinculadas";
+  return pasta === SEM_FACTORY ? "conversasVinculadas" : "agentes";
 }
 
 /** Uma parcela: tempo (ms das janelas tool_use → tool_result), custo em nano-dólar (`null` sem chamada), modelos sem preço e execuções. */
@@ -185,7 +186,7 @@ export function dashboard(db: Db, periodo: Periodo | "intervalo", agoraEntrada: 
   const folhas = primeiraTentativa(db);
   // horas de agente de cada factory no período ("Sem factory" são os bots); o total é a soma de todas
   const trabalho = trabalhoDeAgente(db, atual, dona);
-  // origens: cada execução numa só (pasta da factory = agente; despacho registrado = conversa vinculada; o resto = sem vínculo);
+  // origens: cada execução numa só (pasta de factory = agente, mesmo com despacho para outra; sem pasta e com despacho = conversa vinculada; o resto = sem vínculo);
   // custo e tempo saem das mesmas contas do período, por chave `origem|factory`
   const pasta = donasDe(db).peloProjeto;
   const porOrigem = new Map([...dona].map(([id, f]): [number, string] => [id, `${origemDe(f, pasta.get(id) ?? SEM_FACTORY)}${SEP}${f}`]));
