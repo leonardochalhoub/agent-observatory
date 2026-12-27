@@ -127,24 +127,6 @@ test("A-1/B-6 regressão sintética da conta soma sobreposições uma vez sem co
 });
 
 test.each([
-  { nome: "antes do fecho", em: "2026-12-20T11:00:00.000Z", deveComparar: true },
-  { nome: "no instante do fecho", em: "2026-12-20T12:00:00.000Z", deveComparar: true },
-  { nome: "depois do fecho", em: "2026-12-20T12:01:00.000Z", deveComparar: false },
-])("A-1/B-5 estimativa do dono $nome: só ponto não posterior participa da comparação", ({ em, deveComparar }) => {
-  const numero = 319;
-  const arvore = montaArvore(entrada({
-    tarefas: [tarefa(numero, { estado: "done", terminadaEm: "2026-12-20T12:00:00.000Z" })],
-    eventos: [eventoInicio(numero, "2026-12-20T10:00:00.000Z")],
-    registro: registro(new Map([[numero, historia(numero, { valor: 3, origem: "medido", porque: null })]])),
-    escolhas: escolha(numero, 1, em),
-  }));
-  const historiaPronta = arvore.historias[0]!;
-  expect(historiaPronta.medidoMin).toBe(120);
-  expect(historiaPronta.pontos?.mudado?.em).toBe(em);
-  expect(historiaPronta.comparacao !== null).toBe(deveComparar);
-});
-
-test.each([
   { nome: "antes", em: "2026-12-20T11:00:00.000Z", elegivel: true },
   { nome: "no fecho", em: "2026-12-20T12:00:00.000Z", elegivel: true },
   { nome: "depois", em: "2026-12-20T12:01:00.000Z", elegivel: false },

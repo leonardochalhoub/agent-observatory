@@ -15,9 +15,12 @@ supersedes: (none)
 touches_paths:
   - src/server/agile/arvore.ts
   - src/server/contas-tarefas.ts
+  - tests/unit/tempo-zero.spec.ts
+  - tests/unit/agile-arvore.spec.ts
+  - tests/unit/tempo-real-dados359.spec.ts
 creates_paths: []
 source_note: "F18a tempo-zero-conta"
-created: 2026-12-27T12:43:57Z
+created: 2026-12-27T12:45:37Z
 tags: []
 owner: (none)
 priority: P1
@@ -69,12 +72,12 @@ Esta folha limita-se aos dados da conta da história e às provas unitárias ind
 - **B-6** [pedido: "somando tempo e custo das filhas sem duplicação"] Preservar os resultados existentes da 359 para união, espera e agente-horas, sem alterar sua identidade ou janela de cálculo.
 
 ## Bordas
-- entrada: história concluída sem despacho/execução comprovada permanece sem medição, não zero.
-- legado: vínculo explícito próprio ou por despacho usa a conta já estabelecida em `tempoDoGrupo`; marco administrativo continua disponível separadamente.
-- colisao: execução repetida com a mesma identidade entra uma vez; execuções distintas com intervalos sobrepostos têm trabalho unido uma vez e agente-horas individual preservada.
-- tempo: ponto antes e no fecho elegível; ponto estritamente depois marcado posterior e fora da comparação.
-- falha: conversa de bot, conversa entre bots, espera ou inatividade sem execução vinculada não cria execução; custo sem dado confiável é nulo, não zero.
-- real: prova sintética A-1 deve cobrir identidade duplicada e agregação sem consultar dados privados.
+- entrada: história concluída sem despacho/execução comprovada permanece sem medição, não zero (eval_1).
+- legado: vínculo explícito próprio ou por despacho usa a conta já estabelecida em `tempoDoGrupo`; marco administrativo continua disponível separadamente (eval_1).
+- colisao: execução repetida com a mesma identidade entra uma vez; execuções distintas com intervalos sobrepostos têm trabalho unido uma vez e agente-horas individual preservada (eval_1).
+- tempo: ponto antes e no fecho elegível; ponto estritamente depois marcado posterior e fora da comparação (eval_1).
+- falha: conversa de bot, conversa entre bots, espera ou inatividade sem execução vinculada não cria execução; custo sem dado confiável é nulo, não zero (eval_1).
+- real: n/a — a validação privada com dados reais ocorre após a folha.
 
 ## eval_1
 ```bash
