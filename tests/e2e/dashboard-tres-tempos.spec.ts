@@ -493,22 +493,45 @@ test("TD-7 A-2 horas fracionárias de duas factories reconciliam com total e sem
 test("TD-C2-1 A-1 números grandes cabem em 390 px nas três línguas; global e factory fecham a soma", async ({ browser, start }) => {
   const app = await start();
   const origem = (horas: number) => ({ ms: horas * HORA, horas, custoCentavos: horas, semPreco: [], execucoes: 1, cobertura: { estado: "com-dados" } });
-  const global = { agentes: origem(1060), conversasVinculadas: origem(8782), semVinculo: { ...origem(2503), cobertura: { estado: "sem-vinculo" } }, total: origem(12345) };
-  const factory = { custo: { nanoUsd: 12345, antes: null, semPreco: 0, modelosSemPreco: [] }, execucoes: { total: 1, antes: null }, tempo: { ms: 12345 * HORA, antes: null }, aceite: { aceitas: 0, total: 0, antes: null }, trabalho: { ms: 12345 * HORA }, origens: global };
-  const fixture = (p: string) => tresFalso(p, { tempo: { ms: 14848 * HORA, antes: null }, trabalho: { ms: 12345 * HORA }, origens: global, porFactory: { "fa-loja": factory } });
+  const semVinculo = { ...origem(2503), cobertura: { estado: "sem-vinculo" } };
+  const global = { agentes: origem(1060), conversasVinculadas: origem(8782), semVinculo, total: origem(9842) };
+  const porFactory = { ...global, total: origem(9842) };
+  const factory = { custo: { nanoUsd: 9842, antes: null, semPreco: 0, modelosSemPreco: [] }, execucoes: { total: 1, antes: null }, tempo: { ms: 9842 * HORA, antes: null }, aceite: { aceitas: 0, total: 0, antes: null }, trabalho: { ms: 9842 * HORA }, origens: porFactory };
+  const globalCard = { agentes: origem(1060), conversasVinculadas: origem(8782), semVinculo, total: origem(12345) };
+  const fixture = (p: string) => tresFalso(p, { tempo: { ms: 14848 * HORA, antes: null }, trabalho: { ms: 12345 * HORA }, origens: globalCard,
+    porFactory: { "fa-loja": factory }, });
   for (const idioma of ["pt", "es", "en"] as const) {
     const page = await abreTelaEm(browser, app.url("/"), idioma, { prepara: (p) => cena(p, { dashboard: (q) => fixture(q) }), pronta: (p) => expect(faixa(p)).toBeVisible() }, [390, 844], "light");
-    await expect(numero(page, "agentes")).toContainText("1.060");
-    await expect(numero(page, "conversas")).toContainText("11.285");
-    await expect(numero(page, "total")).toContainText("12.345");
-    await expect(numero(page, "semVinculo")).toContainText("2.503");
-    await expect(nome(page, "aberto")).toContainText("2.503");
+    const localizados = await page.evaluate(() => { const fmt = new Intl.NumberFormat(document.documentElement.lang); return [1060, 11285, 2503, 12345, 8782, 9842].map((n) => fmt.format(n)); });
+    const [ag, conv, sem, total, convF, totalF] = localizados;
+    await expect(numero(page, "agentes")).toHaveText(ag!);
+    await expect(numero(page, "conversas")).toHaveText(conv!);
+    await expect(numero(page, "total")).toHaveText(total!);
+    await expect(page.getByTestId("tempo-semVinculo").locator(".tempo-numero")).toHaveText(sem!);
+    await expect(numero(page, "aberto")).toHaveText(sem!);
     await expect(nome(page, "conversas")).toContainText(/conversas|conversaciones|conversations/i);
-    await page.goto(app.url("/?factory=fa-loja"));
-    await expect(numero(page, "agentes")).toContainText("1.060");
-    await expect(numero(page, "conversas")).toContainText("8.782");
-    await expect(numero(page, "total")).toContainText("9.842");
-    await expect(numero(page, "semVinculo")).toContainText("2.503");
+    const medicao = await page.evaluate(() => {
+      const caixa = (e: Element) => { const r = document.createRange(); r.selectNodeContents(e); return [...r.getClientRects()].map((x) => ({ top: x.top, left: x.left, right: x.right, bottom: x.bottom })); };
+      const n = (id: string) => document.querySelector(`[data-testid="tempo-${id}"] .tempo-numero`)!;
+      const unit = (id: string) => document.querySelector(`[data-testid="tempo-${id}"] .tempo-unidade`)!;
+      const conv = document.querySelector('[data-testid="tempo-conversas"]')!;
+      const sem = document.querySelector('[data-testid="tempo-semVinculo"]')!;
+      return { ag: caixa(n("agentes")), agH: caixa(unit("agentes")), cv: caixa(n("conversas")), cvH: caixa(unit("conversas")), total: caixa(n("total")), sem: caixa(sem.querySelector(".tempo-numero")!), detalheDentro: conv.contains(sem), palavra: caixa(conv.querySelector(".tempo-nome")!) };
+    });
+    expect([medicao.ag, medicao.cv, medicao.total, medicao.sem, medicao.palavra].every((r) => r.length === 1), `${idioma}: números e conversas uma linha`).toBe(true);
+    expect(medicao.agH[0]!.top).toBe(medicao.ag[0]!.top);
+    expect(medicao.cvH[0]!.top).toBe(medicao.cv[0]!.top);
+    expect(medicao.detalheDentro).toBe(true);
+    expect(Number(ag!.replace(/\D/g, "")) + Number(conv!.replace(/\D/g, ""))).toBe(Number(total!.replace(/\D/g, "")));
+    await page.goto(app.url("/?factory=fa-loja&periodo=semana"));
+    await expect(numero(page, "agentes")).toHaveText(ag!);
+    await expect(numero(page, "conversas")).toHaveText(convF!);
+    await expect(numero(page, "total")).toHaveText(totalF!);
+    await expect(nome(page, "semVinculo")).toContainText(sem!);
+    expect(Number(ag!.replace(/\D/g, "")) + Number(convF!.replace(/\D/g, ""))).toBe(Number(totalF!.replace(/\D/g, "")));
+    await page.setViewportSize({ width: 1272, height: 649 });
+    await expect.poll(() => alturaDaFaixa(page)).toBe(82);
+    await expect.poll(() => page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight])).toEqual([1272, 649]);
     expect(await semRolagemDeLado(page), `${idioma}: sem rolagem lateral`).toBe(true);
     await page.context().close();
   }

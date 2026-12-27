@@ -51,28 +51,68 @@ Papel: worker Clara | especialista-telas.
 "Em 390 px, em português, espanhol e inglês, 1.060, 2.503 e 12.345 com h não podem quebrar, nem a palavra conversas, sem overflow lateral. Prove agentes + conversas = total exibido tanto global quanto filtrado; global sem vínculo é detalhe dentro de conversas, filtro deixa sem vínculo nomeado fora da soma. Desktop 1272 × 649, 82 px e página cabe. Use cena sintética com números prontos: agentes 1060 e conversas 11285 total 12345, das quais 2503 sem vínculo; na factory agentes 1060 e conversas vinculadas 8782 total 9842 e sem vínculo 2503 fora da soma. Use o formato de payload da base, com valores localizados." 
 
 ## Behavior
-- **B-1** — Em 390 px PT/ES/EN, números e unidade h ficam em uma linha cada, palavra de conversas sem quebra, sem overflow lateral. Prova TD-C2-1.
-- **B-2** — Global: agentes 1.060 + conversas 11.285 = total 12.345; sem vínculo 2.503 é detalhe descendente de conversas, não parcela adicional. Aberto é 2.503 h. Prova TD-C2-1.
-- **B-3** — Em `?factory=fa-loja&periodo=semana`, agentes 1.060 + conversas vinculadas 8.782 = total 9.842; sem vínculo 2.503 está nomeado fora do grupo de parcelas. Prova TD-C2-1.
-- **B-4** — Em 1272 × 649 a faixa tem 82 px e a página cabe em ambos eixos. Prova TD-C2-1.
+- **B-1** [pedido: "Em 390 px, em português, espanhol e inglês, 1.060, 2.503 e 12.345 com h não podem quebrar, nem a palavra conversas, sem overflow lateral."] Em 390 px PT/ES/EN, números e unidade h ficam em uma linha cada, palavra de conversas sem quebra, sem overflow lateral. Prova TD-C2-1.
+- **B-2** [pedido: "Prove agentes + conversas = total exibido tanto global quanto filtrado; global sem vínculo é detalhe dentro de conversas"] Global: agentes 1.060 + conversas 11.285 = total 12.345; sem vínculo 2.503 é detalhe descendente de conversas, não parcela adicional. Aberto é 2.503 h. Prova TD-C2-1.
+- **B-3** [pedido: "filtro deixa sem vínculo nomeado fora da soma"] Em `?factory=fa-loja&periodo=semana`, agentes 1.060 + conversas vinculadas 8.782 = total 9.842; sem vínculo 2.503 está nomeado fora do grupo de parcelas. Prova TD-C2-1.
+- **B-4** [pedido: "Desktop 1272 × 649, 82 px e página cabe."] Em 1272 × 649 a faixa tem 82 px e a página cabe em ambos eixos. Prova TD-C2-1.
 
 ## Bordas
-- entrada: 390 px em pt/es/en; leitura de horas, unidade e nomes via `Range.getClientRects` (TD-C2-1).
+- entrada: 390 px em pt/es/en; leitura de horas, unidade e nomes via `Range.getClientRects` (eval_2).
 - legado: manter TD-1 a TD-7 e casos anteriores; detalhe sem vínculo global é filho de conversas (eval_2).
-- colisão: global detalhe sem vínculo dentro de conversas e fora do grupo de parcelas no filtro (eval_2).
+- colisao: global detalhe sem vínculo dentro de conversas e fora do grupo de parcelas no filtro (eval_2).
 - tempo: valores localizados 1060, 11285, 2503, 12345 e 8782/9842; desktop 1272 × 649 (eval_2).
 - falha: a cena usa formato do payload da base, aberto separado em 2503 h (eval_2).
 - real: dados sintéticos; nenhum dado real de usuário (eval_2).
 
 ## Papéis
-- supervisora: Marina | agentspec:architect:genai-architect
+- supervisor: Marina | agentspec:architect:genai-architect
 - worker: Clara | especialista-telas
 - juiz: Bruno | agentspec:python:code-reviewer
 
-## Papéis
-- supervisor: Marina | agentspec:architect:genai-architect
-- worker: Fio | agentspec:python:python-developer
-- juiz: Bruno | agentspec:python:code-reviewer
+## Success Criteria
+
+```bash
+eval_1() { npm run typecheck; }
+eval_2() {
+  export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+  npm run build && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/dashboard-tres-tempos.spec.ts --workers=1
+}
+```
+
+## Validation Card
+
+```yaml
+success_criteria:
+  - id: eval_1
+    description: "typecheck"
+    runnable: bash
+    check_type: deterministic
+    verifies: [B-1, B-2, B-3, B-4]
+    terminal: false
+    expected_duration_sec: 60
+  - id: eval_2
+    description: "build e casos TD do cartão, com Playwright serializado"
+    runnable: bash
+    check_type: deterministic
+    verifies: [B-1, B-2, B-3, B-4]
+    terminal: true
+    expected_duration_sec: 240
+retry_policy:
+  max_iterations: 2
+  circuit_breaker_no_progress: 2
+  on_terminal_failure: park_with_context
+agent_contract:
+  version: 2
+  read: [intent, behavior, contract, guardrails]
+  produce: [tests]
+  required_tools: [git, bash, node]
+  timeout_minutes: 20
+  sandbox_type: host
+  output_artifacts: []
+  mcp_dependencies: []
+  emit: [pass, fail, retry_with_reason, parked_with_context]
+  backend_metadata: {}
+```
 
 ## Rollback Plan
 
