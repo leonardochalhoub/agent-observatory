@@ -6,7 +6,7 @@ import type { OrcaItem, OrcaState } from "./adapters/orca";
 import { agoraDasTarefas, lerPassos, type Agora } from "./agora";
 import type { Db } from "./db";
 import { descendentesPorSpawn, estadosDe } from "./estados";
-import { alcance, clock, idDoDespacho, metricOfRuns, perguntasDasExecucoes, primeiroPedido, tituloDoDespacho, trechosDasExecucoes, vidasDasExecucoes, type Metric } from "./metrics";
+import { alcance, clock, comparacaoTempo, idDoDespacho, metricOfRuns, perguntasDasExecucoes, primeiroPedido, tituloDoDespacho, trechosDasExecucoes, vidasDasExecucoes, type FiltroComparacaoTempo, type Metric } from "./metrics";
 import { lePainel } from "./painel-arquivo";
 import type { QuemEsta } from "./quem-esta";
 import { FECHADOS, voltas } from "./volta";
@@ -407,7 +407,7 @@ export interface Arquitetura {
 }
 
 /** Um bloco por despacho (ordem de início), o total da tarefa e o passo em que a folha está; número desconhecido, `null`. */
-export function tarefaArquitetura(db: Db, numero: number): Arquitetura | null {
+export function tarefaArquitetura(db: Db, numero: number, filtroTempo: FiltroComparacaoTempo = { periodo: "6meses", factory: null }): Arquitetura | null {
   const base = tarefasDoOrca(db).find((t) => t.numero === numero);
   if (!base) return null;
   const agora = agoraDasTarefas(db, lerPassos().passos).get(numero) ?? null;
@@ -427,7 +427,7 @@ export function tarefaArquitetura(db: Db, numero: number): Arquitetura | null {
       total,
       ultimoEvento: total.endedAt,
       estadoAgente: supervisor === null ? null : (estados.get(supervisor) ?? null),
-      tempo: tempoDoGrupo(trechosDasExecucoes(db, d.execucoes), janelaDoDespacho(d), vidasDasExecucoes(db, d.execucoes, clock()), perguntasDasExecucoes(db, d.execucoes)),
+      tempo: { ...tempoDoGrupo(trechosDasExecucoes(db, d.execucoes), janelaDoDespacho(d), vidasDasExecucoes(db, d.execucoes, clock()), perguntasDasExecucoes(db, d.execucoes)), comparacao: comparacaoTempo(db, numero, filtroTempo) },
     };
   });
   // a mesma soma de `tarefasComTotais`: cada sessão uma vez, mesmo que dois despachos a alcancem

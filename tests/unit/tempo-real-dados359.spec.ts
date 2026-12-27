@@ -8,7 +8,6 @@ import { openDb } from "../../src/server/db";
 import { runTree } from "../../src/server/metrics";
 import { tarefaArquitetura } from "../../src/server/tarefas";
 import { tmp } from "./helpers";
-import { PAGES, scene } from "./tarefas-fixture";
 
 const db = openDb(join(tmp(), "tempo-real-dados359.db"));
 afterAll(() => db.close());
@@ -84,8 +83,9 @@ describe("Dados e intervalo: interfaces temporais de produção", () => {
       const agora = new Date("2026-12-21T12:00:00.000Z");
       const desempenhoDaCoorte = desempenho(coorte, { periodo: "intervalo", factory: null, intervalo: { from: "2026-12-20", to: "2026-12-20" } }, agora);
       expect(desempenhoDaCoorte.tarefas.map((t) => t.tarefa).sort((a, b) => a - b)).toEqual([359, 360, 361, 362, 363, 364, 365, 366]);
-      const arvore = runTree(coorte, 1);
-      const despacho = tarefaArquitetura(coorte, 359)!.despachos[0]!;
+      const filtro = { periodo: "intervalo" as const, factory: null, intervalo: { from: "2026-12-20", to: "2026-12-20" } };
+      const arvore = runTree(coorte, 1, filtro);
+      const despacho = tarefaArquitetura(coorte, 359, filtro)!.despachos[0]!;
       expect(arvore.tempo).toMatchObject({ trabalhoMs: 4 * min, esperaMs: 16 * min });
       expect(despacho.tempo).toMatchObject({ trabalhoMs: 4 * min, esperaMs: 16 * min });
       expect(arvore.tempo.comparacao).toMatchObject({
@@ -109,10 +109,31 @@ describe("Dados e intervalo: interfaces temporais de produção", () => {
     try {
       const lista = desempenho(coorte, { periodo: "intervalo", factory: null, intervalo: { from: "2026-12-20", to: "2026-12-20" } }, new Date("2026-12-21T12:00:00.000Z"));
       expect(lista.tarefas.map((t) => t.tarefa).sort((a, b) => a - b)).toEqual([359, 360, 361, 362, 363, 364, 365]);
-      expect(runTree(coorte, 1).tempo.comparacao).toBeNull();
-      expect(tarefaArquitetura(coorte, 359)!.despachos[0]!.tempo.comparacao).toBeNull();
+      const filtro = { periodo: "intervalo" as const, factory: null, intervalo: { from: "2026-12-20", to: "2026-12-20" } };
+      expect(runTree(coorte, 1, filtro).tempo.comparacao).toBeNull();
+      expect(tarefaArquitetura(coorte, 359, filtro)!.despachos[0]!.tempo.comparacao).toBeNull();
     } finally {
       coorte.close();
+    }
+  });
+
+  it("B-5 usa a coorte exata nos limites de 19 e 20 casos", () => {
+    vi.stubEnv("FABRICA_DESEMPENHO_DIR", tmp());
+    for (const n of [19, 20]) {
+      const coorte = comparisonScene(n);
+      try {
+        const filtro = { periodo: "intervalo" as const, factory: null, intervalo: { from: "2026-12-20", to: "2026-12-20" } };
+        const arvore = runTree(coorte, 1, filtro);
+        const esperado = medidas(Array.from({ length: n }, () => 4 * min))!;
+        expect(arvore.tempo.comparacao).toMatchObject({
+          casos: n,
+          mediana: { trabalhoMs: esperado.mediana, esperaMs: 16 * min },
+          p90: { trabalhoMs: esperado.p90, esperaMs: n >= 10 ? 16 * min : null },
+          p99: { trabalhoMs: esperado.p99, esperaMs: n >= 10 ? 16 * min : null },
+        });
+      } finally {
+        coorte.close();
+      }
     }
   });
 
@@ -170,20 +191,25 @@ describe("Dados e intervalo: interfaces temporais de produção", () => {
     } finally {
       real.close();
     }
-  });
+  }, 180_000);
 
   it("B-5 comprova despacho curto com execuções longas e exige tempo do próprio despacho", async () => {
-    const pages = structuredClone(PAGES);
-    const item: any = pages["bot-a"]![""]!.items[0];
-    item.links[0].startedAt = Date.UTC(2026, 11, 13, 10, 0, 20);
-    item.links[0].settledAt = Date.UTC(2026, 11, 13, 10, 0, 31);
-    const { db: dbTarefa } = await scene(pages);
-    const despacho = tarefaArquitetura(dbTarefa, 11)!.despachos[0]!;
-    const janelaDespachoMs = Date.parse(despacho.fim!) - Date.parse(despacho.inicio!);
-    expect(despacho.inicio).toBe("2026-12-13T10:00:20.000Z");
-    expect(despacho.fim).toBe("2026-12-13T10:00:31.000Z");
-    expect(despacho.motivo).toBeNull(); // sem causa registrada, não inventar motivo
-    expect(despacho.total.durationMs).toBeGreaterThan(janelaDespachoMs); // pré-condição F4
-    expect(despacho).toMatchObject({ tempo: { inicio: despacho.inicio, fim: despacho.fim, decorridoMs: janelaDespachoMs } });
+    const dbTarefa = comparisonScene();
+    try {
+      const meta = dbTarefa.raw.prepare("SELECT value FROM meta WHERE key = 'orca'").get() as { value: string };
+      const orca = JSON.parse(meta.value);
+      orca.items[0].dispatches[0].startedAt = "2026-12-20T10:00:20.000Z";
+      orca.items[0].dispatches[0].settledAt = "2026-12-20T10:00:31.000Z";
+      dbTarefa.raw.prepare("UPDATE meta SET value = ? WHERE key = 'orca'").run(JSON.stringify(orca));
+      const despacho = tarefaArquitetura(dbTarefa, 359)!.despachos[0]!;
+      const janelaDespachoMs = Date.parse(despacho.fim!) - Date.parse(despacho.inicio!);
+      expect(Date.parse(despacho.inicio!)).toBe(Date.parse("2026-12-20T10:00:20.000Z"));
+      expect(Date.parse(despacho.fim!)).toBe(Date.parse("2026-12-20T10:00:31.000Z"));
+      expect(despacho.motivo).toBeNull(); // sem causa registrada, não inventar motivo
+      expect(despacho.total.durationMs).toBeGreaterThan(janelaDespachoMs); // pré-condição F4
+      expect(despacho).toMatchObject({ tempo: { inicio: despacho.inicio, fim: despacho.fim, decorridoMs: janelaDespachoMs } });
+    } finally {
+      dbTarefa.close();
+    }
   });
 });

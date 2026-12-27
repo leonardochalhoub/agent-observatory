@@ -18,7 +18,10 @@ import { injected, labelOf, repoOf } from "./label";
 import { loadPrices, priceCall, type PriceTable } from "./pricing";
 import { papeisDoGrafo } from "./papeis";
 import { redact } from "./redact";
-import { execucoesDaTarefa, type Tarefa } from "./tarefas";
+import { execucoesDaTarefa, tarefasDoOrca, type Tarefa } from "./tarefas";
+import { desempenho } from "./desempenho";
+import { medidas } from "../lib/medidas";
+import type { Periodo } from "./dashboard";
 import type { Billing, Provider, Source, Tokens } from "./types";
 
 export interface Metric {
@@ -756,7 +759,7 @@ export function perguntasDasExecucoes(db: Db, ids: number[]): Trecho[] {
   });
 }
 
-export function runTree(db: Db, rootRunId: number): { root: number; nodes: Node[]; edges: Edge[]; groups: Group[]; total: Metric; totalRuns: number[]; judges: Metric; agora: Agora[] | null; tempo: TempoDoGrupo } {
+export function runTree(db: Db, rootRunId: number, filtroTempo: { periodo: Periodo | "intervalo"; factory: string | null; intervalo?: { from: string; to: string } } = { periodo: "6meses", factory: null }): { root: number; nodes: Node[]; edges: Edge[]; groups: Group[]; total: Metric; totalRuns: number[]; judges: Metric; agora: Agora[] | null; tempo: TempoDoGrupo } {
   const outgoing = db.raw.prepare("SELECT from_id, to_id, kind, evidence, inferred, origin_removed FROM edge WHERE from_id = ? ORDER BY to_id, kind");
   const edges: Edge[] = [];
   const ids = new Set([rootRunId]);
@@ -842,7 +845,51 @@ export function runTree(db: Db, rootRunId: number): { root: number; nodes: Node[
   const finais = noTotal.flatMap((n) => (n.endedAt ? [Date.parse(n.endedAt)] : [])).filter(Number.isFinite);
   const fim = noTotal.some((n) => n.status === "running") ? clock() : finais.length ? Math.max(...finais) : null;
   const tempo = tempoDoGrupo(trechosDasExecucoes(db, totalRuns), { inicio: null, fim }, vidasDasExecucoes(db, totalRuns, clock()), perguntasDasExecucoes(db, totalRuns));
+  const tarefas = tarefasDoOrca(db);
+  const referencia = tarefas.find((t) => t.execucoes.some((id) => totalRuns.includes(id)));
+  if (referencia) tempo.comparacao = comparacaoTempo(db, referencia.numero, filtroTempo);
   return { root: rootRunId, nodes, edges, groups, total: sum(totalRuns), totalRuns, judges: metric([...judges].flatMap((x) => byRun.get(x) ?? []), spans), agora, tempo };
+}
+
+export type FiltroComparacaoTempo = { periodo: Periodo | "intervalo"; factory: string | null; intervalo?: { from: string; to: string } };
+const comparacoesCache = new WeakMap<Db, Map<string, TempoDoGrupo["comparacao"]>>();
+
+/** Mesma coorte que a aba Desempenho; cada tarefa contribui com o par produzido pela conta temporal compartilhada. */
+export function comparacaoTempo(db: Db, numero: number, filtro: FiltroComparacaoTempo = { periodo: "6meses", factory: null }): TempoDoGrupo["comparacao"] {
+  const assinatura = rows(db, "SELECT (SELECT count(*) FROM run) AS runs, (SELECT coalesce(sum(id), 0) FROM run) AS runCursor, (SELECT count(*) FROM usage) AS usos, (SELECT coalesce(sum(id), 0) FROM usage) AS usoCursor, (SELECT count(*) FROM event) AS eventos, (SELECT coalesce(sum(id), 0) FROM event) AS eventoCursor, (SELECT coalesce(length(value), 0) FROM meta WHERE key = 'orca') AS tarefas")[0];
+  const cacheKey = JSON.stringify([numero, filtro, assinatura, Math.floor(clock() / 60_000)]);
+  const cache = comparacoesCache.get(db) ?? new Map<string, TempoDoGrupo["comparacao"]>();
+  if (comparacoesCache.has(db) && cache.has(cacheKey)) return cache.get(cacheKey)!;
+  const referencia = tarefasDoOrca(db).find((t) => t.numero === numero);
+  if (!referencia) { cache.set(cacheKey, null); comparacoesCache.set(db, cache); return null; }
+  const factory = factoryDaTarefa(referencia, donasDe(db).peloProjeto);
+  const factoryFiltro = filtro.factory ?? (factory === SEM_FACTORY ? null : factory);
+  const resposta = desempenho(db, { ...filtro, factory: factoryFiltro }, new Date(clock()));
+  const candidatas = tarefasDoOrca(db);
+  const porNumero = new Map(candidatas.map((t) => [t.numero, t]));
+  const pares = resposta.tarefas.flatMap((linha) => {
+    const tarefa = porNumero.get(linha.tarefa);
+    if (!tarefa) return [];
+    const runsDaTarefa = tarefa.execucoes;
+    if (!runsDaTarefa.length) return [];
+    const fins = rows(db, `SELECT ended_at FROM run WHERE id IN (${marks(runsDaTarefa)})`, ...runsDaTarefa);
+    const fim = fins.some((r) => r.ended_at === null) ? clock() : Math.max(...fins.map((r) => Date.parse(r.ended_at ?? "")).filter(Number.isFinite));
+    if (!Number.isFinite(fim)) return [];
+    const tempo = tempoDoGrupo(trechosDasExecucoes(db, runsDaTarefa), { inicio: null, fim }, vidasDasExecucoes(db, runsDaTarefa, clock()), perguntasDasExecucoes(db, runsDaTarefa));
+    return tempo.trabalhoMs !== null && tempo.trabalhoMs > 0 && tempo.esperaMs !== null ? [{ trabalhoMs: tempo.trabalhoMs, esperaMs: tempo.esperaMs }] : [];
+  });
+  if (!resposta.tarefas.some((l) => l.tarefa === numero)) { cache.set(cacheKey, null); comparacoesCache.set(db, cache); return null; }
+  if (pares.length < 8) { cache.set(cacheKey, null); comparacoesCache.set(db, cache); return null; }
+  const trabalho = medidas(pares.map((p) => p.trabalhoMs));
+  const espera = medidas(pares.map((p) => p.esperaMs));
+  if (!trabalho || !espera) { cache.set(cacheKey, null); comparacoesCache.set(db, cache); return null; }
+  const url = new URLSearchParams({ periodo: filtro.periodo });
+  if (filtro.periodo === "intervalo" && filtro.intervalo) { url.set("from", filtro.intervalo.from); url.set("to", filtro.intervalo.to); }
+  if (factoryFiltro) url.set("factory", factoryFiltro);
+  const resultado = { casos: pares.length, mediana: { trabalhoMs: trabalho.mediana, esperaMs: espera.mediana }, p90: trabalho.p90 === null || espera.p90 === null ? null : { trabalhoMs: trabalho.p90, esperaMs: espera.p90 }, p99: trabalho.p99 === null || espera.p99 === null ? null : { trabalhoMs: trabalho.p99, esperaMs: espera.p99 }, href: `/desempenho?${url.toString()}` };
+  cache.set(cacheKey, resultado);
+  comparacoesCache.set(db, cache);
+  return resultado;
 }
 
 /**
