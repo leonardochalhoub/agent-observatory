@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import type { Agile } from "../../src/server/agile/arvore";
 
 type Chamada = { bin: string; args: string[]; options: any; stdin: string; child: any };
-const fake = vi.hoisted(() => ({ chamadas: [] as Chamada[], respostas: [] as any[], temporarios: [] as string[], dirs: [] as string[][] }));
+const fake = vi.hoisted(() => ({ chamadas: [] as Chamada[], respostas: [] as any[], temporarios: [] as string[], dirs: [] as string[][], guardadas: [] as any[], arvoreCalls: 0, pedeCalls: 0, arvoreThrows: false }));
 
 vi.mock("node:child_process", async (importOriginal) => {
   const fs: any = await import("node:fs");
@@ -21,8 +22,8 @@ vi.mock("node:child_process", async (importOriginal) => {
   },
   };
 });
-vi.mock("../../src/server/runtime", () => ({ runtime: () => ({ db: {} }), avisaGravacao: vi.fn() }));
-vi.mock("../../src/server/agile/arvore", () => ({ arvore: () => ({ epicos: [{ chave: "EP-901", factory: "factory-sintetica", nome: "Resumo inventado", objetivo: "Dados sintéticos", cor: "azul" }], historias: [] }) }));
+vi.mock("../../src/server/runtime", () => ({ runtime: () => ({ db: {}, naHora: { guardadas: () => fake.guardadas, pede: () => { fake.pedeCalls++; } } }), avisaGravacao: vi.fn() }));
+vi.mock("../../src/server/agile/arvore", () => ({ arvore: () => { fake.arvoreCalls++; if (fake.arvoreThrows) throw new Error("arvore não pode ser chamada"); return arvoreFake; } }));
 
 const SPEC = "Leia o arquivo inventado, escreva outro arquivo inventado e execute um comando sintético. Requisito: a tela mostra um resumo inventado.";
 const pedido = { spec: SPEC, catalogo: { epicos: [{ id: "EP-901", titulo: "Resumo inventado", resumo: "Dados sintéticos" }], historias: [] } };
@@ -30,10 +31,13 @@ const itensValidos = [
   { tipo: "epico", id: "EP-901", titulo: "Resumo inventado", resumo: "Dados sintéticos", pontos: 3, prontoQuando: "Resumo visível", dependeDe: [], pai: null, ordem: 1, motivo: "Épico existente", referencias: ["A tela mostra um resumo inventado."] },
   { tipo: "historia", id: "historia-sintetica", titulo: "Mostrar resumo", resumo: "Exibir o resumo", pontos: 2, prontoQuando: "Resumo exibido", dependeDe: [], pai: "EP-901", ordem: 2, motivo: "Atende à spec", referencias: ["A tela mostra um resumo inventado."] },
 ];
+const arvoreFake: Agile = { factories: [{ id: "factory-sintetica", nome: "Factory sintética", sigla: "FS" }], epicos: [{ chave: "EP-901", factory: "factory-sintetica", nome: "Resumo inventado", objetivo: "Dados sintéticos", cor: "terracota" }], historias: [], avisos: [], ordem: { versao: 1, lista: [] }, faixas: {} };
+const respostaAgile = JSON.stringify(arvoreFake);
+const guardada = (em: number) => ({ url: "http://painel/api/agile", status: 200, corpo: respostaAgile, em });
 const origem = "http://127.0.0.1:4317";
 const request = (body: unknown, headers: Record<string, string> = {}) => new Request(`${origem}/api/agile/proposta`, { method: "POST", headers: { origin: origem, "content-type": "application/json", ...headers }, body: JSON.stringify(body) });
 
-beforeEach(() => { fake.chamadas.length = 0; fake.respostas.length = 0; fake.temporarios.length = 0; fake.dirs.length = 0; vi.resetModules(); vi.stubEnv("PORT", "4317"); vi.stubEnv("HOME", "/home/synthetic"); vi.stubEnv("PATH", "/bin"); vi.stubEnv("USER", "synthetic"); vi.stubEnv("LOGNAME", "synthetic"); vi.stubEnv("LANG", "C.UTF-8"); vi.stubEnv("ANTHROPIC_API_KEY", "fake-secret-must-not-pass"); });
+beforeEach(() => { fake.chamadas.length = 0; fake.respostas.length = 0; fake.temporarios.length = 0; fake.dirs.length = 0; fake.arvoreCalls = 0; fake.pedeCalls = 0; fake.arvoreThrows = false; fake.guardadas = [guardada(Date.now())]; vi.resetModules(); vi.stubEnv("PORT", "4317"); vi.stubEnv("HOME", "/home/synthetic"); vi.stubEnv("PATH", "/bin"); vi.stubEnv("USER", "synthetic"); vi.stubEnv("LOGNAME", "synthetic"); vi.stubEnv("LANG", "C.UTF-8"); vi.stubEnv("ANTHROPIC_API_KEY", "fake-secret-must-not-pass"); });
 afterEach(() => vi.unstubAllEnvs());
 
 async function executor(): Promise<any> {
@@ -118,4 +122,41 @@ test("concorrente recebe 409 ocupado; cancelamento passa AbortSignal e falha lib
   }
   fake.respostas.push({ structured_output: { itens: [] }, total_cost_usd: 0.01 });
   await expect(executarProposta(pedido)).resolves.toMatchObject({ resposta: { itens: [] } });
+});
+
+test("usa catálogo quente de runtime().naHora.guardadas sem chamar arvore", async () => {
+  const post = await POST();
+  fake.arvoreThrows = true;
+  fake.respostas.push({ structured_output: { itens: itensValidos }, total_cost_usd: 0.02 });
+  const r = await post(request({ spec: "A tela mostra um resumo inventado." }));
+  expect(r.status).toBe(200);
+  expect(await r.json()).toMatchObject({ ok: true, proposta: { itens: itensValidos }, custoUsd: 0.02 });
+  expect(fake.arvoreCalls).toBe(0);
+  expect(fake.pedeCalls).toBe(0);
+  expect(fake.chamadas).toHaveLength(1);
+});
+
+test("cache de catálogo com três minutos continua sendo aceito sem chamar arvore", async () => {
+  const post = await POST();
+  fake.guardadas = [guardada(Date.now() - 3 * 60_000)];
+  fake.arvoreThrows = true;
+  fake.respostas.push({ structured_output: { itens: itensValidos }, total_cost_usd: 0.02 });
+  const r = await post(request({ spec: "A tela mostra um resumo inventado." }));
+  expect(r.status).toBe(200);
+  expect(await r.json()).toMatchObject({ ok: true, proposta: { itens: itensValidos }, custoUsd: 0.02 });
+  expect(fake.arvoreCalls).toBe(0);
+  expect(fake.pedeCalls).toBe(0);
+  expect(fake.chamadas).toHaveLength(1);
+});
+
+test("catálogo ausente responde 503 catalogo_indisponivel sem arvore, pede ou execFile", async () => {
+  const post = await POST();
+  fake.guardadas = [];
+  fake.arvoreThrows = true;
+  const r = await post(request({ spec: "A tela mostra um resumo inventado." }));
+  expect(r.status).toBe(503);
+  expect(await r.json()).toMatchObject({ ok: false, erro: { codigo: "catalogo_indisponivel" } });
+  expect(fake.arvoreCalls).toBe(0);
+  expect(fake.pedeCalls).toBe(0);
+  expect(fake.chamadas).toHaveLength(0);
 });
