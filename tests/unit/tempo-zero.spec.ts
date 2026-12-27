@@ -68,6 +68,15 @@ test("A-1/B-2 sem execução sintética preserva ausência em vez de zero", () =
   expect(arvore.historias[0]?.medidoMin).toBeNull();
 });
 
+test("A-1/B-2 marcos administrativos em minutos distintos não provam execução", () => {
+  const numero = 318;
+  const arvore = montaArvore(entrada({
+    tarefas: [tarefa(numero, { estado: "done", criadaEm: "2026-12-20T09:00:00.000Z", terminadaEm: "2026-12-20T12:00:00.000Z" })],
+    eventos: [eventoInicio(numero, "2026-12-20T10:00:00.000Z")],
+  }));
+  expect(arvore.historias[0]).toMatchObject({ comecouEm: "2026-12-20T10:00:00.000Z", terminadaEm: "2026-12-20T12:00:00.000Z", medidoMin: null, comparacao: null });
+});
+
 test("A-1/B-2 duração no mesmo minuto retorna nulo mesmo com ponto anterior", () => {
   const numero = 319;
   const inicio = "2026-12-20T10:00:05.000Z";
