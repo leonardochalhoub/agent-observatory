@@ -8,6 +8,7 @@ import { repositorios } from "../../src/server/metrics";
 import * as metrics from "../../src/server/metrics";
 import { donasDe } from "../../src/server/factories";
 import { papeisDoGrafo } from "../../src/server/papeis";
+import { linhaPapel } from "../../src/server/agentes";
 import { config, ingest, tmp, writeLines, userRow, asstRow } from "./helpers";
 
 const AGORA = new Date("2026-12-28T12:00:00.000Z");
@@ -29,6 +30,18 @@ const pedido = async (query: string) => {
   return response.json() as Promise<any>;
 };
 const idDaLinha = (l: any) => l.sessaoId ?? l.agente;
+
+test("linhaPapel reconhece a linha inicial sem aceitar ruído nem nomes inválidos", () => {
+  expect(linhaPapel("Papel: worker Eva | agentspec:test:test-generator\nFaça o trabalho.")).toEqual({ nome: "Eva", especialidade: "agentspec:test:test-generator" });
+  expect(linhaPapel("Papel: worker Eva | agentspec:test:test-generator Faça o trabalho.")).toBeNull();
+  expect(linhaPapel("Papel: worker Eva | <agentspec:test:test-generator>")).toBeNull();
+  expect(linhaPapel("Papel: worker Eva | agentspec:test:test-generator.")).toBeNull();
+  expect(linhaPapel("Papel: worker Eva | agentspec:test:test-generator; comentário")).toEqual({ nome: "Eva", especialidade: "agentspec:test:test-generator" });
+  expect(linhaPapel("Papel: worker Eva | especialista genérico")).toEqual({ nome: "Eva", especialidade: "especialista genérico" });
+  expect(linhaPapel("Papel: worker Eva sem separador agentspec:test:test-generator")).toBeNull();
+  expect(linhaPapel("Papel: worker 123Inválido | agentspec:test:test-generator")).toBeNull();
+  expect(linhaPapel("Papel: worker Eva | Provas E2")).toEqual({ nome: "Eva", especialidade: "Provas E2" });
+});
 
 const codigoCodex = (id: string, minuto: number, modelo: string, esforco: string) => [
   { type: "session_meta", timestamp: at(minuto), payload: { session_id: id, cwd: `/tmp/projeto-${id}`, git: { branch: "main" } } },
