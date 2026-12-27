@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-27T21:28:02Z
-graph_revision_digest: sha256:c1a95fdf987a206f9f7156688609b323502cf4c014eba19c75bd029b784fe19e
+graph_revision_digest: sha256:1d56baea861f1743e8c5beba534fa2faab0e19907889ab1bd0b1f2aa5bf8ca16
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -2495,6 +2495,12 @@ tasks:
   effort: S
   last_validated: 2026-12-27T21:28:02Z
   validator_version: 2
+- id: T-20261222-medidor-lido-uma-vez-c2
+  path: cvg/tasks/T-20261222-medidor-lido-uma-vez-c2.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-27T21:28:02Z
+  validator_version: 2
 - id: T-20261222-menu-da-barra-c2
   path: cvg/tasks/T-20261222-menu-da-barra-c2.md
   status: ready
@@ -4411,6 +4417,7 @@ ready_queue:
   - T-20261222-listas-tela-d
   - T-20261222-listas-tela-f
   - T-20261222-logo-acende
+  - T-20261222-medidor-lido-uma-vez-c2
   - T-20261222-menu-da-barra-c2
   - T-20261222-menu
   - T-20261222-nada-segura-o-site-lista
@@ -4639,8 +4646,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 665
-  ready: 636
+  total: 666
+  ready: 637
   in_progress: 0
   blocked: 0
   done: 0
