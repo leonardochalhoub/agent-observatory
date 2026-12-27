@@ -1,10 +1,9 @@
-// F18a tempos-origem (A-1 a A-5): sessões, itens e despachos inteiramente sintéticos.
+// F18a tempos-origem (A-1 a A-4): sessões, itens e despachos inteiramente sintéticos; listas ficam na folha seguinte.
 // Minutos vêm da janela tool_use → tool_result; H = 60.000 ms. Custo é calculado pelo uso tokenizado no fixture.
 import { join } from "node:path";
 import { writeFileSync } from "node:fs";
 import { afterEach, expect, test, vi } from "vitest";
 import { dashboard } from "../../src/server/dashboard";
-import { lePedido, lista } from "../../src/server/lista";
 import { donasDe, SEM_FACTORY, type Declaracao } from "../../src/server/factories";
 import { trabalhoDeAgente } from "../../src/server/tokenomics";
 import { asstRow, config, ingest, tmp, userRow, writeLines } from "./helpers";
@@ -57,8 +56,6 @@ async function cena(opcoes: { ligado?: boolean; semDados?: boolean; parada?: boo
   return { db, dona: contas.dona, peloProjeto: contas.peloProjeto };
 }
 
-const pedido = (parte: string = "todas", periodo: any = "semana", factory: string | null = null) => ({ tipo: "horas" as const, parte: parte as any, periodo, custom: null, factory });
-
 test("A-1: três origens somam globalmente factories e sem vínculo sem sobreposição", async () => {
   const { db, dona, peloProjeto } = await cena();
   // Prechecks antes do contrato novo: base por cwd = agente Aurora + duas conversas sem factory; despacho move a ligada.
@@ -105,21 +102,3 @@ test("A-4: períodos fecham horas e centavos; espera sem tool_result não soma",
   db.close();
 });
 
-test("A-5: parser e listas normais reconciliam horas e custo de cada parte", async () => {
-  const { db, dona } = await cena();
-  for (const parte of ["agentes", "conversas", "total", "semVinculo", "bots"]) {
-    expect(lePedido(new URLSearchParams(`tipo=horas&parte=${parte}&periodo=semana`), ["aurora"]), parte).toMatchObject({ tipo: "horas", parte, periodo: "semana" });
-  }
-  const d: any = dashboard(db, "semana", AGORA, DECLARACAO, dona);
-  for (const factory of [null, "aurora"]) {
-    for (const parte of ["agentes", "conversas", "total", "semVinculo"]) {
-      const r: any = lista(db, pedido(parte, "semana", factory), AGORA);
-      const esperado = factory === null ? d.origens[parte] : d.porFactory[factory].origens[parte];
-      expect(r.total.ms, `${factory ?? "todas"}/${parte} horas`).toBe(esperado.ms);
-      expect(r.total.custoCentavos, `${factory ?? "todas"}/${parte} custo`).toBe(esperado.custoCentavos);
-    }
-  }
-  const legado: any = lista(db, pedido("bots", "semana", null), AGORA);
-  expect(legado.total.ms).toBe(d.porFactory[SEM_FACTORY].trabalho.ms);
-  db.close();
-});
