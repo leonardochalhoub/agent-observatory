@@ -227,8 +227,8 @@ export async function openCard(page: Page, target: Locator) {
 }
 
 /** Abre /finops e os dois blocos que nascem recolhidos ("Mais números" e "Qualidade do dado"): quase todo teste lê o que há neles. */
-export async function openFinops(page: Page, app: App) {
-  await page.goto(app.url("/finops"));
+export async function openFinops(page: Page, app: App, caminho = "/finops") {
+  await page.goto(app.url(caminho));
   await expect(page.getByTestId("finops-total")).toBeVisible();
   await expect(page.getByTestId("period-label")).toBeVisible();
   for (const id of ["finops-mais-numeros", "finops-avisos"]) {

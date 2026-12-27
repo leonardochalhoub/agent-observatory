@@ -30,7 +30,9 @@ async function cena(page: Page, muda: Partial<Cena> = {}): Promise<Cena> {
   await page.route("**/api/caminho?*", async (r) => {
     await c.caminho;
     const aba = { href: "/x", n: 1, por: "x" };
-    await r.fulfill({ json: { passos: PASSOS[new URL(r.request().url()).search.slice(1)] ?? [], abas: { tarefas: aba, execucoes: aba, traces: aba } } });
+    // O pedido de caminho inclui o período. Só a chave de recorte escolhe os passos.
+    const alvo = recorte(new URL(r.request().url()).searchParams);
+    await r.fulfill({ json: { passos: alvo ? PASSOS[alvo] ?? [] : [], abas: { tarefas: aba, execucoes: aba, traces: aba } } });
   });
   await page.route("**/api/tarefas*", (r) => {
     const p = new URL(r.request().url());

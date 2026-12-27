@@ -28,10 +28,10 @@ const FAIXA_ANTIGA = 36;
 const RELATIVOS = new Set([".desempenho-cab", ".desempenho-ciclo"]);
 
 /** Compara a caixa com y, h e (se houver) x e w, com 2 px de tolerância por peça (anexo D). */
-async function mede(page: Page, sel: string, esperado: { x?: number; y?: number; w?: number; h?: number }) {
-  const c = await caixa(page, sel); console.log("MED", sel, page.viewportSize()?.width, c.y, c.height);
+async function mede(page: Page, sel: string, esperado: { x?: number; y?: number; w?: number; h?: number }, relativos = RELATIVOS) {
+  const c = await caixa(page, sel);
   if (esperado.x !== undefined) expect(Math.abs(c.x - esperado.x), `${sel} x`).toBeLessThanOrEqual(2);
-  if (esperado.y !== undefined && RELATIVOS.has(sel)) {
+  if (esperado.y !== undefined && relativos.has(sel)) {
     const faixa = await caixa(page, '[data-testid="faixa"]');
     expect(Math.abs((c.y - (faixa.y + faixa.height)) - (esperado.y - FAIXA_ANTIGA)), `${sel} y, a partir da base da faixa`).toBeLessThanOrEqual(2);
   } else if (esperado.y !== undefined) expect(Math.abs(c.y - esperado.y), `${sel} y`).toBeLessThanOrEqual(2);
@@ -41,29 +41,48 @@ async function mede(page: Page, sel: string, esperado: { x?: number; y?: number;
 
 // M1 a M15 e M25 do anexo D: a 1272 × 649 (a página tem exatamente 649)
 const MEDIDAS_1272 = [
-  ["cabeçalho", ".desempenho-cab", { y: 64, h: 36 }],
+  // A faixa comum já recebe o título e o Ao vivo. 44 − 36 = 8 px após a faixa.
+  ["respiro após a faixa", ".desempenho-cab", { y: 44, h: 4 }],
   ["ciclo", ".desempenho-ciclo", { x: 24, y: 110, w: 1224, h: 106 }],
   ["faixa", "[data-testid=desempenho-pesa]", { x: 24, y: 222, h: 44 }],
   ["trilho", ".desempenho-trilho", { x: 24, y: 270, h: 36 }],
   ["caixa", ".desempenho-caixa", { x: 24, y: 314, h: 267 }],
   ["rodapé", "footer", { y: 600, h: 49 }],
 ] as const;
+// Distâncias entre blocos segundo B-17. Ciclo: 8 px de respiro + 36 px de cabeçalho + 10 px de vão.
 // M16 a M20: a 984 × 662
 const MEDIDAS_984 = [
-  ["ciclo", ".desempenho-ciclo", { x: 24, y: 154, w: 936, h: 146 }],
-  ["faixa", "[data-testid=desempenho-pesa]", { y: 308, h: 52 }],
-  ["trilho", ".desempenho-trilho", { y: 368, h: 44 }],
-  ["caixa", ".desempenho-caixa", { y: 420, h: 363 }],
-  ["rodapé", "footer", { y: 797 }],
+  ["ciclo", ".desempenho-ciclo", { x: 24, vao: 54, w: 936, h: 146 }], // 8 + 36 + 10
+  ["faixa", "[data-testid=desempenho-pesa]", { vao: 8, h: 52 }], // 308 − (154 + 146)
+  ["trilho", ".desempenho-trilho", { vao: 8, h: 44 }], // 368 − (308 + 52)
+  ["caixa", ".desempenho-caixa", { vao: 8, h: 363 }], // 420 − (368 + 44)
+  ["rodapé", "footer", { vao: 14 }], // 797 − (420 + 363)
 ] as const;
 // M21 a M25: a 390 × 844
 const MEDIDAS_390 = [
-  ["ciclo", ".desempenho-ciclo", { x: 16, y: 252, w: 358, h: 290 }],
-  ["faixa", "[data-testid=desempenho-pesa]", { y: 554, h: 104 }],
-  ["trilho", ".desempenho-trilho", { y: 670, h: 188 }],
-  ["caixa", ".desempenho-caixa", { y: 868, h: 656 }],
+  ["ciclo", ".desempenho-ciclo", { x: 16, vao: 54, w: 358, h: 290 }], // 8 + 36 + 10
+  ["faixa", "[data-testid=desempenho-pesa]", { vao: 12, h: 104 }], // 554 − (252 + 290)
+  ["trilho", ".desempenho-trilho", { vao: 12, h: 188 }], // 670 − (554 + 104)
+  ["caixa", ".desempenho-caixa", { vao: 10, h: 656 }], // 868 − (670 + 188)
   ["rodapé", "footer", { h: 133 }],
 ] as const;
+
+async function medeEmSequencia(
+  page: Page,
+  medidas: ReadonlyArray<readonly [string, string, { x?: number; w?: number; h?: number; vao?: number }]>,
+) {
+  await expect(page.locator("h1.faixa-titulo")).toHaveText("Desempenho");
+  await expect(page.locator("[data-testid=faixa] .ao-pilula")).toHaveCount(1);
+  let anterior = await caixa(page, '[data-testid="faixa"]');
+  for (const [nome, seletor, { vao, ...dimensoes }] of medidas) {
+    await mede(page, seletor, dimensoes);
+    const atual = await caixa(page, seletor);
+    if (vao !== undefined) {
+      expect(Math.abs(atual.y - (anterior.y + anterior.height) - vao), `${page.viewportSize()?.width} ${nome}: vão anterior (${atual.y} − ${anterior.y + anterior.height}, esperado ${vao})`).toBeLessThanOrEqual(2);
+    }
+    anterior = atual;
+  }
+}
 
 test.describe("primeira tela a 1272 × 649, com deviceScaleFactor 1.5", () => {
   test.use({ deviceScaleFactor: 1.5 });
@@ -107,7 +126,9 @@ test.describe("primeira tela a 1272 × 649, com deviceScaleFactor 1.5", () => {
   test("AT-7a: medidas M1 a M15 e M25 do anexo D, a 1272 × 649, sem rolagem", async ({ page, start }) => {
     const app = await start();
     await abre(page, app.url("/desempenho"));
-    for (const [, sel, esperado] of MEDIDAS_1272) await mede(page, sel, esperado);
+    await expect(page.locator("h1.faixa-titulo")).toHaveText("Desempenho");
+    await expect(page.locator("[data-testid=faixa] .ao-pilula")).toHaveCount(1);
+    for (const [, sel, esperado] of MEDIDAS_1272) await mede(page, sel, esperado, new Set([".desempenho-cab"]));
     // M13: a escala no cabeçalho, "0" e o máximo sobre a coluna das barras
     await expect(page.locator(".al-escala > span")).toHaveText(["Tarefas com esse erro", "0", /^\d+%$/]);
     expect(await rolagem(page), "sem rolagem vertical a 1272 × 649").toBeLessThanOrEqual(0);
@@ -250,11 +271,11 @@ test("AT-7b: alturas iguais nos três idiomas; contraste de 4,5:1 nos textos peq
 test("AT-7c: a 984 e a 390 nada rola para o lado; medidas M16 a M25", async ({ page, start }) => {
   const app = await start();
   await abre(page, app.url("/desempenho"), RESPOSTA, 984, 662);
-  for (const [, sel, esperado] of MEDIDAS_984) await mede(page, sel, esperado);
+  await medeEmSequencia(page, MEDIDAS_984);
   expect(await sobraLateral(page)).toBe(0);
 
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const [, sel, esperado] of MEDIDAS_390) await mede(page, sel, esperado);
+  await medeEmSequencia(page, MEDIDAS_390);
   expect(await sobraLateral(page)).toBe(0);
   await expect(page.getByText("Barras de 0 a", { exact: false })).toBeVisible();
 });

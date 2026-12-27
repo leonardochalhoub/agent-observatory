@@ -2,6 +2,7 @@
 // tests/fixtures/tokenomics-amostra.html. A data entra pelo filtro e por `dados.janela`.
 // Os textos vêm da amostra, em português; a tradução para src/i18n é da folha de tela.
 import { bucketKey } from "./period";
+import { medidas } from "./medidas";
 import { contaEquipe, type Conta as ContaEquipe, type Equipe, type EquipeCfg } from "./equipe";
 import type { CodigoCfg, DiasCodigo } from "./codigo";
 
@@ -280,8 +281,8 @@ export function sugestoes(c: Conta, dados: ContasJson): Sugestao[] {
   const pede = (n: number) =>
     ok(menor) && menor > 0 && ok(maior) && maior > 0 ? `cerca de ${tempo(menor * n)} a ${tempo(maior * n)} (estimativa)` : SEM;
   const tipica = (l: Tarefa[], f: (x: Tarefa) => number | null, fim: string) => {
-    const v = mediana(l.map(f));
-    return ok(v) ? `${l.length === 1 ? "" : "numa tarefa típica destas, "}${th(v)} ${fim}` : SEM;
+    const m = medidas(l.map(f).filter(ok));
+    return m !== null ? `${l.length === 1 ? "" : "numa tarefa típica destas, "}${th(m.mediana)} ${fim}` : SEM;
   };
   const espera = (l: Tarefa[]) =>
     tipica(l, (x) => (ok(x.esperaMin) ? x.esperaMin / 60 : null), l.length === 1 ? "parada esperando você" : "paradas esperando você");

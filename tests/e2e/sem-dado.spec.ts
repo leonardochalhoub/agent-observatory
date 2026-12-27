@@ -41,9 +41,11 @@ test("E-NODATA campo ausente nunca vira 0, vazio ou traço sem explicação", as
   await openFinops(page, app);
   await setProject(page, "f-dirty");
   await filled(page, "finops");
-  const unpriced = page.locator("tr").filter({ hasText: "claude-fake-9" }).first();
-  await expect(unpriced).toContainText("sem dado");
-  await expect(unpriced).not.toContainText(/US\$/);
+  const cost = page.getByTestId("finops-operacoes").locator("tr")
+    .filter({ has: page.locator(`a[href="/?run=${app.runId("dirty-main")}"]`) }).locator("td.custo");
+  await expect(cost).toContainText("parcial");
+  await expect(cost.getByText("parcial", { exact: true })).toHaveAttribute("title", /falta o custo de [1-9]/);
+  await expect(cost).toContainText(/US\$/);
 
   await openRun(page, app, "tree-main");
   card = await openCard(page, node(page, "agent-tree-w2"));
@@ -84,6 +86,13 @@ test("E-NODATA cada campo ausente de cada chamada suja mostra sem dado no própr
       writeRows(join(dir, "codex", "sessions", "2026", "12", "12", "rollout-2026-12-12T17-20-00-cx-absent.jsonl"), [meta, rows[1], record]);
     },
   });
+  await openFinops(page, app);
+  await setProject(page, "f-dirty");
+  const unpriced = page.getByTestId("finops-operacoes").locator("tr")
+    .filter({ has: page.locator(`a[href="/?run=${app.runId("d3-main")}"]`) }).locator("td.custo");
+  await expect(unpriced).toHaveText("custo não calculado");
+  await expect(unpriced.locator("[data-metric]")).toHaveCount(0);
+
   const all: [string, string[], Record<string, number>][] = [
     ...ISOLATED.map(([s, , absent, present]) => [s, absent, present] as [string, string[], Record<string, number>]),
     ["cx-absent", ["usd", "input", "output", "cache_write", "cache_read", "total"], {}],

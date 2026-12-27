@@ -71,6 +71,8 @@ test.describe("ao vivo: a pílula na busca", () => {
   test("AP-2 na primeira carga, sem hora, a pílula diz \"atualizando…\"", async ({ page, start }) => {
     const app = await start();
     await prepara(page);
+    // A pílula recebe a hora de qualquer busca da tela. Nesta cena nenhuma resposta chegou ainda.
+    await page.route("**/api/**", () => {});
     const segura = { on: true };
     prende(page, segura);
     await page.goto(app.url("/factories"));

@@ -573,7 +573,7 @@ test("RL-10 (A-14, A-15, R-14, R-15): quatro larguras, dois temas e três idioma
   await page.emulateMedia({ colorScheme: "light" });
   await page.context().clearCookies();
   await abre(page, app, "/agile?visao=relatorios");
-  await expect(cartao(page, TITULOS.falta).getByRole("link", { name: EPICO_LONGO, exact: true })).toBeVisible();
+  await expect(cartao(page, TITULOS.falta).getByRole("link", { name: `EP-7 ${EPICO_LONGO}`, exact: true })).toBeVisible();
   await expect(cartao(page, TITULOS.aberto).getByRole("link", { name: TITULO_LONGO, exact: true })).toBeVisible();
   for (const largura of [1272, 984, 390, 360]) {
     await page.setViewportSize({ width: largura, height: 800 });

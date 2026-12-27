@@ -119,7 +119,7 @@ test("LT-5: estados vazios têm texto e saída", async ({ page, start }) => {
   await expect(page.getByTestId("tarefa-filtros")).toBeVisible();
 });
 
-test("LT-6: a 1248 e a 390 o título longo aparece inteiro, o cartão comum fica entre 64 e 104 px, a página não rola de lado e as abas ficam numa linha a 1248 e em duas a 390", async ({ browser, start }) => {
+test("LT-6: a 1248 e a 390 o título longo aparece inteiro, o cartão comum preserva a altura com as datas, a página não rola de lado e as abas ficam numa linha a 1248 e em duas a 390", async ({ browser, start }) => {
   const longo = "palavra ".repeat(30).trim();
   for (const w of [1248, 390]) {
     const context = await browser.newContext({ viewport: { width: w, height: 790 } });
@@ -136,7 +136,9 @@ test("LT-6: a 1248 e a 390 o título longo aparece inteiro, o cartão comum fica
     }));
     expect(m.cortado, `${w}: título inteiro`).toBe(false);
     expect(Math.min(...m.alturas), `${w}: menor cartão`).toBeGreaterThanOrEqual(64);
-    expect(Math.max(...m.alturas), `${w}: maior cartão`).toBeLessThanOrEqual(w === 390 ? 128 : 104);
+    // A 390 px, as datas aprovadas acrescentam 18 + 16 px e 2 px de vão ao cartão.
+    const tetoMovel = 128 + 18 + 16 + 2;
+    expect(Math.max(...m.alturas), `${w}: maior cartão`).toBeLessThanOrEqual(w === 390 ? tetoMovel : 104);
     expect(m.filtros, `${w}: altura dos filtros`).toBeLessThanOrEqual(w === 390 ? 140 : 56);
     expect(m.rolagem, `${w}: sem rolagem lateral`).toBe(true);
     expect(m.abas, `${w}: linhas das abas`).toBe(w === 390 ? 2 : 1);

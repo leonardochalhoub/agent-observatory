@@ -327,7 +327,7 @@ test("AC-9: Esc fecha a causa aberta e devolve o foco; só Sem explicação dá 
 });
 
 test.describe("PG- posições e faixa (depende da folha 2)", () => {
-  test("PG-2: 984 e 390: a caixa e o rodapé nos y do anexo", async ({ page, start }) => {
+  test("PG-2: 984 e 390: a caixa e o rodapé com os vãos do anexo", async ({ page, start }) => {
     const app = await start();
     await servir(page, RESPOSTA);
     await page.setViewportSize({ width: 984, height: 662 });
@@ -335,15 +335,20 @@ test.describe("PG- posições e faixa (depende da folha 2)", () => {
     await olha(item(page, "vaga")).toBeVisible();
     const c = await medida(page.locator(".desempenho-caixa"));
     perto(c.x, 24, "984 caixa x");
-    perto(c.y, 420, "984 caixa y");
-    perto((await medida(page.locator("footer"))).y, 689, "984 rodapé y");
+    const trilho = await medida(page.locator(".desempenho-trilho"));
+    perto(c.y - (trilho.y + trilho.height), 8, "984 vão após o trilho"); // 420 − (368 + 44)
+    perto(c.height, 255, "984 caixa h");
+    perto((await medida(page.locator("footer"))).y - (c.y + c.height), 14, "984 vão antes do rodapé"); // 689 − (420 + 255)
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(app.url("/desempenho?visao=causas"));
     await olha(item(page, "vaga")).toBeVisible();
     const c390 = await medida(page.locator(".desempenho-caixa"));
     perto(c390.x, 16, "390 caixa x");
-    perto(c390.y, 720, "390 caixa y");
+    const trilho390 = await medida(page.locator(".desempenho-trilho"));
+    perto(trilho390.height, 82, "390 trilho h"); // Ponto de partida, B-8: quatro botões em duas linhas
+    perto(c390.y - (trilho390.y + trilho390.height), 10, "390 vão após o trilho"); // 720 − (666 + 44)
+    perto(c390.height, 543, "390 caixa h");
     perto((await medida(page.locator("footer"))).height, 133, "390 rodapé h");
   });
 

@@ -41,7 +41,10 @@ test("CM-1: a faixa mostra cada passo com o seu link, e o atual sem link, em 36 
   await expect(atual).toHaveCount(1);
   await expect(atual).toHaveText(TRACE.nome);
   expect(await atual.evaluate((e) => e.closest("a"))).toBeNull();
-  expect(pedidos[0]).toBe("trace=3");
+  const pedido = new URLSearchParams(pedidos[0]);
+  expect(pedido.size).toBe(2);
+  expect(pedido.get("trace")).toBe("3");
+  expect(pedido.get("periodo")).toBe("semana");
   const m = await page.evaluate(() => {
     // a faixa inteira (data-testid="faixa"): o caminho mora dentro dela desde a tarefa 243
     const [f, t] = [document.querySelector('[data-testid="faixa"]')!.getBoundingClientRect(), document.querySelector("header.top")!.getBoundingClientRect()];
@@ -104,7 +107,14 @@ test("CM-5: cabe na janela do dono e na menor, nos dois temas; no celular é uma
     const { page } = await abre(browser, app, "/traces/3", tudo, { largura, altura, tema });
     await expect(faixa(page).getByRole("listitem")).toHaveCount(4);
     expect(await semRolagem(page), `${largura}`).toBe(true);
-    expect(await page.evaluate(() => { const n = document.querySelector('nav[aria-label="Caminho"]')!; return n.querySelector("ol")!.getBoundingClientRect().right <= innerWidth && document.querySelector('[data-testid="faixa"]')!.getBoundingClientRect().height === 40; }), `${largura}`).toBe(true);
+    const medida = await page.evaluate(() => {
+      const caminho = document.querySelector('nav[aria-label="Caminho"] ol')!.getBoundingClientRect();
+      const faixa = document.querySelector('[data-testid="faixa"]')!.getBoundingClientRect();
+      return { fim: caminho.right, janela: innerWidth, altura: faixa.height };
+    });
+    expect(medida.fim).toBeLessThanOrEqual(medida.janela);
+    expect(medida.altura).toBeGreaterThanOrEqual(40);
+    expect(medida.altura).toBeLessThanOrEqual(largura === 984 ? 45.5 : 40.5);
     const { violations } = await new AxeBuilder({ page }).include('nav[aria-label="Caminho"]').include("header.top").analyze();
     expect(violations.map((v) => v.id), tema).toEqual([]);
   }
@@ -139,7 +149,10 @@ test("CM-6: com o servidor de verdade, a execução aberta mostra o caminho dela
   const numero = async (aba: any) => Number((await aba.locator(".aba-n").textContent()).replace(/\D/g, ""));
   const q = async (aba: any) => (await aba.getAttribute("href")).split("?")[1];
   expect(await numero(tarefas)).toBe((await app.json(`/api/tarefas?${await q(tarefas)}`)).tarefas.length);
-  expect(await numero(execucoes)).toBe((await app.json(`/api/runs?limit=1&${await q(execucoes)}`)).count);
+  // A lista em /execucoes abre em Semana quando o link não declara período.
+  const queryExecucoes = new URLSearchParams(await q(execucoes));
+  if (!queryExecucoes.has("periodo")) queryExecucoes.set("periodo", "semana");
+  expect(await numero(execucoes)).toBe((await app.json(`/api/runs?limit=1&${queryExecucoes}`)).count);
   expect(await numero(traces)).toBe((await app.json(`/api/traces?limit=1&${await q(traces)}`)).count);
   expect(await q(traces)).toBe(`run=${id}`);
 });

@@ -437,11 +437,15 @@ async function nothingOutside(page: Page, name: string, gold: Truth, { pureNumbe
     const bucket = /^(\d\d\/\d\d(\/\d{4})?( ?[–-] ?\d\d\/\d\d(\/\d{4})?|,? \d{1,2}(h|:00))?|\d{4}-\d\d-\d\d(T\d\d(:00)?)?|\d{1,2}(h|:00)|(\d\d|\p{L}{3}\.?)\/\d{4})$/u;
     const heads = location.pathname === "/finops" ? [...document.querySelectorAll<HTMLElement>("tr > :first-child")].filter((c) => bucket.test(c.innerText.trim())) : [];
     const datedText = dated.map((e) => e.innerText).join("\n");
+    // A hora da última resposta é estado da interface Ao vivo, sem origem nos registros.
+    const aoVivoHora = [...document.querySelectorAll<HTMLElement>(".ao-vivo .ao-hora")]
+      .filter((e) => /^\d\d:\d\d:\d\d$/.test(e.innerText.trim()));
+
     // a hora do instantâneo do FinOps: só o formato exato fica isento
     const loaded = location.pathname !== "/finops" ? [] : [...document.querySelectorAll<HTMLElement>('[data-testid="loaded-at"]')].filter((e) => /^dados de \d\d\/\d\d\/\d{4},? \d\d:\d\d:\d\d$/.test(e.innerText.trim()));
     // o rótulo fixo do filtro de período; "6 meses" em qualquer outro lugar continua sendo número solto
     const pill = location.pathname === "/finops" ? [...document.querySelectorAll<HTMLElement>('[data-testid="periodo-6meses"]')].filter((b) => b.innerText.trim() === "6 meses") : [];
-    const hidden = [...document.querySelectorAll<HTMLElement>('[data-metric], [data-testid="finops-avisos"] > summary, [data-testid="finops-fatia"], [data-testid="finops-operacoes"] :is(time, .estreita), [data-testid="operacoes-soma"], [data-testid="operacoes-quantas"], .aba-n, [aria-label="Caminho"], [data-testid="provenance"], #recharts_measurement_span, [data-testid="rodape"], [data-testid="finops-nota-leitura"], [data-testid="finops-fontes"], [data-testid="graph-header"], [data-testid="cab-contagem"], [data-testid="grupo-resumo"], [data-testid="workers-toggle"], [data-testid="detail-chamada"], .passos .grupo-btn, [data-testid="passos-contador"], .passos-mais'), ...dated, ...loaded, ...heads]
+    const hidden = [...document.querySelectorAll<HTMLElement>('[data-metric], [data-testid="finops-avisos"] > summary, [data-testid="finops-fatia"], [data-testid="finops-operacoes"] :is(time, .estreita), [data-testid="operacoes-soma"], [data-testid="operacoes-quantas"], .aba-n, [aria-label="Caminho"], [data-testid="provenance"], #recharts_measurement_span, [data-testid="rodape"], [data-testid="finops-nota-leitura"], [data-testid="finops-fontes"], [data-testid="graph-header"], [data-testid="cab-contagem"], [data-testid="grupo-resumo"], [data-testid="workers-toggle"], [data-testid="detail-chamada"], .passos .grupo-btn, [data-testid="passos-contador"], .passos-mais'), ...dated, ...loaded, ...heads, ...aoVivoHora]
       .map((e) => [e, e.style.display] as const);
     for (const [e] of hidden) e.style.display = "none";
     for (const b of pill) b.style.visibility = "hidden"; // só o rótulo: o title continua varrido
@@ -512,6 +516,28 @@ const BY_HAND = {
   "solo-main": [[3, "msg_solo_1"], [4, "msg_solo_1"], [5, "msg_solo_1"], [7, "msg_solo_2"], [8, "msg_solo_3"], [9, "msg_solo_4"]],
   "codex-main": [[6, "resp_1"], [9, "resp_2"], [10, "resp_2"], [12, "resp_3"]],
 };
+
+test("E-PROV-TEMPO: o resumo do grafo explica cada duração", async ({ page, start }) => {
+  const run = "solo-main";
+  const before = Date.now();
+  const app = await start({ prepare: only(run), calls: S[run].calls });
+  const after = Date.now();
+  const gold = truth(app.dir);
+  gold.read = [before, after];
+  gold.missing = [];
+  await openRun(page, app, run);
+  const resumo = page.getByTestId("cab-resumo-tempo");
+  await expect(resumo.getByTestId("cab-espera")).toContainText("0 s");
+  for (const id of ["cab-trabalho", "cab-espera", "cab-agente-horas"]) {
+    const campo = resumo.getByTestId(id);
+    const acionavel = campo.getByRole("button").and(campo.locator("[data-metric]"));
+    await expect(acionavel, id).toHaveCount(1);
+    const { refs } = await openSource(page, acionavel, gold);
+    expect([...new Set(refs.map((r) => r.run))], id).toEqual([run]);
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("provenance")).toBeHidden();
+  }
+});
 
 for (const run of ["solo-main", "codex-main"] as const) {
   test(`E-PROV toda métrica de todas as telas aponta o arquivo e a linha que explicam o valor (${run})`, async ({ page, start }) => {
