@@ -34,9 +34,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-27T00:37:39Z
 evidence_refs: []
 
 tests:
@@ -45,6 +45,10 @@ signed_off: true
 signed_off_by: supervisor:Forte
 signed_off_at: 2026-12-27T00:22:01Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:0d258292fcf63f7bcb54f73e275845764166c6059744b8e88f183a3d206f4ad2
+accepted_tier: 1
+accepted_attempt_id: c84f9725-7184-49d8-8233-b219ec086950
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:0d258292fcf63f7bcb54f73e275845764166c6059744b8e88f183a3d206f4ad2
+acceptance_record_digest: sha256:61a4d2e9654f057b58dab3ff82de6d677bf380b7f0a0facd18e9583dca366955
 ---
 Papel: worker Tela | especialista-telas.
 
