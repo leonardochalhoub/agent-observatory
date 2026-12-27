@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-27T00:17:27Z
-graph_revision_digest: sha256:0d93902c7b28cb1f7cc7169856c4f502f24608b9dfb48321ceacc1e16425aa36
+graph_revision_digest: sha256:87b37248034f7fe6bab0663c368f84586f6c59c16242c0c52e72e68800933998
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1991,6 +1991,12 @@ tasks:
   effort: S
   last_validated: 2026-12-27T00:17:27Z
   validator_version: 2
+- id: T-20261222-execucoes-contagem-periodo
+  path: cvg/tasks/T-20261222-execucoes-contagem-periodo.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-27T00:17:27Z
+  validator_version: 2
 - id: T-20261222-execucoes-e-traces-e
   path: cvg/tasks/T-20261222-execucoes-e-traces-e.md
   status: ready
@@ -3931,6 +3937,7 @@ ready_queue:
   - T-20261222-estado-ligacao-c2
   - T-20261222-estado-uma-vez
   - T-20261222-execucao-na-hora-c2
+  - T-20261222-execucoes-contagem-periodo
   - T-20261222-execucoes-e-traces-e
   - T-20261222-execucoes-e-traces
   - T-20261222-execucoes-frase
@@ -4177,8 +4184,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 599
-  ready: 570
+  total: 600
+  ready: 571
   in_progress: 0
   blocked: 0
   done: 0
