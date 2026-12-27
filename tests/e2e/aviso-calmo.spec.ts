@@ -15,6 +15,12 @@ async function abrir(page: Page, app: App) {
   await page.clock.install({ time: new Date(ABRIU) });
   let caida = false;
   let pedidos = 0;
+  // A hora exibida é a da busca mais recente da tela, inclusive das buscas auxiliares.
+  await page.route("**/api/**", async (r) => {
+    if (r.request().url().includes("/api/stream")) return r.fallback();
+    const resposta = await r.fetch().catch(() => null);
+    if (resposta) await r.fulfill({ response: resposta, headers: { ...resposta.headers(), "x-dados-de": ABRIU } });
+  });
   await page.route(LISTA, async (r) => {
     pedidos++;
     if (caida) return r.abort();

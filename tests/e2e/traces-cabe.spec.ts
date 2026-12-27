@@ -151,6 +151,7 @@ test("TCB-6: Só com erro é uma caixa de 20 px com ✓, e o rótulo inteiro, de
     await expect(linhas(page)).toHaveCount(30); // o rótulo vem pronto do servidor: sem a lista, o clique chega antes de a página responder
     const rotulo = page.locator("label", { hasText: "Só com erro" });
     const caixa = rotulo.getByRole("checkbox");
+    await rotulo.scrollIntoViewIfNeeded();
     const r = (await rotulo.boundingBox())!;
     expect(r.height, `${w}: alvo`).toBeGreaterThanOrEqual(44);
     const desenho = () => caixa.evaluate((e) => { const s = getComputedStyle(e, "::before"); return { w: s.width, h: s.height, marca: s.content.includes("✓"), fundo: s.backgroundColor }; });

@@ -19,7 +19,7 @@ test("ID-1 (B-12): em espanhol e em inglês o bloco muda por inteiro: números d
     await context.addCookies([{ name: "obs-idioma-escolhido", value: lang, url: app.origin }]);
     const page = await context.newPage();
     await comBloco(page);
-    await openFinops(page, app);
+    await openFinops(page, app, "/finops?periodo=mes");
     await page.getByTestId("finops-tempo").locator('details[data-testid="tempo-como"] > summary').click();
     await page.getByTestId("finops-tempo").locator('li[data-medida="tempo"] .grande').first().click();
     await expect(page.getByTestId("tempo-lista")).toBeVisible();

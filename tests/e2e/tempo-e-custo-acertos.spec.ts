@@ -101,7 +101,7 @@ test("AC-2 (B-2): 'Por factory' e 'Como contamos' mostram a setinha (display lis
 test("AC-3 (B-3): no detalhe, a média vem antes de '9 em cada 10 até' e a quantidade por último; a mesma ordem a 1272 e a 390", async ({ page, start }) => {
   const app = await start();
   await comBloco(page);
-  await openFinops(page, app);
+  await openFinops(page, app, "/finops?periodo=mes");
   const det = (nome: string) => medida(page, nome).locator(".det");
   const esperado = {
     // Tempo: média 118,5 min = 2,0 h (1.185 / 10); 9 em cada 10 = 240 min = 4,0 h; 10 tarefas
