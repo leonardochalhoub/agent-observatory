@@ -31,9 +31,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-27T10:15:06Z
 evidence_refs: []
 
 tests:
@@ -43,6 +43,10 @@ signed_off: true
 signed_off_by: supervisor:Amélia
 signed_off_at: 2026-12-27T10:03:22Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:df0ec342332af50ed59373eda5b95551a67ee49954d36ba74fef50958b90ccf1
+accepted_tier: 1
+accepted_attempt_id: e867833f-024e-4860-b2d2-9abc3a473206
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:df0ec342332af50ed59373eda5b95551a67ee49954d36ba74fef50958b90ccf1
+acceptance_record_digest: sha256:602a092aefbbc8f9363785df6c797bc9e13804963b7c812ae94280d2b99d9e11
 ---
 Papel: worker Rui | especialista-telas.
 
