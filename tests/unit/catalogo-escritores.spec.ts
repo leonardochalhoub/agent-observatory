@@ -15,6 +15,7 @@ const ESCRITORES: Record<string, number> = {
   "src/server/agile/subtarefas.ts": 1, // subtarefas.jsonl
   "src/server/db.ts": 1, // cria o banco
   "src/server/painel-arquivo.ts": 1, // painel.jsonl
+  "src/server/respostas-arquivo.ts": 1, // cache respostas-prontas.json autorizada pela folha (B-2)
   "src/server/vigia.ts": 1, // ligado.json
 };
 const ESCRITA = /(?<![.\w])(?:writeFile|writeFileSync|appendFile|appendFileSync|copyFile|copyFileSync|cp|cpSync|createWriteStream|writeSync|writevSync)\(|(?<![.\w])open(?:Sync)?\([^)\n]*["'](?:a|w|r\+)/g;

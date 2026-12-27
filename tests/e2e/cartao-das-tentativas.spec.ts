@@ -243,7 +243,7 @@ test("A-4b: com dois desenhos à vista (Ver todos), a faixa de um abre a sua lis
   await expect(page.getByTestId("graph")).toHaveCount(2);
   const a = page.locator(`[data-testid="graph"][data-run="${app.runId("tree-main")}"]`);
   const b = page.locator(`[data-testid="graph"][data-run="${app.runId("sup-main")}"]`);
-  await aVista(page, a.getByTestId("tentativas-faixa"));
+  await aVista(page, a.getByTestId("tentativas-faixa"), a.locator(".grafo-area"));
   await a.getByTestId("tentativas-faixa").click();
   const id = await a.getByTestId("tentativas-faixa").getAttribute("aria-controls");
   const lista = page.locator(`[id="${id}"]`);
