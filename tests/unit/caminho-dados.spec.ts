@@ -216,9 +216,19 @@ test("CD-10 cada factory traz quantas execuções e quantos traces as listas del
     const r: any = factories(db, periodo, AGORA);
     expect(Object.fromEntries([...r.factories, r.sem].map((f: any) => [f.id, f.listas])), periodo).toEqual(esperado[periodo]);
   }
-  // /api/caminho não recebe período: a conferência com a aba segue a de sempre
+  // CD-10 histórico: sem período, a aba conserva 3 execuções e 9 traces.
   const { abas } = await caminho("factory=horta");
   expect([abas.execucoes.n, abas.traces.n]).toEqual([3, 9]);
+
+  // Semana contém as três execuções. No Dia, a 2 fica fora: 00:10Z em 22/12 é 21:10 de 21/12 em São Paulo.
+  for (const [periodo, total] of [["semana", 3], ["dia", 2]] as const) {
+    const lista = await execucoes(`&factory=horta&periodo=${periodo}`);
+    expect(lista.count, periodo).toBe(total);
+    const resposta = await caminho(`factory=horta&periodo=${periodo}`);
+    expect(resposta.abas.execucoes.n, periodo).toBe(lista.count);
+    expect(resposta.abas.traces, periodo).toEqual(abas.traces);
+    expect(resposta.abas.tarefas, periodo).toEqual(abas.tarefas);
+  }
 });
 
 test("CD-8 endereço malformado é 400, e alvo desconhecido responde um caminho vazio, sem virar falha na tela", async () => {

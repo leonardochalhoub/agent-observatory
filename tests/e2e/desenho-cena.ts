@@ -79,8 +79,8 @@ export const botoesCobertos = (page: Page) =>
   });
 
 /** O cartão empilhado pode passar da área: arrasta o desenho até o alvo ficar à vista antes do clique. */
-export async function aVista(page: Page, alvo: Locator) {
-  const [b, a] = [await caixa(alvo), await caixa(page.locator(".grafo-area"))];
+export async function aVista(page: Page, alvo: Locator, area = page.locator(".grafo-area")) {
+  const [b, a] = [await caixa(alvo), await caixa(area)];
   const sobra = b.y + b.height - (a.y + a.height) + 8;
   if (sobra <= 8) return;
   await page.mouse.move(a.x + 20, a.y + 120);

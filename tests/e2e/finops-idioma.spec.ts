@@ -1,7 +1,7 @@
 // F79 parte 1 (finops-idioma): o FinOps inteiro em espanhol e inglês, com números, papéis em maiúsculas e o modelo em negrito.
 // Dados inventados: projeto "Filtros", tarefa "Arrumar A e B", factory "Aurora". Nada real.
 import type { Page } from "@playwright/test";
-import { expect, openFinops, test } from "./app";
+import { expect, openFinops, setRange, test } from "./app";
 import { confereTela } from "./idioma-tela";
 
 const NOME = { pt: "Português (Brasil)", es: "Español (España)", en: "English (United States)" } as const;
@@ -62,9 +62,15 @@ test("FI-2: trocar a bandeira com filtro, período e lista rolada não desfaz na
   await com(page);
   await openFinops(page, app);
   // filtro, período e a lista de operações rolada, antes da troca
-  await page.getByTestId("period-from").fill("2026-12-01");
-  await page.getByTestId("period-to").fill("2026-12-03");
-  await page.getByTestId("period-to").blur();
+  const resposta = page.waitForResponse((r) => {
+    const url = new URL(r.url());
+    return url.pathname === "/api/finops" && url.searchParams.get("period") === "intervalo" && !url.searchParams.has("more");
+  });
+  await setRange(page, "2026-12-01", "2026-12-03");
+  expect((await resposta).ok()).toBe(true);
+  const periodo = page.getByTestId("periodo-intervalo");
+  await expect(periodo).toHaveAttribute("aria-pressed", "true");
+  const urlDoRecorte = page.url();
   const factory = page.getByTestId("finops-operacoes").getByRole("combobox", { name: "Factory" });
   await factory.selectOption({ label: "Aurora" });
   // a rolagem da página é a que a pessoa sente: rola um pouco, sem depender de qual caixa rola por dentro
@@ -78,8 +84,10 @@ test("FI-2: trocar a bandeira com filtro, período e lista rolada não desfaz na
   await expect(page.locator("html")).toHaveAttribute("lang", "es-ES");
 
   // A-2: o período e o filtro seguem; a rolagem da página fica onde estava (tolerância de 2 px)
-  await expect(page.getByTestId("period-from")).toHaveValue("2026-12-01");
-  await expect(page.getByTestId("period-to")).toHaveValue("2026-12-03");
+  await expect(page).toHaveURL(urlDoRecorte);
+  await expect(periodo).toHaveAttribute("aria-pressed", "true");
+  expect(new URL(urlDoRecorte).searchParams.get("de")).toBe("2026-12-01");
+  expect(new URL(urlDoRecorte).searchParams.get("ate")).toBe("2026-12-03");
   await expect(factory).toHaveValue("aurora");
   expect(await page.evaluate(() => scrollY), "rolagem da página").toBeGreaterThanOrEqual(rolada - 2);
   // colisão: nenhum pedido novo a /api/finops por causa da troca de idioma
