@@ -417,6 +417,8 @@ export function tarefaArquitetura(db: Db, numero: number, filtroTempo: FiltroCom
   const descendentes = descendentesPorSpawn(db, supervisores);
   const papel = new Map(supervisores.map((s): [number, Papel] => [s, papelDaPosicao({ juiz: false, executor: false, raiz: true, comFilhos: (descendentes.get(s) ?? []).length > 1, pai: null })]));
   const estados = estadosDe(db, supervisores, { agora: clock(), papel, descendentes });
+  // a comparação depende só da tarefa e do filtro: uma vez por resposta, dividida por todos os despachos dela
+  const comparacao = base.despachos.length ? comparacaoTempo(db, numero, filtroTempo) : null;
   const despachos = base.despachos.map((d): DespachoArquitetura => {
     const total = metricOfRuns(db, d.execucoes);
     const supervisor = d.execucoes[0] ?? null;
@@ -427,7 +429,7 @@ export function tarefaArquitetura(db: Db, numero: number, filtroTempo: FiltroCom
       total,
       ultimoEvento: total.endedAt,
       estadoAgente: supervisor === null ? null : (estados.get(supervisor) ?? null),
-      tempo: { ...tempoDoGrupo(trechosDasExecucoes(db, d.execucoes), janelaDoDespacho(d), vidasDasExecucoes(db, d.execucoes, clock()), perguntasDasExecucoes(db, d.execucoes)), comparacao: comparacaoTempo(db, numero, filtroTempo) },
+      tempo: { ...tempoDoGrupo(trechosDasExecucoes(db, d.execucoes), janelaDoDespacho(d), vidasDasExecucoes(db, d.execucoes, clock()), perguntasDasExecucoes(db, d.execucoes)), comparacao },
     };
   });
   // a mesma soma de `tarefasComTotais`: cada sessão uma vez, mesmo que dois despachos a alcancem
