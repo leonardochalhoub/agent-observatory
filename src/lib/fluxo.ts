@@ -1,7 +1,7 @@
 // r1-fluxo: a forma da resposta de `GET /api/factories/fluxo`. Puro: serve no cliente e no servidor.
 import type { Periodo } from "./period";
 
-export const ETAPAS = ["pedido", "spec", "aprova", "plano", "implementa", "verifica", "evidencia", "pr", "release", "retorno"] as const;
+export const ETAPAS = ["pedido", "spec", "aprova", "plano", "implementa", "verifica", "evidencia", "pr", "release", "retorno", "supervisor"] as const;
 export type IdEtapa = (typeof ETAPAS)[number];
 
 export interface ItemDoFluxo {

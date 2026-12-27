@@ -67,9 +67,9 @@ const FICHAS: Ficha[] = [
   { id: "spec", cor: "agente", x0: 351, x1: 509, y: 116, icone: "folha", nome: "Spec", sub: "rascunha e pergunta", unidade: ["spec em análise", "specs em análise"] },
   { id: "aprova", cor: "humano", x0: 479, x1: 640, y: 13, icone: "visto", nome: "Aprova a spec", sub: "humano decide", unidade: ["esperando", "esperando"] },
   { id: "plano", cor: "agente", x0: 630, x1: 748, y: 116, icone: "lista", nome: "Plano", sub: "em passos" },
-  { id: "implementa", cor: "agente", x0: 770, x1: 920, y: 116, icone: "codigo", nome: "Implementa", sub: "com o acesso dado", unidade: ["worker no laço", "workers no laço"] },
+  { id: "implementa", cor: "agente", x0: 770, x1: 920, y: 116, icone: "codigo", nome: "Implementa", sub: "com o acesso dado", unidade: ["tarefa no laço", "tarefas no laço"] },
   { id: "verifica", cor: "agente", x0: 941, x1: 1067, y: 116, icone: "visto", nome: "Verifica", sub: "ponta a ponta", unidade: ["conferindo", "conferindo"] },
-  { id: "evidencia", cor: "gate", x0: 905, x1: 1103, y: 220, icone: "escudo", nome: "Evidência", sub: "testes · juiz · risco do PR", unidade: ["teste rodando", "testes rodando"] },
+  { id: "evidencia", cor: "gate", x0: 905, x1: 1103, y: 220, icone: "escudo", nome: "Evidência", sub: "testes · juiz · risco do PR", unidade: ["tarefa em teste", "tarefas em teste"] },
   { id: "pr", cor: "humano", x0: 1120, x1: 1292, y: 13, icone: "pessoa", nome: "Pull request", sub: "decide com a evidência", unidade: ["entregando", "entregando"] },
   { id: "release", cor: "gate", x0: 1139, x1: 1292, y: 324, cheia: true, icone: "foguete", nome: "Release", sub: "fim do cycle time", unidade: ["no período", "no período"] },
 ];
@@ -279,7 +279,7 @@ export function Fluxo({ factory, percurso }: { factory?: string; percurso?: { pa
     "aria-controls": idLista,
     onClick: () => setAberta(aberta === id ? null : id),
   });
-  const nomeDaEtapa = (id: IdEtapa) => t(FICHAS.find((f) => f.id === id)?.nome ?? "Lições");
+  const nomeDaEtapa = (id: IdEtapa) => t(id === "supervisor" ? "Com o SUPERVISOR" : (FICHAS.find((f) => f.id === id)?.nome ?? "Lições"));
   // no celular o percurso fica em pé: a ordem põe cada ligação e o balão logo depois da sua caixa (só no percurso)
   const ordem = (n: number): CSSProperties => (percurso ? { order: n } : {});
 
@@ -295,6 +295,14 @@ export function Fluxo({ factory, percurso }: { factory?: string; percurso?: { pa
   } else {
     desenho = (
       <>
+        {/* a tarefa em andamento sem passo que diga a fase: fica fora do mapa, entre o cabeçalho e ele */}
+        {!percurso && (
+          <button {...botao("supervisor")} className="fluxo-supervisor">
+            <strong>{t("Com o SUPERVISOR")}</strong>
+            <span className="fluxo-sub">{t("em andamento, sem passo gravado que diga a fase")}</span>
+            <Numero etapa={etapas.supervisor} unidade={["tarefa", "tarefas"]} />
+          </button>
+        )}
         <div className="fluxo-rola">
           <div className="fluxo-palco">
             {RAIAS.map((r) => (
