@@ -131,6 +131,7 @@ describe("Dados e intervalo: interfaces temporais de produção", () => {
       const comparacao = {
         casos: 8,
         mediana: { trabalhoMs: 4 * min, esperaMs: 16 * min },
+        maior: { trabalhoMs: 4 * min, esperaMs: 16 * min },
         p90: null,
         p99: null,
         href: "/desempenho?periodo=intervalo&from=2026-12-20&to=2026-12-20",
