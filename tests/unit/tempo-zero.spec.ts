@@ -1,20 +1,19 @@
 import { expect, test } from "vitest";
 import { tempoDoGrupo } from "../../src/server/contas-tarefas";
-import { montaArvore, type EntradaAgile, type EventoDaTarefa } from "../../src/server/agile/arvore";
+import { arvore, montaArvore, type EntradaAgile, type EventoDaTarefa } from "../../src/server/agile/arvore";
 import type { PontosEscritos, RegistroLido } from "../../src/server/agile/registro";
 import type { Tarefa } from "../../src/server/tarefas";
 import type { Painel } from "../../src/server/painel-arquivo";
 import { openDb } from "../../src/server/db";
-import { runTree, trechosDasExecucoes, vidasDasExecucoes, perguntasDasExecucoes } from "../../src/server/metrics";
 import { tmp } from "./helpers";
 import { join } from "node:path";
 
 const minuto = 60_000;
 
-test("A-1/B-1/B-3 arvore(db) usa trechos reais e custo métrico para linked dispatch sintético", () => {
+test("A-1/B-1/B-3 arvore(db) liga execução sintética ao dispatch externo e soma conta precificada", () => {
   const db = openDb(join(tmp(), "tempo-zero-arvore-sintetica.db"));
   try {
-    db.raw.exec("DELETE FROM cost_state; DELETE FROM usage; DELETE FROM event; DELETE FROM edge; DELETE FROM run;");
+    db.raw.exec("DELETE FROM cost_state; DELETE FROM usage; DELETE FROM event; DELETE FROM edge; DELETE FROM run; DELETE FROM item_evento; DELETE FROM meta;");
     const run = db.raw.prepare("INSERT INTO run (id, external_id, source, role, started_at, ended_at, outcome) VALUES (?, ?, 'claude-code', 'worker', ?, ?, 'done')");
     run.run(1, "root-sintetica", "2026-12-20T09:00:00.000Z", "2026-12-20T13:00:00.000Z");
     run.run(2, "child-sintetica", "2026-12-20T09:30:00.000Z", "2026-12-20T12:30:00.000Z");
@@ -24,19 +23,14 @@ test("A-1/B-1/B-3 arvore(db) usa trechos reais e custo métrico para linked disp
     const usage = db.raw.prepare("INSERT INTO usage (source, message_id, run_id, ts, provider, model, input, output, src_path, src_line, read_at, origins) VALUES ('fixture', ?, 2, ?, 'synthetic', 'synthetic-model', 10, 5, 'fixture', 1, 'fixture', '{}')");
     for (const [i, mins] of [0, 4, 50, 54].entries()) usage.run(`usage-${i}`, new Date(Date.parse("2026-12-20T10:00:00.000Z") + mins * minuto).toISOString());
     db.raw.prepare("INSERT INTO cost_state (run_id, model, input, output, cost_usd, src_path, src_line) VALUES (2, 'synthetic-model', 40, 20, 0.375, 'fixture', 1)").run();
+    db.raw.prepare("INSERT INTO meta (key, value) VALUES ('orca', ?)").run(JSON.stringify({ chats: {}, worktrees: [], items: [{ uid: "item-filha-sintetica", number: 359, title: "Tarefa sintética", description: null, status: "done", bot: "fixture", createdAt: "2026-12-20T09:00:00.000Z", updatedAt: "2026-12-20T13:00:00.000Z", closedAt: "2026-12-20T13:00:00.000Z", dispatches: [{ ref: "ctx_despacho-outra-tarefa", latest: null, title: "Despacho externo sintético", state: "completed", startedAt: "2026-12-20T09:00:00.000Z", settledAt: "2026-12-20T13:00:00.000Z", pr: null }] }] }));
+    const itemEvent = db.raw.prepare("INSERT INTO item_evento (item, numero, evento, ordem, em, tipo, quem, dados) VALUES ('item-filha-sintetica', 359, ?, ?, ?, ?, 'fixture', ?)");
+    itemEvent.run("e1", 1, "2026-12-20T09:00:00.000Z", "made", JSON.stringify({ status: "planned" }));
+    itemEvent.run("e2", 2, "2026-12-20T09:30:00.000Z", "status", JSON.stringify({ from: "planned", to: "done" }));
+    itemEvent.run("e3", 3, "2026-12-20T09:31:00.000Z", "linked", JSON.stringify({ links: ["dispatch:ctx_despacho-outra-tarefa"] }));
 
-    const tree = runTree(db, 1);
-    const ids = [1, 2];
-    const expected = tempoDoGrupo(trechosDasExecucoes(db, ids), { inicio: null, fim: null }, vidasDasExecucoes(db, ids, Date.parse("2026-12-27T12:00:00.000Z")), perguntasDasExecucoes(db, ids));
-    expect(tree.tempo).toMatchObject({ inicio: expected.inicio, fim: expected.fim, trabalhoMs: expected.trabalhoMs, agenteHorasMs: expected.agenteHorasMs });
-    expect(tree.tempo.trabalhoMs).toBe(8 * minuto);
-    expect(tree.tempo.agenteHorasMs).toBe(7 * 60 * minuto);
-    expect(tree.total.costUsd).toBe(0.375);
-
-    const soLigada = runTree(db, 2);
-    const uma = tempoDoGrupo(trechosDasExecucoes(db, [2]), { inicio: null, fim: null }, vidasDasExecucoes(db, [2], Date.parse("2026-12-27T12:00:00.000Z")), perguntasDasExecucoes(db, [2]));
-    expect(soLigada.tempo.trabalhoMs).toBe(uma.trabalhoMs);
-    expect(soLigada.tempo.trabalhoMs).toBe(4 * minuto);
+    const historiaLida = arvore(db).historias.find((h) => h.numero === 359);
+    expect(historiaLida).toMatchObject({ contaExecucao: { origem: "soma", execucoes: 1, trabalhoMs: 4 * minuto, custoUsd: 0.375 } });
   } finally {
     db.close();
   }
