@@ -15,18 +15,18 @@ const TOTAL = 2019 * HORA;
 const AGENTES = 546 * HORA;
 const BOTS = 133 * HORA;
 
-/** Resposta de `/api/dashboard` com a conta acima. "fa-loja": 546 h de agentes em 600 h no total (54 h abertas). "sem-factory": 133 h de bots em 1.419 h (1.286 h abertas). 600 + 1.419 = 2.019 h. */
+/** Resposta de `/api/dashboard` com a conta acima. "fa-loja": 546 h de agentes + 10 h ligadas em 600 h no total (44 h abertas). "sem-factory": 123 h sem vínculo em 1.419 h (1.296 h abertas). 600 + 1.419 = 2.019 h. */
 function tresFalso(periodo = "semana", muda: Record<string, unknown> = {}) {
   const origem = (horas: number, nanoUsd: number | null, execucoes = 1, semPreco: string[] = []) => ({ ms: horas * HORA, horas, custoCentavos: nanoUsd === null ? null : Math.round(nanoUsd / 10_000_000), semPreco, execucoes });
-  const glob = { agentes: origem(556, 5_460_000_000), conversasVinculadas: origem(10, 100_000_000), semVinculo: { ...origem(123, 100_000_000), cobertura: { estado: "sem-vinculo" } }, total: origem(689, 5_660_000_000) };
+  const glob = { agentes: origem(546, 546_000_000_000), conversasVinculadas: origem(10, 1_000_000_000), semVinculo: { ...origem(123, 1_000_000_000), cobertura: { estado: "sem-vinculo" } }, total: origem(679, 548_000_000_000) };
   return dashboardFalso(periodo, {
     tempo: { ms: TOTAL, antes: null },
     trabalho: { ms: AGENTES + BOTS },
     custo: { nanoUsd: 12_000_000_000, antes: null, semPreco: 0, modelosSemPreco: [] },
     origens: glob,
     porFactory: {
-      "fa-loja": { custo: { nanoUsd: 10_000_000_000, antes: null, semPreco: 0, modelosSemPreco: [] }, execucoes: { total: 5, antes: null }, tempo: { ms: 600 * HORA, antes: null }, aceite: { aceitas: 1, total: 2, antes: null }, origens: { agentes: origem(546, 5_460_000_000), conversasVinculadas: origem(10, 100_000_000), semVinculo: { ...origem(0, null, 0), cobertura: { estado: "zero" } }, total: origem(556, 5_560_000_000) } },
-      "sem-factory": { custo: { nanoUsd: 2_000_000_000, antes: null, semPreco: 0, modelosSemPreco: [] }, execucoes: { total: 2, antes: null }, tempo: { ms: 1419 * HORA, antes: null }, aceite: { aceitas: 0, total: 0, antes: null }, origens: { agentes: origem(0, null, 0), conversasVinculadas: origem(0, null, 0), semVinculo: { ...origem(133, 200_000_000), cobertura: { estado: "sem-vinculo" } }, total: origem(133, 200_000_000) } },
+      "fa-loja": { custo: { nanoUsd: 10_000_000_000, antes: null, semPreco: 0, modelosSemPreco: [] }, execucoes: { total: 5, antes: null }, tempo: { ms: 600 * HORA, antes: null }, aceite: { aceitas: 1, total: 2, antes: null }, origens: { agentes: origem(546, 546_000_000_000), conversasVinculadas: origem(10, 1_000_000_000), semVinculo: { ...origem(0, null, 0), cobertura: { estado: "zero" } }, total: origem(556, 547_000_000_000) } },
+      "sem-factory": { custo: { nanoUsd: 2_000_000_000, antes: null, semPreco: 0, modelosSemPreco: [] }, execucoes: { total: 2, antes: null }, tempo: { ms: 1419 * HORA, antes: null }, aceite: { aceitas: 0, total: 0, antes: null }, origens: { agentes: origem(0, null, 0), conversasVinculadas: origem(0, null, 0), semVinculo: { ...origem(123, 1_000_000_000), cobertura: { estado: "sem-vinculo" } }, total: origem(123, 1_000_000_000) } },
     },
     ...muda,
   });
@@ -292,8 +292,14 @@ test("TD-3 A-3 factory separa conversa ligada, zero real, sem vínculo global, p
   await expect(numero(page, "agentes")).toHaveText("sem dado");
   await expect(page.getByTestId("indicadores").getByRole("heading", { level: 2 })).toHaveCount(4);
   // legado: a resposta antiga, sem `trabalho` nem nas factories.
-  const semTrabalho = (x: any) => { const { trabalho: _t, ...resto } = x; return resto; };
-  c.dashboard = (p) => tresFalso(p, { trabalho: undefined, porFactory: { "fa-loja": semTrabalho((tresFalso(p) as any).porFactory["fa-loja"]), "sem-factory": semTrabalho((tresFalso(p) as any).porFactory["sem-factory"]) } });
+  const semCamposNovos = (x: any) => { const { trabalho: _t, origens: _o, ...resto } = x; return resto; };
+  c.dashboard = (p) => {
+    const base = tresFalso(p) as any;
+    return { ...semCamposNovos(base), porFactory: {
+      "fa-loja": semCamposNovos(base.porFactory["fa-loja"]),
+      "sem-factory": semCamposNovos(base.porFactory["sem-factory"]),
+    } };
+  };
   await page.reload();
   // sem o trabalho por factory, o intervalo exibe ausência de dado.
   await expect(titulo(page)).toContainText("Tempo dos agentes");
@@ -305,8 +311,8 @@ test("TD-3 A-3 factory separa conversa ligada, zero real, sem vínculo global, p
   const zeroBase = tresFalso() as any;
   c.dashboard = (p) => tresFalso(p, { porFactory: { "fa-loja": { ...zeroBase.porFactory["fa-loja"], origens: {
     ...zeroBase.porFactory["fa-loja"].origens,
-    conversasVinculadas: { ...zeroBase.porFactory["fa-loja"].origens.conversasVinculadas, ms: 0, horas: 0, execucoes: 0 },
-    total: { ...zeroBase.porFactory["fa-loja"].origens.total, ms: 546 * HORA, horas: 546 },
+    conversasVinculadas: { ...zeroBase.porFactory["fa-loja"].origens.conversasVinculadas, ms: 0, horas: 0, custoCentavos: 0, execucoes: 0 },
+    total: { ...zeroBase.porFactory["fa-loja"].origens.total, ms: 546 * HORA, horas: 546, custoCentavos: zeroBase.porFactory["fa-loja"].origens.agentes.custoCentavos },
   } } } });
   await page.getByTestId("periodo-dia").click();
   await expect(titulo(page)).toContainText("Tempo dos agentes");
@@ -425,7 +431,7 @@ test("TD-6 A-4 espanhol e inglês traduzem parcelas e preservam contraste (A-4, 
     await expect(nome(page, "agentes")).toHaveText(rotulos[0]);
     // o custo entra no rótulo (B-5): "≈ US$ 2,00" com a vírgula ou o ponto do idioma
     await expect(nome(page, "conversas")).toContainText(rotulos[1]);
-    await expect(nome(page, "conversas")).toContainText(/US\$ 200[.,]00/);
+    await expect(nome(page, "conversas")).toContainText(/US\$ 2[.,]00/);
     await expect(nome(page, "aberto")).toHaveText(rotulos[2]);
     await expect(numero(page, "agentes")).toHaveText("546");
     await expect(page.getByRole("button", { name: ajuda })).toBeVisible();
