@@ -1,16 +1,16 @@
 "use client";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import type { dashboard } from "@/server/dashboard";
+import type { Bloco, dashboard, Origens } from "@/server/dashboard";
 import type { quadro } from "@/server/quadro";
 import { linhaDoAceite, PERIODOS, porcento, variacao } from "@/lib/indicadores";
-import { custosEmCentavos } from "@/lib/tempos";
+import { HORA } from "@/lib/tempos";
 import type { Escolha } from "./tokenomics/filtro";
 import { useBusca, useLiveCalmo } from "./data";
 import { Estado } from "./Estado";
 import { dataCurta, int, modeloCurto, NO_DATA, usd } from "./format";
 import { Quadro as QuadroVivo } from "./Quadro";
 import { VerAFonte, type Source } from "./Provenance";
-import { TempoDosAgentes, type DadosDaFaixa, type ListasDaFaixa } from "./TempoDosAgentes";
+import { TempoDosAgentes, type DadosDaFaixa, type ListasDaFaixa, type Parte } from "./TempoDosAgentes";
 import { qsDaLista } from "./Lista";
 import { useIdioma } from "./Idioma";
 import { comFactory, enderecoDaFactory, useFactory } from "./FactoryNoTopo";
@@ -99,26 +99,50 @@ function Cartao({ id, nome, periodo, numero, linha, title, href, fonte }: { id: 
   );
 }
 
-/** "Sem factory": são os bots (a faixa lê o custo e as horas deles). */
-const SEM_FACTORY = "sem-factory";
+/** Um recorte da resposta (a página toda, ou uma factory): o que a faixa lê dele. */
+interface Recorte {
+  execucoes: { total: number };
+  tempo: { ms: number | null };
+  origens?: Origens;
+}
+
+/** Uma parte da faixa, a partir do bloco do servidor. Sem execução no recorte, o dado falta (`null`); sem chamada e sem tempo, o custo é zero de verdade. */
+function parteDe(bloco: Bloco | undefined, comExecucao: boolean): Parte {
+  if (!bloco || !comExecucao) return { horas: null, centavos: null };
+  const semNada = bloco.ms === 0 && bloco.execucoes === 0;
+  return { horas: bloco.horas, centavos: bloco.custoCentavos ?? (semNada ? 0 : null) };
+}
+
+/** Soma de duas partes: cada número só existe se os dois existem (o custo também, então um preço que falta não vira zero). */
+const somaDe = (a: Parte, b: Parte): Parte => ({
+  horas: a.horas === null || b.horas === null ? null : a.horas + b.horas,
+  centavos: a.centavos === null || b.centavos === null ? null : a.centavos + b.centavos,
+});
 
 /**
- * Os números da faixa "Tempo dos agentes", da mesma resposta (B-13). `visto` é a factory escolhida, ou a página toda; `todas`
- * é a página toda (de lá saem os bots). Sem execução no período, zero de verdade; sem o dado, `null`, nunca zero.
+ * Os blocos da faixa "Tempo dos agentes", das origens que o servidor já fechou (B-1 a B-4). Com factory, são as dela, e o sem
+ * vínculo é o da página toda (nomeado, fora do total da factory). Sem `origens` (resposta antiga), nada tem número. `null`
+ * enquanto a factory ainda não chegou.
  */
-function dadosDaFaixa(visto: Painel, todas: Painel, factory: string | null): DadosDaFaixa {
-  const semDado = (valor: number | null | undefined, execucoes: number) => valor ?? (execucoes === 0 ? 0 : null);
-  const total = semDado(visto.tempo.ms, visto.execucoes.total);
-  const trabalho = semDado(visto.trabalho?.ms, visto.execucoes.total);
-  // dentro de uma factory, a conta não separa os bots: a faixa diz "só no total"
-  if (factory !== null) return { total, agentes: trabalho, bots: null, custoBots: null, daFactory: true };
-  // os bots são "Sem factory": resposta sem a conta (sem porFactory) não tem o número; sem conversa com bot, zero de verdade
-  const dosBots = todas.porFactory?.[SEM_FACTORY];
-  const bots = dosBots ? semDado(dosBots.trabalho?.ms, dosBots.execucoes.total) : null;
-  const custoBots = dosBots ? semDado(dosBots.custo.nanoUsd, dosBots.execucoes.total) : null;
-  // o trabalho de agente é o das factories mais os bots; se a conta não fecha, não há número (nunca negativo)
-  const agentes = trabalho === null || bots === null || trabalho < bots ? null : trabalho - bots;
-  return { total, agentes, bots, custoBots, daFactory: false };
+function dadosDaFaixa(p: Painel, factory: string | null, daFabrica: Recorte | undefined): DadosDaFaixa | null {
+  const recorte: Recorte | undefined = factory === null ? p : daFabrica;
+  if (!recorte) return null;
+  const origens = recorte.origens;
+  const comExecucao = recorte.execucoes.total > 0;
+  const total = parteDe(origens?.total, comExecucao);
+  // tempo aberto: o tempo do recorte menos o total das origens; fica fora da soma, e negativo não sai
+  const ms = recorte.tempo.ms;
+  const aberto = origens && ms !== null && comExecucao ? Math.round((ms - origens.total.ms) / HORA) : null;
+  const vinculadas = parteDe(origens?.conversasVinculadas, comExecucao);
+  const semVinculo = factory === null ? parteDe(origens?.semVinculo, comExecucao) : parteDe(p.origens?.semVinculo, p.execucoes.total > 0);
+  return {
+    agentes: parteDe(origens?.agentes, comExecucao),
+    conversas: factory === null ? somaDe(vinculadas, semVinculo) : vinculadas,
+    semVinculo,
+    total,
+    aberto: aberto === null || aberto < 0 ? null : aberto,
+    daFactory: factory !== null,
+  };
 }
 
 /** Os quatro números do período. Sem `p` (ainda carregando), a mesma grade com a barra no lugar de cada número. */
@@ -215,21 +239,10 @@ export function Dashboard({ inicial, linkInvalido }: { inicial: Escolha; linkInv
   // sem os números da factory escolhida, o esqueleto: o total de todas nunca aparece com o nome de uma
   const visto = factory === null ? p : p && daFabrica ? { ...p, ...daFabrica } : null;
   // a faixa "Tempo dos agentes" sai da mesma resposta dos cartões, e espera como eles quando a factory ainda não chegou
-  const faixa = visto && p ? dadosDaFaixa(visto, p, factory) : null;
-  const custoAgentesBruto = (() => {
-    if (!visto || !p) return null;
-    if (factory !== null) return visto.custo.nanoUsd ?? (visto.execucoes.total === 0 ? 0 : null);
-    const por = Object.entries(p.porFactory ?? {}).filter(([id]) => id !== SEM_FACTORY).map(([, v]) => v);
-    if (por.some((v) => v.custo.nanoUsd === null && v.execucoes.total > 0)) return null;
-    return por.reduce((s, v) => s + (v.custo.nanoUsd ?? 0), 0);
-  })();
-  const custoBotsBruto = faixa?.custoBots ?? (factory !== null ? 0 : null);
-  const custos = p && custoAgentesBruto !== null && custoBotsBruto !== null
-    ? custosEmCentavos(visto?.custo.nanoUsd ?? null, custoAgentesBruto, custoBotsBruto)
-    : null;
+  const faixa = p ? dadosDaFaixa(p, factory, daFabrica) : null;
   // o período e a factory que cada lista leva no endereço (o intervalo leva de e ate)
   const qs = qsDaLista({ p: escolhido, de: intervalo?.de, ate: intervalo?.ate }, factory);
-  const listas: ListasDaFaixa = { agentes: `/lista/horas?parte=agentes&${qs}`, bots: factory === null ? `/lista/horas?parte=bots&${qs}` : undefined };
+  const listas: ListasDaFaixa = { agentes: `/lista/horas?parte=agentes&${qs}`, conversas: factory === null ? `/lista/horas?parte=bots&${qs}` : undefined };
   const q = quadroBusca.data;
   const contas = factory === null ? undefined : q?.porFactory?.[factory];
   const naoExiste = factory !== null && q?.porFactory !== undefined && !contas;
@@ -307,7 +320,7 @@ export function Dashboard({ inicial, linkInvalido }: { inicial: Escolha; linkInv
           {p === null && painel.falhou ? (
             <Estado tipo="erro" acao={{ rotulo: t("Tentar de novo"), onClick: painel.tentar }} />
           ) : (
-            <TempoDosAgentes dados={faixa} custoAgentes={custos?.agentes ?? custoAgentesBruto} listas={listas} />
+            <TempoDosAgentes dados={faixa} listas={listas} />
           )}
           <QuadroVivo dados={quadroVisto} factory={factory} semNada={semNada} pendente={q === null && !quadroBusca.falhou} falhou={quadroBusca.falhou} tentar={quadroBusca.tentar} />
         </>
