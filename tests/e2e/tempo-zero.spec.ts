@@ -50,6 +50,7 @@ test("TZ-B5 A-1 B-3: ponto registrado após o fecho é dado posterior e não par
   await expect(painel(page).getByText(/dado posterior/i)).toBeVisible();
   await expect(painel(page).locator(".comparacao")).toHaveCount(0);
   await expect(quadros(page).nth(0).locator("strong")).toHaveText("3");
+  await expect(quadros(page).nth(0)).not.toContainText(/estimado antes/i);
 });
 
 test("TZ-B2 A-1 B-2: conta agregada usa tempo e custo assinados pelo servidor", async ({ page, start }) => {
