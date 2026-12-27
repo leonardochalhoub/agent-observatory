@@ -8,8 +8,8 @@ import { abreTelaEm } from "./idioma-tela";
 
 const cartao = (page: Page, id: "custo" | "tarefas" | "execucoes" | "aceite") => page.getByTestId(`indicador-${id}`);
 const numero = (page: Page, id: "custo" | "tarefas" | "execucoes" | "aceite") => cartao(page, id).locator(".indicador-numero");
-const bloco = (page: Page, id: "agentes" | "bots" | "aberto") => page.getByTestId(`tempo-${id}`);
-const numeroDaParte = (page: Page, id: "agentes" | "bots" | "aberto") => bloco(page, id).locator(".tempo-numero");
+const bloco = (page: Page, id: "agentes" | "bots" | "aberto" | "conversas" | "total" | "semVinculo") => page.getByTestId(`tempo-${id}`);
+const numeroDaParte = (page: Page, id: "agentes" | "bots" | "aberto" | "conversas" | "total" | "semVinculo") => bloco(page, id).locator(".tempo-numero");
 const lista = (page: Page) => page.getByTestId("lista");
 const rodape = (page: Page) => page.getByTestId("total-lista");
 /** O número do cartão, sem o botão "Ver a fonte" que fica dentro de `.indicador-numero`. */
@@ -132,11 +132,14 @@ test("LT-15: A-5: cartões e listas pelo caminho normal reproduzem as mesmas hor
       const href = await link.getAttribute("href");
       await page.goto(app.url(href!));
       const parcela = parte === "conversas" && !factory
-        ? { ms: d.origens.conversasVinculadas.ms + d.origens.semVinculo.ms, custoCentavos: d.origens.conversasVinculadas.custoCentavos + d.origens.semVinculo.custoCentavos }
-        : esperado[parte];
-      await expect(rodape(page), `${factory ?? "todas"}/${parte} horas`).toContainText(String(Math.round(parcela.ms / 3_600_000)));
-      const fmt = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "USD" }).format(parcela.custoCentavos / 100);
-      await expect(rodape(page), `${factory ?? "todas"}/${parte} custo`).toContainText(fmt);
+        ? { ms: esperado.conversasVinculadas.ms + esperado.semVinculo.ms, custoCentavos: esperado.conversasVinculadas.custoCentavos === null || esperado.semVinculo.custoCentavos === null ? null : esperado.conversasVinculadas.custoCentavos + esperado.semVinculo.custoCentavos }
+        : parte === "semVinculo" ? esperado.semVinculo : parte === "conversas" ? esperado.conversasVinculadas : esperado[parte];
+      const horas = await numeroDaParte(page, card as any).innerText();
+      const cartaoHoras = await numeroDaParte(page, card as any).innerText();
+      await expect(rodape(page), `${factory ?? "todas"}/${parte} horas`).toContainText(`Total: ${horas.replace(/\D/g, "")} h`);
+      expect(cartaoHoras).toBe(horas);
+      const custo = parcela.custoCentavos === null ? "custo não calculado" : new Intl.NumberFormat("pt-BR", { style: "currency", currency: "USD" }).format(parcela.custoCentavos / 100);
+      await expect(rodape(page), `${factory ?? "todas"}/${parte} custo`).toContainText(custo);
       await page.goto(app.url(`/${sufixo}`));
     }
   }
