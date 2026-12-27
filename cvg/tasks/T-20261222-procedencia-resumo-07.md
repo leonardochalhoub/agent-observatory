@@ -5,7 +5,7 @@ titulo: "E-PROV-TEMPO: proveniência da árvore"
 status: ready
 format_version: 3
 profile: standard
-effort: M
+effort: S
 budget_iterations: 5
 agent: any
 parent: (none)
@@ -18,7 +18,7 @@ touches_paths:
   - tests/e2e/procedencia.spec.ts
 creates_paths: []
 source_note: "F18a procedencia-resumo-07"
-created: 2026-12-27T08:04:07Z
+created: 2026-12-27T08:08:31Z
 tags: []
 owner: (none)
 priority: P1
@@ -38,10 +38,9 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/procedencia.spec.ts
-signed_off: true
-signed_off_by: supervisor:Amélia
-signed_off_at: 2026-12-27T08:08:03Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:ef5006b224b18199cd8783687966463c4a0054b6a168471dac54f724f944ab4c
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Otto | especialista-telas.
 
