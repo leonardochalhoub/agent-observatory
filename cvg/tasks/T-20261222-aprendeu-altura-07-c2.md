@@ -1,7 +1,7 @@
 ---
 id: T-20261222-aprendeu-altura-07-c2
-title: "Aprendeu cabe sem rolagem extra"
-titulo: "Recupera espaço do cabeçalho vazio"
+title: "Altura de Aprendeu"
+titulo: "Preserva o conteúdo e a altura da tela"
 status: ready
 format_version: 3
 profile: standard
@@ -15,11 +15,11 @@ supersedes: (none)
 touches_paths:
   - src/components/desempenho.css
   - tests/e2e/aprendeu-tela.spec.ts
-  - tests/e2e/aprendeu.spec.ts
-  - tests/e2e/prova-geral.spec.ts
+  - tests/e2e/aprendeu-acabamento.spec.ts
+  - tests/e2e/aprendeu-causas.spec.ts
 creates_paths: []
 source_note: "F18a aprendeu-altura-07-c2"
-created: 2026-12-27T07:04:08Z
+created: 2026-12-27T07:13:49Z
 tags: []
 owner: (none)
 priority: P1
@@ -39,8 +39,8 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/aprendeu-tela.spec.ts
-    - tests/e2e/aprendeu.spec.ts
-    - tests/e2e/prova-geral.spec.ts
+    - tests/e2e/aprendeu-acabamento.spec.ts
+    - tests/e2e/aprendeu-causas.spec.ts
 signed_off: false
 signed_off_by: (none)
 signed_off_at: (none)
