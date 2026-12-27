@@ -38,9 +38,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/dashboard-tempos-origem.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Marina
+signed_off_at: 2026-12-27T08:15:19Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:6d3acf3400b8ff30215410f072cc7d62f2e3ff9ae8c5c9d7183ffa592c5e6856
 ---
 Papel: worker Helena | task-architect.
 
