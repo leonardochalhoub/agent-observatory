@@ -15,6 +15,7 @@ supersedes: (none)
 touches_paths:
   - src/components/Dashboard.tsx
   - src/components/TempoDosAgentes.tsx
+  - src/components/dashboard.css
   - src/i18n/principal.json
   - src/server/dashboard.ts
   - src/lib/tempos.ts
@@ -68,10 +69,10 @@ A spec 380 v1 define A-1 a A-6. A Revisão 2 (imagem `14.png`) mostra 644 h e cu
 - **B-3** [pedido: "Atividade sem vínculo pode ser apresentada separadamente, com seu próprio recorte explícito."] Mostrar sempre agentes, inclusive quando a factory não tem conversas. Diferenciar zero real, período sem dados, sem vínculo e custo sem preço com texto em PT/ES/EN. Na semana real, maioria das conversas não tem tarefa e nenhuma tem tarefa de factory; não mostrar só traço nem confundir esses estados.
 - **B-4** [pedido: "o total está apenas nos agentes, e zerado nos outros. conserte."] A conta reconciliada é única; parcelas não se sobrepõem e fecham com o total em horas inteiras e centavos para Dia, Semana, Mês e intervalo. Conversas do total incluem vinculadas e sem vínculo sem arredondar duas vezes; ratear globalmente entre factories e sem vínculo, inclusive frações de hora/centavo.
 - **B-5** [pedido: "quantidade de horas e custos"] As listas usam os mesmos blocos e a mesma conta das parcelas, inclusive custo. Links e lista somam cada parte pela mesma conta, com quatro parâmetros novos e legado mantido. Em `src/server/lista.ts` e `src/components/Lista.tsx`, reservar somente caso horas e parâmetros de horas; não alterar sessões nem linhas Agentes.
-- **B-6** [pedido: "separados dos bots e conversas"] Traduzir rótulos e estados em `src/i18n/principal.json` para PT/ES/EN, seguindo formatação existente. Sem CSS fora do escopo.
+- **B-6** [pedido: "separados dos bots e conversas"] Traduzir rótulos e estados em `src/i18n/principal.json` para PT/ES/EN, seguindo formatação existente. Em `src/components/dashboard.css`, limitar mudanças aos seletores da faixa Tempo dos agentes; sem CSS global.
 
 ## Escopo
-Arquivos de cartão: `src/components/Dashboard.tsx`, `src/components/TempoDosAgentes.tsx`, `src/i18n/principal.json`; listas: `src/server/lista.ts`, `src/components/Lista.tsx`. `src/server/dashboard.ts` e `src/lib/tempos.ts` só se indispensável para reuso e fechamento aritmético.
+Arquivos de cartão: `src/components/Dashboard.tsx`, `src/components/TempoDosAgentes.tsx`, `src/components/dashboard.css` (somente seletores da faixa Tempo dos agentes) e `src/i18n/principal.json`; listas: `src/server/lista.ts`, `src/components/Lista.tsx`. `src/server/dashboard.ts` e `src/lib/tempos.ts` só se indispensável para reuso e fechamento aritmético. A faixa pode reorganizar responsivamente o total e o grupo sem vínculo, preservando a geometria aprovada quando couber, sem cortar texto, sobrepor outros elementos ou alterar CSS global.
 
 ## Bordas
 - entrada: [pedido: "quantidade de horas e custos dos agentes separados dos bots e conversas"] (eval_2) cobrir filtro ausente/factory e Dia, Semana, Mês e intervalo em `tests/e2e/dashboard-tres-tempos.spec.ts`.
