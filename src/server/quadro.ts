@@ -223,9 +223,12 @@ export interface Entrada {
   primeiro: boolean;
 }
 
+/** A chave que a ordem compara: na Concluída, a conclusão (`terminadaEm`; sem ela, vai para o fim, B-1); nas outras, o `desde`. */
+const chaveDaOrdem = (e: Entrada): string | null => (e.pos.coluna === "concluida" ? e.tarefa.terminadaEm : e.desde);
+
 /** B-6: quem espera o dono ou tem alguém trabalhando vem antes; dentro do grupo, o mais recente; no empate, o número maior. */
 function ordem(a: Entrada, b: Entrada): number {
-  return Number(b.primeiro) - Number(a.primeiro) || maisRecente(a.desde, b.desde) || b.tarefa.numero - a.tarefa.numero;
+  return Number(b.primeiro) - Number(a.primeiro) || maisRecente(chaveDaOrdem(a), chaveDaOrdem(b)) || b.tarefa.numero - a.tarefa.numero;
 }
 
 /** A entrada da tarefa na coluna dela: a hora do cartão (`desde`) e se vem antes (`primeiro`). Quadro e árvore usam esta. */
@@ -235,10 +238,15 @@ export function entradaDe(t: Tarefa, pos: Posicao): Entrada {
   return { tarefa: t, pos, desde: desdeDe(t, pos), primeiro };
 }
 
-/** A ordem de uma coluna: o `sort` de hoje, quem está em Revisão sai, e a ordem da pessoa vale por cima quando a coluna está nela. */
+/**
+ * A ordem de uma coluna: o `sort` de hoje, quem está em Revisão sai, e a ordem da pessoa vale por cima quando a coluna está nela.
+ * Concluída só sai da natural por ação nela (B-2, B-3): IDs de lista antiga não reordenam essa coluna.
+ */
 export function ordenaColunas(entradas: Entrada[], painel: PainelDaOrdem, coluna: ColunaDaOrdem): Entrada[] {
   const noQuadro = new Map([...entradas].sort(ordem).filter((e) => e.tarefa.revisao === null).map((e) => [e.tarefa.numero, e]));
-  return ordemDaColuna(painel, coluna, [...noQuadro.keys()]).map((n) => noQuadro.get(n)!);
+  const natural = [...noQuadro.keys()];
+  const semAcaoNaConcluida = coluna === "concluida" && painel.acoes?.get("concluida") === undefined;
+  return (semAcaoNaConcluida ? natural : ordemDaColuna(painel, coluna, natural)).map((n) => noQuadro.get(n)!);
 }
 
 const fimDe = (t: Tarefa): number | null => {

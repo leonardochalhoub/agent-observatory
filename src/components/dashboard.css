@@ -73,8 +73,8 @@ a.abre::after { content: ""; position: absolute; inset: 0; border-radius: var(--
 }
 .tempos h2 { margin: 0 32px 6px 0; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--color-ink); }
 .tempos .esqueleto { display: inline-block; width: 40px; height: 16px; vertical-align: middle; }
-/* cinco blocos numa linha de grade (agentes um pouco mais largo, o nome mais longo); o nome quebra dentro do bloco, nunca passa dele */
-.tempo-partes { display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(4, minmax(0, 1fr)); gap: 10px; }
+/* quatro parcelas na linha; conversas recebe mais espaço para o detalhe sem vínculo */
+.tempo-partes { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 2fr) repeat(2, minmax(0, 1fr)); gap: 10px; }
 /* a parte é o pai do link que cobre a parte (::after): sem position, o link cobriria a faixa inteira */
 .tempo-bloco { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; min-width: 0; }
 .tempo-bloco .fonte { margin-left: auto; }
@@ -89,10 +89,17 @@ a.abre::after { content: ""; position: absolute; inset: 0; border-radius: var(--
 .tempo-barra .agentes { background: var(--run-t); }
 .tempo-barra .conversas { background: var(--serie-custo); }
 .tempo-barra .aberto { background: var(--color-muted); }
-.tempo-numero { font-size: 20px; line-height: 24px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--color-ink); }
+.tempo-medida { display: inline-flex; flex: none; align-items: baseline; gap: 4px; white-space: nowrap; }
+.tempo-numero { font-size: 20px; line-height: 24px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--color-ink); white-space: nowrap; }
 .tempo-numero button.num { font: inherit; color: inherit; }
 .tempo-unidade { font-size: 12px; line-height: 16px; font-weight: 400; color: var(--color-muted); }
 .tempo-nome { order: 1; flex: 1 1 100%; min-width: 0; overflow-wrap: anywhere; font-size: 12px; line-height: 16px; font-weight: 400; color: var(--color-muted); }
+.tempo-bloco[data-testid="tempo-conversas"] .tempo-nome { overflow-wrap: normal; }
+.tempo-sem-vinculo { display: inline-flex; align-items: baseline; gap: 4px 6px; min-width: 0; font-size: 12px; line-height: 12px; color: var(--color-muted); }
+.tempo-sem-vinculo-valor { font-size: 12px; line-height: 12px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tempo-sem-vinculo .tempo-marca { width: 6px; height: 6px; }
+.tempo-sem-vinculo-texto { min-width: 0; overflow-wrap: normal; }
+.tempos > .tempo-sem-vinculo { position: absolute; left: 38%; bottom: 8px; }
 .tempo-fonte { position: absolute; top: 8px; right: 44px; z-index: 1; color: var(--color-muted); font-size: 12px; line-height: 16px; text-decoration: underline; text-underline-offset: 2px; }
 
 /* o "?" tem 24 px, no canto de cima à direita; abaixo de 1200 px o alvo de toque é de 44 px: o pseudo-elemento parte de dentro
@@ -119,4 +126,11 @@ a.abre::after { content: ""; position: absolute; inset: 0; border-radius: var(--
 /* a barra de 4 px, colada na base: três pedaços proporcionais às horas (flex-grow em linha), 3 px no mínimo */
 .tempo-barra { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; display: flex; }
 .tempo-barra span { flex: 1 1 0; min-width: 3px; }
+
+@media (max-width: 600px) {
+  .tempos { padding-right: 10px; padding-left: 10px; }
+  .tempo-partes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
+  .tempo-bloco[data-testid="tempo-conversas"] .tempo-nome { white-space: normal; }
+  .tempos > .tempo-sem-vinculo { position: static; margin-top: 8px; }
+}
 

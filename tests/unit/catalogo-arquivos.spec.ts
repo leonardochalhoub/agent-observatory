@@ -104,10 +104,11 @@ const DERIVADOS: Record<string, Record<string, string>> = {
   "ligado.json": { linha: "desde" },
   "reconcile.json": { linha: "ok diffs external checked checked[].diff" },
   "horas.json": { linha: "versao horas data" },
+  "planos/<impressao>.jsonl": { linha: "id em origem" },
 };
 
 describe("catálogo dos arquivos", () => {
-  test("CA-1 são os 8 arquivos, todos com texto em cada campo; o derivado diz de onde vem e para onde vai", () => {
+  test("CA-1 são os 9 arquivos, todos com texto em cada campo; o derivado diz de onde vem e para onde vai", () => {
     expect(Object.keys(arquivos).sort()).toEqual(Object.keys(DERIVADOS).sort());
     for (const [nome, { porque, tipos }] of Object.entries(arquivos)) {
       textoBom(porque, nome);
