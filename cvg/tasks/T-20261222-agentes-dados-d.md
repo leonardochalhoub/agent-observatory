@@ -46,8 +46,8 @@ tests:
     - tests/e2e/lista-agentes388.spec.ts
 signed_off: true
 signed_off_by: supervisor:Rosa
-signed_off_at: 2026-12-27T11:09:34Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:406a9c65d5f94fa865d99ea6824adead20bf9f1613773ddcae82e05533c75686
+signed_off_at: 2026-12-27T11:32:21Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:a97cafff47898c6930d1731866106113b9da05c8f381e26d2f5add1d3f7003b7
 ---
 Papel: worker Iara | especialista-dados-ts.
 
