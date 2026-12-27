@@ -98,7 +98,7 @@ export function Backlog({ cab, dados, falhou, tentar, factory, q }: { cab: React
   // a Planejada inteira, sem as que estão em Revisão: o lugar e o movimento contam por esta lista
   const cheia = historias.filter((h) => !h.revisao && h.coluna === COLUNA).sort((a, b) => (a.lugar ?? 0) - (b.lugar ?? 0));
   const colunas = [{ id: COLUNA, nome: "Planejada", cartoes: cheia.map((h) => ({ numero: h.numero, titulo: h.titulo, esperaVoce: h.esperaVoce })) }] as unknown as ColunaDoServidor[];
-  const { naOrdem, aoMover, falha } = useOrdem({ colunas, ordem: usa?.ordem, tentar, anuncia });
+  const { naOrdem, aoMover, falha } = useOrdem({ colunas, ordem: usa ? { ...usa.ordem, autoria: usa.autoria } : undefined, tentar, anuncia });
   // a fila inteira, na ordem da tela (a que a pessoa pediu por cima da do servidor)
   const fila = naOrdem(colunas[0]!).cartoes.map((i) => porNumero.get(i.numero)!);
   const numeros = fila.map((h) => h.numero);

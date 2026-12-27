@@ -5,7 +5,7 @@ import { lerFatos, type Fato } from "../desempenho";
 import { etapasPorTarefa, type Etapa } from "../etapas";
 import { donasDe, factoryDaTarefa, SEM_FACTORY, SEM_NOME } from "../factories";
 import { colunaDe, emAndamentoDe, entradaDe, ESTADO, ordenaColunas, type Contas, type Entrada, type Estado, type IdColuna } from "../quadro";
-import { lePainel, type Painel } from "../painel-arquivo";
+import { autoriaDoPainel, lePainel, type Autoria, type Painel, type PainelDaOrdem } from "../painel-arquivo";
 import { now } from "../runtime";
 import { chaveDaTarefa, siglaDe } from "../sigla";
 import { tarefasDoOrca, type Tarefa } from "../tarefas";
@@ -65,6 +65,8 @@ export interface Agile {
   avisos: { tipo: "sem-registro" | "linha-ilegivel"; n?: number }[];
   /** a ordem guardada pelo dono, igual à de `/api/quadro`; sem arquivo, versão 0 e lista vazia (B-7) */
   ordem: { versao: number; lista: number[] };
+  /** a autoria da ordem, igual à de `/api/quadro` */
+  autoria?: Autoria;
   /** a medida das concluídas com tempo medido, por tamanho (o nosso valor); tamanho sem nenhuma não tem chave (D7) */
   faixas: Faixas;
 }
@@ -185,7 +187,7 @@ function cartaoDe(en: Entrada, conta: { semNinguem: boolean; github: number | nu
 }
 
 /** O lugar de cada tarefa na ordem do Dashboard (B-2): por coluna, com a coluna inteira; sem período nem filtro. Cancelada e Revisão ficam fora. */
-function lugaresDe(entradas: Entrada[], painel: Agile["ordem"]): Map<number, number> {
+function lugaresDe(entradas: Entrada[], painel: PainelDaOrdem): Map<number, number> {
   const porColuna = new Map<IdColuna, Entrada[]>();
   for (const en of entradas) {
     const grupo = porColuna.get(en.pos.coluna) ?? [];
@@ -193,7 +195,7 @@ function lugaresDe(entradas: Entrada[], painel: Agile["ordem"]): Map<number, num
     porColuna.set(en.pos.coluna, grupo);
   }
   const lugares = new Map<number, number>();
-  for (const grupo of porColuna.values()) ordenaColunas(grupo, painel.lista).forEach((en, i) => lugares.set(en.tarefa.numero, i + 1));
+  for (const [coluna, grupo] of porColuna) ordenaColunas(grupo, painel, coluna).forEach((en, i) => lugares.set(en.tarefa.numero, i + 1));
   return lugares;
 }
 
@@ -323,7 +325,7 @@ export function montaArvore(e: EntradaAgile): Agile {
     const pos = colunaDe(t);
     return pos === null ? [] : [entradaDe(t, pos)];
   });
-  const lugares = lugaresDe(entradas, e.painel);
+  const lugares = lugaresDe(entradas, e.escolhas ?? e.painel);
   const porNumero = new Map(entradas.map((en) => [en.tarefa.numero, en]));
   // na mesma chave, vale o épico do dono
   const epicos = new Map([...e.registro.epicos, ...(e.escolhas?.epicos ?? [])]);
@@ -333,7 +335,7 @@ export function montaArvore(e: EntradaAgile): Agile {
   const historias = e.tarefas
     .map((t) => historiaDe(t, e, epicos, comentarios, comecos, porNumero.get(t.numero) ?? null, lugares.get(t.numero) ?? null, medidoPor.get(t.numero) ?? null, faixas))
     .sort(ordemHistorias);
-  return { factories: factoriasDe(historias, e), epicos: epicosDe(historias, epicos), historias, avisos: e.registro.avisos, ordem: e.painel, faixas };
+  return { factories: factoriasDe(historias, e), epicos: epicosDe(historias, epicos), historias, avisos: e.registro.avisos, ordem: e.painel, autoria: autoriaDoPainel(e.escolhas ?? e.painel), faixas };
 }
 
 /**
