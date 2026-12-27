@@ -84,7 +84,13 @@
   .fluxo.fluxo-percurso .fluxo-ligacao[data-provado="sim"]{width:4px;background:var(--fluxo-humano)}
 }
 .percurso-pergunta{margin:12px 0}
-.percurso-pergunta h2{margin:0 0 6px;font-size:18px}
+.percurso-cab{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.percurso-pergunta h2{margin:0 0 6px;font-size:14px;color:var(--color-muted)}
+/* dentro do cartão da página, o mapa não tem borda, fundo nem margem próprios */
+.percurso-pergunta .fluxo{margin:8px 0 0;padding:0;border:0;background:transparent}
+/* "Só este teste": a etapa cheia que o registro não prova perde o preenchimento */
+.fluxo.fluxo-so-teste .fluxo-no.fluxo-cheio:not([data-percurso]){background:var(--fluxo-caixa);color:inherit}
+.fluxo.fluxo-so-teste .fluxo-no.fluxo-cheio:not([data-percurso]) .fluxo-sub,.fluxo.fluxo-so-teste .fluxo-no.fluxo-cheio:not([data-percurso]) .fluxo-sem{color:var(--color-muted)}
 .percurso-pergunta .percurso-modos{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
 .percurso-pergunta .percurso-modos button{min-height:32px;padding:0 10px;border:1px solid var(--color-border);border-radius:99px;background:var(--color-subtle);color:inherit;cursor:pointer}
 .percurso-pergunta .percurso-modos button[aria-pressed="true"]{border-color:var(--fluxo-humano);color:var(--fluxo-humano);font-weight:700}

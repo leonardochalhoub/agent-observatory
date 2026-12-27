@@ -16,24 +16,26 @@ export function PercursoPergunta({ registro }: { registro: RegistroTesteSimples 
   const resposta = registro ? horaDaResposta(registro) : null;
   return (
     <section data-testid="percurso" className="percurso-pergunta" aria-labelledby="percurso-titulo">
-      <h2 id="percurso-titulo">{t("Percurso da pergunta")}</h2>
-      <div className="percurso-modos">
-        <button type="button" data-testid="percurso-modo-teste" aria-pressed={soTeste} onClick={() => setSoTeste(true)}>
-          {t("Só este teste")}
-        </button>
-        <button type="button" data-testid="percurso-modo-tudo" aria-pressed={!soTeste} onClick={() => setSoTeste(false)}>
-          {t("Tudo")}
-        </button>
+      <div className="percurso-cab">
+        <h2 id="percurso-titulo">{t("Percurso da pergunta")}</h2>
+        <div className="percurso-modos">
+          <button type="button" data-testid="percurso-modo-teste" aria-pressed={soTeste} onClick={() => setSoTeste(true)}>
+            {t("Só este teste")}
+          </button>
+          <button type="button" data-testid="percurso-modo-tudo" aria-pressed={!soTeste} onClick={() => setSoTeste(false)}>
+            {t("Tudo")}
+          </button>
+        </div>
       </div>
       {registro && <p>{t("Pergunta: {pergunta}", { pergunta: registro.pergunta })}</p>}
-      {resposta && <p data-testid="percurso-resposta">{`${t("Resposta registrada")} · ${horaDeSaoPaulo(resposta)}`}</p>}
-      <p data-testid="percurso-ultimo">
-        {resposta
-          ? t("Último registro · {etapa} · {hora}", { etapa: t("Resposta registrada"), hora: horaDeSaoPaulo(resposta) })
-          : ultimo
+      {/* com resposta, a linha é só a resposta; o último registro não se repete */}
+      {resposta
+        ? <p data-testid="percurso-resposta">{`${t("Resposta registrada")} · ${horaDeSaoPaulo(resposta)}`}</p>
+        : <p data-testid="percurso-ultimo">
+          {ultimo
             ? t("Último registro · {etapa} · {hora}", { etapa: t(NOME[ultimo.etapa]), hora: horaDeSaoPaulo(ultimo.hora) })
             : t("Sem registro ainda")}
-      </p>
+        </p>}
       <Fluxo percurso={{ passos, soTeste }} />
     </section>
   );
