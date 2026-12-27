@@ -39,9 +39,10 @@ tests:
   paths:
     - tests/e2e/bandeira-sigla.spec.ts
     - tests/e2e/menu-da-barra.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Amélia
+signed_off_at: 2026-12-27T08:54:32Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:169f0d7ccec7e1ecef1190cca484cb10649dc7a5d96f619d83f1fc320cdeafd4
 ---
 Papel: worker Lia | especialista-telas.
 
