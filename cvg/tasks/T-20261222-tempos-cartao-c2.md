@@ -68,7 +68,7 @@ A spec 380 v1 define A-1 a A-6. A Revisão 2 (imagem `14.png`) mostra 644 h e cu
 - **B-1** [pedido: "quantidade de horas e custos dos agentes separados dos bots e conversas"] O cartão sempre mostra agentes, fora das factories e total, cada parte com horas e custo; tempo aberto/parado fica separado e fora da soma. Reusar a API estável de `dashboard.origens`.
 - **B-2** [pedido: "uma conversa só ganha Factory com vínculo comprovado"] Sem factory, agentes inclui todo trabalho de agentes e conversas inclui bots e conversas entre bots. Com factory, conversas vinculadas incluem somente vínculo comprovado com tarefa dela; parcela global sem vínculo fica nomeada e fora do total daquela factory. Soma das factories mais sem vínculo reconcilia com o agregado global.
 - **B-3** [pedido: "Atividade sem vínculo pode ser apresentada separadamente, com seu próprio recorte explícito."] Mostrar sempre agentes, inclusive quando a factory não tem conversas. Diferenciar zero real, período sem dados, sem vínculo e custo sem preço com texto em PT/ES/EN. Na semana real, maioria das conversas não tem tarefa e nenhuma tem tarefa de factory; não mostrar só traço nem confundir esses estados.
-- **B-4** [pedido: "o total está apenas nos agentes, e zerado nos outros. conserte."] A conta reconciliada é única; parcelas não se sobrepõem e fecham com o total em horas inteiras e centavos para Dia, Semana, Mês e intervalo. Conversas do total incluem vinculadas e sem vínculo sem arredondar duas vezes; ratear globalmente entre factories e sem vínculo, inclusive frações de hora/centavo.
+- **B-4** [pedido: "o total está apenas nos agentes, e zerado nos outros. conserte."] Fazer um único rateio global de horas e centavos por origem e factory, incluindo frações, e derivar dele todas as parcelas e recortes; assim, as parcelas não se sobrepõem e reconciliam com o total em horas inteiras e centavos para Dia, Semana, Mês e intervalo. Conversas do total incluem vinculadas e sem vínculo, sem arredondar duas vezes.
 - **B-5** [pedido: "quantidade de horas e custos"] Preservar os links e parâmetros já existentes do cartão. Itens sem lista equivalente podem ser texto nesta folha; implementação e prova de links/listas por parcela, pela mesma conta inclusive custo, pertencem integralmente à folha tempos-listas após a 388 (R-6/A-5).
 - **B-6** [pedido: "separados dos bots e conversas"] Traduzir rótulos e estados em `src/i18n/tempos.json` para PT/ES/EN, seguindo o modelo de `src/i18n/agile-tempo.json`; registrar a tabela em `src/lib/idioma.ts`. Textos que já existem em qualquer tabela continuam nas mesmas chaves, sem mover, editar ou duplicar. Se a redação precisar mudar, criar chave nova em `tempos.json` e anotar a chave antiga para conferência 405. Em `src/components/dashboard.css`, limitar mudanças aos seletores da faixa Tempo dos agentes; sem CSS global.
 
@@ -87,14 +87,14 @@ Arquivos do cartão: `src/components/Dashboard.tsx`, `src/components/TempoDosAge
 
 ```bash
 eval_1() {
-  npm run typecheck && npx vitest run tests/unit/idioma.spec.ts tests/unit/idioma-cobertura.spec.ts tests/unit/revisao-idioma-aplicada.spec.ts --maxWorkers=2 --testTimeout=30000
+  npm run typecheck && npx vitest run tests/unit/idioma.spec.ts tests/unit/idioma-cobertura.spec.ts tests/unit/revisao-idioma-aplicada.spec.ts tests/unit/dashboard-tempos-origem.spec.ts --maxWorkers=2 --testTimeout=30000
 }
 eval_2() {
   export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
   npm run build && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/dashboard-tres-tempos.spec.ts tests/e2e/idioma-principal.spec.ts tests/e2e/pagina-inicial.spec.ts tests/e2e/quadro-tela.spec.ts tests/e2e/aviso-no-canto.spec.ts -g "TD-|IP-2:|PI-6:|QT-7:|AC-1:" --workers=1
 }
 ```
-A-1 a A-4: cartão separa origens, estados e tempo aberto em todos os recortes; parcelas e total fecham em horas e centavos. R-6/A-5: lista de cada parcela reproduz horas e custo pela mesma conta e preserva legado; entrega integral adiada para tempos-listas após a 388, sem redução do escopo final. A-6: prova manual dirigida com dados reais no cartão; nota Designer fica para o dono.
+A-1 a A-4: cartão separa origens, estados e tempo aberto em todos os recortes; parcelas e total fecham em horas e centavos. A-3: preservar o custo conhecido das parcelas que têm preço, mesmo quando outra parcela não tem preço; o custo total que inclui parcela sem preço permanece ausente. R-6/A-5: lista de cada parcela reproduz horas e custo pela mesma conta e preserva legado; entrega integral adiada para tempos-listas após a 388, sem redução do escopo final. A-6: prova manual dirigida com dados reais no cartão; nota Designer fica para o dono.
 TD afetados: `TD-` e casos existentes `IP-2`, `PI-6`, `QT-7` e `AC-1`, pelos pontos de contato com a faixa; os quatro casos antigos permanecem no comando de eval_2. Não há casos LT nesta folha; R-6/A-5 e sua prova completa pertencem à folha tempos-listas após a 388.
 
 ## Validation Card
