@@ -5,7 +5,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Fluxo } from "../../src/components/Fluxo";
-import { situacaoDoMapa, trajeto, type PassoDaPergunta } from "../../src/lib/percurso";
+import { situacaoDoMapa, trajeto, trajetoDoBalao, type CaixaDoMapa, type PassoDaPergunta } from "../../src/lib/percurso";
 import { REPO } from "./helpers";
 
 const busca = vi.hoisted(() => ({ atual: {} as { data: unknown; falhou: boolean } }));
@@ -220,5 +220,60 @@ describe("desvio pedido -> plano", () => {
     const h = html();
     expect(sim(h)).toHaveLength(0);
     expect(h).not.toContain("data-provado");
+  });
+});
+
+// caixas e setas nas unidades do desenho (dados inventados, na mesma escala do mapa)
+const CAIXAS: Record<string, CaixaDoMapa> = {
+  pedido: { x0: 247, x1: 391, y: 13 },
+  spec: { x0: 351, x1: 509, y: 116 },
+  aprova: { x0: 479, x1: 640, y: 13 },
+  plano: { x0: 630, x1: 748, y: 116 },
+  implementa: { x0: 770, x1: 920, y: 116 },
+  verifica: { x0: 941, x1: 1067, y: 116 },
+  resposta: { x0: 770, x1: 920, y: 13 },
+};
+const SETAS: [string, string, [number, number][]][] = [
+  ["pedido", "spec", [[391, 54], [430, 54], [430, 116]]],
+  ["spec", "aprova", [[509, 157], [560, 157], [560, 96]]],
+  ["aprova", "plano", [[640, 54], [689, 54], [689, 116]]],
+  ["plano", "implementa", [[748, 157], [768, 157]]],
+  ["implementa", "verifica", [[920, 157], [939, 157]]],
+  ["implementa", "resposta", [[845, 116], [845, 96]]],
+  ["pedido", "plano", [[319, 95], [319, 106], [689, 106], [689, 116]]],
+];
+
+// o meio de cada trecho do trajeto cai dentro da caixa (estritamente, sem contar a borda)
+const dentro = (c: CaixaDoMapa, [x, y]: [number, number]) => x > c.x0 && x < c.x1 && y > c.y && y < c.y + 82;
+
+describe("trajetoDoBalao", () => {
+  it("sem seta não há trajeto", () => {
+    expect(trajetoDoBalao(CAIXAS.pedido!, CAIXAS.spec!, [])).toEqual([]);
+  });
+
+  it("sai do canto de cima à direita da origem e chega no canto de cima à direita do destino", () => {
+    for (const [de, ate, seta] of SETAS) {
+      const pontos = trajetoDoBalao(CAIXAS[de]!, CAIXAS[ate]!, seta);
+      expect(pontos[0]).toEqual([CAIXAS[de]!.x1, CAIXAS[de]!.y]);
+      expect(pontos.at(-1)).toEqual([CAIXAS[ate]!.x1, CAIXAS[ate]!.y]);
+    }
+  });
+
+  it("nenhum trecho passa por dentro da caixa de origem nem da de destino", () => {
+    for (const [de, ate, seta] of SETAS) {
+      const pontos = trajetoDoBalao(CAIXAS[de]!, CAIXAS[ate]!, seta);
+      for (let i = 1; i < pontos.length; i++) {
+        const a = pontos[i - 1]!;
+        const b = pontos[i]!;
+        const meio: [number, number] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        expect(dentro(CAIXAS[de]!, meio), `${de} -> ${ate}, trecho ${i}`).toBe(false);
+        expect(dentro(CAIXAS[ate]!, meio), `${de} -> ${ate}, trecho ${i}`).toBe(false);
+      }
+    }
+  });
+
+  it("de implementa para resposta, o balão anda pela borda de cima e sobe pela borda da resposta até o canto", () => {
+    const pontos = trajetoDoBalao(CAIXAS.implementa!, CAIXAS.resposta!, [[845, 116], [845, 96]]);
+    expect(pontos).toEqual([[920, 116], [845, 116], [845, 95], [920, 95], [920, 13]]);
   });
 });

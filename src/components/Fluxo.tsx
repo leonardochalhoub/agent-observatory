@@ -2,7 +2,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentProps, type CSSProperties } from "react";
 import { t, type Chave } from "@/lib/idioma";
 import type { Etapa, IdEtapa, RespostaFluxo } from "@/lib/fluxo";
-import { estadoNaEtapa, ETAPAS_DO_PERCURSO, horaDeSaoPaulo, ligacaoProvada, trajeto, type EstadoNaEtapa, type PassoDaPergunta, type PercursoDoMapa } from "@/lib/percurso";
+import { estadoNaEtapa, ETAPAS_DO_PERCURSO, horaDeSaoPaulo, ligacaoProvada, trajeto, trajetoDoBalao, type CaixaDoMapa, type EstadoNaEtapa, type PassoDaPergunta, type PercursoDoMapa } from "@/lib/percurso";
 import { useBusca, useLiveCalmo } from "./data";
 import { Estado } from "./Estado";
 import { dataCurta, int } from "./format";
@@ -114,6 +114,11 @@ const IMPLEMENTA = FICHAS.findIndex((f) => f.id === "implementa");
 const PARADAS: { id: string; x1: number; y: number; ordem: number }[] = [
   ...FICHAS.map((f, i) => ({ id: f.id, x1: f.x1, y: f.y, ordem: ORDEM * i + 1 })),
   { id: "resposta", x1: RESPOSTA.x1, y: RESPOSTA.y, ordem: ORDEM * IMPLEMENTA + 4 },
+];
+// as caixas do desenho: o balão anda pela borda delas (a altura é a do .fluxo-no)
+const CAIXAS: (CaixaDoMapa & { id: string })[] = [
+  ...FICHAS.map((f) => ({ id: f.id, x0: f.x0, x1: f.x1, y: f.y })),
+  { id: "resposta", ...RESPOSTA },
 ];
 
 const RODA: [Chave, Chave][] = [
@@ -358,9 +363,12 @@ export function Fluxo({ factory, percurso }: { factory?: string; percurso?: Perc
     const de = PARADAS.find((p) => p.id === anterior.id);
     const ate = destino;
     const caminho = de ? trajeto(direto, de.id, ate.id) : [];
-    if (!de || caminho.length === 0) return;
+    const caixaDe = CAIXAS.find((c) => c.id === anterior.id);
+    const caixaAte = CAIXAS.find((c) => c.id === ate.id);
+    if (!de || !caixaDe || !caixaAte || caminho.length === 0) return;
     const largura = balaoNaTela.parentElement?.clientWidth ?? 0;
-    const pontos = [[de.x1, de.y], ...caminho, [ate.x1, ate.y]];
+    // o balão sai do canto da caixa de origem, anda pela borda até a seta, segue a seta e anda pela borda do destino até o canto
+    const pontos = trajetoDoBalao(caixaDe, caixaAte, caminho);
     // a posição de cada ponto, em px a partir do lugar de agora; o tempo de cada trecho segue o comprimento dele
     const rel = pontos.map(([x, y]) => [((x - ate.x1) * largura) / UNIDADE, y - ate.y]);
     const acumulado = [0];

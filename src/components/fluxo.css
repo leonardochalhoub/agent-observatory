@@ -70,7 +70,7 @@
 @media (max-width:899px){.fluxo .fluxo-rola{overflow-x:auto}.fluxo .fluxo-palco{min-width:860px}.fluxo .fluxo-pe .fluxo-frase{max-width:100%;flex:1 1 100%}.fluxo .fluxo-volta{min-height:44px}}
 .fluxo small{font-size:12px}
 /* o percurso da pergunta (Teste Simples): o balão anda pelas setas até a etapa de agora (o script põe o trajeto em translate); sem movimento com pedido de reduzir */
-.fluxo .fluxo-balao{position:absolute;transform:translate(-100%,-50%);width:22px;height:22px;border-radius:99px;background:var(--fluxo-humano);color:var(--fluxo-sobre);font-size:13px;font-weight:700;line-height:22px;text-align:center;pointer-events:none;z-index:1}
+.fluxo .fluxo-balao{position:absolute;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:99px;background:var(--fluxo-humano);color:var(--fluxo-sobre);font-size:13px;font-weight:700;line-height:22px;text-align:center;pointer-events:none;z-index:1}
 /* as faíscas seguem o balão com atraso; o centro fica no do balão (22 px à esquerda do ponto de parada) e, parado, cada uma está invisível */
 .fluxo .fluxo-faisca{position:absolute;width:6px;height:6px;margin:-3px 0 0 -14px;border-radius:99px;background:var(--run-a);opacity:0;pointer-events:none;z-index:1}
 .fluxo .fluxo-faisca-2{background:var(--run-b)}

@@ -113,3 +113,70 @@ export function trajeto(linhas: readonly LinhaDoMapa[], de: string, ate: string)
     return i === 0 ? pontos : pontos.slice(1);
   });
 }
+
+/** A altura de uma caixa do mapa, nas unidades do desenho (a mesma do `.fluxo-no`). */
+export const ALTURA_DA_CAIXA = 82;
+
+/** Uma caixa do mapa nas unidades do desenho: de `x0` a `x1`, e de `y` até `y + ALTURA_DA_CAIXA`. */
+export interface CaixaDoMapa {
+  x0: number;
+  x1: number;
+  y: number;
+}
+
+type Ponto = [number, number];
+
+// o canto de cima à direita: onde o balão fica
+const cantoDeCima = (c: CaixaDoMapa): Ponto => [c.x1, c.y];
+
+// o ponto mais perto da borda (um ponto de fora é encaixado na caixa antes)
+function naBorda(c: CaixaDoMapa, [px, py]: Ponto): Ponto {
+  const y1 = c.y + ALTURA_DA_CAIXA;
+  const x = Math.min(Math.max(px, c.x0), c.x1);
+  const y = Math.min(Math.max(py, c.y), y1);
+  const folgas: [number, Ponto][] = [
+    [x - c.x0, [c.x0, y]],
+    [c.x1 - x, [c.x1, y]],
+    [y - c.y, [x, c.y]],
+    [y1 - y, [x, y1]],
+  ];
+  return folgas.reduce((a, b) => (b[0] < a[0] ? b : a))[1];
+}
+
+// a distância, andando no sentido horário a partir do canto de cima à esquerda, até um ponto da borda
+function distanciaNaBorda(c: CaixaDoMapa, [x, y]: Ponto): number {
+  const w = c.x1 - c.x0;
+  const h = ALTURA_DA_CAIXA;
+  if (y === c.y) return x - c.x0;
+  if (x === c.x1) return w + (y - c.y);
+  if (y === c.y + h) return w + h + (c.x1 - x);
+  return 2 * w + h + (c.y + h - y);
+}
+
+// anda pela borda da caixa de `a` até `b`, pelo lado mais curto; os cantos no caminho entram, na ordem
+function pelaBorda(c: CaixaDoMapa, a: Ponto, b: Ponto): Ponto[] {
+  const ini = naBorda(c, a);
+  const fim = naBorda(c, b);
+  const w = c.x1 - c.x0;
+  const perimetro = 2 * (w + ALTURA_DA_CAIXA);
+  const sa = distanciaNaBorda(c, ini);
+  const frente = (distanciaNaBorda(c, fim) - sa + perimetro) % perimetro;
+  const sentido = frente <= perimetro - frente ? 1 : -1;
+  const trecho = sentido === 1 ? frente : perimetro - frente;
+  const cantos = [[c.x0, c.y], [c.x1, c.y], [c.x1, c.y + ALTURA_DA_CAIXA], [c.x0, c.y + ALTURA_DA_CAIXA]] as Ponto[];
+  const noCaminho = cantos
+    .map((q) => ({ q, andou: (sentido * (distanciaNaBorda(c, q) - sa) + perimetro) % perimetro }))
+    .filter(({ andou }) => andou > 0 && andou < trecho)
+    .sort((m, n) => m.andou - n.andou)
+    .map(({ q }) => q);
+  return [ini, ...noCaminho, fim];
+}
+
+/** O trajeto do balão nas unidades do mapa: sai do canto de cima à direita da caixa de origem, anda pela borda até o começo da seta, segue a seta e, na caixa de destino, anda pela borda até o canto de cima à direita. Sem seta, `[]`. Nenhum trecho passa por dentro da origem nem do destino. */
+export function trajetoDoBalao(de: CaixaDoMapa, ate: CaixaDoMapa, seta: readonly Ponto[]): Ponto[] {
+  if (seta.length === 0) return [];
+  const saida = pelaBorda(de, cantoDeCima(de), seta[0]!);
+  const chegada = pelaBorda(ate, seta[seta.length - 1]!, cantoDeCima(ate));
+  const pontos = [...saida, ...seta.slice(1, -1), ...chegada];
+  return pontos.filter((p, i) => i === 0 || p[0] !== pontos[i - 1]![0] || p[1] !== pontos[i - 1]![1]);
+}
