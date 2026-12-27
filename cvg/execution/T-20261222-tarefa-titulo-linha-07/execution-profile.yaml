@@ -11,7 +11,7 @@
         "epoch_change"
       ]
     },
-    "epoch": "T-20261222-tarefa-titulo-linha-07@ee28f7bf665c",
+    "epoch": "T-20261222-tarefa-titulo-linha-07@114e810d5698",
     "grants": [
       {
         "capability": "fs.read",
@@ -30,7 +30,9 @@
         "phase": "implement",
         "scope": [
           "src/app/tarefas/[numero]/page.tsx",
-          "src/app/tarefas/[numero]/tarefa.css"
+          "src/app/tarefas/[numero]/tarefa.css",
+          "tests/e2e/agile-quadro-sprint.spec.ts",
+          "tests/e2e/um-supervisor.spec.ts"
         ]
       },
       {
@@ -53,7 +55,9 @@
         "phase": "settle",
         "scope": [
           "src/app/tarefas/[numero]/page.tsx",
-          "src/app/tarefas/[numero]/tarefa.css"
+          "src/app/tarefas/[numero]/tarefa.css",
+          "tests/e2e/agile-quadro-sprint.spec.ts",
+          "tests/e2e/um-supervisor.spec.ts"
         ]
       },
       {
@@ -295,7 +299,7 @@
     "id": "T-20261222-tarefa-titulo-linha-07",
     "spec_ref": {
       "path": "cvg/tasks/T-20261222-tarefa-titulo-linha-07.md",
-      "sha256": "ee28f7bf665c5573e3005107e4f70ea0db18abbb9f70a6dc68b492daa95b3e5f"
+      "sha256": "114e810d56985d6b974fb72aa9849a05b07299d3a59cf57d0c670aff48ea827b"
     }
   },
   "topology": {

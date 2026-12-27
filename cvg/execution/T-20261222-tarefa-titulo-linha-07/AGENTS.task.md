@@ -4,7 +4,7 @@
 
 - **Spec (canonical):** `cvg/tasks/T-20261222-tarefa-titulo-linha-07.md`
 - **Contract:** `cvg/execution/T-20261222-tarefa-titulo-linha-07/execution-profile.yaml`
-- **Epoch:** `T-20261222-tarefa-titulo-linha-07@ee28f7bf665c`
+- **Epoch:** `T-20261222-tarefa-titulo-linha-07@114e810d5698`
 - **Project conventions:** `CLAUDE.md` (read it once; it is the router)
 
 ## Goal
@@ -15,6 +15,8 @@ Preservar o título de 18 px em uma linha no recorte 984 × 662 e manter o camin
 
 - `src/app/tarefas/[numero]/page.tsx`
 - `src/app/tarefas/[numero]/tarefa.css`
+- `tests/e2e/agile-quadro-sprint.spec.ts`
+- `tests/e2e/um-supervisor.spec.ts`
 
 **Never touch:**
 
