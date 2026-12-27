@@ -1,0 +1,119 @@
+import { expect, test } from "vitest";
+import { tempoDoGrupo } from "../../src/server/contas-tarefas";
+import { montaArvore, type EntradaAgile, type EventoDaTarefa } from "../../src/server/agile/arvore";
+import type { PontosEscritos, RegistroLido } from "../../src/server/agile/registro";
+import type { Tarefa } from "../../src/server/tarefas";
+import type { Painel } from "../../src/server/painel-arquivo";
+
+const minuto = 60_000;
+const declaradas = [{ id: "factory-sintetica", nome: "Factory sintética" }];
+const historia = (numero: number, pontos: PontosEscritos | null = null) => ({ numero, epico: null, pontos });
+const tarefa = (numero: number, over: Record<string, unknown> = {}): Tarefa => ({
+  numero,
+  titulo: `Tarefa sintética ${numero}`,
+  estado: "planned",
+  bot: "bot-sintetico",
+  criadaEm: "2026-12-20T10:00:00.000Z",
+  atualizadaEm: "2026-12-20T10:00:00.000Z",
+  terminadaEm: null,
+  pergunta: null,
+  espera: null,
+  despachos: [],
+  execucoes: [],
+  ...over,
+}) as unknown as Tarefa;
+const eventoInicio = (numero: number, em: string): EventoDaTarefa => ({ numero, tipo: "status", em, dados: { to: "in_progress" } });
+const registro = (historias: Map<number, ReturnType<typeof historia>> = new Map()): RegistroLido => ({
+  epicos: new Map(), historias, factories: new Map(), avisos: [],
+});
+const escolha = (numero: number, valor: number, em: string): Painel => ({
+  versao: 1,
+  lista: [],
+  revisao: new Map(),
+  pontos: new Map([[numero, { valor, escala: "cinco", em }]]),
+  primeiros: new Map(),
+  epicoDaTarefa: new Map(),
+  epicos: new Map(),
+  mudancas: [],
+}) as Painel;
+function entrada(over: Partial<EntradaAgile> = {}): EntradaAgile {
+  return {
+    tarefas: [], etapas: new Map(), fatos: [], eventos: [], registro: registro(), declaradas,
+    factoryDe: () => "factory-sintetica", agora: new Date("2026-12-27T12:00:00.000Z"),
+    painel: { versao: 0, lista: [] }, emAndamento: new Map(), ...over,
+  };
+}
+
+test("A-1/B-1 agrega trabalho das filhas sintéticas uma vez e mantém espera e agente-horas separados", () => {
+  const origem = Date.parse("2026-12-20T10:00:00.000Z");
+  const grupo = tempoDoGrupo(
+    [[origem, origem + 60 * minuto], [origem + 30 * minuto, origem + 90 * minuto]],
+    { inicio: null, fim: null },
+    [[origem, origem + 60 * minuto], [origem + 30 * minuto, origem + 90 * minuto]],
+  );
+  expect(grupo).toMatchObject({
+    trabalhoMs: 90 * minuto,
+    esperaMs: 0,
+    agenteHorasMs: 120 * minuto,
+  });
+});
+
+test("A-1/B-2 sem execução sintética preserva ausência em vez de zero", () => {
+  const grupo = tempoDoGrupo([], { inicio: null, fim: null });
+  expect(grupo).toMatchObject({
+    inicio: null, fim: null, decorridoMs: null, trabalhoMs: null, esperaMs: null,
+    agenteHorasMs: null, pausas: null, reinicios: null,
+  });
+  const arvore = montaArvore(entrada({ tarefas: [tarefa(319, { estado: "done", terminadaEm: "2026-12-20T13:00:00.000Z" })] }));
+  expect(arvore.historias[0]?.medidoMin).toBeNull();
+});
+
+test("A-1/B-3 espera e agente-horas de fixture continuam medidas distintas", () => {
+  const inicio = Date.parse("2026-12-20T10:00:00.000Z");
+  const grupo = tempoDoGrupo(
+    [[inicio, inicio + 20 * minuto], [inicio + 50 * minuto, inicio + 70 * minuto]],
+    { inicio, fim: inicio + 120 * minuto },
+    [[inicio, inicio + 120 * minuto], [inicio, inicio + 60 * minuto]],
+  );
+  expect(grupo).toMatchObject({
+    decorridoMs: 120 * minuto,
+    trabalhoMs: 40 * minuto,
+    esperaMs: 80 * minuto,
+    agenteHorasMs: 180 * minuto,
+  });
+});
+
+test("A-1/B-6 regressão sintética da conta soma sobreposições uma vez sem consultar a reconciliação privada", () => {
+  const inicio = Date.parse("2026-12-26T17:00:00.000Z");
+  const grupo = tempoDoGrupo(
+    [[inicio, inicio + 15 * minuto], [inicio + 10 * minuto, inicio + 25 * minuto]],
+    { inicio: null, fim: null },
+    [[inicio, inicio + 20 * minuto], [inicio + 10 * minuto, inicio + 30 * minuto]],
+  );
+  expect(grupo).toMatchObject({
+    inicio: "2026-12-26T17:00:00.000Z",
+    fim: "2026-12-26T17:25:00.000Z",
+    decorridoMs: 25 * minuto,
+    trabalhoMs: 25 * minuto,
+    esperaMs: 0,
+    agenteHorasMs: 40 * minuto,
+  });
+});
+
+test.each([
+  { nome: "antes do fecho", em: "2026-12-20T11:00:00.000Z", deveComparar: true },
+  { nome: "no instante do fecho", em: "2026-12-20T12:00:00.000Z", deveComparar: true },
+  { nome: "depois do fecho", em: "2026-12-20T12:01:00.000Z", deveComparar: false },
+])("A-1/B-5 estimativa do dono $nome: só ponto não posterior participa da comparação", ({ em, deveComparar }) => {
+  const numero = 319;
+  const arvore = montaArvore(entrada({
+    tarefas: [tarefa(numero, { estado: "done", terminadaEm: "2026-12-20T12:00:00.000Z" })],
+    eventos: [eventoInicio(numero, "2026-12-20T10:00:00.000Z")],
+    registro: registro(new Map([[numero, historia(numero, { valor: 3, origem: "medido", porque: null })]])),
+    escolhas: escolha(numero, 1, em),
+  }));
+  const historiaPronta = arvore.historias[0]!;
+  expect(historiaPronta.medidoMin).toBe(120);
+  expect(historiaPronta.pontos?.mudado?.em).toBe(em);
+  expect(historiaPronta.comparacao !== null).toBe(deveComparar);
+});
