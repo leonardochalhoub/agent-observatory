@@ -31,9 +31,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-27T09:27:50Z
 evidence_refs: []
 
 tests:
@@ -44,6 +44,10 @@ signed_off: true
 signed_off_by: supervisor:Amélia
 signed_off_at: 2026-12-27T08:58:23Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:dfb98c6c7be3d37f155e68a533b7a74378b2f6a5ef9c591a1f7892fe06891d89
+accepted_tier: 1
+accepted_attempt_id: 87c17cca-a778-46b9-9891-011caf3ba24f
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:dfb98c6c7be3d37f155e68a533b7a74378b2f6a5ef9c591a1f7892fe06891d89
+acceptance_record_digest: sha256:8ba76fc5793ae8189821d85dac2cc69cb33f3bba318f2d357d351f28088ab73b
 ---
 Papel: worker Luana | especialista-telas.
 
