@@ -63,12 +63,12 @@ US-15 verde a 1272 × 649, vermelho a 984 × 662. Nessa largura o título precis
 - **B-4** [pedido: "os defeitos confirmados foram corrigidos"] — A solução não reduz a fonte nem oculta controles, e preserva a linha dos números e seu seletor, as abas e a altura útil da arquitetura.
 
 ## Bordas
-1. Entrada — US-15 a 984 × 662 com o título sintético comprido.
-2. Legado — US-15 a 1272 × 649 com o mesmo título e sua fonte desktop.
-3. Colisão — US-16 com números largos, seletor inteiro e a página sem rolagem.
-4. Tempo — sem mudança de dados, período ou carregamento.
-5. Falha — o link permanece disponível enquanto a tarefa carrega e quando a consulta falha, conforme quadro-por-papel.
-6. Real — SQ-8 usa a rota da tarefa e confirma o foco no cartão do Quadro.
+- entrada: US-15 a 984 × 662 com o título sintético comprido. (eval_2)
+- legado: US-15 a 1272 × 649 com o mesmo título e sua fonte desktop. (eval_2)
+- colisao: US-16 com números largos, seletor inteiro e a página sem rolagem. (eval_2)
+- tempo: sem mudança de dados, período ou carregamento. (eval_2)
+- falha: o link permanece disponível enquanto a tarefa carrega e quando a consulta falha, conforme quadro-por-papel. (eval_2)
+- real: SQ-8 usa a rota da tarefa e confirma o foco no cartão do Quadro. (eval_2)
 
 ## Success Criteria
 ```bash
