@@ -20,6 +20,8 @@ touches_paths:
   - src/lib/tempos.ts
   - src/server/lista.ts
   - src/components/Lista.tsx
+  - tests/e2e/dashboard-tres-tempos.spec.ts
+  - tests/e2e/listas.spec.ts
 creates_paths: []
 source_note: "F18a tempos-cartao"
 created: 2026-12-27T08:33:27Z
@@ -43,10 +45,6 @@ tests:
   paths:
     - tests/e2e/dashboard-tres-tempos.spec.ts
     - tests/e2e/listas.spec.ts
-    - tests/e2e/idioma-principal.spec.ts
-    - tests/e2e/pagina-inicial.spec.ts
-    - tests/e2e/quadro-tela.spec.ts
-    - tests/e2e/aviso-no-canto.spec.ts
 signed_off: false
 signed_off_by: (none)
 signed_off_at: (none)
