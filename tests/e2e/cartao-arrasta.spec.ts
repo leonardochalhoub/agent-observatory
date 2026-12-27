@@ -98,7 +98,7 @@ test("CA-1: 4 px abre a tarefa; 5 px pega o cartão, soltar no mesmo lugar não 
   // o terceiro (503) vai para o topo: solta 4 px abaixo do alto do primeiro (501)
   await levaAoTopo(page, 503);
   await expect.poll(() => pedidos.length).toBe(1);
-  expect(pedidos[0], "trecho: do topo até o 503").toEqual({ topo: [503] });
+  expect(pedidos[0], "trecho: do topo até o 503").toEqual({ topo: [503], coluna: "planejada" });
   await expect(coluna(page, "planejada").getByTestId("quadro-item").first()).toHaveAttribute("data-item", "503");
 });
 
@@ -145,7 +145,7 @@ test("CA-3: o cartão não passa de coluna; em Esperando anda só dentro de \"Es
   expect(trecho.every((n) => n >= 521 && n <= 531), "nenhum cartão de outra coisa entra no trecho").toBe(true);
 });
 
-test("CA-4: \"Ordem sua\" aparece ao mexer; \"Voltar à ordem automática\" manda a lista de volta; \"Desfazer\" traz o cartão de volta (R-6)", async ({ page, start }) => {
+test("CA-4: o selo da pessoa abre o cartão de retorno; Desfazer restaura ordem e autoria (R-6)", async ({ page, start }) => {
   const app = await start();
   const pedidos = await prepara(page);
   await abre(page, app.url("/"));
@@ -153,18 +153,19 @@ test("CA-4: \"Ordem sua\" aparece ao mexer; \"Voltar à ordem automática\" mand
   const selo = coluna(page, "planejada").getByTestId("coluna-ordem");
   await expect(selo.getByRole("button")).toHaveAccessibleName("Ordem sua. Voltar à ordem automática");
 
-  await selo.click();
-  await page.getByRole("button", { name: "Voltar à ordem automática", exact: true }).click();
-  expect(pedidos.at(-1), "a lista inteira sai").toEqual({ automatica: [503] });
-  await expect(selo).toContainText("Ordem automática");
+  await selo.getByRole("button").click();
+  const retorno = coluna(page, "planejada").locator(".quadro-selo-volta");
+  await expect(retorno).toBeVisible();
+  expect(pedidos.at(-1), "a lista inteira sai na coluna Planejada").toEqual({ automatica: [503], coluna: "planejada" });
+  await expect(selo.getByRole("button")).toHaveAccessibleName(/Ordem dos bots/);
   await expect.poll(() => ordemDaColuna(page, "planejada")).toEqual([501, 502, 503, 504]);
 
-  await selo.getByRole("button", { name: "Desfazer", exact: true }).click();
-  expect(pedidos.at(-1), "Desfazer manda de volta a lista de antes").toEqual({ topo: [503] });
+  await retorno.getByRole("button", { name: "Desfazer", exact: true }).click();
+  expect(pedidos.at(-1), "Desfazer manda de volta a lista de antes na coluna Planejada").toEqual({ topo: [503], coluna: "planejada" });
   await expect(selo.getByRole("button")).toHaveAccessibleName("Ordem sua. Voltar à ordem automática");
 });
 
-test("CA-9: o aviso para voltar à ordem automática fica legível e dentro da tela em todas as colunas e larguras", async ({ page, start }) => {
+test("CA-9: o cartão de retorno fica legível e dentro da tela em todas as colunas e larguras", async ({ page, start }) => {
   const app = await start();
   await prepara(page, { ordemInicial: [501, 511, 521, 551, 561], colunas: colunas({ erro: COM_ERRO }) });
   const ids = ["planejada", "andamento", "esperando", "erro", "concluida"];
@@ -174,32 +175,31 @@ test("CA-9: o aviso para voltar à ordem automática fica legível e dentro da t
     for (const id of ids) {
       if (largura < 900) await page.getByTestId(`aba-${id}`).click();
       const col = coluna(page, id);
-      const icone = col.getByTestId("coluna-ordem").getByRole("button");
-      await expect(icone, `${largura}: ícone da coluna ${id}`).toHaveCount(1);
-      await icone.click();
-      const aviso = col.locator(".quadro-selo-volta");
-      await expect(aviso, `${largura}: aviso da coluna ${id}`).toBeVisible();
-      const caixa = await aviso.evaluate((e) => {
+      const selo = col.getByTestId("coluna-ordem");
+      const pessoa = selo.getByRole("button");
+      await expect(pessoa, `${largura}: ícone da pessoa na coluna ${id}`).toHaveAccessibleName("Ordem sua. Voltar à ordem automática");
+      await pessoa.click();
+      const cartao = col.locator(".quadro-selo-volta");
+      await expect(cartao, `${largura}: cartão da ordem dos bots na coluna ${id}`).toBeVisible();
+      await expect(cartao, `${largura}: identificação da ordem dos bots na coluna ${id}`).toContainText("Ordem dos bots");
+      const robo = selo.getByRole("button");
+      await expect(robo, `${largura}: robô no selo da coluna ${id}`).toHaveAccessibleName(/Ordem dos bots/);
+      const desfazer = cartao.getByRole("button", { name: "Desfazer", exact: true });
+      await expect(desfazer, `${largura}: Desfazer dentro do cartão na coluna ${id}`).toBeVisible();
+      const caixa = await cartao.evaluate((e) => {
         const r = e.getBoundingClientRect();
         const s = getComputedStyle(e);
         return { x: r.x, direita: r.right, largura: r.width, altura: r.height, branco: s.whiteSpace, quebra: s.overflowWrap };
       });
-      expect(caixa.x, `${largura}: o aviso começa dentro da tela na coluna ${id}`).toBeGreaterThanOrEqual(0);
-      expect(caixa.direita, `${largura}: o aviso termina dentro da tela na coluna ${id}`).toBeLessThanOrEqual(largura);
-      expect(caixa.largura, `${largura}: o texto tem espaço para ficar em uma linha na coluna ${id}`).toBeGreaterThan(150);
-      expect(caixa.altura, `${largura}: o aviso cabe em uma linha na coluna ${id}`).toBeLessThanOrEqual(32);
-      expect(caixa.branco, `${largura}: o texto não quebra na coluna ${id}`).toBe("nowrap");
-      expect(caixa.quebra, `${largura}: não quebra entre letras na coluna ${id}`).toBe("normal");
-      await page.keyboard.press("Escape");
-      await expect(aviso).toBeHidden();
-
-      await icone.click();
-      const volta = col.locator(".quadro-selo-volta");
-      await expect(volta, `${largura}: opção de retorno na coluna ${id}`).toBeVisible();
-      await volta.click();
-      const selo = col.getByTestId("coluna-ordem");
-      await expect(selo, `${largura}: ordem automática aplicada na coluna ${id}`).toContainText("Ordem automática");
-      await expect(selo.getByRole("button", { name: "Desfazer", exact: true })).toBeVisible();
+      expect(caixa.x, `${largura}: o cartão começa dentro da tela na coluna ${id}`).toBeGreaterThanOrEqual(0);
+      expect(caixa.direita, `${largura}: o cartão termina dentro da tela na coluna ${id}`).toBeLessThanOrEqual(largura);
+      expect(caixa.largura, `${largura}: o cartão tem espaço para uma linha na coluna ${id}`).toBeGreaterThan(150);
+      expect(caixa.altura, `${largura}: o cartão cabe em uma linha na coluna ${id}`).toBeLessThanOrEqual(32);
+      expect(caixa.branco, `${largura}: o texto do cartão não quebra na coluna ${id}`).toBe("nowrap");
+      expect(caixa.quebra, `${largura}: o texto não quebra entre letras na coluna ${id}`).toBe("normal");
+      await robo.click();
+      await expect(cartao, `${largura}: clique no robô é inerte na coluna ${id}`).toBeVisible();
+      await expect(desfazer, `${largura}: clique no robô mantém Desfazer na coluna ${id}`).toBeVisible();
       const titulo = await col.locator("h3").boundingBox();
       const total = await col.getByTestId("coluna-total").boundingBox();
       expect(titulo, `${largura}: título da coluna ${id}`).not.toBeNull();
@@ -211,7 +211,7 @@ test("CA-9: o aviso para voltar à ordem automática fica legível e dentro da t
         expect(titulo!.x + titulo!.width, `${largura}: título da coluna ${id} não encosta no total`).toBeLessThan(total!.x);
       }
       await page.screenshot({ path: `/tmp/painel-v1-quadro-automatico-${largura}-${id}.png` });
-      await selo.getByRole("button", { name: "Desfazer", exact: true }).click();
+      await desfazer.click();
       await expect(col.getByTestId("coluna-ordem").getByRole("button")).toHaveAccessibleName("Ordem sua. Voltar à ordem automática");
     }
   }
@@ -223,13 +223,15 @@ test("CA-5: se a ordem não foi guardada, o cartão volta, a faixa diz o que aco
   await abre(page, app.url("/"));
   await levaAoTopo(page, 503);
   await expect.poll(() => ordemDaColuna(page, "planejada")).toEqual([501, 502, 503, 504]);
-  await expect(coluna(page, "planejada").getByTestId("coluna-ordem"), "não parece guardado").toHaveCount(0);
+  const selo = coluna(page, "planejada").getByTestId("coluna-ordem");
+  await expect(selo.getByRole("button"), "a falha mostra o robô sem autoria da pessoa").toHaveAccessibleName(/Ordem dos bots/);
 
   const falha = page.getByTestId("quadro-falha");
   await expect(falha).toHaveAttribute("role", "alert");
   await expect(falha).toContainText(`Não consegui guardar a ordem de “${TITULO_503}”.`);
+  await expect(falha).toContainText(TITULO_503);
   await falha.getByRole("button", { name: "Tentar de novo", exact: true }).click();
-  expect(pedidos.at(-1), "tentar de novo manda o mesmo trecho").toEqual({ topo: [503] });
+  expect(pedidos.at(-1), "tentar de novo manda o mesmo trecho").toEqual({ topo: [503], coluna: "planejada" });
   await expect(falha).toHaveCount(0);
   await expect(coluna(page, "planejada").getByTestId("coluna-ordem").getByRole("button")).toHaveAccessibleName("Ordem sua. Voltar à ordem automática");
 });
@@ -248,7 +250,7 @@ test("CA-6: a 390 px, pelo toque, o botão de posição tem alvo de 44 px e \"Pa
   await botao.tap();
   await page.getByRole("menuitem", { name: "Para o topo", exact: true }).tap();
   await expect.poll(() => pedidos.length).toBe(1);
-  expect(pedidos[0]).toEqual({ topo: [503] });
+  expect(pedidos[0]).toEqual({ topo: [503], coluna: "planejada" });
   await expect(page.getByTestId("quadro-fala")).toHaveText(`“${TITULO_503}”: posição 1 de 4 em Planejada.`);
 });
 
@@ -266,7 +268,7 @@ test("CA-7: pelo teclado, o botão de posição abre o menu, \"Subir uma posiç�
   await page.keyboard.press("Enter");
   await expect.poll(() => pedidos.length).toBe(1);
   // 502 sobe por cima de 501: a lista fica 502, 501, 503, 504; trecho até 502
-  expect(pedidos[0]).toEqual({ topo: [502] });
+  expect(pedidos[0]).toEqual({ topo: [502], coluna: "planejada" });
   await expect(page.getByTestId("quadro-fala")).toHaveText(`“${TITULO_LONGO}”: posição 1 de 4 em Planejada.`);
   await expect(item(page, 502).getByTestId("cartao-posicao"), "o foco segue o cartão").toBeFocused();
 });
@@ -294,7 +296,7 @@ async function medeTela(browser: Browser, url: string, largura: number, altura: 
   const medida = await page.evaluate((ids) => ({
     // a página não rola: quanto a altura do documento passa da janela (zero ou menos = não rola)
     passa: document.documentElement.scrollHeight - innerHeight,
-    selos: document.querySelectorAll('[data-testid="coluna-ordem"]').length,
+    selos: Object.fromEntries(ids.map((id) => [id, document.querySelectorAll(`section[data-testid="coluna-${id}"] [data-testid="coluna-ordem"]`).length])),
     colunas: Object.fromEntries(ids.map((id) => {
       const itens = [...document.querySelectorAll<HTMLElement>(`section[data-testid="coluna-${id}"] [data-testid="quadro-item"]`)];
       return [id, { quantos: itens.length, alturas: itens.map((e) => e.getBoundingClientRect().height) }];
@@ -309,11 +311,11 @@ for (const [largura, altura] of [[1272, 649], [984, 662]] as const)
     const app = await start();
     const antes = await medeTela(browser, app.url("/"), largura, altura, false);
     const depois = await medeTela(browser, app.url("/"), largura, altura, true);
-    // sem ordem guardada, a tela não mostra o selo "Ordem sua": a resposta antiga abre igual (legado)
+    // Cada coluna mostra o selo dos bots em repouso; ele não pode alterar as medidas antigas.
     // a 984 a base já rola (quadro abaixo do resumo); os botões podem somar no máximo uma linha de cartão (19 px, como abaixo)
     expect(depois.passa, "os botões não fazem a página rolar").toBeLessThanOrEqual(antes.passa > 0 ? antes.passa + 19 : 0);
-    expect(depois.selos, "sem ordem guardada não há selo").toBe(0);
     for (const id of COLUNAS) {
+      expect(depois.selos[id], `${id}: selo dos bots em repouso`).toBe(1);
       expect(depois.colunas[id].quantos, `${id}: cartões à vista, com e sem os botões`).toBe(antes.colunas[id].quantos);
       (depois.colunas[id].alturas as number[]).forEach((h, i) =>
         // 19 px = uma linha do título (anexo H, 22): um botão a mais não pode pôr o cartão a mais de uma linha

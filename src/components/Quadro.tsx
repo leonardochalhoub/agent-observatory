@@ -11,6 +11,7 @@ import { cartaoDoPasso } from "@/lib/agora-texto";
 import { ICONE_ESTADO } from "@/lib/estado";
 import { chaveDoFiltro, guardaTexto, leTexto, procura, type Achado, type Campo, type CampoId, type Faixa } from "@/lib/filtro-quadro";
 import { curto, ha } from "@/lib/indicadores";
+import { aplicaOrdem } from "@/lib/ordem";
 import { t, traduz, type Chave } from "@/lib/idioma";
 import { livreDaColuna, quantosCabem } from "@/lib/quadro-cabe";
 import { AoVivo } from "./AoVivo";
@@ -466,23 +467,49 @@ function vistaDe(c: Coluna, factory: string | null, passa?: Passa): Coluna {
   return { ...c, cartoes, total: cartoes.length, revisao: factory === null ? c.revisao : (c.revisaoDe?.[factory] ?? 0) };
 }
 
+/** O que a tela usa da autoria: a última ação com coluna de cada coluna, e os IDs que vêm de linha antiga sem ação com coluna. */
+export interface AutoriaDaTela {
+  acoes: Partial<Record<string, "topo" | "automatica">>;
+  antigos: number[];
+}
+/** A ordem que a tela recebe: a versão, a lista e, quando o servidor manda, a autoria. Resposta antiga, sem `autoria`, vale a presença na lista. */
+export interface OrdemDaTela {
+  versao: number;
+  lista: number[];
+  autoria?: AutoriaDaTela;
+}
+/** O selo de uma coluna: os bots (`automatica`) ou a pessoa; `retorno` é o cartão de Desfazer depois de a pessoa voltar aos bots. */
+export interface Selo {
+  automatica: boolean;
+  retorno: boolean;
+}
+
+/** Os cartões na ordem da lista guardada: os que ela nomeia vêm primeiro, na ordem dela; o resto segue como estava. */
+function porLista<T extends { numero: number }>(cartoes: T[], lista: number[]): T[] {
+  const posicao = new Map(aplicaOrdem(cartoes.map((c) => c.numero), lista).map((n, i): [number, number] => [n, i]));
+  return [...cartoes].sort((a, b) => posicao.get(a.numero)! - posicao.get(b.numero)!);
+}
+
 /** A ordem da coluna: a que a pessoa pediu, a gravação, o "Desfazer" e a falha. */
-export function useOrdem({ colunas, ordem, tentar, anuncia }: { colunas: Coluna[]; ordem: { versao: number; lista: number[] } | undefined; tentar: () => void; anuncia: (texto: string, urgente: boolean) => void }) {
+export function useOrdem({ colunas, ordem, tentar, anuncia }: { colunas: Coluna[]; ordem: OrdemDaTela | undefined; tentar: () => void; anuncia: (texto: string, urgente: boolean) => void }) {
   // F61: a ordem que a tela mostra enquanto o servidor não a devolve. `versao` null = ainda sem resposta.
   const [ordens, setOrdens] = useState<Partial<Record<IdColuna, { numeros: number[]; versao: number | null }>>>({});
   const [confirmada, setConfirmada] = useState<{ lista: number[]; versao: number } | null>(null);
+  // a autoria que a pessoa acabou de dar a cada coluna: vale até o servidor devolver uma versão que já a traga
+  const [autoria, setAutoria] = useState<Partial<Record<IdColuna, { pessoa: boolean; versao: number }>>>({});
   const [desfazer, setDesfazer] = useState<Partial<Record<IdColuna, number[]>>>({});
   const [falha, setFalha] = useState<Falha | null>(null);
   const versaoLida = ordem?.versao ?? -1;
   const lista = confirmada && versaoLida < confirmada.versao ? confirmada.lista : (ordem?.lista ?? []);
 
-  /** Manda o trecho; `muda` diz como a lista guardada fica quando o servidor aceita. */
-  const guarda = async (corpo: { topo: number[] } | { automatica: number[] }, muda: (l: number[]) => number[]): Promise<number | null> => {
+  /** Manda o pedido da coluna; `muda` diz como a lista guardada fica quando o servidor aceita. */
+  const guarda = async (coluna: IdColuna, corpo: { topo: number[] } | { automatica: number[] }, muda: (l: number[]) => number[]): Promise<number | null> => {
     try {
-      const r = await fetch("/api/quadro/ordem", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corpo), signal: AbortSignal.timeout(30_000) });
+      const r = await fetch("/api/quadro/ordem", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...corpo, coluna }), signal: AbortSignal.timeout(30_000) });
       if (!r.ok) return null;
       const { versao } = (await r.json()) as { versao: number };
       setConfirmada((antes) => ({ lista: muda(antes && antes.versao > versaoLida ? antes.lista : lista), versao }));
+      setAutoria((a) => ({ ...a, [coluna]: { pessoa: "topo" in corpo, versao } }));
       tentar();
       return versao;
     } catch {
@@ -494,7 +521,7 @@ export function useOrdem({ colunas, ordem, tentar, anuncia }: { colunas: Coluna[
     const pedida = { numeros, versao: null };
     setFalha(null);
     setOrdens((o) => ({ ...o, [coluna]: pedida }));
-    void guarda({ topo: trecho }, (l) => [...trecho, ...l.filter((n) => !trecho.includes(n))]).then((versao) => {
+    void guarda(coluna, { topo: trecho }, (l) => [...trecho, ...l.filter((n) => !trecho.includes(n))]).then((versao) => {
       // um movimento mais novo na mesma coluna vence este
       setOrdens((o) => (o[coluna] === pedida ? { ...o, [coluna]: versao === null ? undefined : { numeros, versao } } : o));
       if (versao === null) setFalha({ titulo, tentar: () => sobeAoTopo(coluna, titulo, trecho, numeros) });
@@ -503,12 +530,27 @@ export function useOrdem({ colunas, ordem, tentar, anuncia }: { colunas: Coluna[
     });
   };
 
-  /** A coluna na ordem pedida, até a resposta do servidor já vir com ela. */
+  /**
+   * Quem manda na ordem da coluna, com os cartões que a tela tem: com ação com coluna nela, a última (`topo` = a pessoa);
+   * sem, só os IDs de linha antiga, e Concluída não usa esses (B-2). Resposta antiga, sem `autoria`, vale a presença de qualquer cartão na lista.
+   */
+  const pessoaDe = (c: Coluna): boolean => {
+    const dada = autoria[c.id];
+    if (dada && versaoLida < dada.versao) return dada.pessoa;
+    const na = c.cartoes.filter((i) => lista.includes(i.numero)).map((i) => i.numero);
+    const a = ordem?.autoria;
+    if (!a) return na.length > 0;
+    const acao = a.acoes[c.id];
+    return acao !== undefined ? acao === "topo" && na.length > 0 : c.id !== "concluida" && na.some((n) => a.antigos.includes(n));
+  };
+
+  /** A coluna na ordem que a tela mostra: a da pessoa (a lista guardada), e por cima o pedido que ainda não voltou. */
   const naOrdem = (c: Coluna): Coluna => {
+    const dela = pessoaDe(c) ? { ...c, cartoes: porLista(c.cartoes, lista) } : c;
     const o = ordens[c.id];
-    if (!o || (o.versao !== null && versaoLida >= o.versao)) return c;
+    if (!o || (o.versao !== null && versaoLida >= o.versao)) return dela;
     const lugar = (n: number) => (o.numeros.includes(n) ? o.numeros.indexOf(n) : o.numeros.length);
-    return { ...c, cartoes: [...c.cartoes].sort((a, b) => lugar(a.numero) - lugar(b.numero)) };
+    return { ...dela, cartoes: [...dela.cartoes].sort((a, b) => lugar(a.numero) - lugar(b.numero)) };
   };
   const daTela = (id: IdColuna): Coluna => naOrdem(colunas.find((c) => c.id === id)!);
 
@@ -523,9 +565,10 @@ export function useOrdem({ colunas, ordem, tentar, anuncia }: { colunas: Coluna[
     const coluna = daTela(id);
     const daColuna = new Set(coluna.cartoes.map((i) => i.numero));
     const fora = lista.filter((n) => daColuna.has(n));
+    if (fora.length === 0) return;
     setFalha(null);
     setOrdens((o) => ({ ...o, [id]: undefined }));
-    void guarda({ automatica: fora }, (l) => l.filter((n) => !fora.includes(n))).then((versao) => {
+    void guarda(id, { automatica: fora }, (l) => l.filter((n) => !fora.includes(n))).then((versao) => {
       if (versao !== null) setDesfazer((d) => ({ ...d, [id]: fora }));
       else setFalha({ titulo: coluna.cartoes.find((i) => i.numero === fora[0])?.titulo ?? "", tentar: () => volta(id) });
     });
@@ -538,8 +581,8 @@ export function useOrdem({ colunas, ordem, tentar, anuncia }: { colunas: Coluna[
     sobeAoTopo(id, coluna.cartoes.find((i) => i.numero === trecho[0])?.titulo ?? "", trecho, numeros);
   };
 
-  /** "Ordem sua" (false), "Ordem automática · Desfazer" (true) ou nada */
-  const selo = (c: Coluna): boolean | null => (desfazer[c.id] ? true : c.cartoes.some((i) => lista.includes(i.numero)) ? false : null);
+  /** O selo da coluna: a pessoa ou os bots, e o cartão de retorno depois de a pessoa voltar aos bots. Sem cartão na coluna, não há selo. */
+  const selo = (c: Coluna): Selo | null => (c.cartoes.length === 0 ? null : { automatica: !pessoaDe(c), retorno: !pessoaDe(c) && desfazer[c.id] !== undefined });
 
   return { naOrdem, aoMover, volta, desfaz, selo, falha, setFalha };
 }
@@ -786,7 +829,7 @@ export function CabecaColuna({ c, periodo, id, texto, muda, filtrados, emUso, se
   filtrados: unknown[];
   emUso: boolean;
   setEmUso: (emUso: boolean) => void;
-  selo: boolean | null;
+  selo: Selo | null;
   volta: () => void;
   desfaz: () => void;
   aberta: boolean;
@@ -805,7 +848,7 @@ export function CabecaColuna({ c, periodo, id, texto, muda, filtrados, emUso, se
       <p className="quadro-resumo" data-testid="coluna-resumo">
         {resumo(c, periodo)}
       </p>
-      {selo !== null && <SeloOrdem automatica={selo} volta={volta} desfaz={desfaz} />}
+      {selo !== null && <SeloOrdem automatica={selo.automatica} retorno={selo.retorno} volta={volta} desfaz={desfaz} />}
       {(aberta || quantos < filtrados.length) && (
         <button type="button" className="quadro-mais" data-testid="coluna-mais" aria-expanded={aberta} aria-label={aberta ? t("Recolher") : t("Ver todas ({n})", { n: texto ? filtrados.length : c.total })} ref={botao} onClick={alterna}>
           <span className="quadro-mais-texto">{aberta ? t("Recolher") : t("Ver todas")}</span>
@@ -918,8 +961,8 @@ interface PropsColuna {
   escolhida: boolean;
   pausa: boolean;
   aoFiltrar: () => void;
-  /** "Ordem sua" (false), "Ordem automática · Desfazer" (true) ou nada */
-  selo: boolean | null;
+  /** a pessoa ou os bots nesta coluna, e o cartão de retorno; `null` sem cartão na coluna */
+  selo: Selo | null;
   aoMover: (mudanca: Mudanca) => void;
   volta: () => void;
   desfaz: () => void;
@@ -1228,7 +1271,8 @@ export function Quadro({ dados, factory, passa, semNada, pendente, falhou, tenta
     lugaresAntes.current = lugaresDe(grade.current).lugares;
   }, []);
 
-  const ordem = (dados as (Dados & { ordem?: { versao: number; lista: number[] } }) | null)?.ordem;
+  const comOrdem = dados as (Dados & { ordem?: { versao: number; lista: number[] }; autoria?: AutoriaDaTela }) | null;
+  const ordem = comOrdem?.ordem && { ...comOrdem.ordem, autoria: comOrdem.autoria };
   const { naOrdem, aoMover, volta, desfaz, selo, falha, setFalha } = useOrdem({ colunas: dados?.colunas ?? [], ordem, tentar, anuncia });
 
   const erroVazia = (vistos?.colunas.find((c) => c.id === "erro")?.cartoes.length ?? 0) === 0;

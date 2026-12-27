@@ -59,9 +59,9 @@ export function janelaDoGrupo(tempo: TempoDoGrupo | null | undefined, nos: { sta
 }
 
 /** Início, fim e duração do grupo no topo da foto. Sem resumo, a duração se chama "Duração", como antes. */
-export function dadosDaJanela({ inicio, fim, ms }: { inicio: string | null; fim: string | null; ms: number | null }, resumo: boolean): Dado[] {
+export function dadosDaJanela({ inicio, fim, ms }: { inicio: string | null; fim: string | null; ms: number | null }, resumo: boolean, inicioReal = resumo): Dado[] {
   return [
-    ["Início", inicio === null ? null : dateTime(inicio)],
+    [inicioReal ? "Início real" : "Início", inicio === null ? null : dateTime(inicio)],
     ["Fim", fim === null ? null : dateTime(fim)],
     [resumo ? "Decorrido" : "Duração", ms === null ? null : duration(ms)],
   ];

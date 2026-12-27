@@ -8,14 +8,15 @@ import { abreTelaEm } from "./idioma-tela";
 
 const cartao = (page: Page, id: "custo" | "tarefas" | "execucoes" | "aceite") => page.getByTestId(`indicador-${id}`);
 const numero = (page: Page, id: "custo" | "tarefas" | "execucoes" | "aceite") => cartao(page, id).locator(".indicador-numero");
-const bloco = (page: Page, id: "agentes" | "bots" | "aberto") => page.getByTestId(`tempo-${id}`);
-const numeroDaParte = (page: Page, id: "agentes" | "bots" | "aberto") => bloco(page, id).locator(".tempo-numero");
+const bloco = (page: Page, id: "agentes" | "bots" | "aberto" | "conversas" | "total" | "semVinculo") => page.getByTestId(`tempo-${id}`);
+const numeroDaParte = (page: Page, id: "agentes" | "bots" | "aberto" | "conversas" | "total" | "semVinculo") => bloco(page, id).locator(".tempo-numero");
 const lista = (page: Page) => page.getByTestId("lista");
 const rodape = (page: Page) => page.getByTestId("total-lista");
 /** O número do cartão, sem o botão "Ver a fonte" que fica dentro de `.indicador-numero`. */
 const textoDoNumero = (page: Page, id: "custo" | "tarefas" | "execucoes" | "aceite") =>
   numero(page, id).evaluate((el) => [...el.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE || (n as HTMLElement).tagName === "A").map((n) => n.textContent).join("").trim());
 const semRolagemDeLado = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+const horasCartaoSemDados = (valor: string) => valor.trim() === "–" || /^sem dados?$/i.test(valor.trim());
 
 /** Factories inventadas (Aurora e Brisa) nos repositórios das fixtures, como em factory-no-painel.spec.ts. */
 function comFactories(start: (o?: StartOpts) => Promise<App>): Promise<App> {
@@ -94,39 +95,99 @@ test("LT-2: o rodapé de cada lista é o total do cartão de origem, por períod
   }
 });
 
-test("LT-3: as partes da faixa abrem as horas; \"tempo só aberto\" não tem link e diz que não há lista; o \"–\" de bots com factory não tem link (B-2)", async ({ page, start }) => {
+test("LT-3: conversas com lista abre horas; aberto nunca tem link e zero real preserva lista (B-2)", async ({ page, start }) => {
   const app = await comFactories(start);
   const f = await fabricaComTrabalho(app);
   await page.goto(app.url("/?periodo=mes"));
   await expect(numeroDaParte(page, "agentes")).toHaveText(/\d/);
-  await expect(numeroDaParte(page, "agentes").getByRole("link")).toHaveAttribute("href", /\/lista\/horas\?.*parte=agentes/);
-  await expect(numeroDaParte(page, "bots").getByRole("link")).toHaveAttribute("href", /\/lista\/horas\?.*parte=bots/);
+  await expect(numeroDaParte(page, "agentes").locator("a")).toHaveAttribute("href", /\/lista\/horas\?.*parte=agentes/);
+  await expect(numeroDaParte(page, "conversas").locator("a")).toHaveAttribute("href", /\/lista\/horas\?.*parte=conversas/);
   await expect(bloco(page, "aberto").getByRole("link")).toHaveCount(0);
-  await expect(bloco(page, "aberto")).toContainText("sem lista com este número ainda");
   await page.goto(app.url(`/?periodo=mes&factory=${f}`));
-  await expect(numeroDaParte(page, "bots")).toHaveText("–");
-  await expect(numeroDaParte(page, "bots").getByRole("link")).toHaveCount(0);
-  await numeroDaParte(page, "agentes").getByRole("link").click();
+  await expect(numeroDaParte(page, "conversas")).toContainText("0");
+  await expect(bloco(page, "conversas").locator(".tempo-numero a")).toHaveAttribute("href", /\/lista\/horas\?.*parte=conversas.*factory=/);
+  await bloco(page, "agentes").locator(".tempo-numero a").click();
   await expect(lista(page)).toBeVisible();
   await expect(rodape(page)).toContainText(/Total: (<\s?1|[\d.,]+) h/);
 });
 
-test("LT-4: \"Ver a fonte\" está em todo número com lista e é irmão do link, nunca filho dele (B-3)", async ({ page, start }) => {
+test("LT-15: A-5: cartões e listas pelo caminho normal reproduzem as mesmas horas e custos, com e sem factory", async ({ page, start }) => {
+  const app = await comFactories(start);
+  const f = await fabricaComTrabalho(app);
+  const periodos = ["dia", "semana", "mes", "intervalo"] as const;
+  for (const periodo of periodos) for (const factory of [null, f] as const) {
+    const query = new URLSearchParams({ periodo, ...(periodo === "intervalo" ? { de: "2026-12-01", ate: "2026-12-12" } : {}), ...(factory ? { factory } : {}) });
+    const sufixo = `?${query}`;
+    await page.goto(app.url(`/${sufixo}`));
+    await expect(page.getByTestId("indicadores")).toHaveAttribute("aria-busy", "false");
+    await expect(bloco(page, "aberto").getByRole("link")).toHaveCount(0);
+    const pares = ["agentes", "conversas", "total", "semVinculo"] as const;
+    const seletorMedida = (parte: typeof pares[number]) => parte === "semVinculo" ? ".tempo-sem-vinculo-valor" : ".tempo-numero";
+    const seletorNome = (parte: typeof pares[number]) => parte === "semVinculo" ? ".tempo-sem-vinculo-texto" : ".tempo-nome";
+    const hrefs = new Map<string, string | null>();
+    for (const parte of pares) {
+      const link = bloco(page, parte).locator(`${seletorMedida(parte)} a`);
+      hrefs.set(parte, (await link.count()) === 0 ? null : await link.getAttribute("href"));
+    }
+    for (const parte of pares) {
+      const grupo = bloco(page, parte);
+      const numero = grupo.locator(seletorMedida(parte));
+      const nome = grupo.locator(seletorNome(parte));
+      const href = hrefs.get(parte);
+      const semDados = horasCartaoSemDados(await numero.innerText());
+      if (semDados) {
+        expect(href, `${periodo}/${factory ?? "todas"}/${parte}: sem dados, sem link`).toBeNull();
+        continue;
+      }
+      expect(href, `${periodo}/${factory ?? "todas"}/${parte}: link de lista`).toBeTruthy();
+      const params = new URL(app.url(href!)).searchParams;
+      expect(params.get("periodo")).toBe(periodo);
+      expect(params.get("parte")).toBe(parte);
+      if (periodo === "intervalo") { expect(params.get("de")).toBe("2026-12-01"); expect(params.get("ate")).toBe("2026-12-12"); }
+      if (parte === "semVinculo" && factory) expect(params.has("factory")).toBe(false);
+      else expect(params.get("factory")).toBe(factory);
+      const horasCartao = (await numero.innerText()).trim();
+      const custoCartaoCompleto = (await nome.innerText()).trim();
+      const custoCartao = custoCartaoCompleto.match(/US\$\s*[\d.,]+/i)?.[0] ?? custoCartaoCompleto.match(/(?:custo não calculado|sem dados|custo não registrado)/i)?.[0];
+      expect(custoCartao, `${factory ?? "todas"}/${parte}: custo expresso no cartão`).toBeTruthy();
+      if (periodo === "mes") {
+        await page.goto(app.url(href!));
+        await expect(page.getByTestId("lista")).toBeVisible();
+        await expect(rodape(page), `${periodo}/${factory ?? "todas"}/${parte} horas`).toContainText(`Total: ${horasCartao} h`);
+        await expect(rodape(page), `${factory ?? "todas"}/${parte} custo`).toContainText(custoCartao!);
+        await page.goto(app.url(`/${sufixo}`));
+        await expect(page.getByTestId("indicadores")).toHaveAttribute("aria-busy", "false");
+      }
+    }
+  }
+  await page.goto(app.url("/lista/horas?parte=bots&periodo=mes"));
+  await expect(lista(page)).toBeVisible(); // compatibilidade do endereço antigo
+  const totalBots = await rodape(page).innerText();
+  await page.goto(app.url("/lista/horas?parte=conversas&periodo=mes"));
+  await expect(lista(page)).toBeVisible();
+  await expect(rodape(page)).toHaveText(totalBots);
+  await page.goto(app.url("/lista/horas?parte=todas&periodo=mes"));
+  await expect(lista(page)).toBeVisible();
+  const totalTodas = await rodape(page).innerText();
+  await page.goto(app.url("/lista/horas?parte=total&periodo=mes"));
+  await expect(lista(page)).toBeVisible();
+  await expect(rodape(page)).toHaveText(totalTodas);
+});
+
+test("LT-4: \"Ver a fonte\" está no cartão e na lista de horas, fora do link (B-3)", async ({ page, start }) => {
   const app = await comFactories(start);
   await page.goto(app.url("/?periodo=mes"));
   await expect(numero(page, "execucoes")).toHaveText(/\d/);
-  for (const id of ["custo", "execucoes"] as const) {
-    const botao = cartao(page, id).getByTestId("ver-fonte");
-    await expect(botao, `${id}: Ver a fonte`).toBeVisible();
-    expect(await botao.evaluate((e) => e.closest("a") === null), `${id}: o botão não está dentro do link`).toBe(true);
-  }
-  for (const id of ["agentes", "bots", "aberto"] as const) {
-    const botao = bloco(page, id).getByTestId("ver-fonte");
-    await expect(botao, `${id}: Ver a fonte`).toBeVisible();
-    expect(await botao.evaluate((e) => e.closest("a") === null), `${id}: o botão não está dentro do link`).toBe(true);
-  }
+  const fonteTempos = page.getByTestId("fonte-tempos");
+  await expect(fonteTempos).toBeVisible();
+  expect(await fonteTempos.evaluate((e) => e.parentElement?.closest("a") === null)).toBe(true);
+  expect(await fonteTempos.evaluate((e) => e.previousElementSibling?.classList.contains("tempo-partes"))).toBe(true);
   await cartao(page, "custo").getByTestId("ver-fonte").click();
   await expect(page.getByTestId("provenance")).toContainText("Regra: Equivalente em API");
+  await page.goto(app.url("/lista/horas?parte=agentes&periodo=mes"));
+  const fonteLista = lista(page).getByTestId("ver-fonte");
+  await expect(fonteLista).toBeVisible();
+  expect(await fonteLista.evaluate((e) => e.closest("a") === null)).toBe(true);
 });
 
 test("LT-5: o cabeçalho da lista tem a volta com período e factory, o título, o \"Ver a fonte\" e a origem (B-4, B-6)", async ({ page, start }) => {

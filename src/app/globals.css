@@ -93,9 +93,8 @@ header.top button.tema { margin-left: 0; }
   header.top button.tema { position: relative; z-index: 1; }
 }
 @media (max-width: 720px) {
-  header.top nav, header.top nav:has(.aba-n) { display: flex; flex-wrap: wrap; justify-content: flex-start; column-gap: 4px; }
+  header.top nav, header.top nav:has(.aba-n) { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 4px; }
   header.top nav a, header.top nav .mais { flex: none; white-space: nowrap; }
-  header.top nav .mais { margin-left: auto; }
 }
 @media (max-width: 420px) { header.top nav a:not([aria-current="page"]) .aba-n { display: none; } }
 @media (max-width: 379px) {

@@ -1,0 +1,17 @@
+{
+  "conversas": ["conversaciones", "conversations"],
+  "sem vínculo": ["sin vínculo", "unlinked"],
+  "total": ["total", "total"],
+  "conversas · custa {usd}": ["conversaciones · cuesta {usd}", "conversations · costs {usd}"],
+  "conversas · custo não calculado": ["conversaciones · costo sin calcular", "conversations · cost not calculated"],
+  "sem vínculo · custa {usd}": ["sin vínculo · cuesta {usd}", "unlinked · costs {usd}"],
+  "sem vínculo · custo não calculado": ["sin vínculo · costo sin calcular", "unlinked · cost not calculated"],
+  "sem vínculo · fora desta factory · custa {usd}": ["sin vínculo · fuera de esta factory · cuesta {usd}", "unlinked · outside this factory · costs {usd}"],
+  "sem vínculo · fora desta factory · custo não calculado": ["sin vínculo · fuera de esta factory · costo sin calcular", "unlinked · outside this factory · cost not calculated"],
+  "total · custa {usd}": ["total · cuesta {usd}", "total · costs {usd}"],
+  "total · custo não calculado": ["total · costo sin calcular", "total · cost not calculated"],
+  "sem dado neste período": ["sin dato en este período", "no data in this period"],
+  "Conversas: só entra a conversa ligada por vínculo comprovado a uma tarefa desta factory.": ["Conversaciones: solo entra la conversación ligada por un vínculo comprobado a una tarea de esta factory.", "Conversations: only the conversation linked by a proven tie to a task of this factory counts."],
+  "Sem vínculo: conversa que não tem tarefa de factory, de todas as factories. Não entra no total desta factory.": ["Sin vínculo: conversación sin tarea de factory, de todas las factories. No entra en el total de esta factory.", "Unlinked: conversation with no factory task, from all factories. It is not in this factory's total."],
+  "Sem vínculo: conversa que não tem tarefa de factory. Ela entra em conversas e no total.": ["Sin vínculo: conversación sin tarea de factory. Entra en conversaciones y en el total.", "Unlinked: conversation with no factory task. It counts in conversations and in the total."]
+}

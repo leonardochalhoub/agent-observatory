@@ -82,3 +82,30 @@ test("Q-4 (legado) sem arquivo, a ordem é vazia, a versão é 0, nenhuma coluna
 
 /** O que o arquivo já tem (vazio se ainda não existe), para somar uma linha nova. */
 const readArquivo = (): string => (existsSync(arquivo()) ? readFileSync(arquivo(), "utf8") : "");
+
+test("Q-5 (T375-B-1/B-5) chegada automática mantém ordem natural na coluna andamento nunca tocada", async () => {
+  const db = await cena([item(101, "planned"), item(102, "planned"),
+    item(103, "in_progress", { links: [{ kind: "dispatch", ref: "d103", latest: null, title: "Despacho", state: "working", agent: "claude", host: null, startedAt: em(22, "08:00"), settledAt: null, report: null, reason: null, pr: null }] }),
+    item(104, "in_progress", { links: [{ kind: "dispatch", ref: "d104", latest: null, title: "Despacho", state: "working", agent: "claude", host: null, startedAt: em(22, "09:00"), settledAt: null, report: null, reason: null, pr: null }] })]);
+  const inicial = quadro(db, "semana", AGORA);
+  const naturalPlanejada = planejada(inicial).cartoes.map((k: any) => k.numero);
+  const naturalAndamento = inicial.colunas.find((c: any) => c.id === "andamento")!.cartoes.map((k: any) => k.numero);
+  const prioritarioPlanejada = naturalPlanejada[naturalPlanejada.length - 1];
+  const prioritarioAndamento = naturalAndamento[naturalAndamento.length - 1];
+  writeFileSync(arquivo(), linha({ tipo: "ordem", moveu: prioritarioPlanejada, lista: [prioritarioPlanejada, prioritarioAndamento], coluna: "planejada" }));
+  const q = quadro(db, "semana", AGORA);
+  expect(planejada(q).cartoes.map((k: any) => k.numero)[0]).toBe(prioritarioPlanejada);
+  expect(q.colunas.find((c: any) => c.id === "andamento")!.cartoes.map((k: any) => k.numero)).toEqual(naturalAndamento);
+});
+
+test("Q-6 (T375-B-5) ação automática restaura ordem natural mesmo após ordem manual legada", async () => {
+  const db = await cena(TRES);
+  const natural = planejada(quadro(db, "semana", AGORA)).cartoes.map((k: any) => k.numero);
+  const manual = [...natural].reverse();
+  writeFileSync(arquivo(), linha({ tipo: "ordem", moveu: manual[0], lista: manual }));
+  expect(planejada(quadro(db, "semana", AGORA)).cartoes.map((k: any) => k.numero)).toEqual(manual);
+  writeFileSync(arquivo(), readArquivo() + linha({ tipo: "ordem", moveu: null, lista: natural.slice(1), coluna: "planejada" }));
+  const q = quadro(db, "semana", AGORA);
+  expect(planejada(q).cartoes.map((k: any) => k.numero)).toEqual(natural);
+  expect(q.ordem.lista).toEqual(natural.slice(1));
+});

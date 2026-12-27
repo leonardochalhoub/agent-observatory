@@ -18,6 +18,9 @@ test("TR-2 PNG de despacho separa janela de 11 s da duração de execução de 2
   const metadados = await dados(folha);
   const texto = metadados.flat().join(" ");
   expect(texto).toContain("Início");
+  expect(texto).toContain("Início real");
+  expect(texto).toContain("Fim");
+  expect(texto).toContain("Decorrido");
   expect(texto).toContain("26/12/2026 14:18:47");
   expect(texto).toContain("Tempo do despacho");
   expect(texto).toContain("11 s");
@@ -30,7 +33,9 @@ test("TR-2 PNG de despacho separa janela de 11 s da duração de execução de 2
   expect(texto).toContain("Último reinício");
   const png = lePng(imagem.png);
   const nota = png.campo("exif:UserComment")!;
-  expect(nota).toContain("Início: 26/12/2026 14:18:47");
+  expect(nota).toContain("Início real: 26/12/2026 14:18:47");
+  expect(nota).toContain("Início real: 26/12/2026 14:18:47");
+  expect(nota).toContain("Decorrido: 11 s");
   expect(nota).toContain("Tempo do despacho: 11 s");
   expect(nota).toContain("Duração das execuções: 3 min 50 s");
   expect(nota).toContain("Trabalho:");
@@ -60,11 +65,11 @@ test("TR-5 PNG de grupo exporta valores de trabalho, pausas, espera e reinícios
   const imagem = await baixa(page, baixar);
   const folha = await abreFolha(page, imagem, info);
   const linhas = (await dados(folha)).flat().join(" ");
-  for (const valor of ["Trabalho", "7 s", "Espera", "4 s", "1 pausa", "pergunta aberta", "26/12/2026 14:18:55", "3 min 50 s"]) {
+  for (const valor of ["Início real", "Fim", "Decorrido", "Trabalho", "7 s", "Espera", "4 s", "1 pausa", "pergunta aberta", "26/12/2026 14:18:55", "3 min 50 s"]) {
     await expect(folha.locator("body")).toContainText(valor);
     expect(linhas).toContain(valor);
   }
   const metadados = lePng(imagem.png);
   const nota = metadados.campo("exif:UserComment")!;
-  for (const valor of ["Trabalho: 7 s", "Espera: 4 s", "1 pausa", "pergunta aberta", "26/12/2026 14:18:55", "3 min 50 s"]) expect(nota).toContain(valor);
+  for (const valor of ["Início real:", "Fim:", "Decorrido: 11 s", "Trabalho: 7 s", "Espera: 4 s", "1 pausa", "pergunta aberta", "26/12/2026 14:18:55", "3 min 50 s"]) expect(nota).toContain(valor);
 });

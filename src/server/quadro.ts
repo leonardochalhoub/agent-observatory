@@ -2,7 +2,6 @@
 // Só lê o banco; o relógio vem de fora (`agora`). Quem trabalha sai de uma leitura só para todas as tarefas.
 import type { CodigoEstado } from "../lib/estado";
 import { trechoAnterior } from "../lib/anterior";
-import { aplicaOrdem } from "../lib/ordem";
 import { periodRange } from "../lib/period";
 import { agoraDasTarefas, lerPassos, type Agora } from "./agora";
 import type { Periodo } from "./dashboard";
@@ -13,7 +12,7 @@ import { fichaDaSpec } from "./spec";
 import { descendentesPorSpawn, ehEmTeste, estadosDe, folhasEmTeste } from "./estados";
 import { donasDe, factoryDaTarefa, SEM_FACTORY } from "./factories";
 import { metricOfRuns, type Metric } from "./metrics";
-import { lePainel } from "./painel-arquivo";
+import { autoriaDoPainel, lePainel, ordemDaColuna, type Autoria, type ColunaDaOrdem, type PainelDaOrdem } from "./painel-arquivo";
 import { tarefasDoOrca, type Despacho, type Marcos, type Tarefa } from "./tarefas";
 import { vagasDe, type Vagas } from "./vagas";
 
@@ -82,6 +81,8 @@ export interface Quadro {
   colunas: Coluna[];
   /** a ordem guardada pelo dono; sem arquivo, versão 0 e lista vazia */
   ordem: { versao: number; lista: number[] };
+  /** a autoria da ordem (última ação de cada coluna e IDs de linha antiga): a tela decide o selo com os cartões que recebe */
+  autoria?: Autoria;
   /** as vagas da fila de agora, sem filtro de período nem de factory; `null` sem itens do Orca */
   vagas: Vagas | null;
 }
@@ -222,9 +223,12 @@ export interface Entrada {
   primeiro: boolean;
 }
 
+/** A chave que a ordem compara: na Concluída, a conclusão (`terminadaEm`; sem ela, vai para o fim, B-1); nas outras, o `desde`. */
+const chaveDaOrdem = (e: Entrada): string | null => (e.pos.coluna === "concluida" ? e.tarefa.terminadaEm : e.desde);
+
 /** B-6: quem espera o dono ou tem alguém trabalhando vem antes; dentro do grupo, o mais recente; no empate, o número maior. */
 function ordem(a: Entrada, b: Entrada): number {
-  return Number(b.primeiro) - Number(a.primeiro) || maisRecente(a.desde, b.desde) || b.tarefa.numero - a.tarefa.numero;
+  return Number(b.primeiro) - Number(a.primeiro) || maisRecente(chaveDaOrdem(a), chaveDaOrdem(b)) || b.tarefa.numero - a.tarefa.numero;
 }
 
 /** A entrada da tarefa na coluna dela: a hora do cartão (`desde`) e se vem antes (`primeiro`). Quadro e árvore usam esta. */
@@ -234,10 +238,15 @@ export function entradaDe(t: Tarefa, pos: Posicao): Entrada {
   return { tarefa: t, pos, desde: desdeDe(t, pos), primeiro };
 }
 
-/** A ordem de uma coluna: o `sort` de hoje, quem está em Revisão sai, e a lista guardada pelo dono vale por cima. */
-export function ordenaColunas(entradas: Entrada[], lista: readonly number[]): Entrada[] {
+/**
+ * A ordem de uma coluna: o `sort` de hoje, quem está em Revisão sai, e a ordem da pessoa vale por cima quando a coluna está nela.
+ * Concluída só sai da natural por ação nela (B-2, B-3): IDs de lista antiga não reordenam essa coluna.
+ */
+export function ordenaColunas(entradas: Entrada[], painel: PainelDaOrdem, coluna: ColunaDaOrdem): Entrada[] {
   const noQuadro = new Map([...entradas].sort(ordem).filter((e) => e.tarefa.revisao === null).map((e) => [e.tarefa.numero, e]));
-  return aplicaOrdem([...noQuadro.keys()], lista).map((n) => noQuadro.get(n)!);
+  const natural = [...noQuadro.keys()];
+  const semAcaoNaConcluida = coluna === "concluida" && painel.acoes?.get("concluida") === undefined;
+  return (semAcaoNaConcluida ? natural : ordemDaColuna(painel, coluna, natural)).map((n) => noQuadro.get(n)!);
 }
 
 const fimDe = (t: Tarefa): number | null => {
@@ -420,7 +429,7 @@ export function quadro(db: Db, periodo: Periodo | "intervalo", agora: Date, cust
 
   // Concluída mostra todas as que o total conta (um cartão para cada, na ordem do quadro)
   // a ordem guardada entra depois da regra de hoje; quem está em Revisão só é contado
-  const { versao, lista } = lePainel();
+  const painel = lePainel();
   const ordenadas = COLUNAS.map(({ id, nome }) => {
     const todas = porColuna.get(id) ?? [];
     const emRevisao = todas.filter((e) => e.tarefa.revisao !== null);
@@ -429,7 +438,7 @@ export function quadro(db: Db, periodo: Periodo | "intervalo", agora: Date, cust
       const fabrica = factoryDaTarefa(e.tarefa, dona);
       revisaoDe[fabrica] = (revisaoDe[fabrica] ?? 0) + 1;
     }
-    return { id, nome, entradas: ordenaColunas(todas, lista), revisao: emRevisao.length, revisaoDe };
+    return { id, nome, entradas: ordenaColunas(todas, painel, id), revisao: emRevisao.length, revisaoDe };
   });
   const contas = emAndamentoDe(
     db,
@@ -451,7 +460,8 @@ export function quadro(db: Db, periodo: Periodo | "intervalo", agora: Date, cust
     concluidasAntes,
     porFactory: Object.fromEntries([...porFactory].map(([id, c]): [string, ContasDaFactory] => [id, { total: c.total, canceladas: c.canceladas, concluidasFora: c.concluidasFora, concluidasAntes: concluidasAntes === null ? null : c.noTrechoAnterior }])),
     nomes: Object.fromEntries(nomes),
-    ordem: { versao, lista },
+    ordem: { versao: painel.versao, lista: painel.lista },
+    autoria: autoriaDoPainel(painel),
     vagas: vagasDe(db, agora),
     colunas: ordenadas.map(({ id, nome, entradas, revisao, revisaoDe }) => ({
       id,

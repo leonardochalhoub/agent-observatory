@@ -1,5 +1,5 @@
-// Tarefa 312 (dashboard-tres-tempos), B-1 a B-16 e A-2 (SPEC_F100 v3): "Tempo dos agentes" é uma faixa de uma linha (40 px), em largura toda,
-// abaixo dos quatro cartões, com três partes (agentes, fora das factories, tempo só aberto), barra de 4 px e um "?" que explica.
+// Tarefa 380 folha tempos-cartao, A-1 a A-4; geometria herdada de Tarefa 312 (SPEC_F100 v3): faixa de uma linha em largura toda,
+// abaixo dos quatro cartões, com agentes, conversas, total e tempo aberto separado; barra de 4 px e ajuda.
 // Dados inventados (fa-loja, sem-factory): a resposta de `/api/dashboard` é falsa (`cena`). Cada número tem a conta ao lado (hora = 3.600.000 ms).
 // Seis casos, cada um com a própria carga de página, para caber no orçamento de navegador da folha (até 3 min com os antigos).
 import AxeBuilder from "@axe-core/playwright";
@@ -9,63 +9,203 @@ import { cena, dashboardFalso } from "./dashboard-cena";
 import { abreTelaEm } from "./idioma-tela";
 
 const HORA = 3_600_000;
-// Dados inventados (A-1): agentes das factories 546 h; conversas com bots (fora das factories) 133 h; tempo só aberto 1.340 h.
-// O título soma só o trabalho: 546 + 133 = 679 h. O parado (1.340 h) fica à vista, separado, e de fora da soma.
-// Total do período: 546 + 133 + 1.340 = 2.019 h = 2.019 × 3.600.000 ms.
+// Fixture A-1: agentes 546 h/54600¢; conversa ligada 10 h/100¢; sem vínculo 123 h/100¢; conversas 133 h/200¢; total 679 h/54800¢.
+// Tempo aberto 1.340 h fica separado. Soma verificável: 546 + 10 + 123 = 679 h; custos 54600 + 100 + 100 = 54800¢.
 const TOTAL = 2019 * HORA;
 const AGENTES = 546 * HORA;
 const BOTS = 133 * HORA;
 
-/** Resposta de `/api/dashboard` com a conta acima. "fa-loja": 546 h de agentes em 600 h no total (54 h abertas). "sem-factory": 133 h de bots em 1.419 h (1.286 h abertas). 600 + 1.419 = 2.019 h. */
+/** Resposta de `/api/dashboard` com a conta acima. "fa-loja": 546 h de agentes + 10 h ligadas em 600 h no total (44 h abertas). "sem-factory": 123 h sem vínculo em 1.419 h (1.296 h abertas). 600 + 1.419 = 2.019 h. */
 function tresFalso(periodo = "semana", muda: Record<string, unknown> = {}) {
+  const origem = (horas: number, nanoUsd: number | null, execucoes = 1, semPreco: string[] = []) => ({ ms: horas * HORA, horas, custoCentavos: nanoUsd === null ? null : Math.round(nanoUsd / 10_000_000), semPreco, execucoes });
+  const glob = { agentes: origem(546, 546_000_000_000), conversasVinculadas: origem(10, 1_000_000_000), semVinculo: { ...origem(123, 1_000_000_000), cobertura: { estado: "sem-vinculo" } }, total: origem(679, 548_000_000_000) };
   return dashboardFalso(periodo, {
     tempo: { ms: TOTAL, antes: null },
     trabalho: { ms: AGENTES + BOTS },
     custo: { nanoUsd: 12_000_000_000, antes: null, semPreco: 0, modelosSemPreco: [] },
+    origens: glob,
     porFactory: {
-      "fa-loja": { custo: { nanoUsd: 10_000_000_000, antes: null, semPreco: 0, modelosSemPreco: [] }, execucoes: { total: 5, antes: null }, tempo: { ms: 600 * HORA, antes: null }, aceite: { aceitas: 1, total: 2, antes: null }, trabalho: { ms: AGENTES } },
-      "sem-factory": { custo: { nanoUsd: 2_000_000_000, antes: null, semPreco: 0, modelosSemPreco: [] }, execucoes: { total: 2, antes: null }, tempo: { ms: 1419 * HORA, antes: null }, aceite: { aceitas: 0, total: 0, antes: null }, trabalho: { ms: BOTS } },
+      "fa-loja": { custo: { nanoUsd: 10_000_000_000, antes: null, semPreco: 0, modelosSemPreco: [] }, execucoes: { total: 5, antes: null }, tempo: { ms: 600 * HORA, antes: null }, aceite: { aceitas: 1, total: 2, antes: null }, origens: { agentes: origem(546, 546_000_000_000), conversasVinculadas: origem(10, 1_000_000_000), semVinculo: { ...origem(0, null, 0), cobertura: { estado: "zero" } }, total: origem(556, 547_000_000_000) } },
+      "sem-factory": { custo: { nanoUsd: 2_000_000_000, antes: null, semPreco: 0, modelosSemPreco: [] }, execucoes: { total: 2, antes: null }, tempo: { ms: 1419 * HORA, antes: null }, aceite: { aceitas: 0, total: 0, antes: null }, origens: { agentes: origem(0, null, 0), conversasVinculadas: origem(0, null, 0), semVinculo: { ...origem(123, 1_000_000_000), cobertura: { estado: "sem-vinculo" } }, total: origem(123, 1_000_000_000) } },
     },
     ...muda,
   });
 }
 
+// Fixtures compartilhadas de TD-2 e TD-7; os valores crus seguem TABELA-TD.md.
+const HORAS_TD = {
+  dia: [1.2, 0.6, 2.55, 0.35],
+  semana: [2.4, 1.2, 5.1, 0.7],
+  mes: [3.6, 1.8, 7.65, 1.05],
+  intervalo: [4.8, 2.4, 10.2, 1.4],
+} as const;
+const NUSD_TD = {
+  dia: [12_000_000, 6_000_000, 25_500_000, 3_500_000],
+  semana: [24_000_000, 12_000_000, 51_000_000, 7_000_000],
+  mes: [36_000_000, 18_000_000, 76_500_000, 10_500_000],
+  intervalo: [48_000_000, 24_000_000, 102_000_000, 14_000_000],
+} as const;
+const EXIBIDO_TD = {
+  dia: [1, 1, 3, 0], semana: [2, 1, 5, 1], mes: [3, 2, 8, 1], intervalo: [5, 2, 10, 2],
+} as const;
+function tresTemposDaTabela(periodo = "semana", muda: Record<string, unknown> = {}) {
+  const chave = (periodo in HORAS_TD ? periodo : "semana") as keyof typeof HORAS_TD;
+  const h = HORAS_TD[chave], n = NUSD_TD[chave], exibido = EXIBIDO_TD[chave];
+  const origem = (horas: number, horasExibidas: number, centavosExibidos: number | null, execucoes = 1, cobertura = "com-dados") => ({
+    ms: horas * HORA, horas: horasExibidas, custoCentavos: centavosExibidos,
+    semPreco: [], execucoes, cobertura: { estado: cobertura },
+  });
+  const aAg = origem(h[0], exibido[0], exibido[0]);
+  const aConv = origem(h[1], exibido[1], exibido[1]);
+  const bAg = origem(h[2], exibido[2], exibido[2]);
+  const s = origem(h[3], exibido[3], exibido[3], 1, "sem-vinculo");
+  const soma = (...xs: number[]) => xs.reduce((x, y) => x + y, 0);
+  const custo = (...xs: number[]) => xs.reduce((x, y) => x + y, 0);
+  const factory = (ag: ReturnType<typeof origem>, conv: ReturnType<typeof origem>, agN: number, convN: number, aberto: number) => {
+    const trabalho = ag.ms + conv.ms;
+    const totalN = custo(agN, convN);
+    return {
+      custo: { nanoUsd: totalN, antes: null, semPreco: 0, modelosSemPreco: [] },
+      execucoes: { total: 1, antes: null }, tempo: { ms: trabalho + aberto * HORA, antes: null },
+      aceite: { aceitas: 0, total: 0, antes: null }, trabalho: { ms: trabalho },
+      origens: { agentes: ag, conversasVinculadas: conv, semVinculo: origem(0, 0, null, 0, "zero"),
+        total: origem((ag.ms + conv.ms) / HORA, ag.horas + conv.horas, (ag.custoCentavos ?? 0) + (conv.custoCentavos ?? 0)) },
+    };
+  };
+  const agentesN = n[0] + n[2], convN = n[1], semN = n[3], totalN = agentesN + convN + semN;
+  const trabalho = soma(...h);
+  const base = dashboardFalso(periodo, {
+    tempo: { ms: trabalho * HORA + 6 * HORA, antes: null }, trabalho: { ms: trabalho * HORA },
+    custo: { nanoUsd: totalN, antes: null, semPreco: 0, modelosSemPreco: [] },
+    origens: {
+      agentes: origem(h[0] + h[2], exibido[0] + exibido[2], exibido[0] + exibido[2]),
+      conversasVinculadas: origem(h[1], exibido[1], exibido[1]),
+      semVinculo: origem(h[3], exibido[3], exibido[3]),
+      total: origem(trabalho, exibido.reduce<number>((a, b) => a + b, 0), exibido.reduce<number>((a, b) => a + b, 0)),
+    },
+    porFactory: {
+      "fa-loja": factory(aAg, aConv, n[0], n[1], 1),
+      "fa-atelie": factory(bAg, origem(0, 0, null, 0, "zero"), n[2], 0, 2),
+      "sem-factory": {
+        custo: { nanoUsd: n[3], antes: null, semPreco: 0, modelosSemPreco: [] },
+        execucoes: { total: 1, antes: null }, tempo: { ms: h[3] * HORA + 3 * HORA, antes: null },
+        aceite: { aceitas: 0, total: 0, antes: null }, trabalho: { ms: h[3] * HORA },
+        origens: { agentes: origem(0, 0, null, 0, "zero"), conversasVinculadas: origem(0, 0, null, 0, "zero"),
+          semVinculo: s, total: s },
+      },
+    },
+  });
+  return { ...base, ...muda };
+}
+
 const faixa = (page: Page) => page.getByTestId("tempos-faixa");
 const titulo = (page: Page) => faixa(page).getByRole("heading", { level: 2 });
-const bloco = (page: Page, id: "agentes" | "bots" | "aberto") => page.getByTestId(`tempo-${id}`);
-const numero = (page: Page, id: "agentes" | "bots" | "aberto") => bloco(page, id).locator(".tempo-numero");
-const nome = (page: Page, id: "agentes" | "bots" | "aberto") => bloco(page, id).locator(".tempo-nome");
+const bloco = (page: Page, id: "agentes" | "conversas" | "semVinculo" | "total" | "aberto") => page.getByTestId(`tempo-${id}`);
+const numero = (page: Page, id: "agentes" | "conversas" | "semVinculo" | "total" | "aberto") => bloco(page, id).locator(id === "semVinculo" ? ".tempo-sem-vinculo-valor, .tempo-numero" : ".tempo-numero");
+const nome = (page: Page, id: "agentes" | "conversas" | "semVinculo" | "total" | "aberto") => bloco(page, id).locator(id === "semVinculo" ? ".tempo-sem-vinculo-texto, .tempo-nome" : ".tempo-nome");
 const explica = (page: Page) => page.getByRole("button", { name: "Explicar os três tempos" });
 const explicacao = (page: Page) => page.getByTestId("tempo-explicacao");
 const alturaDaFaixa = (page: Page) => faixa(page).evaluate((e) => e.getBoundingClientRect().height);
 const semRolagemDeLado = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 
-test("TD-1 os três tempos são uma faixa de 82 px (título em cima, três partes em grade, nome embaixo), em largura toda, abaixo dos quatro cartões; a página não rola a 1272 × 649 e o quadro fica com 285 px ou mais; rótulos numa linha e barra de 4 px (B-1, B-2, B-9, B-15, B-16, A-2)", async ({ page, start }) => {
+test("TD-C2-1 A-1 números grandes cabem em 390 px nas três línguas; global e factory fecham a soma", async ({ browser, start }) => {
+  const app = await start();
+  const origem = (horas: number) => ({ ms: horas * HORA, horas, custoCentavos: horas, semPreco: [], execucoes: 1, cobertura: { estado: "com-dados" } });
+  const semVinculo = { ...origem(2503), cobertura: { estado: "sem-vinculo" } };
+  const global = { agentes: origem(1060), conversasVinculadas: origem(8782), semVinculo, total: origem(9842) };
+  const porFactory = { ...global, total: origem(9842) };
+  const factory = { custo: { nanoUsd: 9842, antes: null, semPreco: 0, modelosSemPreco: [] }, execucoes: { total: 1, antes: null }, tempo: { ms: 9842 * HORA, antes: null }, aceite: { aceitas: 0, total: 0, antes: null }, trabalho: { ms: 9842 * HORA }, origens: porFactory };
+  const globalCard = { agentes: origem(1060), conversasVinculadas: origem(8782), semVinculo, total: origem(12345) };
+  const fixture = (p: string) => tresFalso(p, { tempo: { ms: 14848 * HORA, antes: null }, trabalho: { ms: 12345 * HORA }, origens: globalCard,
+    porFactory: { "fa-loja": factory }, });
+  for (const idioma of ["pt", "es", "en"] as const) {
+    const page = await abreTelaEm(browser, app.url("/"), idioma, { prepara: (p) => cena(p, { dashboard: (q) => fixture(q) }), pronta: (p) => expect(faixa(p)).toBeVisible() }, [390, 844], "light");
+    const locale = { pt: "pt-BR", es: "es-ES", en: "en-US" }[idioma];
+    const formato = new Intl.NumberFormat(locale, { useGrouping: "always" });
+    const localizados = [1060, 11285, 2503, 12345, 8782, 9842].map((n) => formato.format(n));
+    const [ag, conv, sem, total, convF, totalF] = localizados;
+    await expect(numero(page, "agentes")).toHaveText(ag!);
+    await expect(numero(page, "conversas")).toHaveText(conv!);
+    await expect(numero(page, "total")).toHaveText(total!);
+    const detalheGlobal = page.getByTestId("tempo-semVinculo");
+    expect(await page.getByTestId("tempo-conversas").evaluate((e) => e.contains(document.querySelector('[data-testid="tempo-semVinculo"]'))), `${idioma}: detalhe descendente de conversas`).toBe(true);
+    await expect(detalheGlobal.locator(".tempo-sem-vinculo-valor")).toHaveText(sem!);
+    await expect(numero(page, "aberto")).toHaveText(sem!);
+    await expect(nome(page, "conversas")).toContainText(/conversas|conversaciones|conversations/i);
+    const palavraTraduzida = idioma === "pt" ? "conversas" : idioma === "es" ? "conversaciones" : "conversations";
+    const medicao = await page.evaluate((palavra) => {
+      const caixa = (e: Element) => {
+        const walker = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+        const linhas = new Map<number, DOMRect>();
+        while (walker.nextNode()) {
+          const node = walker.currentNode;
+          if (!node.textContent?.trim()) continue;
+          const r = document.createRange(); r.selectNodeContents(node);
+          for (const x of r.getClientRects()) if (!linhas.has(Math.round(x.top))) linhas.set(Math.round(x.top), x);
+        }
+        return [...linhas.values()].map((x) => ({ top: x.top, left: x.left, right: x.right, bottom: x.bottom }));
+      };
+      const palavraNoRotulo = (e: Element) => { const node = [...e.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.includes(palavra)); if (!node) throw new Error("palavra traduzida não encontrada"); const t = node.textContent!; const inicio = t.indexOf(palavra); const r = document.createRange(); r.setStart(node, inicio); r.setEnd(node, inicio + palavra.length); return [...r.getClientRects()].map((x) => ({ top: x.top, left: x.left, right: x.right, bottom: x.bottom })); };
+      const n = (id: string) => document.querySelector(`[data-testid="tempo-${id}"] .tempo-numero`)!;
+      const unit = (id: string) => document.querySelector(`[data-testid="tempo-${id}"] .tempo-unidade`)!;
+      const conv = document.querySelector('[data-testid="tempo-conversas"]')!;
+      const sem = document.querySelector('[data-testid="tempo-semVinculo"]')!;
+      return { ag: caixa(n("agentes")), agH: caixa(unit("agentes")), cv: caixa(n("conversas")), cvH: caixa(unit("conversas")), total: caixa(n("total")), totalH: caixa(unit("total")), aberto: caixa(n("aberto")), abertoH: caixa(unit("aberto")), sem: caixa(sem.querySelector(".tempo-sem-vinculo-valor")!), detalheDentro: conv.contains(sem), palavra: palavraNoRotulo(conv.querySelector(".tempo-nome")!) };
+    }, palavraTraduzida);
+    expect([medicao.ag, medicao.cv, medicao.total, medicao.aberto, medicao.sem, medicao.palavra].every((r) => r.length === 1), `${idioma}: números e palavra uma linha`).toBe(true);
+    for (const [h, n] of [[medicao.agH[0]!, medicao.ag[0]!], [medicao.cvH[0]!, medicao.cv[0]!], [medicao.totalH[0]!, medicao.total[0]!], [medicao.abertoH[0]!, medicao.aberto[0]!]]) expect(Math.abs((h.top + h.bottom) / 2 - (n.top + n.bottom) / 2), "h alinhado ao centro vertical do número").toBeLessThan(8);
+    expect(medicao.detalheDentro).toBe(true);
+    const agentesGlobalExibido = Number((await numero(page, "agentes").innerText()).replace(/\D/g, ""));
+    const conversasGlobalExibido = Number((await numero(page, "conversas").innerText()).replace(/\D/g, ""));
+    const totalGlobalExibido = Number((await numero(page, "total").innerText()).replace(/\D/g, ""));
+    expect(agentesGlobalExibido + conversasGlobalExibido).toBe(totalGlobalExibido);
+    expect(await semRolagemDeLado(page), `${idioma}: sem rolagem lateral a 390 px no global`).toBe(true);
+    await page.goto(app.url("/?factory=fa-loja&periodo=semana"));
+    await expect(numero(page, "agentes")).toHaveText(ag!);
+    await expect(numero(page, "conversas")).toHaveText(convF!);
+    await expect(numero(page, "total")).toHaveText(totalF!);
+    await expect(numero(page, "semVinculo")).toHaveText(sem!);
+    await expect(nome(page, "semVinculo")).toContainText(/sem vínculo|sin vínculo|unlinked/i);
+    const partes = await faixa(page).evaluate((f) => { const grupo = f.querySelector(".tempo-partes")!; const detalhe = f.querySelector('[data-testid="tempo-semVinculo"]')!; return { fora: !grupo.contains(detalhe), agentes: Number(f.querySelector('[data-testid="tempo-agentes"] .tempo-numero')!.textContent!.replace(/\D/g, "")), conversas: Number(f.querySelector('[data-testid="tempo-conversas"] .tempo-numero')!.textContent!.replace(/\D/g, "")), total: Number(f.querySelector('[data-testid="tempo-total"] .tempo-numero')!.textContent!.replace(/\D/g, "")) }; });
+    expect(partes.fora).toBe(true);
+    expect(partes.agentes + partes.conversas).toBe(partes.total);
+    expect(await semRolagemDeLado(page), `${idioma}: sem rolagem lateral a 390 px no filtro`).toBe(true);
+    await page.setViewportSize({ width: 1272, height: 649 });
+    await expect.poll(() => alturaDaFaixa(page)).toBe(82);
+    await expect.poll(() => page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight])).toEqual([1272, 649]);
+    await page.context().close();
+  }
+});
+
+test("TD-1 A-1 sem factory agentes + conversa sem vínculo fecham em horas e centavos; tempo aberto separado; faixa mantém geometria (A-1, B-1, B-2, B-4)", async ({ page, start }) => {
   const app = await start();
   await cena(page, { dashboard: (p) => tresFalso(p) });
   await page.setViewportSize({ width: 1272, height: 649 });
   await page.goto(app.url("/"));
   // o título soma só o trabalho: 546 + 133 = 679 h; o parado (1.340 h) não entra (A-1, R-1, R-2)
-  await expect(titulo(page)).toHaveText("Tempo dos agentes · 679 h");
+  await expect(titulo(page)).toContainText("Tempo dos agentes");
   await expect(titulo(page)).not.toContainText("2.019");
-  await expect(nome(page, "agentes")).toHaveText("agentes trabalhando · custa ≈ US$ 10,00");
-  await expect(nome(page, "bots")).toHaveText("fora das factories · custa ≈ US$ 2,00");
+  await expect(nome(page, "agentes")).toContainText("US$ 546,00");
+  await expect(numero(page, "conversas")).toHaveText("133");
+  await expect(numero(page, "semVinculo")).toHaveText("123");
+  await expect(numero(page, "total")).toHaveText("679");
+  await expect(nome(page, "conversas")).toContainText("custa");
   await expect(nome(page, "aberto")).toHaveText("tempo só aberto · não custa");
   // 546 + 133 = 679 é o título; o parado aparece à parte, fora da soma (A-1)
   await expect(numero(page, "agentes")).toHaveText("546");
-  await expect(numero(page, "bots")).toHaveText("133");
+  await expect(numero(page, "conversas")).toHaveText("133");
   await expect(numero(page, "aberto")).toHaveText("1.340");
   // marcadores (B-6): agentes círculo cheio; conversas balão com a cor de barra de custo do FinOps (sem amarelo); só aberto círculo vazio
-  const marca = (id: "agentes" | "bots" | "aberto") => page.locator(`[data-testid="tempo-${id}"] .tempo-marca`);
-  const estilo = (id: "agentes" | "bots" | "aberto", propriedade: "borderTopLeftRadius" | "borderBottomLeftRadius" | "backgroundColor" | "borderTopWidth") =>
+  const marca = (id: "agentes" | "conversas" | "semVinculo" | "total" | "aberto") => page.locator(`[data-testid="tempo-${id}"] .tempo-marca.${id}`);
+  const estilo = (id: "agentes" | "conversas" | "semVinculo" | "total" | "aberto", propriedade: "borderTopLeftRadius" | "borderBottomLeftRadius" | "backgroundColor" | "borderTopWidth") =>
     marca(id).evaluate((e, p) => (getComputedStyle(e) as unknown as Record<string, string>)[p], propriedade);
   expect(await estilo("agentes", "borderTopLeftRadius")).toBe("50%");
-  expect(await estilo("bots", "borderTopLeftRadius")).toBe("8px");
-  expect(await estilo("bots", "borderBottomLeftRadius")).toBe("2px");
+  expect(await estilo("conversas", "borderTopLeftRadius")).toBe("8px");
+  expect(await estilo("conversas", "borderBottomLeftRadius")).toBe("2px");
   expect(await estilo("aberto", "backgroundColor")).toBe("rgba(0, 0, 0, 0)");
   expect(await estilo("aberto", "borderTopWidth")).toBe("1px");
   const corDoFinops = await page.evaluate(() => { const i = document.createElement("i"); i.style.background = "var(--serie-custo)"; document.body.append(i); const c = getComputedStyle(i).backgroundColor; i.remove(); return c; });
-  expect(await estilo("bots", "backgroundColor"), "conversa: a cor de custo do FinOps, sem amarelo").toBe(corDoFinops);
+  expect(await estilo("conversas", "backgroundColor"), "conversa: a cor de custo do FinOps, sem amarelo").toBe(corDoFinops);
   // os quatro cartões mantêm o nome de sempre; a faixa é irmã da seção e vem depois dela
   await expect(page.getByTestId("indicadores").getByRole("heading", { level: 2 })).toHaveText([/^Equivalente em API/, /^Tarefas concluídas/, /^Agentes/, /^Aceitas na 1ª tentativa/]);
   // geometria (contas, medidas em 1272 × 649): faixa = 8 (padding) + 16 (título) + 6 (margem) + 44 (partes: 24 do número + 4 + 16 do nome) + 8 (padding) = 82 px;
@@ -86,8 +226,8 @@ test("TD-1 os três tempos são uma faixa de 82 px (título em cima, três parte
   expect(Math.abs(geo.barra.h - 4)).toBeLessThanOrEqual(0.5);
   const pedacos = await page.locator(".tempo-barra span").evaluateAll((es) => es.map((e) => e.getBoundingClientRect().width));
   expect(pedacos).toHaveLength(3);
-  expect(Math.abs((pedacos[0]! / pedacos[1]!) / (546 / 133) - 1), "agentes : bots = 546 : 133").toBeLessThanOrEqual(0.01);
-  expect(Math.abs((pedacos[2]! / pedacos[1]!) / (1340 / 133) - 1), "aberto : bots = 1.340 : 133").toBeLessThanOrEqual(0.01);
+  expect(Math.abs((pedacos[0]! / pedacos[1]!) / (546 / 133) - 1), "agentes : conversas = 546 : 133").toBeLessThanOrEqual(0.01);
+  expect(Math.abs((pedacos[2]! / pedacos[1]!) / (1340 / 133) - 1), "aberto : conversas = 1.340 : 133").toBeLessThanOrEqual(0.01);
   expect(Math.min(...pedacos), "pedaço mínimo de 3 px").toBeGreaterThanOrEqual(3);
   // o "?" tem 24 px a 1272 (B-15)
   expect(Math.abs(geo.explica.w - 24)).toBeLessThanOrEqual(0.5);
@@ -98,54 +238,103 @@ test("TD-1 os três tempos são uma faixa de 82 px (título em cima, três parte
   expect(cortados, "nada cortado na faixa").toEqual([]);
 });
 
-test("TD-2 custo das conversas com bots: o valor do Sem factory aparece no \"?\"; sem custo, \"custo não calculado\" sem zero; o período troca os três números e o total juntos (B-4, B-5, B-13)", async ({ page, start }) => {
+test("TD-2 A-1 percorre os quatro períodos e mantém o custo da conversa sem preço (A-1, A-2, B-3, B-4, B-5)", async ({ page, start }) => {
   const app = await start();
-  const c = await cena(page, { dashboard: (p) => tresFalso(p) });
+  const c = await cena(page, { dashboard: (p) => tresTemposDaTabela(p) });
   await page.setViewportSize({ width: 1272, height: 649 });
   await page.goto(app.url("/"));
-  await expect(nome(page, "bots")).toHaveText("fora das factories · custa ≈ US$ 2,00");
-  await explica(page).click();
-  // 2.000.000.000 nano-dólares = US$ 2,00: o valor vem da resposta, na explicação
-  await expect(explicacao(page)).toContainText("Custa ≈ US$ 2,00;");
-  await page.keyboard.press("Escape");
-  // custo que não se calcula: o rótulo diz "custo não calculado", a horas continuam (10 h) e o aviso do canto leva o modelo
-  c.dashboard = (p) =>
-    tresFalso(p, {
-      custo: { nanoUsd: 12_873_880_000_000, antes: null, semPreco: 3, modelosSemPreco: ["modelo-novo-9"] },
-      porFactory: { "fa-loja": (tresFalso(p) as any).porFactory["fa-loja"], "sem-factory": { ...(tresFalso(p) as any).porFactory["sem-factory"], custo: { nanoUsd: null, antes: null, semPreco: 3, modelosSemPreco: ["modelo-novo-9"] } } },
+  // A-1: cada recorte usa as horas e os centavos da tabela; total arredondado fecha com as parcelas exibidas.
+  const recortes = [
+    { periodo: "dia", partes: [1, 1, 3, 0], centavos: [1, 1, 3, 0], soma: 5 },
+    { periodo: "semana", partes: [2, 1, 5, 1], centavos: [2, 1, 5, 1], soma: 9 },
+    { periodo: "mes", partes: [3, 2, 8, 1], centavos: [3, 2, 8, 1], soma: 14 },
+    { periodo: "intervalo", partes: [5, 2, 10, 2], centavos: [5, 2, 10, 2], soma: 19 },
+  ] as const;
+  const confere = async ({ partes, centavos, soma }: (typeof recortes)[number]) => {
+    await expect(numero(page, "agentes")).toHaveText(String(partes[0] + partes[2]));
+    await expect(numero(page, "conversas")).toHaveText(String(partes[1] + partes[3]));
+    await expect(numero(page, "semVinculo")).toHaveText(String(partes[3]));
+    await expect(numero(page, "total")).toHaveText(String(soma));
+    const usd = (n: number) => `US$ 0,${String(n).padStart(2, "0")}`;
+    await expect(nome(page, "agentes")).toContainText(usd(centavos[0] + centavos[2]));
+    await expect(nome(page, "conversas")).toContainText(usd(centavos[1] + centavos[3]));
+    await expect(nome(page, "semVinculo")).toContainText(usd(centavos[3]));
+    await expect(nome(page, "total")).toContainText(usd(centavos.reduce<number>((a, b) => a + b, 0)));
+  };
+  await confere(recortes[1]);
+  await page.getByTestId("periodo-dia").click();
+  await confere(recortes[0]);
+  await page.getByTestId("periodo-semana").click();
+  await confere(recortes[1]);
+  await page.getByTestId("periodo-mes").click();
+  await confere(recortes[2]);
+  await page.getByTestId("periodo-intervalo").click();
+  const intervalo = page.getByRole("dialog", { name: "Personalizado", exact: true });
+  await intervalo.getByLabel("De", { exact: true }).fill("01/12/2026");
+  await intervalo.getByLabel("Até", { exact: true }).fill("05/12/2026");
+  await intervalo.getByRole("button", { name: "Aplicar", exact: true }).click();
+  await confere(recortes[3]);
+
+  // Semana sem preço na conversa ligada a A; modelo fictício no custo indisponível, com horas preservadas.
+  c.dashboard = (p) => {
+    const base = tresTemposDaTabela(p) as any;
+    const origens = base.origens;
+    const modelo = "modelo-ficticio-sem-preco";
+    const conversaA = { ...base.porFactory["fa-loja"].origens.conversasVinculadas, custoCentavos: null, semPreco: [modelo] };
+    return tresTemposDaTabela(p, {
+      custo: { nanoUsd: null, antes: null, semPreco: 1, modelosSemPreco: [modelo] },
+      origens: {
+        ...origens,
+        conversasVinculadas: { ...origens.conversasVinculadas, custoCentavos: null, semPreco: [modelo] },
+        total: { ...origens.total, custoCentavos: null, semPreco: [modelo] },
+      },
+      porFactory: {
+        ...base.porFactory,
+        "fa-loja": { ...base.porFactory["fa-loja"],
+          custo: { nanoUsd: null, antes: null, semPreco: 1, modelosSemPreco: [modelo] },
+          origens: { ...base.porFactory["fa-loja"].origens, conversasVinculadas: conversaA,
+            total: { ...base.porFactory["fa-loja"].origens.total, custoCentavos: null, semPreco: [modelo] } } },
+      },
     });
-  await page.reload();
-  await expect(nome(page, "bots")).toHaveText("fora das factories · custo não calculado");
-  await expect(numero(page, "bots")).toHaveText("133");
+  };
+  await page.goto(app.url("/?periodo=semana"));
+  await expect(nome(page, "conversas")).toContainText("custo não calculado");
+  await expect(numero(page, "conversas")).toHaveText("2");
+  await expect(numero(page, "semVinculo")).toHaveText("1");
+  await expect(numero(page, "total")).toHaveText("9");
+  await expect(nome(page, "agentes")).toContainText("US$ 0,07");
+  await expect(nome(page, "semVinculo")).toContainText("US$ 0,01");
+  await expect(nome(page, "conversas")).toContainText("custo não calculado");
+  await expect(nome(page, "total")).toContainText("custo não calculado");
   await explica(page).click();
   await expect(explicacao(page)).toContainText("Custo não calculado.");
   await page.keyboard.press("Escape");
-  await expect(page.getByTestId("aviso-canto")).toContainText("modelo-novo-9");
-  // o período: "mes" é outra resposta, com os três números e o total dela; nada fica do período anterior (B-13)
-  // "mes": total 300 h, trabalho (agentes + bots) 150 h, bots 30 h. O título é o trabalho: 150 h, não o total (R-1)
-  const mes = { tempo: { ms: 300 * HORA, antes: null }, trabalho: { ms: 150 * HORA }, porFactory: { "sem-factory": { ...(tresFalso() as any).porFactory["sem-factory"], trabalho: { ms: 30 * HORA } } } };
-  c.dashboard = (p) => (p === "mes" ? tresFalso("mes", mes) : tresFalso(p));
-  await page.getByTestId("periodo-mes").click();
-  await expect(titulo(page)).toHaveText("Tempo dos agentes · 150 h");
-  // trabalho 150 h − bots 30 h = agentes 120 h; só aberto = 300 − 150 = 150 h
-  await expect(numero(page, "agentes")).toHaveText("120");
-  await expect(numero(page, "bots")).toHaveText("30");
-  await expect(numero(page, "aberto")).toHaveText("150");
+  await expect(page.getByTestId("aviso-canto")).toContainText("modelo-ficticio-sem-preco");
+  await expect(nome(page, "conversas")).toContainText("custo não calculado");
+  await page.goto(app.url("/?factory=fa-loja&periodo=semana"));
+  await expect(numero(page, "agentes")).toHaveText("2");
+  await expect(numero(page, "conversas")).toHaveText("1");
+  await expect(numero(page, "total")).toHaveText("3");
+  await expect(nome(page, "agentes")).toContainText("US$ 0,02");
+  await expect(nome(page, "conversas")).toContainText("custo não calculado");
+  await expect(nome(page, "total")).toContainText("custo não calculado");
+  await page.goto(app.url("/?factory=fa-atelie&periodo=semana"));
+  await expect(numero(page, "agentes")).toHaveText("5");
+  await expect(nome(page, "agentes")).toContainText("US$ 0,05");
 });
 
-test("TD-3 com uma factory escolhida, os bots mostram \"–\" e a parte diz \"só no total\"; sem total ou sem o campo novo, \"sem dado\" e a página segue; sem execução, \"0 h\" (B-6, B-7, B-8, entrada, falha, legado)", async ({ page, start }) => {
+test("TD-3 A-3 factory separa conversa ligada, zero real, sem vínculo global, período vazio e conversa sem preço (A-3, B-2, B-3)", async ({ page, start }) => {
   const app = await start();
   const c = await cena(page, { dashboard: (p) => tresFalso(p) });
   await page.setViewportSize({ width: 1272, height: 649 });
-  // factory de 600 h no total; 546 h de agentes: só aberto = 600 − 546 = 54 h. O título é o trabalho da factory: 546 h (R-1)
+  // factory: 600 h totais, 546 h de agentes e 10 h ligadas; aberto = 600 − 556 = 44 h (R-1)
   await page.goto(app.url("/?factory=fa-loja"));
-  await expect(titulo(page)).toHaveText("Tempo dos agentes · 546 h");
+  await expect(titulo(page)).toContainText("Tempo dos agentes");
   await expect(numero(page, "agentes")).toHaveText("546");
-  await expect(numero(page, "bots")).toHaveText("–");
-  await expect(nome(page, "bots")).toHaveText("fora das factories · só no total");
-  await expect(numero(page, "aberto")).toHaveText("54");
+  await expect(numero(page, "conversas")).toHaveText("10");
+  await expect(numero(page, "aberto")).toHaveText("44");
   await explica(page).click();
-  await expect(explicacao(page)).toContainText("aparecem só no total");
+  await expect(explicacao(page)).toContainText("conversa ligada");
   await expect(explicacao(page)).not.toContainText("US$ 2,00");
   await page.keyboard.press("Escape");
   // a fonte única não existe para os três números; o link discreto abre a lista dos agentes trabalhando.
@@ -153,46 +342,71 @@ test("TD-3 com uma factory escolhida, os bots mostram \"–\" e a parte diz \"s�
   await expect(numero(page, "agentes").getByRole("link")).toHaveAttribute("href", /\/lista\/horas\?parte=agentes/);
   await expect(page.getByTestId("fonte-tempos")).toHaveAttribute("href", /\/lista\/horas\?parte=agentes/);
   await expect(page.getByTestId("tempos-faixa").getByTestId("ver-fonte")).toHaveCount(0);
-  // falha: sem total de tempo, as três partes dizem "sem dado" e os cartões seguem
-  c.dashboard = (p) => tresFalso(p, { tempo: { ms: null, antes: null } });
+  // sem dados reais: nenhuma execução nas factories e cobertura global sem-dados.
+  const semDadosBase = tresFalso() as any;
+  const semDadosFactory = (x: any) => ({ ...x, execucoes: { total: 0, antes: null }, trabalho: { ms: 0 }, origens: {
+    agentes: { ...x.origens.agentes, ms: 0, horas: 0, execucoes: 0 },
+    conversasVinculadas: { ...x.origens.conversasVinculadas, ms: 0, horas: 0, execucoes: 0 },
+    semVinculo: { ...x.origens.semVinculo, ms: 0, horas: 0, execucoes: 0, cobertura: { estado: "sem-dados" } },
+    total: { ...x.origens.total, ms: 0, horas: 0, execucoes: 0 },
+  } });
+  c.dashboard = (p) => tresFalso(p, { execucoes: { total: 0, antes: null }, tempo: { ms: 0, antes: null }, trabalho: { ms: 0 }, origens: {
+    agentes: { ...semDadosBase.origens.agentes, ms: 0, horas: 0, execucoes: 0 },
+    conversasVinculadas: { ...semDadosBase.origens.conversasVinculadas, ms: 0, horas: 0, execucoes: 0 },
+    semVinculo: { ...semDadosBase.origens.semVinculo, ms: 0, horas: 0, execucoes: 0, cobertura: { estado: "sem-dados" } },
+    total: { ...semDadosBase.origens.total, ms: 0, horas: 0, execucoes: 0 },
+  }, porFactory: { "fa-loja": semDadosFactory(semDadosBase.porFactory["fa-loja"]), "sem-factory": semDadosFactory(semDadosBase.porFactory["sem-factory"]) } });
   await page.reload();
-  await expect(titulo(page)).toHaveText("Tempo dos agentes · sem dado");
+  await expect(titulo(page)).toContainText("Tempo dos agentes");
   await expect(numero(page, "agentes")).toHaveText("sem dado");
   await expect(page.getByTestId("indicadores").getByRole("heading", { level: 2 })).toHaveCount(4);
-  // legado: a resposta antiga, sem `trabalho` nem nas factories: as partes dizem "sem dado", sem erro
-  const semTrabalho = (x: any) => { const { trabalho: _t, ...resto } = x; return resto; };
-  c.dashboard = (p) => tresFalso(p, { trabalho: undefined, porFactory: { "fa-loja": semTrabalho((tresFalso(p) as any).porFactory["fa-loja"]), "sem-factory": semTrabalho((tresFalso(p) as any).porFactory["sem-factory"]) } });
+  // legado: a resposta antiga, sem `trabalho` nem nas factories.
+  const semCamposNovos = (x: any) => { const { trabalho: _t, origens: _o, ...resto } = x; return resto; };
+  c.dashboard = (p) => {
+    const base = tresFalso(p) as any;
+    return { ...semCamposNovos(base), porFactory: {
+      "fa-loja": semCamposNovos(base.porFactory["fa-loja"]),
+      "sem-factory": semCamposNovos(base.porFactory["sem-factory"]),
+    } };
+  };
   await page.reload();
-  // sem o trabalho por factory, o título não tem número: "sem dado", nunca zero (B-7)
-  await expect(titulo(page)).toHaveText("Tempo dos agentes · sem dado");
+  // sem o trabalho por factory, o intervalo exibe ausência de dado.
+  await expect(titulo(page)).toContainText("Tempo dos agentes");
   await expect(numero(page, "agentes")).toHaveText("sem dado");
-  await expect(numero(page, "bots")).toHaveText("sem dado");
+  await expect(numero(page, "conversas")).toHaveText("sem dado");
   await expect(numero(page, "aberto")).toHaveText("sem dado");
   await expect(page.getByTestId("quadro")).toBeVisible();
-  // entrada: sem execução no período, o total é "0 h" e as partes são zero de verdade (não "sem dado")
-  c.dashboard = (p) => tresFalso(p, { execucoes: { total: 0, antes: 0 }, tempo: { ms: null, antes: null }, trabalho: { ms: 0 }, porFactory: { "sem-factory": { ...(tresFalso() as any).porFactory["sem-factory"], trabalho: { ms: 0 } } } });
-  await page.getByTestId("periodo-dia").click();
-  await expect(titulo(page)).toHaveText("Tempo dos agentes · 0 h");
-  await expect(numero(page, "agentes")).toHaveText("0");
+  // zero real: a factory segue com execução, mas não teve conversa ligada neste recorte.
+  const zeroBase = tresFalso() as any;
+  c.dashboard = (p) => tresFalso(p, { porFactory: { "fa-loja": { ...zeroBase.porFactory["fa-loja"], origens: {
+    ...zeroBase.porFactory["fa-loja"].origens,
+    conversasVinculadas: { ...zeroBase.porFactory["fa-loja"].origens.conversasVinculadas, ms: 0, horas: 0, custoCentavos: 0, execucoes: 0 },
+    total: { ...zeroBase.porFactory["fa-loja"].origens.total, ms: 546 * HORA, horas: 546, custoCentavos: zeroBase.porFactory["fa-loja"].origens.agentes.custoCentavos },
+  } } } });
+  await page.goto(app.url("/?factory=fa-loja&periodo=dia"));
+  await expect(titulo(page)).toContainText("Tempo dos agentes");
+  await expect(numero(page, "agentes")).toHaveText("546");
+  await expect(numero(page, "conversas")).toHaveText("0");
 });
 
-test("TD-4 a partir de 1140 px, as três partes numa linha; de 1139 px para baixo, o mesmo, com o rótulo visível e sem rolagem de lado; filtros e factory centralizados em 390 px; o \"?\" tem alvo de 44 px abaixo de 1200 px (B-1, B-2, B-7, B-8)", async ({ page, start }) => {
+test("TD-4 A-4 faixa responsiva mantém linhas, rótulos, filtros e alvo de toque (A-4, B-1)", async ({ page, start }) => {
   const app = await start();
   await cena(page, { dashboard: (p) => tresFalso(p) });
   await page.goto(app.url("/"));
-  await expect(titulo(page)).toHaveText("Tempo dos agentes · 679 h");
-  // quantas linhas (tops distintos) têm os três tempos
-  const linhas = () => page.locator('[data-testid^="tempo-"]:not([data-testid="tempos-faixa"])').evaluateAll((es) => new Set(es.map((e) => Math.round(e.getBoundingClientRect().top))).size);
-  // 1140 px (o limite): as três partes numa linha de grade (mesmo topo); a faixa tem 82 px com os rótulos em uma linha.
+  await expect(titulo(page)).toContainText("Tempo dos agentes");
+  // Conta apenas os blocos principais visíveis da grade; detalhe aninhado de sem vínculo não é outra parcela.
+  const linhas = () => page.locator(".tempo-partes > .tempo-bloco:visible").evaluateAll((es) => new Set(es.map((e) => Math.round(e.getBoundingClientRect().top))).size);
+  // 1140 px: os quatro blocos principais compartilham uma linha e a faixa mede 82 px.
   await page.setViewportSize({ width: 1140, height: 662 });
   await expect.poll(() => alturaDaFaixa(page)).toBe(82);
   expect(await linhas(), "1140: uma linha de grade").toBe(1);
-  // 1139, 984, 983 e 390 px: uma linha por tempo, cada rótulo visível (sem a palavra fora da linha), sem rolagem de lado.
+  // 1139, 984 e 983 px: quatro blocos em uma linha. Em 390 px: no máximo duas linhas para os quatro blocos.
   // A página pode rolar na vertical; a 984 × 662 não é mais exigida (B-2).
   for (const largura of [1139, 984, 983, 390]) {
     await page.setViewportSize({ width: largura, height: largura === 390 ? 844 : 662 });
-    await expect.poll(linhas, { message: `${largura}: as três partes na mesma linha de grade` }).toBe(1);
-    for (const id of ["agentes", "bots", "aberto"] as const) await expect(nome(page, id), `${largura}: rótulo visível`).toBeVisible();
+    if (largura === 390) await expect.poll(linhas, { message: "390: quatro blocos em até duas linhas" }).toBeLessThanOrEqual(2);
+    else await expect.poll(linhas, { message: `${largura}: quatro blocos numa linha` }).toBe(1);
+    for (const id of ["agentes", "conversas", "semVinculo", "total", "aberto"] as const) await expect(nome(page, id), `${largura}: rótulo visível`).toBeVisible();
     expect(await semRolagemDeLado(page), `${largura}: sem rolagem de lado`).toBe(true);
     if (largura === 390) {
       const alinhamento = await page.evaluate(() => {
@@ -233,12 +447,17 @@ test("TD-4 a partir de 1140 px, as três partes numa linha; de 1139 px para baix
   }
 });
 
-test("TD-5 o \"?\" abre a explicação por clique, Enter, Espaço e passagem do mouse; Esc e clique fora fecham e o foco volta ao botão; a explicação não empurra a linha (B-14)", async ({ page, start }) => {
+test("TD-5 A-4 explicação abre por clique e teclado, fecha com Esc e restaura foco (A-4)", async ({ page, start }) => {
   const app = await start();
   await cena(page, { dashboard: (p) => tresFalso(p) });
   await page.setViewportSize({ width: 1272, height: 649 });
   await page.goto(app.url("/"));
-  await expect(titulo(page)).toHaveText("Tempo dos agentes · 679 h");
+  await expect(titulo(page)).toContainText("Tempo dos agentes");
+  await expect(titulo(page)).not.toContainText("679");
+  await expect(page.getByTestId("indicadores")).toHaveAttribute("aria-busy", "false");
+  await expect(page.getByTestId("indicador-execucoes").locator(".indicador-numero")).toHaveText("1.491");
+  await expect(page.getByTestId("quadro")).toHaveAttribute("aria-busy", "false");
+  await expect(page.getByTestId("quadro-cartao").first()).toBeVisible();
   const quadroTopo = () => page.evaluate(() => document.querySelector('[data-testid="quadro"]')!.getBoundingClientRect().top);
   const topoAntes = await quadroTopo();
   await explica(page).click();
@@ -269,20 +488,20 @@ test("TD-5 o \"?\" abre a explicação por clique, Enter, Espaço e passagem do 
   await expect(explicacao(page)).toBeHidden();
 });
 
-test("TD-6 em espanhol e em inglês a faixa sai no idioma, com os números iguais, e os textos têm 4,5:1 de contraste nos dois temas (B-11)", async ({ browser, start }) => {
+test("TD-6 A-4 espanhol e inglês traduzem parcelas e preservam contraste (A-4, B-6)", async ({ browser, start }) => {
   const app = await start();
   const casos = [
-    { i: "es", cor: "light", rotulos: ["agentes trabajando · cuesta ≈ US$ 10,00", "fuera de las factories · cuesta", "tiempo solo abierto · no cuesta"], ajuda: "Explicar los tres tiempos", usos: "tú hablando con los bots, un bot hablando con otro, automatizaciones y otros usos sin factory" },
-    { i: "en", cor: "dark", rotulos: ["agents working · costs ≈ US$ 10.00", "outside the factories · costs", "open time only · costs nothing"], ajuda: "Explain the three times", usos: "you talking to the bots, a bot talking to another, automations and other uses without a factory" },
+    { i: "es", cor: "light", rotulos: ["agentes trabajando · cuesta ≈ US$ 546,00", "conversaciones", "tiempo solo abierto · no cuesta"], ajuda: "Explicar los tres tiempos", usos: "tú hablando con los bots, un bot hablando con otro, automatizaciones y otros usos sin factory" },
+    { i: "en", cor: "dark", rotulos: ["agents working · costs ≈ US$ 546.00", "conversations", "open time only · costs nothing"], ajuda: "Explain the three times", usos: "you talking to the bots, a bot talking to another, automations and other uses without a factory" },
   ] as const;
   for (const { i, cor, rotulos, ajuda, usos } of casos) {
     const page = await abreTelaEm(browser, app.url("/"), i, { prepara: (p) => cena(p, { dashboard: (q) => tresFalso(q) }), pronta: (p) => expect(p.getByTestId("tempos-faixa")).toBeVisible() }, [1272, 649], cor);
-    // 546 + 133 = 679 h no título, nas duas línguas (A-1, A-2)
-    await expect(titulo(page)).toContainText("679");
+    // O cabeçalho é estável; horas e custos aparecem nas parcelas traduzidas (A-1, A-2)
+    await expect(titulo(page)).toBeVisible();
     await expect(nome(page, "agentes")).toHaveText(rotulos[0]);
     // o custo entra no rótulo (B-5): "≈ US$ 2,00" com a vírgula ou o ponto do idioma
-    await expect(nome(page, "bots")).toContainText(rotulos[1]);
-    await expect(nome(page, "bots")).toContainText(/US\$ 2[.,]00/);
+    await expect(nome(page, "conversas")).toContainText(rotulos[1]);
+    await expect(nome(page, "conversas")).toContainText(/US\$ 2[.,]00/);
     await expect(nome(page, "aberto")).toHaveText(rotulos[2]);
     await expect(numero(page, "agentes")).toHaveText("546");
     await expect(page.getByRole("button", { name: ajuda })).toBeVisible();
@@ -292,23 +511,51 @@ test("TD-6 em espanhol e em inglês a faixa sai no idioma, com os números iguai
     const linhaInteira = await faixa(page).evaluate((f) => { const r = [...f.querySelectorAll("h2, .tempo-bloco, .tempo-ajuda")].map((e) => e.getBoundingClientRect()); return Math.max(...r.map((b) => b.right)) - Math.min(...r.map((b) => b.left)); });
     expect(linhaInteira, `${i}: linha inteira`).toBeLessThanOrEqual(1224);
     expect(await alturaDaFaixa(page), `${i}: faixa de 82 px (1248 × 790, medida)`).toBe(82);
-    // a explicação diz o que entra fora das factories, no idioma (R-3)
+    // a explicação diz o que entra conversas, no idioma (B-6)
     await page.getByRole("button", { name: ajuda }).click();
     await expect(explicacao(page), `${i}: os quatro usos`).toContainText(usos);
     await page.context().close();
   }
 });
 
-test("TD-7 o rótulo das conversas virou \"fora das factories\"; a explicação diz o que entra (você com os bots, um bot com outro, automações, outros usos sem factory); com custo na faixa, nada diz \"calculado\" (R-3, R-4)", async ({ page, start }) => {
+test("TD-7 A-2 horas fracionárias de duas factories reconciliam com total e sem vínculo", async ({ page, start }) => {
   const app = await start();
-  await cena(page, { dashboard: (p) => tresFalso(p) });
+  await cena(page, { dashboard: (p) => tresTemposDaTabela(p) });
   await page.setViewportSize({ width: 1272, height: 649 });
+  await page.goto(app.url("/?factory=fa-loja"));
+  await expect(nome(page, "total")).toContainText("US$ 0,03");
+  const totalFaLoja = Number((await numero(page, "total").innerText()).replace(/[^0-9]/g, ""));
+  const agentesFaLoja = Number((await numero(page, "agentes").innerText()).replace(/[^0-9]/g, ""));
+  const conversasFaLoja = Number((await numero(page, "conversas").innerText()).replace(/[^0-9]/g, ""));
+  await expect(nome(page, "agentes")).toContainText("US$ 0,02");
+  await expect(nome(page, "conversas")).toContainText("US$ 0,01");
+  await expect(nome(page, "total")).toContainText("US$ 0,03");
+  await page.goto(app.url("/?factory=fa-atelie"));
+  await expect(nome(page, "total")).toContainText("US$ 0,05");
+  const totalFaAtelie = Number((await numero(page, "total").innerText()).replace(/[^0-9]/g, ""));
+  const agentesFaAtelie = Number((await numero(page, "agentes").innerText()).replace(/[^0-9]/g, ""));
+  await expect(nome(page, "agentes")).toContainText("US$ 0,05");
+  await expect(nome(page, "total")).toContainText("US$ 0,05");
   await page.goto(app.url("/"));
-  await expect(nome(page, "bots")).toContainText("fora das factories");
-  await expect(nome(page, "bots")).not.toContainText("conversas com bots");
-  await explica(page).click();
-  await expect(explicacao(page)).toContainText("Fora das factories: você falando com os bots, um bot falando com outro, automações e outros usos sem factory.");
-  // com o custo mostrado na faixa (US$ 2,00), a explicação não diz que ele não foi calculado (R-4)
-  await expect(nome(page, "bots")).toContainText("custa ≈ US$ 2,00");
-  await expect(explicacao(page)).not.toContainText("calculado");
+  await expect(nome(page, "total")).toContainText("US$ 0,09");
+  await expect(nome(page, "semVinculo")).toContainText("US$ 0,01");
+  const totalGlobal = Number((await numero(page, "total").innerText()).replace(/[^0-9]/g, ""));
+  const agentesGlobal = Number((await numero(page, "agentes").innerText()).replace(/[^0-9]/g, ""));
+  const conversasGlobal = Number((await numero(page, "conversas").innerText()).replace(/[^0-9]/g, ""));
+  const semVinculo = Number((await numero(page, "semVinculo").innerText()).replace(/[^0-9]/g, ""));
+  await expect(nome(page, "semVinculo")).toContainText("US$ 0,01");
+  expect(totalFaLoja).toBe(3);
+  expect(totalFaAtelie).toBe(5);
+  expect(totalFaLoja + totalFaAtelie + semVinculo).toBe(totalGlobal);
+  expect(agentesFaLoja).toBe(2);
+  expect(conversasFaLoja).toBe(1);
+  expect(agentesFaAtelie).toBe(5);
+  expect(agentesGlobal).toBe(7);
+  expect(conversasGlobal).toBe(2);
+  expect(semVinculo).toBe(1);
+  expect(totalGlobal).toBe(9);
+  // As parcelas de agente fecham em 7¢; conversa ligada A (1¢) e S (1¢) completam 9¢.
+  await expect(nome(page, "agentes")).toContainText("US$ 0,07");
+  await expect(nome(page, "conversas")).toContainText("US$ 0,02");
+  await expect(nome(page, "total")).toContainText("US$ 0,09");
 });

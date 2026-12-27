@@ -596,6 +596,11 @@ export const CATALOGO = {
             de: "src/lib/ordem.ts, que a calcula, e src/server/painel-arquivo.ts, que a grava",
             para: "src/server/quadro.ts e src/server/agile/arvore.ts",
           },
+          coluna: {
+            porque: "A coluna do quadro em que a pessoa agiu (planejada, andamento, esperando, erro ou concluida). Nulo quando o pedido não disse; a linha antiga pode vir sem o campo e segue a regra de antes.",
+            de: "src/server/painel-arquivo.ts, que grava a coluna que a rota recebeu, ou nula quando o pedido não traz",
+            para: "src/server/quadro.ts, que decide por coluna se a ordem é da pessoa",
+          },
         },
         tag: {
           ...DO_PAINEL,
@@ -932,6 +937,33 @@ export const CATALOGO = {
             porque: "O dia da conta, no calendário de São Paulo e no formato AAAA-MM-DD.",
             de: "scripts/horas.ts",
             para: "tests/unit/docs.spec.ts, que a compara com os README",
+          },
+        },
+      },
+    },
+    "planos/<impressao>.jsonl": {
+      porque: "Cada plano aceito da aba Agile: a proposta conferida de novo e gravada inteira, um arquivo por conteúdo. Quem grava é o serviço de planos (src/server/agile/planos.ts), e só ele. Só cresce: cada plano vira um arquivo novo, e um arquivo já gravado nunca é trocado nem apagado pelo painel.",
+      tipos: {
+        linha: {
+          id: {
+            porque: "Impressão do conteúdo (sha256 da spec e dos itens): a mesma proposta aceita de novo tem o mesmo id, e é o nome do arquivo. Por isso o aceite repetido não cria outro plano.",
+            de: "src/server/agile/planos.ts, pelo hash do conteúdo no aceite",
+            para: "src/server/agile/planos.ts, na listagem, e src/app/api/agile/planos/route.ts, que a devolve no GET",
+          },
+          itens: {
+            porque: "Os itens do plano, na ordem da proposta conferida. Cada item guarda: tipo (`epico`, `historia` ou `sub-historia`), id, titulo, resumo, pontos, prontoQuando, pai (nulo quando não tem), dependeDe, ordem, motivo e referencias (trechos literais da spec). Nada além destes campos entra.",
+            de: "src/server/agile/planos.ts, com a proposta que a rota recebe e que src/server/agile/proposta.ts confere antes de gravar",
+            para: "src/server/agile/planos.ts, na listagem, e src/app/api/agile/planos/route.ts, que a devolve no GET",
+          },
+          em: {
+            porque: "Quando o aceite gravou o plano, em UTC. Um aceite repetido devolve esta mesma hora, e a listagem ordena por ela.",
+            de: "src/server/agile/planos.ts, pelo relógio do servidor",
+            para: "src/server/agile/planos.ts, que ordena a listagem",
+          },
+          origem: {
+            porque: "Dentro de origem, só `impressaoSpec`: a impressão (sha256) da spec. O texto da spec não é guardado, para o plano não carregar o pedido inteiro.",
+            de: "src/server/agile/planos.ts, pelo hash da spec no aceite",
+            para: "src/server/agile/planos.ts, que confere a forma na leitura e a devolve no GET",
           },
         },
       },

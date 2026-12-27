@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { aplicaAutomatica, aplicaTopo } from "../lib/ordem";
+import { aplicaAutomatica, aplicaOrdem, aplicaTopo } from "../lib/ordem";
 import { ESCALAS, valorValido, type Escala } from "../lib/escala-pontos";
 import { CHAVE, CORES, lerRegistro, objeto, pasta, type Cor, type EpicoEscrito } from "./agile/registro";
 
@@ -29,7 +29,14 @@ export interface Painel {
   rascunhos?: RascunhoDoSupervisor[];
   /** as decisões do dono sobre um rascunho, na ordem do arquivo; `le()` sempre põe a lista */
   decisoes?: DecisaoDoDono[];
+  /** a última ação com coluna de cada coluna: `topo` (a pessoa) ou `automatica` (voltou aos bots); sem ela vale a regra das linhas antigas (`ordemDaColuna`) */
+  acoes?: Map<ColunaDaOrdem, "topo" | "automatica">;
+  /** os números que entraram na lista ou subiram numa ação com coluna: saem do fallback das linhas antigas */
+  explicitas?: Set<number>;
 }
+/** As colunas do quadro em que a pessoa pode mexer na ordem (as cinco de `quadro.ts`). */
+export type ColunaDaOrdem = "planejada" | "andamento" | "esperando" | "erro" | "concluida";
+export const ehColunaDaOrdem = (v: unknown): v is ColunaDaOrdem => ["planejada", "andamento", "esperando", "erro", "concluida"].includes(v as string);
 export interface ComentarioDoDono {
   id: string;
   tarefa: number;
@@ -56,7 +63,8 @@ export type Mudanca = { tarefa: number; em: string } & (
   | { tipo: "pontos"; valor: number | null; escala: Escala | null; antes: number | null; depois: number | null }
   | { tipo: "epico-da-tarefa"; valor: string | null; antes: string | null; depois: string | null }
 );
-export type AcaoOrdem = { topo: number[] } | { automatica: number[] };
+/** `coluna`: a coluna em que a pessoa agiu; sem ela (pedido antigo), a linha leva `coluna` nulo. */
+export type AcaoOrdem = { topo: number[]; coluna?: ColunaDaOrdem | null } | { automatica: number[]; coluna?: ColunaDaOrdem | null };
 export interface EpicoNovo {
   factory: string;
   nome: string;
@@ -66,7 +74,7 @@ export interface EpicoNovo {
 
 /** O que cada tipo de linha leva além do que toda linha tem. */
 type Conteudo =
-  | { tipo: "ordem"; moveu: number | null; lista: number[] }
+  | { tipo: "ordem"; moveu: number | null; lista: number[]; coluna: ColunaDaOrdem | null }
   | { tipo: "tag"; tarefa: number; tag: "revisao"; posta: boolean }
   | { tipo: "pontos"; tarefa: number; valor: number | null; escala: Escala | null; antes: number | null; depois: number | null }
   | { tipo: "epico-da-tarefa"; tarefa: number; valor: string | null; antes: string | null; depois: string | null }
@@ -107,6 +115,16 @@ function entra(painel: Painel, linha: string): void {
   if (!objeto(l) || l.v !== 1) return;
   if (l.tipo === "ordem") {
     if (!listaDeTarefas(l.lista)) return;
+    const coluna = l.coluna ?? null;
+    if (coluna !== null && !ehColunaDaOrdem(coluna)) return;
+    if (ehColunaDaOrdem(coluna)) {
+      // ação com coluna: vale a última dela; o trecho que subiu e quem chegou à lista saem do fallback das linhas antigas
+      const moveu = typeof l.moveu === "number" ? l.moveu : null;
+      const trecho = moveu === null ? [] : l.lista.slice(0, l.lista.indexOf(moveu) + 1);
+      (painel.acoes ??= new Map()).set(coluna, moveu === null ? "automatica" : "topo");
+      const explicitas = (painel.explicitas ??= new Set<number>());
+      for (const n of [...trecho, ...l.lista.filter((x) => !painel.lista.includes(x))]) explicitas.add(n);
+    }
     painel.lista = l.lista;
   } else if (l.tipo === "tag") {
     const { tarefa, tag, posta, em } = l;
@@ -166,7 +184,7 @@ function texto(): string {
 }
 
 function le(conteudo: string): Painel {
-  const painel: Painel = { versao: 0, lista: [], revisao: new Map(), pontos: new Map(), primeiros: new Map(), epicoDaTarefa: new Map(), epicos: new Map(), mudancas: [], comentarios: [], rascunhos: [], decisoes: [] };
+  const painel: Painel = { versao: 0, lista: [], revisao: new Map(), pontos: new Map(), primeiros: new Map(), epicoDaTarefa: new Map(), epicos: new Map(), mudancas: [], comentarios: [], rascunhos: [], decisoes: [], acoes: new Map(), explicitas: new Set() };
   for (const linha of conteudo.split("\n")) if (linha.trim()) entra(painel, linha);
   return painel;
 }
@@ -191,11 +209,43 @@ function grava(monta: (antes: Painel) => Conteudo[]): number {
 }
 
 export function gravaOrdem(acao: AcaoOrdem): number {
-  return grava(({ lista }) => [
-    "topo" in acao
-      ? { tipo: "ordem", moveu: acao.topo.at(-1) ?? null, lista: aplicaTopo(lista, acao.topo) }
-      : { tipo: "ordem", moveu: null, lista: aplicaAutomatica(lista, acao.automatica) },
-  ]);
+  return grava(({ lista }) => {
+    const coluna = acao.coluna ?? null;
+    return [
+      "topo" in acao
+        ? { tipo: "ordem", moveu: acao.topo.at(-1) ?? null, lista: aplicaTopo(lista, acao.topo), coluna }
+        : { tipo: "ordem", moveu: null, lista: aplicaAutomatica(lista, acao.automatica), coluna },
+    ];
+  });
+}
+
+/**
+ * A ordem que vale numa coluna, para o quadro e a Agile. Com ação com coluna nela, vale a última: `topo` põe a ordem da
+ * pessoa, `automatica` volta à natural. Sem ação, só IDs da lista que não vieram de ação com coluna põem a coluna em ordem da
+ * pessoa (linha antiga). Em ordem da pessoa, a lista inteira vale na ordem dela; a natural segue como está.
+ */
+/** O que a conta da ordem lê do painel: a lista, e as ações com coluna quando o painel as tem. */
+export type PainelDaOrdem = Pick<Painel, "lista"> & Partial<Pick<Painel, "acoes" | "explicitas">>;
+
+/** Se a ordem visível desta coluna é da pessoa: com ação com coluna nela, vale a última; sem, só IDs de linha antiga contam. */
+export function pessoaNaColuna(painel: PainelDaOrdem, coluna: ColunaDaOrdem, natural: readonly number[]): boolean {
+  const naLista = natural.filter((n) => painel.lista.includes(n));
+  const acao = painel.acoes?.get(coluna);
+  return acao !== undefined ? acao === "topo" && naLista.length > 0 : naLista.some((n) => !painel.explicitas?.has(n));
+}
+
+/** Os números da coluna na ordem que vale: a da pessoa (a lista, nos que ela nomeia) ou a natural. */
+export function ordemDaColuna(painel: PainelDaOrdem, coluna: ColunaDaOrdem, natural: readonly number[]): number[] {
+  return pessoaNaColuna(painel, coluna, natural) ? aplicaOrdem(natural, painel.lista) : [...natural];
+}
+
+/** A autoria que a tela recebe, o mínimo para ela decidir o selo com os cartões que tem: a última ação de cada coluna e os IDs de linha antiga sem ação com coluna. */
+export interface Autoria {
+  acoes: Partial<Record<ColunaDaOrdem, "topo" | "automatica">>;
+  antigos: number[];
+}
+export function autoriaDoPainel(painel: PainelDaOrdem): Autoria {
+  return { acoes: Object.fromEntries(painel.acoes ?? []), antigos: painel.lista.filter((n) => !painel.explicitas?.has(n)) };
 }
 
 export function gravaRevisao(tarefa: number, posta: boolean): number {

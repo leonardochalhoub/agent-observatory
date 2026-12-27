@@ -3,13 +3,14 @@ import "./lista.css";
 // o botão "Ver a fonte" (.fonte) tem o estilo do cartão: a rota da lista abre sem o Dashboard
 import "./dashboard.css";
 import type { ReactNode } from "react";
-import type { LinhaFolha, LinhaHoras, LinhaSessao, LinhaTarefa, Resposta } from "@/server/lista";
+import type { LinhaAgente, LinhaFolha, LinhaHoras, LinhaSessao, LinhaTarefa, Resposta } from "@/server/lista";
 import type { RespostaFactories } from "@/lib/factories";
-import { t, type Chave } from "@/lib/idioma";
+import { t, traduz, type Chave } from "@/lib/idioma";
+import { papelNaTela, type Papel } from "@/lib/papel";
 import { PERIODOS, porcento } from "@/lib/indicadores";
 import { useBusca, useLiveCalmo } from "./data";
 import { Estado } from "./Estado";
-import { dateTime, horasDePessoa, int, NO_DATA, usd } from "./format";
+import { dateTime, horasDePessoa, int, NO_DATA, tk, usd } from "./format";
 import { useIdioma } from "./Idioma";
 import { pedidoDoPeriodo, useFactory, usePeriodo } from "./FactoryNoTopo";
 import { textoDoIntervalo } from "./Periodo";
@@ -26,12 +27,13 @@ const TITULO = { custo: "Equivalente em API", agentes: "Agentes", tarefas: "Tare
 const CAMPO = { custo: "usd", agentes: "agents", tarefas: "tarefas", aceite: "aceite", horas: "trabalho" } satisfies Record<Tipo, string>;
 
 /** A lista pedida pelo endereço. `horas` precisa de `parte` (agentes ou bots); o resto ignora `parte`. */
-export type ListaDoEndereco = { tipo: Tipo; parte: "agentes" | "bots" | null };
+export type ListaDoEndereco = { tipo: Tipo; parte: "agentes" | "conversas" | "total" | "semVinculo" | null };
 export function listaDoEndereco(tipo: string, parte: string | null): ListaDoEndereco | null {
   if (!(TIPOS as readonly string[]).includes(tipo)) return null;
   const doTipo = tipo as Tipo;
   if (doTipo !== "horas") return { tipo: doTipo, parte: null };
-  return parte === "agentes" || parte === "bots" ? { tipo: doTipo, parte } : null;
+  const canonica = parte === "bots" ? "conversas" : parte === "todas" ? "total" : parte;
+  return canonica === "agentes" || canonica === "conversas" || canonica === "total" || canonica === "semVinculo" ? { tipo: doTipo, parte: canonica } : null;
 }
 
 /** O período e a factory do endereço, como o Dashboard os põe nos links. Semana vai junto, para a volta ser explícita. */
@@ -58,19 +60,59 @@ interface Conteudo {
 /** A coluna Agente: o nome da execução e o projeto, sem o identificador da sessão. O projeto não se repete se o nome já o tem. */
 const agenteDaLinha = (l: LinhaSessao): string => (l.projeto && !l.titulo.includes(l.projeto) ? `${l.titulo} · ${l.projeto}` : l.titulo);
 
+/** O rótulo de cada tipo de sessão (o que a lista Agentes mostra ao lado do motivo quando falta o nome). */
+const TIPO_DE_SESSAO = { subagente: "Subagente", "executor-laco": "Executor do laço", "conversa-bot": "Conversa com bot", "conversa-solta": "Conversa solta" } satisfies Record<LinhaAgente["tipoSessao"], Chave>;
+
+/** Um campo que falta: "não registrado", com o motivo do servidor quando houver. Falta nunca vira zero nem outro texto. */
+const ausente = (motivo: string | null) => (
+  <>
+    {t("não registrado")}
+    {motivo && <small>{traduz(motivo)}</small>}
+  </>
+);
+
 /** As linhas e o rodapé de cada tipo. O total vem da resposta: a tela não soma nada, salvo as horas do "agentes" (sem a linha dos bots). */
 function conteudoDa(lista: ListaDoEndereco, dados: Resposta, nomeDe: (id: string) => string, siglas: Chaves): Conteudo {
   switch (lista.tipo) {
-    case "custo":
-    case "agentes": {
+    case "custo": {
       const r = dados as Extract<Resposta, { linhas: LinhaSessao[] }>;
       const custo = r.total.nanoUsd === null ? t("custo não calculado") : usd(r.total.nanoUsd);
       return {
         cabecalho: [t("Agente"), t("Factory"), t("Data"), t("Custo")],
         linhas: r.linhas.map((l) => [agenteDaLinha(l), nomeDe(l.factoryId), dateTime(l.data), l.custo === null ? t("custo não calculado") : usd(l.custo)]),
         total: t("Total: {n} sessões · {usd}", { n: int(r.total.n), usd: custo }),
-        card: lista.tipo === "custo" ? t("Equivalente em API") : t("Agentes"),
-        valor: lista.tipo === "custo" ? custo : int(r.total.n),
+        card: t("Equivalente em API"),
+        valor: custo,
+      };
+    }
+    case "agentes": {
+      const r = dados as Extract<Resposta, { linhas: LinhaAgente[] }>;
+      const custo = r.total.nanoUsd === null ? t("custo não calculado") : usd(r.total.nanoUsd);
+      return {
+        cabecalho: [t("Agente"), t("Tarefa"), tk("Especialidade"), t("Factory"), t("Data"), t("Modelo"), t("Esforço"), t("Custo")],
+        linhas: r.linhas.map((l) => {
+          // papel e tipo de sessão formam a segunda linha; a especialidade fica em coluna própria
+          // o papel sai como a tela o escreve (caixa alta e nome traduzido, `papelNaTela`); o que o painel não conhece sai como veio
+          const papel = l.papel === null ? null : papelNaTela(l.papel as Papel);
+          const sessao = l.tipoSessao ? t(TIPO_DE_SESSAO[l.tipoSessao]) : null;
+          const sub = [...new Set([papel, sessao].filter((x): x is string => !!x))].join(" · ");
+          return [
+            <div className="lista-agente">
+              <span className={`lista-agente-nome${l.nome === null ? " lista-agente-ausente" : ""}`}>{l.nome ?? t("Sem nome registrado")}</span>
+              {sub && <small className="lista-agente-sub">{sub}</small>}
+            </div>,
+            l.tituloTarefa ?? t("não registrado"),
+            l.especialidade || "—",
+            nomeDe(l.factoryId),
+            dateTime(l.data),
+            l.modelos.length > 0 ? <strong>{l.modelos.join(", ")}</strong> : "—",
+            l.esforcos.length > 0 ? l.esforcos.join(", ") : "—",
+            l.custo === null ? t("custo não calculado") : usd(l.custo),
+          ];
+        }),
+        total: t("Total: {n} sessões · {usd}", { n: int(r.total.n), usd: custo }),
+        card: t("Agentes"),
+        valor: int(r.total.n),
       };
     }
     case "tarefas": {
@@ -105,14 +147,15 @@ function conteudoDa(lista: ListaDoEndereco, dados: Resposta, nomeDe: (id: string
       const r = dados as Extract<Resposta, { linhas: LinhaHoras[] }>;
       // "agentes trabalhando" é o trabalho sem os bots: a linha "Sem factory" não entra aqui
       const linhas = lista.parte === "agentes" ? r.linhas.filter((l) => l.factoryId !== SEM) : r.linhas;
-      const ms = lista.parte === "agentes" ? linhas.reduce((s, l) => s + l.ms, 0) : r.total.ms;
+      const ms = r.total.ms;
+      const centavos = (r.total as typeof r.total & { centavos?: number | null }).centavos;
       const h = ms === null ? null : ms / 3_600_000;
       // menos de uma hora não vira zero: a frase diz "< 1"
       const hTexto = h === null ? t(NO_DATA) : h > 0 && h < 1 ? "< 1" : int(Math.round(h));
       return {
         cabecalho: [t("Factory"), t("Horas de agente")],
         linhas: linhas.map((l) => [nomeDe(l.factoryId), horasDePessoa(l.ms / 3_600_000)]),
-        total: t("Total: {h} h", { h: hTexto }),
+        total: `${t("Total: {h} h", { h: hTexto })}${centavos === undefined || centavos === null ? " · " + t("custo não calculado") : ` · ${usd(centavos * 10_000_000)}`}`,
         card: lista.parte === "agentes" ? t("agentes trabalhando") : t("fora das factories"),
         valor: horasDePessoa(h),
       };
@@ -128,7 +171,8 @@ export function Lista({ tipo, parte }: { tipo: string; parte: string | null }) {
   const factory = useFactory();
   const aviso = useLiveCalmo(15_000);
   const pedido = pedidoDoPeriodo(escolha);
-  const url = lista ? `/api/lista?tipo=${lista.tipo}${lista.parte === "bots" ? "&parte=bots" : ""}&${pedido}${factory ? `&factory=${factory}` : ""}` : null;
+  const aplicaFactory = factory && lista?.parte !== "semVinculo" ? factory : null;
+  const url = lista ? `/api/lista?tipo=${lista.tipo}${lista.parte ? `&parte=${lista.parte}` : ""}&${pedido}${aplicaFactory ? `&factory=${aplicaFactory}` : ""}` : null;
   const busca = useBusca<Resposta>(url, aviso);
   const siglas = useSiglas(lista?.tipo === "tarefas");
   // o nome de cada factory (o endereço só traz o id); "Sem factory" tem nome próprio
@@ -152,8 +196,8 @@ export function Lista({ tipo, parte }: { tipo: string; parte: string | null }) {
   }
 
   const conteudo = busca.data ? conteudoDa(lista, busca.data, nomeDe, siglas) : null;
-  // a fonte é a da janela que já existe; as horas do "agentes" e as dos bots olham cada uma o seu recorte
-  const fonte: Source = { field: CAMPO[lista.tipo], factory: (lista.parte === "bots" ? SEM : factory) ?? undefined, period: escolha.p, from: escolha.de ?? undefined, to: escolha.ate ?? undefined };
+  // a fonte é a janela existente; semVinculo é sempre global.
+  const fonte: Source = { field: CAMPO[lista.tipo], factory: (lista.parte === "semVinculo" ? undefined : factory) ?? undefined, period: escolha.p, from: escolha.de ?? undefined, to: escolha.ate ?? undefined };
   const colunas = conteudo?.cabecalho.length ?? 1;
 
   return (
@@ -175,7 +219,7 @@ export function Lista({ tipo, parte }: { tipo: string; parte: string | null }) {
         </div>
       ) : (
         <div className="rolagem">
-          <table>
+          <table className={lista.tipo === "agentes" ? "lista-agentes" : undefined}>
             <thead>
               <tr>
                 {conteudo.cabecalho.map((c) => (
