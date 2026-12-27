@@ -1,5 +1,4 @@
 import { expect, test } from "vitest";
-import { tempoDoGrupo } from "../../src/server/contas-tarefas";
 import { arvore, montaArvore, type EntradaAgile, type EventoDaTarefa } from "../../src/server/agile/arvore";
 import type { PontosEscritos, RegistroLido } from "../../src/server/agile/registro";
 import type { Tarefa } from "../../src/server/tarefas";
@@ -7,6 +6,10 @@ import type { Painel } from "../../src/server/painel-arquivo";
 import { openDb } from "../../src/server/db";
 import { tmp } from "./helpers";
 import { join } from "node:path";
+import { metricOfRuns } from "../../src/server/metrics";
+import { tarefasDoOrca } from "../../src/server/tarefas";
+import { tempoDoGrupo } from "../../src/server/contas-tarefas";
+import { trechosDasExecucoes, vidasDasExecucoes, perguntasDasExecucoes } from "../../src/server/metrics";
 
 const minuto = 60_000;
 
@@ -15,22 +18,29 @@ test("A-1/B-1/B-3 arvore(db) liga execução sintética ao dispatch externo e so
   try {
     db.raw.exec("DELETE FROM cost_state; DELETE FROM usage; DELETE FROM event; DELETE FROM edge; DELETE FROM run; DELETE FROM item_evento; DELETE FROM meta;");
     const run = db.raw.prepare("INSERT INTO run (id, external_id, source, role, started_at, ended_at, outcome) VALUES (?, ?, 'claude-code', 'worker', ?, ?, 'done')");
-    run.run(1, "root-sintetica", "2026-12-20T09:00:00.000Z", "2026-12-20T13:00:00.000Z");
-    run.run(2, "child-sintetica", "2026-12-20T09:30:00.000Z", "2026-12-20T12:30:00.000Z");
-    db.raw.prepare("INSERT INTO edge (from_id, to_id, kind, evidence, inferred, origin) VALUES (1, 2, 'spawn', 'dispatch ctx_alheio', 0, 'fixture')").run();
-    const event = db.raw.prepare("INSERT INTO event (run_id, ts, type, name, ref, src_path, src_line, read_at, key) VALUES (2, ?, 'message', 'synthetic', NULL, 'fixture', 1, 'fixture', ?)");
-    for (const [i, mins] of [0, 4, 50, 54].entries()) event.run(new Date(Date.parse("2026-12-20T10:00:00.000Z") + mins * minuto).toISOString(), `evt-${i}`);
-    const usage = db.raw.prepare("INSERT INTO usage (source, message_id, run_id, ts, provider, model, input, output, src_path, src_line, read_at, origins) VALUES ('fixture', ?, 2, ?, 'synthetic', 'synthetic-model', 10, 5, 'fixture', 1, 'fixture', '{}')");
-    for (const [i, mins] of [0, 4, 50, 54].entries()) usage.run(`usage-${i}`, new Date(Date.parse("2026-12-20T10:00:00.000Z") + mins * minuto).toISOString());
-    db.raw.prepare("INSERT INTO cost_state (run_id, model, input, output, cost_usd, src_path, src_line) VALUES (2, 'synthetic-model', 40, 20, 0.375, 'fixture', 1)").run();
-    db.raw.prepare("INSERT INTO meta (key, value) VALUES ('orca', ?)").run(JSON.stringify({ chats: {}, worktrees: [], items: [{ uid: "item-filha-sintetica", number: 359, title: "Tarefa sintética", description: null, status: "done", bot: "fixture", createdAt: "2026-12-20T09:00:00.000Z", updatedAt: "2026-12-20T13:00:00.000Z", closedAt: "2026-12-20T13:00:00.000Z", dispatches: [{ ref: "ctx_despacho-outra-tarefa", latest: null, title: "Despacho externo sintético", state: "completed", startedAt: "2026-12-20T09:00:00.000Z", settledAt: "2026-12-20T13:00:00.000Z", pr: null }] }] }));
+    run.run(1, "run-fixture", "2026-12-20T09:00:00.000Z", "2026-12-20T13:00:00.000Z");
+    const event = db.raw.prepare("INSERT INTO event (run_id, ts, type, name, body, ref, src_path, src_line, read_at, key) VALUES (1, ?, 'message', 'user', ?, NULL, 'fixture', 1, 'fixture', ?)");
+    event.run("2026-12-20T09:00:00.000Z", "You are working inside Orca. You are a dispatched worker.\n... --task-id task_synthetic --dispatch-id ctx_a0000359", "request-fixture");
+    const usage = db.raw.prepare("INSERT INTO usage (source, message_id, run_id, ts, provider, model, input, output, cache_write_short, cache_write_long, cache_read, src_path, src_line, read_at, origins) VALUES ('claude-code', ?, 1, ?, 'anthropic', 'claude-sonnet-5-5', ?, ?, 0, 0, 0, 'fixture', 1, 'fixture', '{}')");
+    for (const [i, mins] of [0, 4, 50, 54].entries()) usage.run(`usage-${i}`, new Date(Date.parse("2026-12-20T10:00:00.000Z") + mins * minuto).toISOString(), 1000, 500);
+    db.raw.prepare("INSERT INTO meta (key, value) VALUES ('orca', ?)").run(JSON.stringify({ chats: {}, worktrees: [], items: [
+      { uid: "item-mae-sintetica", number: 358, title: "Mãe sintética", description: null, status: "planned", bot: "fixture", createdAt: "2026-12-20T09:00:00.000Z", updatedAt: "2026-12-20T09:00:00.000Z", closedAt: null, dispatches: [] },
+      { uid: "item-filha-sintetica", number: 359, title: "Filha sintética", description: null, status: "done", bot: "fixture", createdAt: "2026-12-20T09:00:00.000Z", updatedAt: "2026-12-20T13:00:00.000Z", closedAt: "2026-12-20T13:00:00.000Z", dispatches: [{ ref: "ctx_a0000359", latest: null, title: "Despacho externo sintético", state: "completed", startedAt: "2026-12-20T09:00:00.000Z", settledAt: "2026-12-20T13:00:00.000Z", pr: null }] },
+    ] }));
     const itemEvent = db.raw.prepare("INSERT INTO item_evento (item, numero, evento, ordem, em, tipo, quem, dados) VALUES ('item-filha-sintetica', 359, ?, ?, ?, ?, 'fixture', ?)");
     itemEvent.run("e1", 1, "2026-12-20T09:00:00.000Z", "made", JSON.stringify({ status: "planned" }));
     itemEvent.run("e2", 2, "2026-12-20T09:30:00.000Z", "status", JSON.stringify({ from: "planned", to: "done" }));
-    itemEvent.run("e3", 3, "2026-12-20T09:31:00.000Z", "linked", JSON.stringify({ links: ["dispatch:ctx_despacho-outra-tarefa"] }));
+    db.raw.prepare("INSERT INTO item_evento (item, numero, evento, ordem, em, tipo, quem, dados) VALUES ('item-mae-sintetica', 358, 'e3', 3, '2026-12-20T09:31:00.000Z', 'linked', 'fixture', ?)").run(JSON.stringify({ links: ["dispatch:ctx_a0000359"] }));
 
-    const historiaLida = arvore(db).historias.find((h) => h.numero === 359);
-    expect(historiaLida).toMatchObject({ contaExecucao: { origem: "soma", execucoes: 1, trabalhoMs: 4 * minuto, custoUsd: 0.375 } });
+    const tarefas = tarefasDoOrca(db);
+    expect(tarefas.find((t) => t.numero === 358)).toMatchObject({ despachos: [], execucoes: [] });
+    expect(tarefas.find((t) => t.numero === 359)).toMatchObject({ despachos: [{ ref: "ctx_a0000359", execucoes: [1] }] });
+    const metric = metricOfRuns(db, [1]);
+    expect(metric.nanoUsd ?? 0).toBeGreaterThan(0);
+    const trabalho = tempoDoGrupo(trechosDasExecucoes(db, [1]), { inicio: null, fim: null }, vidasDasExecucoes(db, [1], Date.parse("2026-12-27T12:00:00.000Z")), perguntasDasExecucoes(db, [1]));
+    expect(trabalho.trabalhoMs).toBe(8 * minuto);
+    const historiaLida = arvore(db).historias.find((h) => h.numero === 358);
+    expect(historiaLida).toMatchObject({ contaExecucao: { origem: "soma", execucoes: 1, trabalhoMs: trabalho.trabalhoMs, custoUsd: (metric.nanoUsd ?? 0) / 1_000_000_000 } });
   } finally {
     db.close();
   }
@@ -161,7 +171,7 @@ test.each([
   { nome: "depois", em: "2026-12-20T12:01:00.000Z", elegivel: false },
 ])("A-1/B-5 linked usa conta de execuções comprovadas, deduplica run e $nome", ({ em, elegivel }) => {
   const numero = 319;
-  const ref = "ctx_despacho-outra-tarefa";
+  const ref = "ctx_a0000359";
   const inicio = Date.parse("2026-12-20T10:00:00.000Z");
   const execucoes = [
     { runId: "run-fixture-1", despacho: ref, inicio, fim: inicio + 30 * minuto, custoUsd: 0.25 },
