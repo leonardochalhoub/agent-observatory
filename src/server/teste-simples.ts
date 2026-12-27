@@ -5,6 +5,8 @@ import { loadConfig } from "./config";
 const PRAZO_TOTAL_MS = 15 * 60 * 1000;
 const PRAZO_CLI_MS = 12_000;
 const INTERVALO_MS = 1_000;
+// Releituras do transcrito quando o worker já terminou sem texto final (o Codex grava a resposta ~1,5 s depois do worker_done).
+const ESPERAS_RELEITURA_MS = [1_000, 2_000, 3_000, 4_000];
 const ESPECIALISTA_SUPERVISOR = "agentspec:architect:genai-architect";
 
 export interface RegistroTesteSimples {
@@ -355,7 +357,7 @@ export async function executaPergunta(p: {
             workerTerminal = true;
             const estadoFalha = estadosDo(child).find(falhou);
             if (estadoFalha) return falha(`primeiro worker encerrou em estado ${estadoFalha}`);
-            if (!respostaLida) {
+            for (let releitura = 0; !respostaLida; releitura++) {
               try {
                 const read = envelope(await chama(config.orca_bin, ["orchestration", "worker-read", "--dispatch", workerId, "--json"], undefined, PRAZO_CLI_MS, p.signal), "worker-read do primeiro worker");
                 const transcript = textoAssistente(read);
@@ -369,8 +371,10 @@ export async function executaPergunta(p: {
               } catch (erro) {
                 return falha(erroDeCli(erro, "worker-read do primeiro worker", p.signal), p.signal?.aborted ? "cancelado" : "falhou");
               }
-              if (!registro.resposta) return falha("worker terminou sem resposta final legível");
+              if (respostaLida || releitura >= ESPERAS_RELEITURA_MS.length || Date.now() >= prazo) break;
+              await new Promise((resolve) => setTimeout(resolve, Math.min(ESPERAS_RELEITURA_MS[releitura]!, prazo - Date.now())));
             }
+            if (!respostaLida) return falha("worker terminou sem resposta final legível");
           }
         }
       }
