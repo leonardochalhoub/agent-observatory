@@ -20,6 +20,7 @@ const ESCRITORES: Record<string, number> = {
   "src/server/respostas-arquivo.ts": 1, // cache respostas-prontas.json autorizada pela folha (B-2)
   "src/server/vigia.ts": 1, // ligado.json
   "src/app/api/teste-simples/route.ts": 1, // histórico local teste-simples.jsonl
+  "src/app/api/teste-simples/giro/route.ts": 1, // histórico local giro.jsonl, fora do repositório
 };
 const ESCRITA = /(?<![.\w])(?:writeFile|writeFileSync|appendFile|appendFileSync|copyFile|copyFileSync|cp|cpSync|createWriteStream|writeSync|writevSync)\(|(?<![.\w])open(?:Sync)?\([^)\n]*["'](?:a|w|r\+)/g;
 

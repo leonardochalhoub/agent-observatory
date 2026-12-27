@@ -1,24 +1,124 @@
-// F18a giro: quem gira entre as caixas em andamento à vista (src/lib/caixa.ts).
-import { describe, expect, it } from "vitest";
-import { giram, MAX_GIRO } from "../../src/lib/caixa";
+// Giro completo (item 427): a volta mínima pela esteira, só com registros medidos. Nada real aqui.
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, expect, test } from "vitest";
+import { loadPrices } from "../../src/server/pricing";
+import { ETAPAS, argsDoClaude, htmlDoGiro, palavraValida, resumeGiros, rodaGiro, usoDoClaude, type Agente, type RegistroDaEtapa } from "../../src/server/giro";
 
-const no = (id: number, startedAt: string | null) => ({ id, own: { startedAt } });
-const hora = (m: number) => `2026-12-22T18:${String(m).padStart(2, "0")}:00Z`;
+const precos = loadPrices("config/prices.json");
+const saidaCli = (texto: string) => JSON.stringify({
+  type: "result", is_error: false, result: texto, session_id: "sessao-inventada", num_turns: 1,
+  usage: { input_tokens: 1000, output_tokens: 100, cache_read_input_tokens: 2000, cache_creation_input_tokens: 300,
+    cache_creation: { ephemeral_5m_input_tokens: 100, ephemeral_1h_input_tokens: 200 } },
+});
+const usa = (texto: string, papel: "supervisor" | "worker") =>
+  usoDoClaude(saidaCli(texto), { papel, especialista: `giro-${papel}`, modelo: "claude-haiku-5-5", ms: 5, precos, quando: new Date("2026-12-01T12:00:00Z") });
+const agente = (linha = "Hello Teste"): Agente => async (papel) => usa(papel === "supervisor" ? "Escrever a linha." : linha, papel);
+let relogio = 0;
+const agora = () => new Date(Date.UTC(2026, 11, 1, 12, 0, 0) + 10 * relogio++);
+async function roda(a: Agente, palavra = "Aurora") {
+  const registros: RegistroDaEtapa[] = [];
+  await rodaGiro({ id: "g1", palavra, agente: a, grava: (r) => registros.push(r), agora });
+  return { registros, giro: resumeGiros(registros)[0]! };
+}
 
-describe("giram", () => {
-  it("GU-1: até 6, com a raiz primeiro e depois as que começaram por último", () => {
-    const nos = [no(1, hora(0)), ...Array.from({ length: 9 }, (_, i) => no(10 + i, hora(i + 1)))];
-    const todos = new Set(nos.map((n) => n.id));
-    expect(MAX_GIRO).toBe(6);
-    expect([...giram(nos, 1, todos)].sort((a, b) => a - b)).toEqual([1, 14, 15, 16, 17, 18]);
-  });
-  it("GU-2: só entra quem está à vista", () => {
-    const nos = [no(1, hora(0)), no(2, hora(1)), no(3, hora(2))];
-    expect([...giram(nos, 1, new Set([3]))]).toEqual([3]);
-    expect(giram(nos, 1, new Set()).size).toBe(0);
-  });
-  it("GU-3: sem início vai para o fim, com desempate estável", () => {
-    const nos = [...Array.from({ length: 4 }, (_, i) => no(20 + i, null)), ...Array.from({ length: 4 }, (_, i) => no(30 + i, hora(i)))];
-    expect([...giram(nos, 1, new Set(nos.map((n) => n.id)))]).toEqual([33, 32, 31, 30, 23, 22]);
-  });
+test("G-1 palavra: uma só, sem espaço nem controle, até 40", () => {
+  expect(palavraValida("  Aurora  ")).toBe("Aurora");
+  expect(palavraValida("<b>")).toBe("<b>");
+  for (const ruim of ["", "duas palavras", "a\nb", "x".repeat(41), 7, null]) expect(palavraValida(ruim)).toBeNull();
+});
+
+test("G-2 as nove etapas saem em ordem, cada uma com o seu registro", async () => {
+  const { registros, giro } = await roda(agente());
+  expect(ETAPAS).toEqual(["pedido", "spec", "aprova", "plano", "implementa", "verifica", "evidencia", "pr", "release"]);
+  expect(registros.map((r) => r.etapa)).toEqual([...ETAPAS]);
+  expect(registros.every((r) => r.estado === "feita")).toBe(true);
+  expect(giro.estado).toBe("concluido");
+  expect(registros.filter((r) => r.simulado).map((r) => r.etapa)).toEqual(["pr", "release"]);
+  expect(registros.filter((r) => r.agente).map((r) => [r.etapa, r.agente!.papel])).toEqual([["plano", "supervisor"], ["implementa", "worker"]]);
+  expect(registros[2]!.prova).toMatchObject({ modo: "automatica", risco: false });
+  expect(registros[7]!.prova).toMatchObject({ branch: "giro/g1" });
+  expect(registros[8]!.prova).toMatchObject({ publicado: false });
+});
+
+test("G-3 custo = tokens x preço, com escrita e leitura de cache; total soma os agentes", async () => {
+  // haiku 5.5: entrada 0.1, escrita curta 0.125, longa 0.2, leitura 0.01, saída 0.5 (US$ por milhão)
+  const um = (1000 * 0.1 + 100 * 0.125 + 200 * 0.2 + 2000 * 0.01 + 100 * 0.5) / 1e6;
+  const { giro } = await roda(agente());
+  const plano = giro.etapas.find((e) => e.id === "plano")!.agente!;
+  expect(plano.tokens).toEqual({ entrada: 1000, escritaCurta: 100, escritaLonga: 200, leitura: 2000, saida: 100 });
+  expect(plano.chamadas).toBe(1);
+  expect(plano.usd).toBeCloseTo(um, 12);
+  expect(giro.totalUsd).toBeCloseTo(2 * um, 12);
+  expect(giro.totalMs).toBe(giro.etapas.reduce((s, e) => s + e.ms!, 0));
+});
+
+test("G-4 sem contagem não há custo: null, nunca zero nem estimativa", async () => {
+  const semUso: Agente = async (papel) => usoDoClaude(JSON.stringify({ is_error: false, result: "Hello Teste" }), { papel, especialista: "x", modelo: "claude-haiku-5-5", ms: 1, precos, quando: new Date() });
+  const { giro } = await roda(semUso);
+  expect(giro.totalUsd).toBeNull();
+  const a = giro.etapas.find((e) => e.id === "plano")!.agente!;
+  expect([a.usd, a.chamadas, a.tokens.entrada]).toEqual([null, null, null]);
+  expect(a.semCusto).toBeTruthy();
+  expect(htmlDoGiro(giro)).toContain("sem registro");
+});
+
+test("G-5 verificação reprova linha errada e para antes da evidência", async () => {
+  const { registros, giro } = await roda(agente("Olá"));
+  expect(registros.at(-1)).toMatchObject({ etapa: "verifica", estado: "falhou" });
+  expect(giro.estado).toBe("falhou");
+  expect(giro.etapas.find((e) => e.id === "pr")).toMatchObject({ estado: "sem registro", ms: null });
+});
+
+test("G-6 agente que falha grava a etapa como falha e não segue", async () => {
+  const { registros } = await roda(async () => { throw new Error("sem CLI"); });
+  expect(registros.map((r) => [r.etapa, r.estado]).at(-1)).toEqual(["plano", "falhou"]);
+  expect(() => usoDoClaude("não é json", { papel: "worker", especialista: "x", modelo: "m", ms: 1, precos, quando: new Date() })).toThrow();
+  expect(() => usoDoClaude(JSON.stringify({ is_error: true, result: "x" }), { papel: "worker", especialista: "x", modelo: "m", ms: 1, precos, quando: new Date() })).toThrow();
+});
+
+test("G-7 o HTML tem Hello Teste, a palavra escapada, os metadados e os simulados", async () => {
+  const { giro } = await roda(agente(), `<img/src=x>"'&`);
+  const html = htmlDoGiro(giro);
+  expect(html).not.toContain("<img");
+  expect(html).toContain("&lt;img/src=x&gt;&quot;&#39;&amp;");
+  for (const parte of ["Hello Teste", "g1", "claude-haiku-5-5", "PR simulado", "Release simulado", "Tokens", "Chamadas", "Total"]) expect(html).toContain(parte);
+  expect(html).not.toMatch(/<script/i);
+});
+
+test("G-8 o comando do agente é o mais enxuto: haiku, sem ferramenta, sem MCP, especialista declarado", () => {
+  for (const papel of ["supervisor", "worker"] as const) {
+    const args = argsDoClaude(papel);
+    expect(args.join(" ")).toContain("--model claude-haiku-5-5");
+    expect(args[args.indexOf("--tools") + 1]).toBe("");
+    expect(args[args.indexOf("--setting-sources") + 1]).toBe("");
+    expect(args).toContain("--strict-mcp-config");
+    expect(args[args.indexOf("--agent") + 1]).toBe(`giro-${papel}`);
+    expect(JSON.parse(args[args.indexOf("--agents") + 1]!)[`giro-${papel}`].prompt).toBeTruthy();
+  }
+});
+
+// a rota, com o CLI falso: grava fora do repositório e serve o HTML
+let pasta = "";
+beforeEach(() => { pasta = mkdtempSync(join(tmpdir(), "giro-")); process.env.OBS_GIRO_REGISTRO = join(pasta, "giro.jsonl"); process.env.OBS_GIRO_CLAUDE = join(pasta, "nao-existe"); });
+afterEach(() => { rmSync(pasta, { recursive: true, force: true }); delete process.env.OBS_GIRO_REGISTRO; delete process.env.OBS_GIRO_CLAUDE; });
+const pede = (corpo: unknown, origem = "http://127.0.0.1:4317") =>
+  new Request("http://127.0.0.1:4317/api/teste-simples/giro", { method: "POST", headers: { origin: origem, "content-type": "application/json" }, body: JSON.stringify(corpo) });
+
+test("G-9 a rota recusa origem e palavra ruins, registra a falha do CLI e devolve o HTML", async () => {
+  const rota = await import("../../src/app/api/teste-simples/giro/route");
+  expect((await rota.POST(pede({ palavra: "Aurora" }, "http://outro.invalid"))).status).toBe(403);
+  expect((await rota.POST(pede({ palavra: "duas palavras" }))).status).toBe(400);
+  const resposta = await rota.POST(pede({ palavra: "Aurora" }));
+  expect(resposta.status).toBe(200);
+  const { giro } = await resposta.json();
+  expect(giro.estado).toBe("falhou");
+  expect(readFileSync(join(pasta, "giro.jsonl"), "utf8").trim().split("\n")).toHaveLength(4);
+  const lista = await (await rota.GET(new Request("http://127.0.0.1:4317/api/teste-simples/giro"))).json();
+  expect(lista.giros[0].id).toBe(giro.id);
+  const html = await rota.GET(new Request(`http://127.0.0.1:4317/api/teste-simples/giro?html=${giro.id}`));
+  expect(html.headers.get("content-type")).toContain("text/html");
+  expect(html.headers.get("content-security-policy")).toContain("default-src 'none'");
+  expect((await rota.GET(new Request("http://127.0.0.1:4317/api/teste-simples/giro?html=nada"))).status).toBe(404);
 });
