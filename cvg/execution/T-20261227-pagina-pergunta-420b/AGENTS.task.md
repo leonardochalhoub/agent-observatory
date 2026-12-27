@@ -4,7 +4,7 @@
 
 - **Spec (canonical):** `cvg/tasks/T-20261227-pagina-pergunta-420b.md`
 - **Contract:** `cvg/execution/T-20261227-pagina-pergunta-420b/execution-profile.yaml`
-- **Epoch:** `T-20261227-pagina-pergunta-420b@2f99b81a26eb`
+- **Epoch:** `T-20261227-pagina-pergunta-420b@a95ad11bef08`
 - **Project conventions:** `CLAUDE.md` (read it once; it is the router)
 
 ## Goal
