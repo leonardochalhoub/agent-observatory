@@ -128,7 +128,7 @@ export async function POST(request: Request): Promise<Response> {
   try {
     let registro: RegistroTesteSimples;
     try {
-      registro = await executaPergunta({ id: inicial.id, em: inicial.em, pergunta, signal: request.signal });
+      registro = await executaPergunta({ id: inicial.id, em: inicial.em, pergunta, signal: request.signal, aoAndar: grava });
     } catch (erro) {
       registro = registroDaFalha(pergunta, erro);
     }
