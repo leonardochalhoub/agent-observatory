@@ -44,6 +44,13 @@ tests:
 signed_off_by: supervisor:Teo
 signed_off_at: 2026-12-27T15:32:41Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:4e04cb9cbb6a7321468dc8bf07ab270271c5733c7ebd3aefa4146e6082aaf4c3
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-27T15:58:51Z
+accepted_tier: 1
+accepted_attempt_id: 2b9fc09e-c99d-4015-909c-e28552a6442a
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:4e04cb9cbb6a7321468dc8bf07ab270271c5733c7ebd3aefa4146e6082aaf4c3
+acceptance_record_digest: sha256:b543447ce136564d0942cf325798306e1c3dc1a4dddbc60cf1e57ab95cc67b3c
 ---
 Papel: worker Rui | frontend-developer.
 
