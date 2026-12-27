@@ -42,9 +42,10 @@ tests:
   paths:
     - tests/unit/tempo-real-dados359.spec.ts
     - tests/e2e/tempo-real-cabecalho.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Amélia
+signed_off_at: 2026-12-27T09:47:09Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:7a6642ff6cb86342a4aa606cda88e06826af95abad56950b9986b37f5ce9ac05
 ---
 Papel: worker Rui | especialista-telas.
 
