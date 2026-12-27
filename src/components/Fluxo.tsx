@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentProps, type CSSProperties } from "react";
 import { t, type Chave } from "@/lib/idioma";
 import type { Etapa, IdEtapa, RespostaFluxo } from "@/lib/fluxo";
 import { balaoAnda, estadoNaEtapa, ETAPAS_DO_PERCURSO, horaDeSaoPaulo, ligacaoProvada, type EstadoNaEtapa, type PassoDaPergunta } from "@/lib/percurso";
@@ -220,6 +220,30 @@ function Lista({ id, nome, etapa, fechar, siglas, percurso }: { siglas: Chaves; 
   );
 }
 
+/** A faixa do SUPERVISOR: o botão que abre a lista e, ao lado, cada tarefa que está com ele, como link para a página dela. Os links ficam fora do botão. */
+export function FaixaSupervisor({ etapa, siglas, botao }: { etapa: Etapa; siglas: Chaves; botao: ComponentProps<"button"> }) {
+  return (
+    <div className="fluxo-supervisor">
+      <button {...botao} className="fluxo-supervisor-abre">
+        <strong>{t("Com o SUPERVISOR")}</strong>
+        <span className="fluxo-sub">{t("em andamento, sem passo gravado que diga a fase")}</span>
+        <Numero etapa={etapa} unidade={["tarefa", "tarefas"]} />
+      </button>
+      {etapa.itens.map((item, i) => {
+        if (!item.href) return null;
+        const numero = item.href.match(/^\/tarefas\/(\d+)/)?.[1];
+        const texto = numero ? (siglas[numero] ?? numero) : item.texto;
+        const rotulo = `${texto}: ${item.texto}`;
+        return (
+          <a key={i} className="fluxo-supervisor-tarefa" href={item.href} aria-label={rotulo} title={rotulo}>
+            {texto}
+          </a>
+        );
+      })}
+    </div>
+  );
+}
+
 /** O fluxo da Factory ao vivo: as raias, as etapas com o que há em cada uma e a lista da etapa escolhida. Com `percurso`, mostra por onde a pergunta passou. */
 export function Fluxo({ factory, percurso }: { factory?: string; percurso?: { passos: PassoDaPergunta[]; soTeste: boolean } }) {
   const passos = percurso?.passos ?? [];
@@ -297,11 +321,7 @@ export function Fluxo({ factory, percurso }: { factory?: string; percurso?: { pa
       <>
         {/* a tarefa em andamento sem passo que diga a fase: fica fora do mapa, entre o cabeçalho e ele */}
         {!percurso && (
-          <button {...botao("supervisor")} className="fluxo-supervisor">
-            <strong>{t("Com o SUPERVISOR")}</strong>
-            <span className="fluxo-sub">{t("em andamento, sem passo gravado que diga a fase")}</span>
-            <Numero etapa={etapas.supervisor} unidade={["tarefa", "tarefas"]} />
-          </button>
+          <FaixaSupervisor etapa={etapas.supervisor} siglas={siglas} botao={botao("supervisor")} />
         )}
         <div className="fluxo-rola">
           <div className="fluxo-palco">
