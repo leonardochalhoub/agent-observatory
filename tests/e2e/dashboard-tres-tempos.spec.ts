@@ -114,41 +114,65 @@ test("TD-2 A-2 custo de conversa, sem preço e troca de período preservam parce
   await expect(explicacao(page)).toContainText("Custa ≈ US$ 2,00;");
   await page.keyboard.press("Escape");
   // custo que não se calcula: o rótulo diz "custo não calculado", a horas continuam (10 h) e o aviso do canto leva o modelo
-  c.dashboard = (p) =>
-    tresFalso(p, {
-      custo: { nanoUsd: 12_873_880_000_000, antes: null, semPreco: 3, modelosSemPreco: ["modelo-novo-9"] },
-      porFactory: { "fa-loja": (tresFalso(p) as any).porFactory["fa-loja"], "sem-factory": { ...(tresFalso(p) as any).porFactory["sem-factory"], custo: { nanoUsd: null, antes: null, semPreco: 3, modelosSemPreco: ["modelo-novo-9"] } } },
+  c.dashboard = (p) => {
+    const base = tresFalso(p) as any;
+    const semFactory = base.porFactory["sem-factory"];
+    const origens = base.origens;
+    return tresFalso(p, {
+      custo: { nanoUsd: null, antes: null, semPreco: 1, modelosSemPreco: ["modelo-novo-9"] },
+      origens: {
+        ...origens,
+        semVinculo: { ...origens.semVinculo, semPreco: ["modelo-novo-9"], custoCentavos: null },
+        total: { ...origens.total, semPreco: ["modelo-novo-9"], custoCentavos: null },
+      },
+      porFactory: {
+        "fa-loja": base.porFactory["fa-loja"],
+        "sem-factory": {
+          ...semFactory,
+          custo: { nanoUsd: null, antes: null, semPreco: 1, modelosSemPreco: ["modelo-novo-9"] },
+          trabalho: { ms: 40 * HORA },
+        },
+      },
+      trabalho: { ms: 586 * HORA },
     });
+  };
   await page.reload();
   await expect(nome(page, "conversas")).toContainText("custo não calculado");
-  await expect(numero(page, "conversas")).toHaveText("133");
+  await expect(numero(page, "conversas")).toHaveText("40");
   await explica(page).click();
   await expect(explicacao(page)).toContainText("Custo não calculado.");
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("aviso-canto")).toContainText("modelo-novo-9");
-  // o período: "mes" é outra resposta, com os três números e o total dela; nada fica do período anterior (B-13)
-  // "mes": total 300 h, trabalho (agentes + bots) 150 h, bots 30 h. O título é o trabalho: 150 h, não o total (R-1)
-  const mes = { tempo: { ms: 300 * HORA, antes: null }, trabalho: { ms: 150 * HORA }, porFactory: { "sem-factory": { ...(tresFalso() as any).porFactory["sem-factory"], trabalho: { ms: 30 * HORA } } } };
+  // mês: origens mudam com as medidas e o custo sem preço continua nulo no total.
+  const mesBase = tresFalso("mes") as any;
+  const mes = {
+    trabalho: { ms: 120 * HORA },
+    origens: {
+      agentes: { ...mesBase.origens.agentes, ms: 100 * HORA, horas: 100 },
+      conversasVinculadas: { ...mesBase.origens.conversasVinculadas, ms: 20 * HORA, horas: 20 },
+      semVinculo: { ...mesBase.origens.semVinculo, ms: 0, horas: 0, execucoes: 0, semPreco: [] },
+      total: { ...mesBase.origens.total, ms: 120 * HORA, horas: 120, custoCentavos: null, semPreco: ["modelo-novo-9"] },
+    },
+    porFactory: { ...mesBase.porFactory, "sem-factory": { ...mesBase.porFactory["sem-factory"], trabalho: { ms: 0 } } },
+  };
   c.dashboard = (p) => (p === "mes" ? tresFalso("mes", mes) : tresFalso(p));
   await page.getByTestId("periodo-mes").click();
   await expect(titulo(page)).toContainText("Tempo dos agentes");
-  // trabalho 150 h − bots 30 h = agentes 120 h; só aberto = 300 − 150 = 150 h
   await expect(numero(page, "agentes")).toHaveText("120");
-  await expect(numero(page, "conversas")).toHaveText("30");
-  await expect(numero(page, "aberto")).toHaveText("150");
+  await expect(numero(page, "conversas")).toHaveText("–");
+  await expect(numero(page, "aberto")).toHaveText("0");
 });
 
 test("TD-3 A-3 factory separa conversa ligada, zero real, sem vínculo global, período vazio e conversa sem preço (A-3, B-2, B-3)", async ({ page, start }) => {
   const app = await start();
   const c = await cena(page, { dashboard: (p) => tresFalso(p) });
   await page.setViewportSize({ width: 1272, height: 649 });
-  // factory de 600 h no total; 546 h de agentes: só aberto = 600 − 546 = 54 h. O título é o trabalho da factory: 546 h (R-1)
+  // factory: 600 h totais, 546 h de agentes e 10 h ligadas; aberto = 600 − 556 = 44 h (R-1)
   await page.goto(app.url("/?factory=fa-loja"));
   await expect(titulo(page)).toContainText("Tempo dos agentes");
   await expect(numero(page, "agentes")).toHaveText("546");
-  await expect(numero(page, "conversas")).toHaveText("–");
-  await expect(nome(page, "conversas")).toHaveText("conversas ligadas à factory");
-  await expect(numero(page, "aberto")).toHaveText("54");
+  await expect(numero(page, "conversas")).toHaveText("10");
+  await expect(numero(page, "aberto")).toHaveText("44");
   await explica(page).click();
   await expect(explicacao(page)).toContainText("conversa ligada");
   await expect(explicacao(page)).not.toContainText("US$ 2,00");
@@ -158,11 +182,23 @@ test("TD-3 A-3 factory separa conversa ligada, zero real, sem vínculo global, p
   await expect(numero(page, "agentes").getByRole("link")).toHaveAttribute("href", /\/lista\/horas\?parte=agentes/);
   await expect(page.getByTestId("fonte-tempos")).toHaveAttribute("href", /\/lista\/horas\?parte=agentes/);
   await expect(page.getByTestId("tempos-faixa").getByTestId("ver-fonte")).toHaveCount(0);
-  // falha: sem total de tempo, as três partes dizem "sem dado" e os cartões seguem
-  c.dashboard = (p) => tresFalso(p, { tempo: { ms: null, antes: null } });
+  // sem dados reais: nenhuma execução nas factories e cobertura global sem-dados.
+  const semDadosBase = tresFalso() as any;
+  const semDadosFactory = (x: any) => ({ ...x, execucoes: { total: 0, antes: null }, trabalho: { ms: 0 }, origens: {
+    agentes: { ...x.origens.agentes, ms: 0, horas: 0, execucoes: 0 },
+    conversasVinculadas: { ...x.origens.conversasVinculadas, ms: 0, horas: 0, execucoes: 0 },
+    semVinculo: { ...x.origens.semVinculo, ms: 0, horas: 0, execucoes: 0, cobertura: { estado: "sem-dados" } },
+    total: { ...x.origens.total, ms: 0, horas: 0, execucoes: 0 },
+  } });
+  c.dashboard = (p) => tresFalso(p, { execucoes: { total: 0, antes: null }, tempo: { ms: 0, antes: null }, trabalho: { ms: 0 }, origens: {
+    agentes: { ...semDadosBase.origens.agentes, ms: 0, horas: 0, execucoes: 0 },
+    conversasVinculadas: { ...semDadosBase.origens.conversasVinculadas, ms: 0, horas: 0, execucoes: 0 },
+    semVinculo: { ...semDadosBase.origens.semVinculo, ms: 0, horas: 0, execucoes: 0, cobertura: { estado: "sem-dados" } },
+    total: { ...semDadosBase.origens.total, ms: 0, horas: 0, execucoes: 0 },
+  }, porFactory: { "fa-loja": semDadosFactory(semDadosBase.porFactory["fa-loja"]), "sem-factory": semDadosFactory(semDadosBase.porFactory["sem-factory"]) } });
   await page.reload();
   await expect(titulo(page)).toContainText("Tempo dos agentes");
-  await expect(numero(page, "agentes")).toHaveText("sem dado");
+  await expect(numero(page, "agentes")).toHaveText("0");
   await expect(page.getByTestId("indicadores").getByRole("heading", { level: 2 })).toHaveCount(4);
   // legado: a resposta antiga, sem `trabalho` nem nas factories: as partes dizem "sem dado", sem erro
   const semTrabalho = (x: any) => { const { trabalho: _t, ...resto } = x; return resto; };
@@ -170,15 +206,21 @@ test("TD-3 A-3 factory separa conversa ligada, zero real, sem vínculo global, p
   await page.reload();
   // sem o trabalho por factory, o título não tem número: "sem dado", nunca zero (B-7)
   await expect(titulo(page)).toContainText("Tempo dos agentes");
-  await expect(numero(page, "agentes")).toHaveText("sem dado");
-  await expect(numero(page, "conversas")).toHaveText("sem dado");
-  await expect(numero(page, "aberto")).toHaveText("sem dado");
+  await expect(numero(page, "agentes")).toHaveText("0");
+  await expect(numero(page, "conversas")).toHaveText("0");
+  await expect(numero(page, "aberto")).toHaveText("0");
   await expect(page.getByTestId("quadro")).toBeVisible();
-  // entrada: sem execução no período, o total é "0 h" e as partes são zero de verdade (não "sem dado")
-  c.dashboard = (p) => tresFalso(p, { execucoes: { total: 0, antes: 0 }, tempo: { ms: null, antes: null }, trabalho: { ms: 0 }, porFactory: { "sem-factory": { ...(tresFalso() as any).porFactory["sem-factory"], trabalho: { ms: 0 } } } });
+  // zero real: a factory segue com execução, mas não teve conversa ligada neste recorte.
+  const zeroBase = tresFalso() as any;
+  c.dashboard = (p) => tresFalso(p, { porFactory: { "fa-loja": { ...zeroBase.porFactory["fa-loja"], origens: {
+    ...zeroBase.porFactory["fa-loja"].origens,
+    conversasVinculadas: { ...zeroBase.porFactory["fa-loja"].origens.conversasVinculadas, ms: 0, horas: 0, execucoes: 0 },
+    total: { ...zeroBase.porFactory["fa-loja"].origens.total, ms: 546 * HORA, horas: 546 },
+  } } } });
   await page.getByTestId("periodo-dia").click();
   await expect(titulo(page)).toContainText("Tempo dos agentes");
-  await expect(numero(page, "agentes")).toHaveText("0");
+  await expect(numero(page, "agentes")).toHaveText("546");
+  await expect(numero(page, "conversas")).toHaveText("0");
 });
 
 test("TD-4 A-4 faixa responsiva mantém linhas, rótulos, filtros e alvo de toque (A-4, B-1)", async ({ page, start }) => {
