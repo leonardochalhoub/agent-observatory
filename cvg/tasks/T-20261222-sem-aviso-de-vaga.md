@@ -58,9 +58,9 @@ Retirar o aviso de vaga livre do Quadro sem espaço residual, preservando o resu
 
 ## Behavior
 
-- **B-1** [pedido: "essa linha não está legal, retire-a"] Com vagas livres na resposta, em pt/es/en, não aparece nenhuma linha de vaga livre (A-1, eval_2).
-- **B-2** [pedido: "essa linha não está legal, retire-a"] Com 5 de 7 vagas ocupadas, o resumo continua visível com o texto correto em pt/es/en (A-1, eval_2).
-- **B-3** [pedido: "essa linha não está legal, retire-a"] A remoção da linha não deixa espaço residual e o cartão segue visível no fluxo do Quadro (A-1, eval_2).
+- **B-1** [pedido: "essa linha não está legal, retire-a"] Com vagas livres na resposta, em pt/es/en, não aparece nenhuma linha de vaga livre (A-1, FV-1 e FV-2; eval_2).
+- **B-2** [pedido: "essa linha não está legal, retire-a"] Com 5 de 7 vagas ocupadas, o resumo continua visível com o texto correto em pt/es/en (A-1, FV-1 e FV-2; eval_2).
+- **B-3** [pedido: "essa linha não está legal, retire-a"] A remoção da linha não deixa espaço residual e o cartão segue visível no fluxo do Quadro (A-1, FV-1 e FV-2; eval_2).
 - **B-4** [pedido: "essa linha não está legal, retire-a"] A lógica de fila permanece inalterada: quando a capacidade libera, a próxima tarefa elegível pode iniciar; nenhum arquivo da fila muda (eval_1).
 
 ## Bordas
@@ -85,7 +85,7 @@ eval_2() {
   npm run build 2>&1 | tail -40 || return 1
   git restore -- next-env.d.ts
   export LD_LIBRARY_PATH="/home/leochalhoub/miniconda3/envs/dev-env/lib"
-  flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/fila-vagas.spec.ts -g FV-1
+  flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/fila-vagas.spec.ts -g FV-
 }
 ```
 
@@ -101,7 +101,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 120
   - id: eval_2
-    description: "A-1: ausência do aviso e resumo nos três idiomas"
+    description: "A-1 e FV-2: ausência do aviso e resumo nos três idiomas e larguras estreitas; FV-3 legado"
     runnable: bash
     check_type: deterministic
     verifies: [B-1, B-2, B-3]

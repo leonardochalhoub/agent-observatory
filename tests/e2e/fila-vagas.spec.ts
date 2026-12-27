@@ -12,14 +12,14 @@ const VAGAS = {
   motivo: "abrindo",
   motivoDesde: "2026-12-22T21:53:00.000Z",
 };
-const TEXTO: Record<Idioma, { resumo: string; primeira: string; atraso: string }> = {
+const TEXTO: Record<Idioma, { resumo: string }> = {
   pt: { resumo: "5 de 7 vagas ocupadas" },
   es: { resumo: "5 de 7 puestos ocupados" },
   en: { resumo: "5 of 7 slots taken" },
 };
 const com = (vagas: unknown) => (p: string) => ({ ...quadroFalso(p), vagas });
 
-test("FV-1: vaga livre não deixa linha nem espaço residual e preserva resumo, nos três idiomas", async ({ browser, start }) => {
+test("FV-1 A-1: vaga livre não deixa linha nem espaço residual e preserva resumo, nos três idiomas", async ({ browser, start }) => {
   const app = await start();
   for (const i of ["pt", "es", "en"] as const) {
     const page = await abreTelaEm(browser, app.url("/"), i, {
@@ -39,14 +39,15 @@ test("FV-1: vaga livre não deixa linha nem espaço residual e preserva resumo, 
   }
 });
 
-test("FV-2: a 984 e a 390 as linhas aparecem sem a página rolar de lado; sem motivo nem hora, diz o que falta", async ({ page, start }) => {
+test("FV-2: sem aviso e com resumo em 984 e 390, sem rolagem lateral", async ({ page, start }) => {
   const app = await start();
   await page.clock.setFixedTime(new Date(AGORA));
   await cena(page, { quadro: com({ ...VAGAS, motivo: null, motivoDesde: null, vazias: [{ desde: null, atrasada: false }] }) });
   await page.goto(app.url("/"));
   for (const [width, height] of [[984, 662], [390, 780]] as const) {
     await page.setViewportSize({ width, height });
-    await expect(page.getByTestId("vaga-vazia"), `${width}`).toHaveText("Vaga livre, sem a hora: motivo não registrado pela fila");
+    await expect(page.getByTestId("vagas-resumo"), `${width}`).toHaveText(TEXTO.pt.resumo);
+    await expect(page.getByTestId("vaga-vazia"), `${width}`).toHaveCount(0);
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth), { message: `${width}` }).toBeLessThanOrEqual(0);
   }
 });
