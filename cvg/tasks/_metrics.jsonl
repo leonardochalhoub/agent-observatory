@@ -617,3 +617,4 @@
 {"acceptance_record_digest":"sha256:21881b58a48fa34e2b5bac82fa889e8769abb04bbb816ac5d9fc2d08aac35266","acceptance_tier":1,"attempt_id":"ab07b537-8f21-4496-a5c8-3ef1d5e50c9c","author":"leochalhoub","event":"accepted","schema_version":1,"task":"T-20261227-percurso-designer-420","ts":"2026-12-27T17:01:47Z"}
 {"schema_version":1,"ts":"2026-12-27T17:12:17Z","task":"T-20261227-pagina-pergunta-420b","event":"created","author":"leochalhoub","source":"(none)","effort":"S","agent":"any"}
 {"acceptance_record_digest":"sha256:d798007b535b61d3d78f451b49bcc1a21835c221ea31fbbbbecffa29f93a7322","acceptance_tier":1,"attempt_id":"9e57ab55-2acb-4085-8c37-ac6eb17fda78","author":"leochalhoub","event":"accepted","schema_version":1,"task":"T-20261227-pagina-pergunta-420b","ts":"2026-12-27T17:50:27Z"}
+{"schema_version":1,"ts":"2026-12-27T17:56:24Z","task":"T-20261227-pagina-pergunta-420c","event":"created","author":"leochalhoub","source":"(none)","effort":"XS","agent":"any"}
