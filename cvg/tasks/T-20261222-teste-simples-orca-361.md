@@ -35,6 +35,13 @@ signed_off: true
 signed_off_by: dono:item-360:e5211
 signed_off_at: 2026-12-27T02:58:03Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:ffc8f6952df201b9f578138fe777eaeb83e1f1ee2cd935bf9caee2efd21696db
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-27T03:12:20Z
+accepted_tier: 1
+accepted_attempt_id: a01657a1-ac24-40ca-b53c-9b3fa7790e3a
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:ffc8f6952df201b9f578138fe777eaeb83e1f1ee2cd935bf9caee2efd21696db
+acceptance_record_digest: sha256:bce31aed687affbe231e309f4bf9aa418dbaa0877c0c878f140b4f81bfe898bf
 ---
 Papel: worker Lia | especialista-dados-ts.
 
