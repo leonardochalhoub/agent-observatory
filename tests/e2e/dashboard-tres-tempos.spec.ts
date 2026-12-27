@@ -1,5 +1,5 @@
 // Tarefa 380 folha tempos-cartao, A-1 a A-4; geometria herdada de Tarefa 312 (SPEC_F100 v3): faixa de uma linha em largura toda,
-// abaixo dos quatro cartões, com três partes (agentes, fora das factories, tempo só aberto), barra de 4 px e um "?" que explica.
+// abaixo dos quatro cartões, com agentes, conversas, total e tempo aberto separado; barra de 4 px e ajuda.
 // Dados inventados (fa-loja, sem-factory): a resposta de `/api/dashboard` é falsa (`cena`). Cada número tem a conta ao lado (hora = 3.600.000 ms).
 // Seis casos, cada um com a própria carga de página, para caber no orçamento de navegador da folha (até 3 min com os antigos).
 import AxeBuilder from "@axe-core/playwright";
@@ -9,9 +9,8 @@ import { cena, dashboardFalso } from "./dashboard-cena";
 import { abreTelaEm } from "./idioma-tela";
 
 const HORA = 3_600_000;
-// Fixture A-1: agentes 546 h (54600¢), conversa ligada 0 h, sem vínculo 133 h (200¢), total 679 h (54800¢); execuções 7. Tempo aberto 1.340 h fica fora.
-// O título soma só o trabalho: 546 + 133 = 679 h. O parado (1.340 h) fica à vista, separado, e de fora da soma.
-// Total do período: 546 + 133 + 1.340 = 2.019 h = 2.019 × 3.600.000 ms.
+// Fixture A-1: agentes 546 h/54600¢; conversa ligada 10 h/100¢; sem vínculo 123 h/100¢; conversas 133 h/200¢; total 679 h/54800¢.
+// Tempo aberto 1.340 h fica separado. Soma verificável: 546 + 10 + 123 = 679 h; custos 54600 + 100 + 100 = 54800¢.
 const TOTAL = 2019 * HORA;
 const AGENTES = 546 * HORA;
 const BOTS = 133 * HORA;
@@ -19,13 +18,14 @@ const BOTS = 133 * HORA;
 /** Resposta de `/api/dashboard` com a conta acima. "fa-loja": 546 h de agentes em 600 h no total (54 h abertas). "sem-factory": 133 h de bots em 1.419 h (1.286 h abertas). 600 + 1.419 = 2.019 h. */
 function tresFalso(periodo = "semana", muda: Record<string, unknown> = {}) {
   const origem = (ms: number | null, custoCentavos: number | null, estado = ms === null ? "sem-dados" : "com-dados") => ({ ms, custoCentavos, semPreco: 0, execucoes: ms === null ? 0 : 1, cobertura: { estado } });
+  const glob = { agentes: origem(546 * HORA, 54600), conversasVinculadas: origem(10 * HORA, 100), semVinculo: origem(123 * HORA, 100, "sem-vinculo"), total: origem(679 * HORA, 54800) };
   return dashboardFalso(periodo, {
     tempo: { ms: TOTAL, antes: null },
     trabalho: { ms: AGENTES + BOTS },
     custo: { nanoUsd: 12_000_000_000, antes: null, semPreco: 0, modelosSemPreco: [] },
-    origens: { agentes: origem(546 * HORA, 54600), conversasVinculadas: origem(0, 0, "zero"), semVinculo: origem(133 * HORA, 200, "sem-vinculo"), total: origem(679 * HORA, 54800) },
+    origens: glob,
     porFactory: {
-      "fa-loja": { custo: { nanoUsd: 10_000_000_000, antes: null, semPreco: 0, modelosSemPreco: [] }, execucoes: { total: 5, antes: null }, tempo: { ms: 600 * HORA, antes: null }, aceite: { aceitas: 1, total: 2, antes: null }, origens: { agentes: origem(546 * HORA, 54600), conversasVinculadas: origem(0, 0, "zero"), semVinculo: origem(0, 0, "zero"), total: origem(546 * HORA, 54600) } },
+      "fa-loja": { custo: { nanoUsd: 10_000_000_000, antes: null, semPreco: 0, modelosSemPreco: [] }, execucoes: { total: 5, antes: null }, tempo: { ms: 600 * HORA, antes: null }, aceite: { aceitas: 1, total: 2, antes: null }, origens: { agentes: origem(546 * HORA, 54600), conversasVinculadas: origem(10 * HORA, 100), semVinculo: origem(0, 0, "zero"), total: origem(556 * HORA, 54700) } },
       "sem-factory": { custo: { nanoUsd: 2_000_000_000, antes: null, semPreco: 0, modelosSemPreco: [] }, execucoes: { total: 2, antes: null }, tempo: { ms: 1419 * HORA, antes: null }, aceite: { aceitas: 0, total: 0, antes: null }, origens: { agentes: origem(0, 0, "zero"), conversasVinculadas: origem(0, 0, "zero"), semVinculo: origem(133 * HORA, 200, "sem-vinculo"), total: origem(133 * HORA, 200) } },
     },
     ...muda,
@@ -34,9 +34,9 @@ function tresFalso(periodo = "semana", muda: Record<string, unknown> = {}) {
 
 const faixa = (page: Page) => page.getByTestId("tempos-faixa");
 const titulo = (page: Page) => faixa(page).getByRole("heading", { level: 2 });
-const bloco = (page: Page, id: "agentes" | "bots" | "aberto") => page.getByTestId(`tempo-${id}`);
-const numero = (page: Page, id: "agentes" | "bots" | "aberto") => bloco(page, id).locator(".tempo-numero");
-const nome = (page: Page, id: "agentes" | "bots" | "aberto") => bloco(page, id).locator(".tempo-nome");
+const bloco = (page: Page, id: "agentes" | "conversas" | "semVinculo" | "total" | "aberto") => page.getByTestId(`tempo-${id}`);
+const numero = (page: Page, id: "agentes" | "conversas" | "semVinculo" | "total" | "aberto") => bloco(page, id).locator(".tempo-numero");
+const nome = (page: Page, id: "agentes" | "conversas" | "semVinculo" | "total" | "aberto") => bloco(page, id).locator(".tempo-nome");
 const explica = (page: Page) => page.getByRole("button", { name: "Explicar os três tempos" });
 const explicacao = (page: Page) => page.getByTestId("tempo-explicacao");
 const alturaDaFaixa = (page: Page) => faixa(page).evaluate((e) => e.getBoundingClientRect().height);
@@ -51,7 +51,10 @@ test("TD-1 A-1 sem factory agentes + conversa sem vínculo fecham em horas e cen
   await expect(titulo(page)).toHaveText("Tempo dos agentes · 679 h");
   await expect(titulo(page)).not.toContainText("2.019");
   await expect(nome(page, "agentes")).toHaveText("agentes trabalhando · custa ≈ US$ 10,00");
-  await expect(nome(page, "bots")).toHaveText("fora das factories · custa ≈ US$ 2,00");
+  await expect(numero(page, "conversas")).toHaveText("133");
+  await expect(numero(page, "semVinculo")).toHaveText("123");
+  await expect(numero(page, "total")).toHaveText("679");
+  await expect(nome(page, "conversas")).toContainText("custa");
   await expect(nome(page, "aberto")).toHaveText("tempo só aberto · não custa");
   // 546 + 133 = 679 é o título; o parado aparece à parte, fora da soma (A-1)
   await expect(numero(page, "agentes")).toHaveText("546");
