@@ -65,7 +65,7 @@ function Cabecalho({ run }: { run: string }) {
         <span data-testid="cab-tempo">
           {t("Início real")}: <time dateTime={inicio ?? undefined}>{num("inicio", inicio, dateTime(inicio))}</time> · {t("Fim")}: <time dateTime={fim ?? undefined}>{num("fim", fim, dateTime(fim))}</time> · {t("Decorrido")}: {num("duracao", ms, duration(ms))}
         </span>
-        {tempo && <ResumoDoTempo tempo={tempo} />}
+        {tempo && <ResumoDoTempo tempo={tempo} runs={totalRuns} />}
         <span data-testid="cab-contagem">{equipe}</span>
         {/* um nó só: o total já está no nó, não se repete aqui; a nota da estimativa vira dica e texto acessível */}
         {nodes.length > 1 && (
@@ -90,7 +90,7 @@ type Quem = "pausas" | "reinicios";
  * (em passar o mouse e em focar; o clique fixa; Esc fecha e devolve o foco). O cartão fica na árvore sempre: fechado, tem 0 px.
  * Tradeoff: um leitor de tela lê o conteúdo do cartão fechado; o teste E2E o confere depois de fechado.
  */
-function ResumoDoTempo({ tempo }: { tempo: TempoDoGrupo }) {
+function ResumoDoTempo({ tempo, runs }: { tempo: TempoDoGrupo; runs: number[] }) {
   useIdioma();
   const sem = t("sem dado");
   const id = useId();
@@ -143,11 +143,15 @@ function ResumoDoTempo({ tempo }: { tempo: TempoDoGrupo }) {
   const reinicios = tempo.reinicios;
   const ordenados = reinicios === null ? null : [...reinicios].sort((a, b) => Date.parse(b) - Date.parse(a));
   const ultimo = reinicioMaisRecente(reinicios);
+  const numeroComFonte = (field: string, valor: number | null, label: Chave) => {
+    const text = t(label, { tempo: valor === null ? sem : duration(valor) });
+    return valor === null ? text : <Num text={text} field={field} src={{ field, runs: runs.join(",") }} />;
+  };
   return (
     <div className="cab-tempo-resumo" data-testid="cab-resumo-tempo">
-      <span data-testid="cab-trabalho">{t("Trabalho: {tempo}", { tempo: tempo.trabalhoMs === null ? sem : duration(tempo.trabalhoMs) })}</span>
-      <span data-testid="cab-espera">{t("Espera: {tempo}", { tempo: tempo.esperaMs === null ? sem : duration(tempo.esperaMs) })}</span>
-      <span data-testid="cab-agente-horas">{t("Agente-horas: {tempo}", { tempo: tempo.agenteHorasMs === null ? sem : duration(tempo.agenteHorasMs) })}</span>
+      <span data-testid="cab-trabalho">{numeroComFonte("trabalho-resumo", tempo.trabalhoMs, "Trabalho: {tempo}")}</span>
+      <span data-testid="cab-espera">{numeroComFonte("espera-resumo", tempo.esperaMs, "Espera: {tempo}")}</span>
+      <span data-testid="cab-agente-horas">{numeroComFonte("agente-horas-resumo", tempo.agenteHorasMs, "Agente-horas: {tempo}")}</span>
       <span data-testid="cab-pausas">
         {pausas === null ? t("Pausas: {n}", { n: sem }) : contagem(pausas.length, "{n} pausa", "{n} pausas")}
         <button type="button" className="cab-tempo-ajuda" aria-label={t("Detalhes das pausas")} aria-expanded={quem === "pausas"} aria-controls={`${id}-cartao`} {...gatilho("pausas")}>

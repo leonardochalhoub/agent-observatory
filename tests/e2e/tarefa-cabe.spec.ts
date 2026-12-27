@@ -73,7 +73,13 @@ test("CB-4: a 984 × 662 a legenda fica escondida e continua no DOM, para a imag
   const page = await context.newPage();
   await abreUm(page, start);
   const legenda = page.getByTestId("graph-legend");
-  await expect(legenda).toHaveAttribute("data-lugar", "fora");
+  await expect(legenda).toBeVisible();
+  await node(page, "tree-main").click();
+  await expect(page.getByTestId("painel-agente")).toBeVisible();
+  const mais = page.locator(".graph-bar .barra-mais");
+  await expect(mais).toBeVisible();
+  await mais.click();
+  await expect(mais).toHaveAttribute("aria-expanded", "true");
   await expect(legenda).toBeHidden();
   expect(await page.locator('[data-testid="graph-legend"] > li').count(), "itens na legenda").toBeGreaterThan(0);
   await context.close();
