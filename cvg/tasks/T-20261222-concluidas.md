@@ -32,9 +32,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-27T13:25:40Z
 evidence_refs: []
 
 tests:
@@ -45,6 +45,10 @@ signed_off: true
 signed_off_by: supervisor:Celso
 signed_off_at: 2026-12-27T13:02:34Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:8813aa99794a5bb8a3e5c87be1c6d74627729bf9dccbb7774ddcaf505580e965
+accepted_tier: 1
+accepted_attempt_id: e06531fa-2680-4453-8336-3e527e003be2
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:8813aa99794a5bb8a3e5c87be1c6d74627729bf9dccbb7774ddcaf505580e965
+acceptance_record_digest: sha256:bd15018260aec7c9cbc4fb6119e69fbf40700858230447ca7d7445bf0ddf31a6
 ---
 Papel: worker Arquiteto | especialista-dados-ts.
 
