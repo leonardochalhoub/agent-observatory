@@ -11,7 +11,7 @@
         "epoch_change"
       ]
     },
-    "epoch": "T-20261222-medidor-lido-uma-vez-c2@5b67983beadd",
+    "epoch": "T-20261222-medidor-lido-uma-vez-c2@05f2fb339674",
     "grants": [
       {
         "capability": "fs.read",
@@ -29,7 +29,8 @@
         "granted": true,
         "phase": "implement",
         "scope": [
-          "src/server/etapas.ts"
+          "src/server/etapas.ts",
+          "tests/unit/etapas-cache.spec.ts"
         ]
       },
       {
@@ -51,7 +52,8 @@
         "granted": true,
         "phase": "settle",
         "scope": [
-          "src/server/etapas.ts"
+          "src/server/etapas.ts",
+          "tests/unit/etapas-cache.spec.ts"
         ]
       },
       {
@@ -293,7 +295,7 @@
     "id": "T-20261222-medidor-lido-uma-vez-c2",
     "spec_ref": {
       "path": "cvg/tasks/T-20261222-medidor-lido-uma-vez-c2.md",
-      "sha256": "5b67983beadd0ba1a68176d874e90c37ab1565209bba6169b9926ffc04a84cec"
+      "sha256": "05f2fb339674864f14cb1f493bbe3350642be8ea2792e35eafc9628916961b34"
     }
   },
   "topology": {

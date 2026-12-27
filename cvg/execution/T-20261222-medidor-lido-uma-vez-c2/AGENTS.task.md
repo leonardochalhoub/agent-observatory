@@ -4,7 +4,7 @@
 
 - **Spec (canonical):** `cvg/tasks/T-20261222-medidor-lido-uma-vez-c2.md`
 - **Contract:** `cvg/execution/T-20261222-medidor-lido-uma-vez-c2/execution-profile.yaml`
-- **Epoch:** `T-20261222-medidor-lido-uma-vez-c2@5b67983beadd`
+- **Epoch:** `T-20261222-medidor-lido-uma-vez-c2@05f2fb339674`
 - **Project conventions:** `CLAUDE.md` (read it once; it is the router)
 
 ## Goal
@@ -14,6 +14,7 @@ Reduzir o custo de leitura e interpretação dos registros do medidor em chamada
 ## You may write ONLY these paths
 
 - `src/server/etapas.ts`
+- `tests/unit/etapas-cache.spec.ts`
 
 **Never touch:**
 
