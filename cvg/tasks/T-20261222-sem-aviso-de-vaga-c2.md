@@ -1,12 +1,12 @@
 ---
-id: T-20261222-sem-aviso-de-vaga
+id: T-20261222-sem-aviso-de-vaga-c2
 title: "Quadro sem aviso de vaga livre"
 titulo: "Retirar aviso de vaga livre"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -15,7 +15,6 @@ supersedes: (none)
 touches_paths:
   - src/components/Quadro.tsx
   - src/i18n/principal.json
-  - tests/e2e/fila-vagas.spec.ts
 creates_paths: []
 source_note: "F18a sem-aviso-de-vaga"
 created: 2026-12-27T00:44:26Z
@@ -36,12 +35,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/e2e/fila-vagas.spec.ts
-signed_off: true
-signed_off_by: supervisor:Codex-367
-signed_off_at: 2026-12-27T00:56:36Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:57b780f92516ed2aad5cd5f91adcd0ec787df21bc0d0f3878c18aa5864964801
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Luana | especialista-telas.
 
@@ -52,6 +49,12 @@ O Quadro recebe o resumo e as vagas livres pela resposta existente. Esta folha r
 ## Pedido do dono
 
 "essa linha não está legal, retire-a"
+
+## Ciclo anterior
+
+- causa: O primeiro ciclo chegou a 30 minutos após ajuste do contrato ao preflight e reinício da máquina às 22h, que interrompeu o primeiro laço.
+- correcao: Partir do patch guardado do Quadro e remover de src/i18n/principal.json as chaves exclusivas do aviso, preservando as traduções do resumo e rodando FV-1 a FV-3.
+- skill: especialista-telas
 
 ## Goal
 
