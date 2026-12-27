@@ -1,12 +1,12 @@
 ---
-id: T-20261222-medidor-lido-uma-vez
+id: T-20261222-medidor-lido-uma-vez-c2
 title: "Medidor lido uma vez"
 titulo: "cache de leitura do medidor"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -14,7 +14,6 @@ supersedes: (none)
 
 touches_paths:
   - src/server/etapas.ts
-  - tests/unit/etapas-cache.spec.ts
 creates_paths: []
 source_note: "F18a medidor-lido-uma-vez"
 created: 2026-12-27T20:52:08Z
@@ -35,12 +34,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/etapas-cache.spec.ts
-signed_off: true
-signed_off_by: supervisor:Davi
-signed_off_at: 2026-12-27T20:59:28Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:242a1d6a5d48919ca8215660dc3ffe68764043649f6a26d14c8d7609be6bb009
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker ciclos | especialista-dados-ts.
 
@@ -48,6 +45,12 @@ Papel: worker ciclos | especialista-dados-ts.
 - "O item 429 pede leitura única dos registros do medidor com saída idêntica, ordem preservada, regra sem git e invalidação quando o arquivo muda ou some."
 - **P1** · Leo, 23/12/2026, com foto da aba Factories vazia: "acontece bastante isso no site, já te pedi para resolver"
 - **P2** · Leo, 27/12/2026, chat do Professor: "pode continuar tudo automaticamente sem mim, implantar com qualidade 100% da revisão 2"
+
+## Ciclo anterior
+
+- causa: A prova não distinguia o cache canônico de um cache de texto cru.
+- correcao: Cada arquivo só guarda referências ao mapa comum. Nunca reter o resultado do split nem chaves que são fatias da string do arquivo. Copiar a chave canônica para armazenamento próprio, por exemplo Buffer.from(linha).toString(). Remover linhas canônicas sem referência. Passar A-3/R-4.
+- skill: especialista-dados-ts
 
 ## Goal
 Reduzir o custo de leitura e interpretação dos registros do medidor em chamadas repetidas, mantendo a resposta do site e atualizando-a quando arquivos mudarem.
