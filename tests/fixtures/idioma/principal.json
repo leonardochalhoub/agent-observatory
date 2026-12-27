@@ -14,6 +14,8 @@
   "não calculado": ["sin calcular", "not calculated"],
   "Tarefas concluídas": ["Tareas completadas", "Tasks completed"],
   "Agentes": ["Agentes", "Agents"],
+  "agentes trabalhando · custa {usd}": ["agentes trabajando · cuesta {usd}", "agents working · costs {usd}"],
+  "agentes trabalhando · custo não calculado": ["agentes trabajando · costo sin calcular", "agents working · cost not calculated"],
   "Quantos agentes trabalharam: cada sessão conta uma vez": ["Cuántos agentes han trabajado: cada sesión cuenta una vez", "How many agents worked: each session counts once"],
   "Tempo dos agentes": ["Tiempo de los agentes", "Agent time"],
   "Soma do tempo de cada agente; os que rodaram juntos contam cada um": ["Suma del tiempo de cada agente; los que trabajaron a la vez cuentan cada uno", "Sum of each agent's time; agents that ran together each count"],

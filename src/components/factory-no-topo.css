@@ -85,8 +85,9 @@
 
 /* celular: a faixa pode quebrar e a pílula mostra o nome. Na página da tarefa ela vira só o sinal e a seta, 44 px de área de toque; o sinal fica parado num anel visível (o pausado é outra forma); o nome acessível (aria-label) segue completo com estado e hora */
 @media (max-width: 600px) {
-  .faixa { flex-wrap: wrap; }
-  .faixa-pilula { flex-basis: 140px; }
+  .faixa { flex-wrap: wrap; justify-content: center; }
+  .faixa-pilula { flex: 0 1 auto; max-width: calc(100vw - 32px); }
+  .faixa-nome { justify-content: center; max-width: min(260px, calc(100vw - 76px)); }
   .faixa > .ao-vivo { padding-left: 0; }
   .faixa[data-tarefa] > .ao-vivo { margin: 0 4px; }
   .faixa[data-tarefa] > .ao-vivo .ao-pilula { width: 44px; height: 44px; padding: 0; gap: 0; justify-content: center; box-sizing: border-box; border-radius: 22px; }

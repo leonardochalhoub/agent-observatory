@@ -347,6 +347,8 @@
   "por hora": ["por hora", "per hour"],
   "Não foi possível ligar ou desligar o Vigia. Tente de novo.": ["No se ha podido encender o apagar el Vigía. Inténtalo de nuevo.", "Could not turn Vigia on or off. Try again."],
   "agentes trabalhando": ["agentes trabajando", "agents working"],
+  "agentes trabalhando · custa {usd}": ["agentes trabajando · cuesta {usd}", "agents working · costs {usd}"],
+  "agentes trabalhando · custo não calculado": ["agentes trabajando · costo sin calcular", "agents working · cost not calculated"],
   "fora das factories · custa": ["fuera de las factories · cuesta", "outside the factories · costs"],
   "fora das factories · custa {usd}": ["fuera de las factories · cuesta {usd}", "outside the factories · costs {usd}"],
   "fora das factories · custo não calculado": ["fuera de las factories · costo sin calcular", "outside the factories · cost not calculated"],

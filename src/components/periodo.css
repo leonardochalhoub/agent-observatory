@@ -47,3 +47,7 @@
   .faixa:has(.periodo) { height: auto; flex-wrap: wrap; row-gap: 4px; }
   .faixa .periodo { order: 3; flex: 0 0 100%; margin-left: 0; }
 }
+@media (max-width: 600px) {
+  .faixa .periodo { align-items: center; }
+  .faixa .periodo .dashboard-periodos { justify-content: center; }
+}
