@@ -3,6 +3,7 @@
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { expect, test } from "vitest";
+import { CATALOGO } from "../../src/server/catalogo";
 import { REPO, walk } from "./helpers";
 
 /** arquivo → chamadas que criam ou escrevem conteúdo */
@@ -10,6 +11,7 @@ const ESCRITORES: Record<string, number> = {
   "scripts/horas.ts": 2, // docs/horas.json e os README
   "scripts/reconcile.ts": 2, // reconcile.json e a cópia temporária do banco do Codex
   "src/server/agile/pessoas.ts": 1, // pessoas.json
+  "src/server/agile/planos.ts": 1, // planos/<impressao>.jsonl
   "src/server/agile/rituais.ts": 1, // rituais.jsonl
   "src/server/agile/sprints.ts": 1, // sprints.jsonl
   "src/server/agile/subtarefas.ts": 1, // subtarefas.jsonl
@@ -20,6 +22,12 @@ const ESCRITORES: Record<string, number> = {
   "src/app/api/teste-simples/route.ts": 1, // histórico local teste-simples.jsonl
 };
 const ESCRITA = /(?<![.\w])(?:writeFile|writeFileSync|appendFile|appendFileSync|copyFile|copyFileSync|cp|cpSync|createWriteStream|writeSync|writevSync)\(|(?<![.\w])open(?:Sync)?\([^)\n]*["'](?:a|w|r\+)/g;
+
+test("CE-2 planos/<impressao>.jsonl tem catálogo para os campos diretos", () => {
+  const linha = CATALOGO.arquivos["planos/<impressao>.jsonl"]?.tipos.linha;
+  expect(linha).toBeDefined();
+  expect(Object.keys(linha!).sort()).toEqual(["em", "id", "itens", "origem"]);
+});
 
 test("CE-1 só os escritores conhecidos gravam arquivo", () => {
   const achados: Record<string, number> = {};
