@@ -37,9 +37,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/ate-o-span.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Amélia
+signed_off_at: 2026-12-27T08:54:02Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:c99f15489ece7dae691734094729410e727c79fc38192b129c33a869d7e25ce5
 ---
 Papel: worker Nina | especialista-telas.
 
