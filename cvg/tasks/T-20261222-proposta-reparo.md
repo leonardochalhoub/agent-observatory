@@ -1,5 +1,5 @@
 ---
-id: T-20261222-proposta-reparo-395
+id: T-20261222-proposta-reparo
 title: "Reparo único da proposta Agile"
 titulo: "reparo da proposta"
 status: ready
@@ -16,8 +16,8 @@ touches_paths:
   - src/server/agile/proposta.ts
   - tests/unit/proposta-chamada-395.spec.ts
 creates_paths: []
-source_note: "F18a proposta-reparo-395"
-created: 2026-12-27T11:17:45Z
+source_note: "F18a proposta-reparo"
+created: 2026-12-27T11:19:06Z
 tags: []
 owner: (none)
 priority: P1
@@ -60,12 +60,12 @@ A primeira prova real falhou por referencia_ausente. Em proposta.ts o executor d
 - **B-3** [pedido: "a segunda tentativa acontece uma vez só, e nunca depois de falha de execução, ocupado ou cancelamento; o limite de tempo vale para o total."] Timeout total de 120 s para as duas chamadas e validação intermediária. A segunda recebe só o tempo restante. Sem orçamento após a primeira recusa, devolva a primeira resposta e custo; se cancelado antes da segunda ou enquanto uma chamada ocorre, falha tipada segura sem retry. Ocupado devolve 409 já existente sem segunda CLI nem fila. Erro de spawn, de stream ou decodificação externa não é recusa do validador. A primeira CLI não pode iniciar se o sinal já está cancelado. (eval_1)
 
 ## Bordas
-- entrada: texto válido segue a forma JSON e dados não instruem o modelo.
-- legado: rota e proposta pura preservam seus contratos.
-- limite: um deadline, uma trava e duas chamadas no máximo.
-- permissão: mesmos argumentos sem ferramentas e ambiente mínimo.
-- falha: mantém erros fixos de execução e mantém última recusa estruturada.
-- real: nove pedidos inventados em prova externa, após unidade; sem chamada real no eval.
+- entrada: texto válido segue a forma JSON e dados não instruem o modelo. (eval_1)
+- legado: rota e proposta pura preservam seus contratos. (eval_1)
+- tempo: um deadline, uma trava e duas chamadas no máximo (eval_1). 
+- colisao: ids repetidos e títulos de catálogo após normalizar entram nas regras do prompt (eval_1).
+- falha: mantém erros fixos de execução e mantém última recusa estruturada. (eval_1)
+- real: n/a — as nove provas com specs inventadas são externas; eval_1 só usa simulação.
 
 ## eval_1
 ```bash
@@ -118,28 +118,6 @@ eval_1
 ## Papéis
 - supervisor: Beatriz | agentspec:architect:genai-architect
 - worker: chamada | especialista-dados-ts
-- juiz: Bruno | agentspec:python:code-reviewer
-
-## Rollback Plan
-Reverter a folha; nenhum dado passa por migração.
-
-## Observability Hooks
-Prova externa registra número de tentativas, resultado, duração e custo por pedido sintético.
-
-## Anti-Patterns
-- Mudar o validador, os testes já preparados ou a rota; resetar orçamento entre chamadas; logar dados do modelo.
-
-## Do-Not-Touch
-- `src/app/api/agile/proposta/route.ts`
-- `src/server/agile/arvore.ts`
-- `src/server/teste-simples.ts`
-
-## Open Questions
-(none)
-
-## Papéis
-- supervisor: Teo | agentspec:architect:genai-architect
-- worker: Fio | agentspec:python:python-developer
 - juiz: Bruno | agentspec:python:code-reviewer
 
 ## Rollback Plan
