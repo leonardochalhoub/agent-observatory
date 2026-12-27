@@ -12,7 +12,7 @@ export interface RegistroTesteSimples {
   em: string;
   pergunta: string;
   resposta: string;
-  estado: "em andamento" | "concluido" | "falhou" | "timeout" | "cancelado" | "ocupado";
+  estado: "em andamento" | "concluido" | "falhou" | "timeout" | "cancelado" | "ocupado" | "sem retorno";
   motivo: string | null;
   supervisor: { dispatch: string | null; especialista: string | null; motivo?: string | null };
   worker: { dispatch: string | null; especialista: string | null; motivo?: string | null };

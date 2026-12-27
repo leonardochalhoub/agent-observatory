@@ -6,7 +6,10 @@ import { lePedido } from "@/server/painel-arquivo";
 import { executaPergunta, type RegistroTesteSimples } from "@/server/teste-simples";
 
 const LIMITE_CORPO = 32_768;
-let emUso = false;
+const PRAZO_EM_ANDAMENTO_MS = 16 * 60 * 1000;
+const MOTIVO_SEM_RETORNO = "o painel parou antes de gravar o fim, ou o prazo passou";
+// id da pergunta em execução neste processo; nulo quando nenhuma roda
+let emUso: string | null = null;
 
 function agoraUtc3(): string {
   return new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString().replace("Z", "-03:00");
@@ -89,7 +92,21 @@ function ler(): RegistroTesteSimples[] {
       // Uma linha interrompida não invalida as outras entradas append-only.
     }
   }
-  return [...maisRecentes.values()].sort((a, b) => b.em.localeCompare(a.em)).slice(0, 100);
+  // o início do processo sai do relógio: o teste pode trocar `process.uptime`
+  const inicioDoProcesso = Date.now() - process.uptime() * 1000;
+  const agora = Date.now();
+  return [...maisRecentes.values()]
+    .map((registro) => semRetorno(registro, inicioDoProcesso, agora))
+    .sort((a, b) => b.em.localeCompare(a.em))
+    .slice(0, 100);
+}
+
+/** "Em andamento" que não roda neste processo e começou antes de ele subir, ou há mais de 16 min, vira "sem retorno". Só na leitura: o arquivo fica como está. */
+function semRetorno(registro: RegistroTesteSimples, inicioDoProcesso: number, agora: number): RegistroTesteSimples {
+  if (registro.estado !== "em andamento" || registro.id === emUso) return registro;
+  const em = Date.parse(registro.em);
+  if (Number.isNaN(em) || (em >= inicioDoProcesso && agora - em <= PRAZO_EM_ANDAMENTO_MS)) return registro;
+  return { ...registro, estado: "sem retorno", motivo: MOTIVO_SEM_RETORNO };
 }
 
 export function GET(): Response {
@@ -106,7 +123,7 @@ export async function POST(request: Request): Promise<Response> {
   const pergunta = lido.corpo.pergunta.trim();
   if (!pergunta || pergunta.length > 16_000) return Response.json({ erro: "a pergunta precisa ter de 1 a 16.000 caracteres" }, { status: 400 });
 
-  if (emUso) {
+  if (emUso !== null) {
     const ocupado: RegistroTesteSimples = {
       ...registroFalho(pergunta, "há outra pergunta em andamento; nenhum supervisor foi aberto"),
       estado: "ocupado",
@@ -116,12 +133,12 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json({ registro: ocupado }, { status: 409 });
   }
 
-  emUso = true;
   const inicial = registroInicial(pergunta);
+  emUso = inicial.id;
   try {
     grava(inicial);
   } catch {
-    emUso = false;
+    emUso = null;
     return Response.json({ erro: "não foi possível gravar o início no histórico local" }, { status: 500 });
   }
 
@@ -138,6 +155,6 @@ export async function POST(request: Request): Promise<Response> {
     }
     return Response.json({ registro });
   } finally {
-    emUso = false;
+    emUso = null;
   }
 }
