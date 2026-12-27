@@ -39,9 +39,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-27T23:50:01Z
 evidence_refs: []
 
 tests:
@@ -56,6 +56,10 @@ signed_off: true
 signed_off_by: supervisor:Sofia
 signed_off_at: 2026-12-27T22:52:04Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:f7d0d343180330b94bddec3066a8a9b8f7d3874dbb60eedafae19f5b5cdfac6e
+accepted_tier: 1
+accepted_attempt_id: b50425c9-8ea1-4c93-a5cb-883731514d3c
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:f7d0d343180330b94bddec3066a8a9b8f7d3874dbb60eedafae19f5b5cdfac6e
+acceptance_record_digest: sha256:4482002de4ba4ae4a28d0eb6227beb630599f26d1f4f4c5a751e0204fd2bc60d
 ---
 Papel: worker trace-escala | task-architect.
 
