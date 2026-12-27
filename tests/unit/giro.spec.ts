@@ -218,3 +218,40 @@ test("G-15 o HTML do giro leva o logo de src/app/icon.svg inline, sem recurso ex
   expect(semXmlns).not.toMatch(/\s(src|href)=/);
   expect(semXmlns).not.toContain("url(");
 });
+// Acrescentar ao FIM de tests/unit/giro.spec.ts (G-16 a G-18). Sem import novo: usa roda, agente e htmlDoGiro.
+// Esperado FALHAR hoje: o HTML atual escreve "concluido", não tem classes "num" nem "vazio".
+
+const semTags = (html: string) => html.replace(/<style>[\s\S]*?<\/style>/g, "").replace(/<[^>]+>/g, " ");
+const linhaDo = (html: string, rotulo: string) => {
+  const inicio = html.indexOf(`<th scope="row">${rotulo}</th>`);
+  return html.slice(inicio, html.indexOf("</tr>", inicio));
+};
+
+test("G-16 o estado sai como 'concluído' (com acento) no destaque e no Total, nunca 'concluido' no texto", async () => {
+  const { giro } = await roda(agente());
+  expect(giro.estado).toBe("concluido");
+  const html = htmlDoGiro(giro);
+  const visivel = semTags(html);
+  expect(visivel).not.toContain("concluido");
+  expect((visivel.match(/concluído/g) ?? []).length).toBeGreaterThanOrEqual(2);
+  expect(linhaDo(html, "Total")).toContain("concluído");
+});
+
+test("G-17 o CSS põe nowrap nas células numéricas (class num), inclusive no Total", async () => {
+  const { giro } = await roda(agente());
+  const html = htmlDoGiro(giro);
+  const estilo = html.match(/<style>[\s\S]*?<\/style>/)?.[0] ?? "";
+  expect(estilo).toMatch(/\.num\b[^{}]*\{[^}]*white-space:\s*nowrap/);
+  // tempo das nove etapas e do Total, no mínimo
+  expect(html.match(/<td class="num">/g)?.length ?? 0).toBeGreaterThanOrEqual(10);
+  expect(linhaDo(html, "Total")).toContain('<td class="num">');
+});
+
+test("G-18 etapa sem agente: células 'vazio', sem traço repetido, e .vazio some na tela estreita", async () => {
+  const { giro } = await roda(agente());
+  const html = htmlDoGiro(giro);
+  const pedido = linhaDo(html, "Pedido");
+  expect(pedido).toContain('class="vazio"');
+  expect(pedido).not.toContain("—");
+  expect(html).toMatch(/@media \(max-width:[^)]*\)\s*\{[^@]*?\.vazio\s*\{[^}]*(display:\s*none|visibility:\s*hidden)/);
+});
