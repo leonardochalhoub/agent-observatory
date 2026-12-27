@@ -17,7 +17,7 @@ touches_paths:
   - src/app/tarefas/[numero]/tarefa.css
 creates_paths: []
 source_note: "F18a tarefa-titulo-linha-07"
-created: 2026-12-27T08:38:20Z
+created: 2026-12-27T08:39:28Z
 tags: []
 owner: (none)
 priority: P1
@@ -44,15 +44,15 @@ signed_off_at: (none)
 ---
 Papel: worker Luana | especialista-telas.
 
-## Pedido
+## Goal
 Preservar o título de 18 px em uma linha no recorte 984 × 662 e manter o caminho de volta ao Quadro.
 
 ## Contexto
-US-15 verde a 1272 × 649, vermelho a 984 × 662. Nessa largura o título precisa de aproximadamente 577 px, mas recebe 470,65625 px quando Ver no quadro ocupa 100 px, além do vão, ao lado da situação e do trilho. O título chega a 56 px de altura. O link deve continuar visível conforme quadro-por-papel B-8. Não faça servidor de prova na porta 4400.
+US-15 verde a 1272 × 649, vermelho a 984 × 662. Nessa largura o título precisa de aproximadamente 577 px, mas recebe 470,65625 px quando Ver no quadro ocupa 100 px, além do vão, ao lado da situação e do trilho. O título chega a 56 px de altura. O link deve continuar visível conforme quadro-por-papel, requisito 8. Não faça servidor de prova na porta 4400.
 
 ## Behavior
-- **B-1** [pedido: "o título da tarefa tem 18 px, na mesma linha de 28"] — A 984 × 662, o título da cena US-15 fica íntegro, com 18 px numa linha de 28 px, e a página cabe com o rodapé. Referência literal em seletor-sem-corte B-5: “o título da tarefa tem 18 px, na mesma linha de 28”.
-- **B-2** [pedido: "tem o link Ver no quadro"] — O link Ver no quadro continua visível junto do topo, com o mesmo destino e foco no cartão ao voltar. Referência literal em quadro-por-papel B-8: “tem o link ‘Ver no quadro ›’ para /agile?visao=quadro&historia=<número>”.
+- **B-1** [pedido: "o título da tarefa tem 18 px, na mesma linha de 28"] — A 984 × 662, o título da cena US-15 fica íntegro, com 18 px numa linha de 28 px, e a página cabe com o rodapé. Referência literal em seletor-sem-corte, requisito 5: “o título da tarefa tem 18 px, na mesma linha de 28”.
+- **B-2** [pedido: "tem o link Ver no quadro"] — O link Ver no quadro continua visível junto do topo, com o mesmo destino e foco no cartão ao voltar. Referência literal em quadro-por-papel, requisito 8: “tem o link ‘Ver no quadro ›’ para /agile?visao=quadro&historia=<número>”.
 - **B-3** [pedido: "Preservar o título de 18 px em uma linha no recorte 984 × 662"] — A 1272 × 649, o título da mesma cena continua numa linha de 28 px com letra de 22 px. Na janela estreita, manter todos os controles disponíveis e o título completo, sem rolagem lateral.
 - **B-4** [pedido: "manter o caminho de volta ao Quadro"] — A solução não reduz a fonte nem oculta controles, e preserva a linha dos números e seu seletor, as abas e a altura útil da arquitetura.
 
