@@ -37,9 +37,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/etapas-cache.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Davi
+signed_off_at: 2026-12-27T20:59:28Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:242a1d6a5d48919ca8215660dc3ffe68764043649f6a26d14c8d7609be6bb009
 ---
 Papel: worker ciclos | especialista-dados-ts.
 
