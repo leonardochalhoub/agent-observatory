@@ -201,7 +201,7 @@ function ResumoDoTempo({ tempo, runs }: { tempo: TempoDoGrupo; runs: number[] })
 
 /**
  * A comparação com o mesmo grupo (Desempenho), dentro da aba Arquitetura. Abaixo de 8 casos, não aparece; sem a conta, diz por quê.
- * De 20 casos em diante, mostra também p90 e p99.
+ * Com dez casos, mostra p90 e p99; com oito ou nove, mostra o maior.
  */
 function ComparacaoDoGrupo({ run }: { run: string }) {
   useIdioma();
@@ -221,7 +221,13 @@ function ComparacaoDoGrupo({ run }: { run: string }) {
         <li>{t("Mediana trabalho: {tempo}", { tempo: duration(c.mediana.trabalhoMs) })}</li>
         <li>{t("Mediana espera: {tempo}", { tempo: duration(c.mediana.esperaMs) })}</li>
       </ul>
-      {c.casos >= 20 && c.p90 && c.p99 && (
+      {c.casos < 10 && c.maior && (
+        <ul>
+          <li>{t("Maior trabalho: {tempo}", { tempo: duration(c.maior.trabalhoMs) })}</li>
+          <li>{t("Maior espera: {tempo}", { tempo: duration(c.maior.esperaMs) })}</li>
+        </ul>
+      )}
+      {c.casos >= 10 && c.p90 && c.p99 && (
         <ul>
           <li>{t("p90 trabalho: {tempo}", { tempo: duration(c.p90.trabalhoMs) })}</li>
           <li>{t("p99 trabalho: {tempo}", { tempo: duration(c.p99.trabalhoMs) })}</li>

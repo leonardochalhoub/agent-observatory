@@ -481,6 +481,8 @@
   "Trabalho deste grupo: {razao}× a mediana": ["Trabajo de este grupo: {razao}× la mediana", "This group's work: {razao}× the median"],
   "Mediana trabalho: {tempo}": ["Mediana de trabajo: {tempo}", "Median work: {tempo}"],
   "Mediana espera: {tempo}": ["Mediana de espera: {tempo}", "Median waiting: {tempo}"],
+  "Maior trabalho: {tempo}": ["Mayor trabajo: {tempo}", "Longest work: {tempo}"],
+  "Maior espera: {tempo}": ["Mayor espera: {tempo}", "Longest waiting: {tempo}"],
   "p90 trabalho: {tempo}": ["p90 trabajo: {tempo}", "p90 work: {tempo}"],
   "p99 trabalho: {tempo}": ["p99 trabajo: {tempo}", "p99 work: {tempo}"],
   "p90 espera: {tempo}": ["p90 espera: {tempo}", "p90 waiting: {tempo}"],
