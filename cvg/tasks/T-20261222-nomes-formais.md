@@ -40,8 +40,8 @@ tests:
     - tests/unit/nomes-formais.spec.ts
 signed_off: true
 signed_off_by: supervisor:nomes-formais
-signed_off_at: 2026-12-26T23:55:43Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:dae59b78a0bde3ab7e03e9c4862ba51cb5a1d18ac5952093c59657ca42b496ab
+signed_off_at: 2026-12-27T00:04:17Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:7f87c339f936df4ac99198e539d91b741b2a6684dec1e5d82c3d3e9fc8515eb9
 ---
 Papel: worker Registro | especialista-dados-ts.
 
