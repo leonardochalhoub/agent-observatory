@@ -280,8 +280,8 @@ Sem divergência entre os dois leitores, o comando termina bem. Isso não confir
 ### O que cada aba responde
 
 - 📊 **Dashboard**: o que está acontecendo agora e como foi o período? Traz o **Quadro Kanban**, com uma coluna para cada estado da tarefa.
-- 🏭 **Factories**: quanto cada equipe de agentes trabalhou e gastou?
 - 🧭 **Agile**: como andam os épicos, as histórias e as sprints?
+- 🏭 **Factories**: quanto cada equipe de agentes trabalhou e gastou?
   - A aba abre nos **Épicos**. Um botão troca de visão: **Épicos**, **Quadro**, **Backlog**, **Linha do tempo**, **Relatórios**, **Como trabalhamos**, **Agenda** e **Pessoas**.
   - **Pessoas** guarda quem faz o trabalho (nome, papel e contato opcional) só no seu computador. A história aberta ao lado aceita **subtarefas** com nome, prazo, pontos, situação e pessoa; os pontos delas não somam na história nem no épico.
 - 📋 **Tarefas**: o que foi pedido, em que estado está e o que espera por mim?
