@@ -1,29 +1,170 @@
-# Comparativo real de tempo no cabeçalho da arquitetura
+---
+id: T-20261222-tempo-real-comparativo-359
+title: "Comparativo real de tempo 359"
+titulo: "comparação de trabalho e espera"
+status: ready
+format_version: 3
+profile: standard
+effort: M
+budget_iterations: 3
+agent: any
+parent: (none)
+depends_on: []
+supersedes: (none)
 
-Papel: worker task-architect | agentspec:architect:genai-architect.
+touches_paths:
+  - src/server/metrics.ts
+  - src/server/tarefas.ts
+  - src/server/contas-tarefas.ts
+  - tests/unit/tempo-real-dados359.spec.ts
+creates_paths: []
+source_note: "spec v3 do item 359: /home/leochalhoub/.local/share/agent-observatory-specs/tempo-real/spec-359.md; contrato espelhado em cvg/contracts/359/dados-e-intervalo.md"
+created: 2026-12-26T22:13:00Z
+tags: []
+owner: (none)
+priority: P1
+severity: feature
+due_date: (none)
+precondition: "base 39cd7777, catálogo atual de painel-v1"
+blocked_reason: (none)
+security_class: (none)
+source_action_item: 359
+tracker_ref: (none)
+execution_backend: any
+accepted: false
+accepted_by: (none)
+accepted_at: (none)
+evidence_refs:
+  - cvg/contracts/359/dados-e-intervalo.md
 
-## Pedido
-[ pedido: "Comparação com a aba Desempenho usando o cálculo e os grupos existentes." ]
+tests:
+  paths:
+    - tests/unit/tempo-real-dados359.spec.ts
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
+---
+Papel: worker comparativo | task-architect.
 
-O resumo temporal da árvore deve preencher `tempo.comparacao` usando os casos do mesmo recorte do grupo e as medidas já compartilhadas com Desempenho. Não criar uma segunda regra de agrupamento nem uma conta estatística paralela. Trabalho e espera são distribuições independentes; cada par do mesmo caso permanece associado antes de ordenar cada medida.
+## Pedido do dono
+O item 359 v3 pede "Comparação com a aba Desempenho usando o cálculo e os grupos existentes." Trabalho e espera são distribuições independentes, calculadas a partir do mesmo conjunto de casos elegíveis.
 
-## Comportamentos
+## Goal
+Preencher `runTree.tempo.comparacao` com as medidas de trabalho e espera dos mesmos casos e filtros de Desempenho, sem duplicar seleção, agrupamento ou estatística.
 
-- B-1: `runTree` devolve comparação para tarefa/grupo elegível e `null` quando não há recorte ou casos comparáveis.
-- B-2: cada caso do comparativo é medido pelo mesmo caminho de trabalho e espera que alimenta `tempoDoGrupo`; seus intervalos de trabalho são unidos, e espera é a diferença do decorrido pelo trabalho.
-- B-3: `casos` é o número exato de casos comparáveis; `mediana` contém `trabalhoMs` e `esperaMs` calculados pelo helper compartilhado `medidas`.
-- B-4: com 20 casos, p90 e p99 estão presentes e iguais aos resultados do helper compartilhado; a partir de 8 e abaixo de 20, o dado da mediana e a contagem são suficientes para o consumidor escolher a apresentação; abaixo de 8, comparação é nula.
-- B-5: o `href` aponta a `/desempenho` com os mesmos parâmetros de tarefa, período e factory usados para selecionar os casos.
+## Context
+`tempoDoGrupo` já produz `trabalhoMs` e `esperaMs`, mas sempre devolve `comparacao: null`. A aba Desempenho seleciona tarefas pelo período e pela factory (`src/server/desempenho.ts`, `/api/desempenho`); `medidas` em `src/lib/medidas.ts` é o cálculo compartilhado de contagem, mediana, p90 e p99. A rota atual de Desempenho aceita `periodo` e `factory`, não um parâmetro de tarefa. O item corrente identifica o grupo de referência; a coorte comparada é a lista real de casos de Desempenho que o recorte inclui.
+
+A prova sintética committed usa banco e eventos inventados. Nenhuma linha, identidade, caminho ou valor de banco real pode entrar em fixture, log, evidence ref ou commit. Depois que a prova sintética estiver verde, eval_2 abre read-only a cópia privada `~/.local/state/obs-f18a/359-prova-real/snapshot.db` para confirmar a coorte real sem imprimir ou persistir seus dados.
+
+## Behavior
+- **B-1** [pedido: "Comparação com a aba Desempenho usando o cálculo e os grupos existentes."] `runTree` preenche `tempo.comparacao` e cada `tarefaArquitetura().despachos[].tempo.comparacao` da mesma tarefa com o mesmo objeto de comparação e amostra; grupo não elegível ou coorte com menos de 8 casos medíveis retorna `null` nos dois consumidores.
+- **B-2** [pedido: "usando ... os grupos existentes."] A coorte é selecionada pelo mesmo código e pelas mesmas regras de Desempenho. O teste chama a entrada de produção de Desempenho com período e factory, chama `runTree` e `tarefaArquitetura` para a referência, e demonstra que casos fora de cada filtro não participam; não se cria query, regra de grupo ou filtro paralelo. O grupo de referência conta uma vez na coorte.
+- **B-3** [pedido: "Trabalho e espera são distribuições independentes"] Cada caso mantém o par `{trabalhoMs, esperaMs}` de `tempoDoGrupo`; atividade paralela é unida antes de somar trabalho, espera é decorrido menos trabalho e o caso sem qualquer medida necessária é excluído. A validação compara os dois lados do par com a mesma amostra elegível.
+- **B-4** [pedido: "usando o cálculo ... existentes."] Contar exatamente os casos elegíveis e chamar `medidas` da produção separadamente para os valores de trabalho e de espera. Retornar `mediana`, `p90` e `p99` como pares; cada campo corresponde ao resultado do helper (inclusive `null` quando o helper não calcula cauda). Não calcular percentil ou arredondamento próprio.
+- **B-5** [pedido: "Comparação com a aba Desempenho"] Os limites são 7, 8, 19 e 20: 7 casos não produzem comparação; 8 e 19 produzem contagem e medidas compartilhadas; 20 produz contagem, medianas, p90 e p99 do helper. A visibilidade de caudas em 8–19 permanece escolha da folha visual.
+- **B-6** [pedido: "com os grupos existentes."] `href` leva à `/desempenho` com o mesmo período e factory usados na seleção. Sem factory, omite `factory`; não adiciona `tarefa` à query porque a API atual não aceita esse filtro.
+- **B-7** [pedido: "usando o cálculo ... existentes."] Preservar `Node.startedAt`, `runTree.total`, duração, elegibilidade e filtros legados de Desempenho. A comparação não muda a resposta de métricas além de `tempo.comparacao`.
 
 ## Bordas
+- **grupo real:** amostra sintética monta tarefas/execuções e valida os IDs elegíveis contra a resposta da entrada real `desempenho()`; `runTree` e `tarefaArquitetura` recebem a mesma coorte, e cada despacho retorna o mesmo objeto que a árvore correspondente.
+- **filtros:** tarefa de outra factory e tarefa fora do período são controles negativos; nenhuma entra em `casos`, trabalho, espera ou percentis.
+- **limiares:** n=7, 8, 19 e 20; contagem exata, medianas e caudas conferidas com `medidas` para os dois lados.
+- **dados:** falta de atividade ou valor temporal incompleto exclui o caso, não vira zero; lista vazia ou grupo sem coorte retorna `null`.
+- **paralelo:** intervalos sobrepostos de execuções do mesmo caso contam uma vez em trabalho; espera é calculada a partir do decorrido do mesmo caso.
+- **compatibilidade:** totais legados e filtros atuais de Desempenho permanecem iguais.
+- **real:** não usar dados locais do dono em teste ou artefato; todos os valores e identificadores persistidos são inventados.
 
-- Vazio: sem dados do recorte, `comparacao` nula.
-- Limites: conferir n=7, 8, 19 e 20.
-- Paralelismo: intervalos sobrepostos contam uma vez no trabalho.
-- Dados ausentes: caso sem medida necessária não entra em `casos`.
-- Recorte: tarefa, factory e período filtram os dois lados da comparação igualmente.
-- Compatibilidade: as medidas legadas de `runTree.total` não mudam.
+## eval_1
+```bash
+eval_1() {
+  export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib"
+  npx vitest run tests/unit/tempo-real-dados359.spec.ts --maxWorkers=2
+}
+```
+Teste backend rápido com `runTree`, `tarefaArquitetura`, `desempenho`, os grupos elegíveis, filtros período/factory e `medidas` compartilhado. A fixture sintética deve fazer as duas entradas de resumo da mesma tarefa devolverem o mesmo objeto, provar trabalho e espera de cada caso e excluir controles fora do período/factory. Na base 39cd7777, deve falhar funcionalmente porque `tempo.comparacao` vem `null`; a implementação deve tornar a prova verde sem alterar totais legados.
 
-## Prova
+## eval_2
+```bash
+eval_2() {
+  export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib"
+  TEMPO359_SNAPSHOT_DB="$HOME/.local/state/obs-f18a/359-prova-real/snapshot.db" npx vitest run tests/unit/tempo-real-dados359.spec.ts --maxWorkers=1 -t "R-2 confirmação local sem exportar dados"
+}
+```
+Só roda depois que eval_1 estiver verde. Abre a cópia privada `snapshot.db` read-only, confirma comparação em `runTree` e `tarefaArquitetura` para grupo real e usa os filtros da amostra real de Desempenho. A prova não pode imprimir nem gravar linhas, identificadores, nomes ou medidas reais; nenhum dado real entra no repositório.
 
-Teste de unidade backend com banco sintético e execuções distintas, invocando `runTree` e verificando o valor real de `tempo.comparacao`, o href e as medidas compartilhadas. A prova deve falhar na base porque `tempoDoGrupo` sempre preenche `comparacao: null`.
+## Success Criteria
+```bash
+eval_1() {
+  export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib"
+  npx vitest run tests/unit/tempo-real-dados359.spec.ts --maxWorkers=2
+}
+eval_2() {
+  export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib"
+  TEMPO359_SNAPSHOT_DB="$HOME/.local/state/obs-f18a/359-prova-real/snapshot.db" npx vitest run tests/unit/tempo-real-dados359.spec.ts --maxWorkers=1 -t "R-2 confirmação local sem exportar dados"
+}
+```
+
+## Validation Card
+```yaml
+success_criteria:
+  - id: eval_1
+    description: "runTree compara a coorte real do Desempenho com pares de trabalho/espera, filtros e limites"
+    runnable: bash
+    check_type: deterministic
+    verifies: [B-1, B-2, B-3, B-4, B-5, B-6, B-7]
+    terminal: true
+    expected_duration_sec: 30
+  - id: eval_2
+    description: "Confirmação read-only nos grupos reais, sem dados no git"
+    runnable: bash
+    check_type: deterministic
+    verifies: [B-1, B-2, B-3, B-6]
+    terminal: true
+    expected_duration_sec: 60
+retry_policy:
+  max_iterations: 3
+  circuit_breaker_no_progress: 2
+  on_terminal_failure: park_with_context
+agent_contract:
+  version: 2
+  read: [intent, behavior, contract, guardrails]
+  produce: [tests]
+  required_tools: [git, bash]
+  timeout_minutes: 15
+  sandbox_type: host
+  output_artifacts: [tests/unit/tempo-real-dados359.spec.ts]
+  mcp_dependencies: []
+  emit: [pass, fail, retry_with_reason, parked_with_context]
+  backend_metadata: {}
+```
+
+## Exit Check
+```bash
+  eval_1 && eval_2
+```
+
+## Papéis
+- supervisor: Leo | agentspec:architect:genai-architect
+- worker: comparativo | task-architect
+- juiz: Bruno | agentspec:python:code-reviewer
+
+## Rollback Plan
+Reverter a folha e o teste da comparação; deixar a interface `tempo.comparacao` nula até uma nova folha autorizada.
+
+## Observability Hooks
+(none)
+
+## Anti-Patterns
+- Duplicar os filtros de período/factory ou selecionar linhas diferentes das de Desempenho.
+- Reimplementar mediana, quantil, p90 ou p99 fora de `src/lib/medidas.ts`.
+- Agregar os valores de trabalho e espera como se fossem uma só distribuição ou perder o par por caso.
+- Gravar dados, IDs, nomes ou caminhos reais de execução no repositório.
+
+## Do-Not-Touch
+- `src/lib/medidas.ts`: consumir o helper compartilhado, sem alterar sua regra.
+- `src/components/RunTabs.tsx`, `src/components/Graph.tsx`, `src/components/foto.ts` e catálogos de interface: pertencem à folha visual.
+- Dados locais do dono, credenciais e arquivos fora dos cinco paths declarados.
+
+## Open Questions
+(none)
