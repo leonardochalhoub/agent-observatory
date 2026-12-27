@@ -35,6 +35,7 @@ function gate() {
 
 // folha ao-vivo-em-todas: a FinOps agora refaz a carga com o aviso ao vivo (no mínimo de 30 s, AT-5 em ao-vivo-em-todas.spec.ts). Sem aviso, ela não busca de novo: este teste não manda aviso.
 test("S1 S2 a FinOps não busca sem aviso ao vivo; recarregar (período e volta) traz o dado novo e a hora nova", async ({ page, start }) => {
+  await fakeLive(page); // a fixture grava no servidor real, mas o teste não emite aviso
   const app = await start();
   const asked: string[] = [];
   page.on("request", (r) => {
@@ -53,7 +54,10 @@ test("S1 S2 a FinOps não busca sem aviso ao vivo; recarregar (período e volta)
   expect(asked).not.toContain("/api/stream");
   await expect(callsOf(page).first()).toHaveText(String(before));
   await expect(loadedAt(page)).toHaveText(at);
-  await refresh(page);
+  await page.getByTestId("periodo-mes").click();
+  await expect(page.getByTestId("periodo-mes")).toHaveAttribute("aria-pressed", "true");
+  await page.getByTestId("periodo-semana").click();
+  await expect(page.getByTestId("periodo-semana")).toHaveAttribute("aria-pressed", "true");
   await expect(callsOf(page).first()).toHaveText(String(before + 1));
   await expect(loadedAt(page)).not.toHaveText(at);
 });
