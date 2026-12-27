@@ -37,6 +37,13 @@ tests:
 signed_off_by: supervisor:Nara
 signed_off_at: 2026-12-27T19:23:00Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:1d9428e793b325579c1be95425b8e9dc4a1cc704ce5e8d584aa39cedeba835d1
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-27T19:26:48Z
+accepted_tier: 1
+accepted_attempt_id: 582273e3-d146-44ee-a3c8-2c5b3dc00f0c
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:1d9428e793b325579c1be95425b8e9dc4a1cc704ce5e8d584aa39cedeba835d1
+acceptance_record_digest: sha256:f419f238f563e49ec07b4f2ad4c38c7d02269ca2f01d786f746f3f8ff0555b71
 ---
 Papel: worker Lia | especialista-dados-ts.
 
