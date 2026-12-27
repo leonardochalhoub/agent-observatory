@@ -101,12 +101,81 @@ function tresTemposDaTabela(periodo = "semana", muda: Record<string, unknown> = 
 const faixa = (page: Page) => page.getByTestId("tempos-faixa");
 const titulo = (page: Page) => faixa(page).getByRole("heading", { level: 2 });
 const bloco = (page: Page, id: "agentes" | "conversas" | "semVinculo" | "total" | "aberto") => page.getByTestId(`tempo-${id}`);
-const numero = (page: Page, id: "agentes" | "conversas" | "semVinculo" | "total" | "aberto") => bloco(page, id).locator(".tempo-numero");
-const nome = (page: Page, id: "agentes" | "conversas" | "semVinculo" | "total" | "aberto") => bloco(page, id).locator(".tempo-nome");
+const numero = (page: Page, id: "agentes" | "conversas" | "semVinculo" | "total" | "aberto") => bloco(page, id).locator(id === "semVinculo" ? ".tempo-sem-vinculo-valor, .tempo-numero" : ".tempo-numero");
+const nome = (page: Page, id: "agentes" | "conversas" | "semVinculo" | "total" | "aberto") => bloco(page, id).locator(id === "semVinculo" ? ".tempo-sem-vinculo-texto, .tempo-nome" : ".tempo-nome");
 const explica = (page: Page) => page.getByRole("button", { name: "Explicar os três tempos" });
 const explicacao = (page: Page) => page.getByTestId("tempo-explicacao");
 const alturaDaFaixa = (page: Page) => faixa(page).evaluate((e) => e.getBoundingClientRect().height);
 const semRolagemDeLado = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+
+test("TD-C2-1 A-1 números grandes cabem em 390 px nas três línguas; global e factory fecham a soma", async ({ browser, start }) => {
+  const app = await start();
+  const origem = (horas: number) => ({ ms: horas * HORA, horas, custoCentavos: horas, semPreco: [], execucoes: 1, cobertura: { estado: "com-dados" } });
+  const semVinculo = { ...origem(2503), cobertura: { estado: "sem-vinculo" } };
+  const global = { agentes: origem(1060), conversasVinculadas: origem(8782), semVinculo, total: origem(9842) };
+  const porFactory = { ...global, total: origem(9842) };
+  const factory = { custo: { nanoUsd: 9842, antes: null, semPreco: 0, modelosSemPreco: [] }, execucoes: { total: 1, antes: null }, tempo: { ms: 9842 * HORA, antes: null }, aceite: { aceitas: 0, total: 0, antes: null }, trabalho: { ms: 9842 * HORA }, origens: porFactory };
+  const globalCard = { agentes: origem(1060), conversasVinculadas: origem(8782), semVinculo, total: origem(12345) };
+  const fixture = (p: string) => tresFalso(p, { tempo: { ms: 14848 * HORA, antes: null }, trabalho: { ms: 12345 * HORA }, origens: globalCard,
+    porFactory: { "fa-loja": factory }, });
+  for (const idioma of ["pt", "es", "en"] as const) {
+    const page = await abreTelaEm(browser, app.url("/"), idioma, { prepara: (p) => cena(p, { dashboard: (q) => fixture(q) }), pronta: (p) => expect(faixa(p)).toBeVisible() }, [390, 844], "light");
+    const locale = { pt: "pt-BR", es: "es-ES", en: "en-US" }[idioma];
+    const formato = new Intl.NumberFormat(locale, { useGrouping: "always" });
+    const localizados = [1060, 11285, 2503, 12345, 8782, 9842].map((n) => formato.format(n));
+    const [ag, conv, sem, total, convF, totalF] = localizados;
+    await expect(numero(page, "agentes")).toHaveText(ag!);
+    await expect(numero(page, "conversas")).toHaveText(conv!);
+    await expect(numero(page, "total")).toHaveText(total!);
+    const detalheGlobal = page.getByTestId("tempo-semVinculo");
+    expect(await page.getByTestId("tempo-conversas").evaluate((e) => e.contains(document.querySelector('[data-testid="tempo-semVinculo"]'))), `${idioma}: detalhe descendente de conversas`).toBe(true);
+    await expect(detalheGlobal.locator(".tempo-sem-vinculo-valor")).toHaveText(sem!);
+    await expect(numero(page, "aberto")).toHaveText(sem!);
+    await expect(nome(page, "conversas")).toContainText(/conversas|conversaciones|conversations/i);
+    const palavraTraduzida = idioma === "pt" ? "conversas" : idioma === "es" ? "conversaciones" : "conversations";
+    const medicao = await page.evaluate((palavra) => {
+      const caixa = (e: Element) => {
+        const walker = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+        const linhas = new Map<number, DOMRect>();
+        while (walker.nextNode()) {
+          const node = walker.currentNode;
+          if (!node.textContent?.trim()) continue;
+          const r = document.createRange(); r.selectNodeContents(node);
+          for (const x of r.getClientRects()) if (!linhas.has(Math.round(x.top))) linhas.set(Math.round(x.top), x);
+        }
+        return [...linhas.values()].map((x) => ({ top: x.top, left: x.left, right: x.right, bottom: x.bottom }));
+      };
+      const palavraNoRotulo = (e: Element) => { const node = [...e.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.includes(palavra)); if (!node) throw new Error("palavra traduzida não encontrada"); const t = node.textContent!; const inicio = t.indexOf(palavra); const r = document.createRange(); r.setStart(node, inicio); r.setEnd(node, inicio + palavra.length); return [...r.getClientRects()].map((x) => ({ top: x.top, left: x.left, right: x.right, bottom: x.bottom })); };
+      const n = (id: string) => document.querySelector(`[data-testid="tempo-${id}"] .tempo-numero`)!;
+      const unit = (id: string) => document.querySelector(`[data-testid="tempo-${id}"] .tempo-unidade`)!;
+      const conv = document.querySelector('[data-testid="tempo-conversas"]')!;
+      const sem = document.querySelector('[data-testid="tempo-semVinculo"]')!;
+      return { ag: caixa(n("agentes")), agH: caixa(unit("agentes")), cv: caixa(n("conversas")), cvH: caixa(unit("conversas")), total: caixa(n("total")), totalH: caixa(unit("total")), aberto: caixa(n("aberto")), abertoH: caixa(unit("aberto")), sem: caixa(sem.querySelector(".tempo-sem-vinculo-valor")!), detalheDentro: conv.contains(sem), palavra: palavraNoRotulo(conv.querySelector(".tempo-nome")!) };
+    }, palavraTraduzida);
+    expect([medicao.ag, medicao.cv, medicao.total, medicao.aberto, medicao.sem, medicao.palavra].every((r) => r.length === 1), `${idioma}: números e palavra uma linha`).toBe(true);
+    for (const [h, n] of [[medicao.agH[0]!, medicao.ag[0]!], [medicao.cvH[0]!, medicao.cv[0]!], [medicao.totalH[0]!, medicao.total[0]!], [medicao.abertoH[0]!, medicao.aberto[0]!]]) expect(Math.abs((h.top + h.bottom) / 2 - (n.top + n.bottom) / 2), "h alinhado ao centro vertical do número").toBeLessThan(8);
+    expect(medicao.detalheDentro).toBe(true);
+    const agentesGlobalExibido = Number((await numero(page, "agentes").innerText()).replace(/\D/g, ""));
+    const conversasGlobalExibido = Number((await numero(page, "conversas").innerText()).replace(/\D/g, ""));
+    const totalGlobalExibido = Number((await numero(page, "total").innerText()).replace(/\D/g, ""));
+    expect(agentesGlobalExibido + conversasGlobalExibido).toBe(totalGlobalExibido);
+    expect(await semRolagemDeLado(page), `${idioma}: sem rolagem lateral a 390 px no global`).toBe(true);
+    await page.goto(app.url("/?factory=fa-loja&periodo=semana"));
+    await expect(numero(page, "agentes")).toHaveText(ag!);
+    await expect(numero(page, "conversas")).toHaveText(convF!);
+    await expect(numero(page, "total")).toHaveText(totalF!);
+    await expect(numero(page, "semVinculo")).toHaveText(sem!);
+    await expect(nome(page, "semVinculo")).toContainText(/sem vínculo|sin vínculo|unlinked/i);
+    const partes = await faixa(page).evaluate((f) => { const grupo = f.querySelector(".tempo-partes")!; const detalhe = f.querySelector('[data-testid="tempo-semVinculo"]')!; return { fora: !grupo.contains(detalhe), agentes: Number(f.querySelector('[data-testid="tempo-agentes"] .tempo-numero')!.textContent!.replace(/\D/g, "")), conversas: Number(f.querySelector('[data-testid="tempo-conversas"] .tempo-numero')!.textContent!.replace(/\D/g, "")), total: Number(f.querySelector('[data-testid="tempo-total"] .tempo-numero')!.textContent!.replace(/\D/g, "")) }; });
+    expect(partes.fora).toBe(true);
+    expect(partes.agentes + partes.conversas).toBe(partes.total);
+    expect(await semRolagemDeLado(page), `${idioma}: sem rolagem lateral a 390 px no filtro`).toBe(true);
+    await page.setViewportSize({ width: 1272, height: 649 });
+    await expect.poll(() => alturaDaFaixa(page)).toBe(82);
+    await expect.poll(() => page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight])).toEqual([1272, 649]);
+    await page.context().close();
+  }
+});
 
 test("TD-1 A-1 sem factory agentes + conversa sem vínculo fecham em horas e centavos; tempo aberto separado; faixa mantém geometria (A-1, B-1, B-2, B-4)", async ({ page, start }) => {
   const app = await start();
@@ -127,7 +196,7 @@ test("TD-1 A-1 sem factory agentes + conversa sem vínculo fecham em horas e cen
   await expect(numero(page, "conversas")).toHaveText("133");
   await expect(numero(page, "aberto")).toHaveText("1.340");
   // marcadores (B-6): agentes círculo cheio; conversas balão com a cor de barra de custo do FinOps (sem amarelo); só aberto círculo vazio
-  const marca = (id: "agentes" | "conversas" | "semVinculo" | "total" | "aberto") => page.locator(`[data-testid="tempo-${id}"] .tempo-marca`);
+  const marca = (id: "agentes" | "conversas" | "semVinculo" | "total" | "aberto") => page.locator(`[data-testid="tempo-${id}"] .tempo-marca.${id}`);
   const estilo = (id: "agentes" | "conversas" | "semVinculo" | "total" | "aberto", propriedade: "borderTopLeftRadius" | "borderBottomLeftRadius" | "backgroundColor" | "borderTopWidth") =>
     marca(id).evaluate((e, p) => (getComputedStyle(e) as unknown as Record<string, string>)[p], propriedade);
   expect(await estilo("agentes", "borderTopLeftRadius")).toBe("50%");
@@ -325,17 +394,18 @@ test("TD-4 A-4 faixa responsiva mantém linhas, rótulos, filtros e alvo de toqu
   await cena(page, { dashboard: (p) => tresFalso(p) });
   await page.goto(app.url("/"));
   await expect(titulo(page)).toContainText("Tempo dos agentes");
-  // quantas linhas (tops distintos) têm os três tempos
-  const linhas = () => page.locator('[data-testid^="tempo-"]:not([data-testid="tempos-faixa"])').evaluateAll((es) => new Set(es.map((e) => Math.round(e.getBoundingClientRect().top))).size);
-  // 1140 px (o limite): as três partes numa linha de grade (mesmo topo); a faixa tem 82 px com os rótulos em uma linha.
+  // Conta apenas os blocos principais visíveis da grade; detalhe aninhado de sem vínculo não é outra parcela.
+  const linhas = () => page.locator(".tempo-partes > .tempo-bloco:visible").evaluateAll((es) => new Set(es.map((e) => Math.round(e.getBoundingClientRect().top))).size);
+  // 1140 px: os quatro blocos principais compartilham uma linha e a faixa mede 82 px.
   await page.setViewportSize({ width: 1140, height: 662 });
   await expect.poll(() => alturaDaFaixa(page)).toBe(82);
   expect(await linhas(), "1140: uma linha de grade").toBe(1);
-  // 1139, 984, 983 e 390 px: uma linha por tempo, cada rótulo visível (sem a palavra fora da linha), sem rolagem de lado.
+  // 1139, 984 e 983 px: quatro blocos em uma linha. Em 390 px: no máximo duas linhas para os quatro blocos.
   // A página pode rolar na vertical; a 984 × 662 não é mais exigida (B-2).
   for (const largura of [1139, 984, 983, 390]) {
     await page.setViewportSize({ width: largura, height: largura === 390 ? 844 : 662 });
-    await expect.poll(linhas, { message: `${largura}: as três partes na mesma linha de grade` }).toBe(1);
+    if (largura === 390) await expect.poll(linhas, { message: "390: quatro blocos em até duas linhas" }).toBeLessThanOrEqual(2);
+    else await expect.poll(linhas, { message: `${largura}: quatro blocos numa linha` }).toBe(1);
     for (const id of ["agentes", "conversas", "semVinculo", "total", "aberto"] as const) await expect(nome(page, id), `${largura}: rótulo visível`).toBeVisible();
     expect(await semRolagemDeLado(page), `${largura}: sem rolagem de lado`).toBe(true);
     if (largura === 390) {

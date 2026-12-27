@@ -532,7 +532,7 @@ export function useOrdem({ colunas, ordem, tentar, anuncia }: { colunas: Coluna[
 
   /**
    * Quem manda na ordem da coluna, com os cartões que a tela tem: com ação com coluna nela, a última (`topo` = a pessoa);
-   * sem, só os IDs de linha antiga. Resposta antiga, sem `autoria`, vale a presença de qualquer cartão na lista.
+   * sem, só os IDs de linha antiga, e Concluída não usa esses (B-2). Resposta antiga, sem `autoria`, vale a presença de qualquer cartão na lista.
    */
   const pessoaDe = (c: Coluna): boolean => {
     const dada = autoria[c.id];
@@ -541,7 +541,7 @@ export function useOrdem({ colunas, ordem, tentar, anuncia }: { colunas: Coluna[
     const a = ordem?.autoria;
     if (!a) return na.length > 0;
     const acao = a.acoes[c.id];
-    return acao !== undefined ? acao === "topo" && na.length > 0 : na.some((n) => a.antigos.includes(n));
+    return acao !== undefined ? acao === "topo" && na.length > 0 : c.id !== "concluida" && na.some((n) => a.antigos.includes(n));
   };
 
   /** A coluna na ordem que a tela mostra: a da pessoa (a lista guardada), e por cima o pedido que ainda não voltou. */
