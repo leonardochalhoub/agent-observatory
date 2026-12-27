@@ -38,9 +38,9 @@ execution_backend: any
 signed_off: true
 signed_off_by: supervisor:Gael
 signed_off_at: 2026-12-27T18:12:39Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-27T18:20:14Z
 evidence_refs: []
 
 titulo: "Mostrar no fluxo a tarefa que está só com o SUPERVISOR"
@@ -49,6 +49,10 @@ tests:
     - tests/unit/fluxo-supervisor.spec.ts
     - tests/unit/fluxo.spec.ts
 signed_off_sig: hmac-sha256-v3:705d1b9b:fe3ae4723d1518e34a73fa86f14ee7dd1be322f01f3123d58cb7b13c2d865ff5
+accepted_tier: 1
+accepted_attempt_id: e0205f8a-b671-4675-b601-af8ecf5a4251
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:fe3ae4723d1518e34a73fa86f14ee7dd1be322f01f3123d58cb7b13c2d865ff5
+acceptance_record_digest: sha256:2e36f96bdb40bde1e89a6b472d606cddef9db0cad7c57395da5c5cbc89687656
 ---
 Papel: worker Nina | especialista-telas.
 
