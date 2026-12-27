@@ -7,6 +7,7 @@ const fake = vi.hoisted(() => ({ guardadas: [] as { url: string; status: number;
 const fsMock = vi.hoisted(() => ({ failLinkOnce: false }));
 vi.mock("node:fs", async (importOriginal) => {
   const actual = await importOriginal<typeof import("node:fs")>();
+  const actualDefault = (actual as typeof actual & { default?: typeof actual }).default ?? actual;
   const linkSync: typeof actual.linkSync = (...args) => {
     if (fsMock.failLinkOnce) {
       fsMock.failLinkOnce = false;
@@ -16,7 +17,7 @@ vi.mock("node:fs", async (importOriginal) => {
   };
   return {
     ...actual,
-    default: { ...actual.default, linkSync },
+    default: { ...actualDefault, linkSync },
     linkSync,
   };
 });
