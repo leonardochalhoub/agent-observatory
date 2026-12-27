@@ -37,9 +37,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/lista-agentes388.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Rosa
+signed_off_at: 2026-12-27T14:02:25Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:c591c57a64e30cc6a23a6e71f307ca76a729cce2a40aa47afa1034eecf030d11
 ---
 Papel: worker Lia | especialista-dados-ts.
 
