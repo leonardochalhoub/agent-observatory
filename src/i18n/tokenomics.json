@@ -251,6 +251,8 @@
   "cerca de {a} a {b} (estimativa)": ["unos {a} a {b} (estimación)", "about {a} to {b} (estimate)"],
   "numa tarefa típica destas, {t} de agente": ["en una tarea típica de estas, {t} de agente", "in a typical one of these tasks, {t} of agent time"],
   "numa tarefa típica destas, {t} paradas esperando você": ["en una tarea típica de estas, {t} detenidas esperándote", "in a typical one of these tasks, {t} stopped waiting for you"],
+  "mediana {m}; o maior foi {a}, {n} casos": ["mediana {m}; el mayor fue {a}, {n} casos", "median {m}; the largest was {a}, {n} cases"],
+  "mediana {m}; p90 {a}, p99 {b}, {n} casos": ["mediana {m}; p90 {a}, p99 {b}, {n} casos", "median {m}; p90 {a}, p99 {b}, {n} cases"],
   "{t} parada esperando você": ["{t} detenida esperándote", "{t} stopped waiting for you"],
   "{t} de agente": ["{t} de agente", "{t} of agent time"],
   "Pede de você:": ["Te pide:", "It asks of you:"],

@@ -1,10 +1,16 @@
 // Bloco 7: onde você entra. As sugestões saem das paradas e das tarefas refeitas registradas (`sugestoes`).
 import { sugestoes, type Conta, type ContasJson, type Sugestao } from "@/lib/tokenomics";
-import { numero, tk, traduzTk, type ChaveTk } from "../format";
+import { medidas } from "@/lib/medidas";
+import { minutosDeHoras, numero, tk, traduzTk, type ChaveTk } from "../format";
 import { chaveDaTarefa } from "./filtro";
 import type { Janela } from "./saiu";
 
 function Cartao({ x, abre }: { x: Sugestao; abre: (j: Janela) => void }) {
+  const agente = x.t === "Diga no pedido como saber que está pronto";
+  const amostra = x.l
+    .map((t) => agente ? t.horasAgente : t.esperaMin !== null ? t.esperaMin / 60 : null)
+    .filter((v): v is number => typeof v === "number" && Number.isFinite(v));
+  const m = medidas(amostra);
   return (
     <div className="card sug">
       <h3>{tk(x.t as ChaveTk)}</h3>
@@ -14,6 +20,17 @@ function Cartao({ x, abre }: { x: Sugestao; abre: (j: Janela) => void }) {
         <br />
         {tk("O que está em jogo:")} <b>{traduzTk(x.jogo)}</b>
       </p>
+      {m !== null && (
+        <p>
+          {m.p90 !== null && m.p99 !== null
+            ? tk("mediana {m}; p90 {a}, p99 {b}, {n} casos", {
+                m: minutosDeHoras(m.mediana), a: minutosDeHoras(m.p90), b: minutosDeHoras(m.p99), n: numero(m.casos),
+              })
+            : tk("mediana {m}; o maior foi {a}, {n} casos", {
+                m: minutosDeHoras(m.mediana), a: minutosDeHoras(m.maior), n: numero(m.casos),
+              })}
+        </p>
+      )}
       <details>
         <summary>{tk(x.l.length === 1 ? "Ver {n} tarefa de origem" : "Ver {n} tarefas de origem", { n: numero(x.l.length) })}</summary>
         <ul className="lista">
