@@ -1,12 +1,12 @@
 ---
-id: T-20261222-proposta-regra
+id: T-20261222-proposta-regra-c2
 title: "Contrato de proposta Agile"
 titulo: "proposta Agile"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -16,7 +16,6 @@ touches_paths:
   - src/server/agile/proposta.ts
 creates_paths:
   - src/server/agile/proposta.ts
-  - tests/unit/proposta-regra-395.spec.ts
 source_note: "F18a proposta-regra"
 created: 2026-12-27T08:53:58Z
 tags: []
@@ -36,17 +35,21 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/proposta-regra-395.spec.ts
-signed_off: true
-signed_off_by: supervisor:Beatriz
-signed_off_at: 2026-12-27T08:58:45Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:ff25a231c910924b89caf0412b6cb8b70362b7bf50edce614948c70ecdc61fa8
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Contrato | especialista-dados-ts.
 
 ## Pedido do dono
 "vai trazer Specs, e se uma spec tiver tarefas grande demais para serem apenas Histórias ou Sub-Histórias, a AI ajuda a decidir Quais Épicos podem ser criados, em que ordem, para executar as tarefas de forma ótima."
+
+## Ciclo anterior
+
+- causa: A prova não distinguia cobertura por épico de cobertura por história nem repetição por ID de história existente
+- correcao: R-3 exige que cada trecho tenha história ou sub-história. R-2 permite reutilizar épico, mas recusa história já existente pelo ID, além de pelo título. Preserve o código do primeiro laço e corrija os dois casos.
+- skill: task-architect
 
 ## Goal
 Conferir deterministicamente uma proposta de decomposição para spec, com execução simulada injetada, sem persistir épicos ou histórias.
