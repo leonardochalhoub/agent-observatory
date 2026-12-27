@@ -38,7 +38,7 @@ tracker_ref: (none)
 execution_backend: any
 signed_off: true
 signed_off_by: supervisor:Teo
-signed_off_at: 2026-12-27T17:20:04Z
+signed_off_at: 2026-12-27T17:29:57Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
@@ -49,7 +49,7 @@ tests:
   paths:
     - tests/unit/teste-simples-orfa.spec.ts
     - tests/e2e/teste-simples-pagina.spec.ts
-signed_off_sig: hmac-sha256-v3:705d1b9b:9657becf78e865901f724c48c91ecf9fea8a0b6a5f993714bbd7fdd6c2f567d0
+signed_off_sig: hmac-sha256-v3:705d1b9b:5d5efcb2e299ef9c74b69d059565e916c131db58718b73da349193b815cd25e3
 ---
 Papel: worker Lia | frontend-developer.
 
@@ -176,6 +176,7 @@ Reverter o commit.
 - worker: Lia | frontend-developer
 - worker: Duda | agentspec:test:test-generator
 - worker: Rui | agentspec:python:code-reviewer
+- juiz: Vera | agentspec:python:code-reviewer
 
 ## Observability Hooks
 (none)
