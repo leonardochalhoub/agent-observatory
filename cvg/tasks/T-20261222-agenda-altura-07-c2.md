@@ -1,7 +1,7 @@
 ---
 id: T-20261222-agenda-altura-07-c2
-title: "Altura de Agenda"
-titulo: "Preserva o conteúdo e a altura da tela"
+title: "Altura e legibilidade da Agenda"
+titulo: "Agenda cabe sem cortar a régua"
 status: ready
 format_version: 3
 profile: standard
@@ -17,7 +17,7 @@ touches_paths:
   - tests/e2e/agenda.spec.ts
 creates_paths: []
 source_note: "F18a agenda-altura-07-c2"
-created: 2026-12-27T07:06:36Z
+created: 2026-12-27T07:07:49Z
 tags: []
 owner: (none)
 priority: P1
@@ -135,28 +135,6 @@ eval_1 && eval_2
 ## Papéis
 - supervisor: Amélia | agentspec:architect:genai-architect
 - worker: Lia | especialista-telas
-- juiz: Bruno | agentspec:python:code-reviewer
-
-## Rollback Plan
-
-Reverter os arquivos da folha; estacionar com contexto.
-
-## Observability Hooks
-(none)
-
-## Anti-Patterns
-- editar qualquer teste existente ou os dois testes da folha
-- mexer em tela, dado ou estilo que o contrato não cita; cor fixa nova
-
-## Do-Not-Touch
-- `src/lib/*`, `src/server/label.ts`, `src/server/derive.ts`, os testes
-
-## Open Questions
-(none)
-
-## Papéis
-- supervisor: Teo | agentspec:architect:genai-architect
-- worker: Fio | agentspec:python:python-developer
 - juiz: Bruno | agentspec:python:code-reviewer
 
 ## Rollback Plan
