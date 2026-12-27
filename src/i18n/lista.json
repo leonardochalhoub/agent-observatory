@@ -31,5 +31,6 @@
   "primeira mensagem sem a forma Papel com especialidade": ["primer mensaje sin la forma Papel con especialidad", "first message without the Papel form with a specialty"],
   "sem modelo nas chamadas do período": ["sin modelo en las llamadas del período", "no model in the period's calls"],
   "sem esforço nas chamadas do período": ["sin esfuerzo en las llamadas del período", "no effort in the period's calls"],
-  "Sem nome registrado": ["Sin nombre registrado", "No name recorded"]
+  "Sem nome registrado": ["Sin nombre registrado", "No name recorded"],
+  "Especialidade": ["Especialidad", "Specialty"]
 }
