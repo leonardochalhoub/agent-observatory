@@ -65,7 +65,7 @@ for (const largura of [1440, 390]) {
     const context = await browser.newContext({ viewport: { width: largura, height: 900 } });
     const page = await context.newPage();
     await openFinops(page, app);
-    const api = await app.json("/api/finops?period=mes");
+    const api = await app.json("/api/finops?period=semana");
     await expect(page.locator('[data-testid="kpi-chamadas"] [data-field="calls"]')).toContainText(String(api.total.calls).replace(/\B(?=(\d{3})+(?!\d))/g, "."));
     await expect(page.locator('[data-field="duracao"] [data-metric]')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

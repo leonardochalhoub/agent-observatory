@@ -34,7 +34,7 @@ test("AU-2: a 1440 o tablist cabe (scrollWidth ≤ clientWidth); a 320 pode rola
   expect(new Set(tops).size, `a 320: offsetTop ${tops}`).toBe(1);
 });
 
-test("AU-3: a aba ativa tem sublinhado de 2 px em ink e texto ink; as inativas não têm sublinhado e o texto passa de 4,5:1; 13 px e padding 8×10", async ({ page, start }) => {
+test("AU-3: a aba ativa tem sublinhado de 3 px em ink e texto ink; as inativas não têm sublinhado e o texto passa de 4,5:1; 13 px e padding 8×10", async ({ page, start }) => {
   const app = await start();
   await abrirWorker(page, app, 1440);
   const r = await page.getByTestId("detail").evaluate((d) => {
@@ -50,7 +50,7 @@ test("AU-3: a aba ativa tem sublinhado de 2 px em ink e texto ink; as inativas n
   });
   const ativa = r.tabs.filter((t) => t.sel);
   expect(ativa).toHaveLength(1);
-  expect(ativa[0]!.borda).toBe(2);
+  expect(ativa[0]!.borda).toBe(3);
   expect(ativa[0]!.bordaCor).toBe(r.ink);
   expect(ativa[0]!.cor).toBe(r.ink);
   for (const t of r.tabs) {

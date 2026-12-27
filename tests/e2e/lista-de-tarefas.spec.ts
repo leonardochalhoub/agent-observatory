@@ -101,7 +101,7 @@ test("LT-4: filtros de estado, bot e período funcionam pelo teclado e o contado
   await expect(cartoes(page)).toHaveCount(1);
   await expect(page.getByTestId("tarefa-count")).toHaveText("1 de 4 tarefas");
   await estado.selectOption({ index: 0 });
-  await page.getByLabel("Bot").selectOption({ label: "bot-b" });
+  await page.getByLabel("Bot", { exact: true }).selectOption({ label: "bot-b" });
   await expect(cartoes(page)).toHaveCount(1);
   // o período agora é o grupo da faixa (Semana por padrão); o select antigo saiu
   await page.getByTestId("faixa").getByRole("group", { name: "Período", exact: true }).getByRole("button", { name: "6 meses", exact: true }).click();
@@ -109,7 +109,7 @@ test("LT-4: filtros de estado, bot e período funcionam pelo teclado e o contado
   await page.getByTestId("faixa").getByRole("group", { name: "Período", exact: true }).getByRole("button", { name: "Semana", exact: true }).click();
   await expect(cartoes(page)).toHaveCount(1);
   await expect(cartoes(page).first()).toContainText("Tarefa sintética 302");
-  await page.getByLabel("Bot").selectOption({ index: 0 });
+  await page.getByLabel("Bot", { exact: true }).selectOption({ index: 0 });
   await expect(cartoes(page)).toHaveCount(2);
 });
 

@@ -243,12 +243,12 @@ test.describe("ao vivo: lista", () => {
     await expect(m.itens).toHaveCount(m.total + 1);
   });
 
-  test("FinOps não abre o canal ao vivo nem mostra o rótulo", async ({ page, start }) => {
+  test("FinOps monta a pílula na faixa e abre o canal ao vivo", async ({ page, start }) => {
     const app = await start();
     await prepara(page, app, {}, { tree: 0, runs: 0 });
     await page.goto(app.url("/finops"));
     await expect(page.getByTestId("finops-total")).toBeVisible();
-    await expect(rotulo(page)).toHaveCount(0);
-    expect(await page.evaluate(() => (window as any).__fontes.length)).toBe(0);
+    await expect(page.getByTestId("faixa").locator(".ao-pilula")).toBeVisible();
+    await expect.poll(() => page.evaluate(() => (window as any).__fontes.length)).toBe(1);
   });
 });

@@ -14,6 +14,7 @@ const TOTAL = { tokens: { input: 1, output: 0, cacheWriteShort: 0, cacheWriteLon
 // o filtro de factory é no navegador (Tarefas): cada linha leva o campo `factory`; 10 e 11 são da Horta, 12 é da Padaria
 const tarefas = [10, 11, 12].map((numero) => ({
   numero, titulo: numero === 10 ? TITULO : `Tarefa ${numero}`, resumo: null, estado: "done", bot: "bot-a", criadaEm: "2026-12-01T10:00:00Z", atualizadaEm: "2026-12-01T10:00:00Z", despachos: [], execucoes: [], total: TOTAL,
+  marcos: { pedida: "2026-12-01T10:00:00Z", comecou: null, esperandoVoce: null, esperando: null, ultimoSinal: null, concluida: null, cancelada: null },
   factory: numero === 12 ? "padaria" : "horta",
 }));
 const traces = Array.from({ length: 40 }, (_, i) => ({
