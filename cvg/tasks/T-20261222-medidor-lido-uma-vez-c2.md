@@ -34,7 +34,8 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  na: "testes do supervisor, commitados antes do bind"
+  paths:
+    - tests/unit/etapas-cache.spec.ts
 signed_off: false
 signed_off_by: (none)
 signed_off_at: (none)
