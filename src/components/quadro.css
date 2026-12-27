@@ -199,7 +199,8 @@
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
   font-size: 12px; line-height: 16px; color: var(--color-body); overflow-wrap: anywhere;
 }
-.quadro-meta { display: flex; flex-wrap: wrap; gap: 2px 10px; min-width: 0; font-size: 12px; line-height: 16px; color: var(--color-muted); font-variant-numeric: tabular-nums; }
+/* a reserva de altura da linha (Quadro.tsx) fica no fim: as linhas de cima não se esticam com ela */
+.quadro-meta { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 2px 10px; min-width: 0; font-size: 12px; line-height: 16px; color: var(--color-muted); font-variant-numeric: tabular-nums; }
 .quadro-meta > span { min-width: 0; overflow-wrap: anywhere; }
 /* F62: com o passo, o cartão não cresce: o que não cabe sai da linha (Meta mede) e fica na dica do cartão */
 .quadro-meta[data-passo] > .quadro-desde { white-space: nowrap; }

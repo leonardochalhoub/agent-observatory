@@ -178,6 +178,9 @@ function Meta({ c, agora, marcas, passo }: { c: Item; agora: number; marcas: Ach
     if (!meta || !cartao) return;
     const parte = (id: string) => meta.querySelector<HTMLElement>(`[data-parte="${id}"]`);
     const ajusta = () => {
+      // a reserva de altura (abaixo) sai antes de medir: a linha é medida só com o que tem; o piso é o do CSS (42 px no celular)
+      meta.style.minHeight = "";
+      const piso = parseFloat(getComputedStyle(meta).minHeight) || 0;
       const todas = [...meta.querySelectorAll<HTMLElement>("[data-parte]")];
       for (const el of todas) el.hidden = false;
       const desde = meta.querySelector<HTMLElement>(".quadro-desde")!;
@@ -200,6 +203,8 @@ function Meta({ c, agora, marcas, passo }: { c: Item; agora: number; marcas: Ach
         const el = parte(id);
         if (el) el.hidden = true;
       }
+      // a linha nunca fica mais baixa que o molde: com ou sem passo, o cartão tem a mesma altura (B-1; a 984 px, a sem passo ficava 2 px abaixo)
+      meta.style.minHeight = `${Math.max(teto, piso)}px`;
       // o que sai da linha vai para a dica do cartão; a da data é a dica do próprio marco
       const fora = todas.filter((el) => el.hidden).map((el) => (el.dataset.parte === "marco" ? (el.querySelector<HTMLElement>('[data-testid="quadro-marco"]')?.title ?? "") : el.textContent));
       if (fora.length > 0) cartao.title = fora.join(" · ");
@@ -213,6 +218,7 @@ function Meta({ c, agora, marcas, passo }: { c: Item; agora: number; marcas: Ach
     return () => {
       observa.disconnect();
       for (const el of meta.querySelectorAll<HTMLElement>("[data-parte]")) el.hidden = false;
+      meta.style.minHeight = "";
       cartao.removeAttribute("title");
     };
   });
