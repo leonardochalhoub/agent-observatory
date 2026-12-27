@@ -7,9 +7,9 @@ test.setTimeout(90_000);
 test("lista Agentes mantém identidade legível em 1272 e 390 nos três idiomas", async ({ browser, start }) => {
   const app = await start();
   const textos = {
-    pt: { heading: "Agentes", agente: "Agente", tarefa: "Tarefa", ausente: "Sem nome registrado", sessao: "Executor do laço", papel: "WORKER" },
-    es: { heading: "Agentes", agente: "Agente", tarefa: "Tarea", ausente: "Sin nombre registrado", sessao: "Ejecutor del bucle", papel: "WORKER" },
-    en: { heading: "Agents", agente: "Agent", tarefa: "Task", ausente: "No name recorded", sessao: "Loop executor", papel: "WORKER" },
+    pt: { heading: "Agentes", agente: "Agente", tarefa: "Tarefa", especialidade: "Especialidade", esforco: "Esforço", ausente: "Sem nome registrado", sessao: "Executor do laço", sessaoSolta: "Conversa solta", papel: "WORKER" },
+    es: { heading: "Agentes", agente: "Agente", tarefa: "Tarea", especialidade: "Especialidad", esforco: "Esfuerzo", ausente: "Sin nombre registrado", sessao: "Ejecutor del bucle", sessaoSolta: "Conversación independiente", papel: "WORKER" },
+    en: { heading: "Agents", agente: "Agent", tarefa: "Task", especialidade: "Specialty", esforco: "Effort", ausente: "No name recorded", sessao: "Loop executor", sessaoSolta: "Standalone conversation", papel: "WORKER" },
   } as const;
   for (const idioma of ["pt", "es", "en"] as const) {
     const page = await abreTelaEm(browser, app.url("/lista/agentes?periodo=mes"), idioma, {
@@ -39,7 +39,7 @@ test("lista Agentes mantém identidade legível em 1272 e 390 nos três idiomas"
             },
             {
               id: 38802,
-              tipoSessao: "executor-laco",
+              tipoSessao: "conversa-solta",
               titulo: "Outro título inventado",
               projeto: "brisa-fixture",
               factoryId: "sem-factory",
@@ -71,16 +71,23 @@ test("lista Agentes mantém identidade legível em 1272 e 390 nos três idiomas"
     await expect(cabecalhos).toContainText([textos[idioma].agente, textos[idioma].tarefa]);
     const linhaRegistrada = lista.locator("tbody tr").filter({ hasText: "Clara Exemplo" });
     const indice = async (nome: string) => cabecalhos.evaluateAll((ths, nome) => ths.findIndex((th) => th.textContent?.trim() === nome), nome);
-    const celula = (linha: typeof linhaRegistrada, coluna: string) => indice(coluna).then((i) => linha.locator("td").nth(i));
+    const celula = async (linha: typeof linhaRegistrada, coluna: string) => {
+      const i = await indice(coluna);
+      expect(i, `cabeçalho ${coluna} encontrado`).toBeGreaterThanOrEqual(0);
+      return linha.locator("td").nth(i);
+    };
     const celulaAgente = await celula(linhaRegistrada, textos[idioma].agente);
     const nomeLongo = "Clara Exemplo Uma Identidade Longa Para Testar a Coluna Agente";
     await expect(celulaAgente).toContainText(nomeLongo);
     await expect(celulaAgente).not.toContainText("Título inventado da tarefa Aurora");
     await expect(await celula(linhaRegistrada, textos[idioma].tarefa)).toContainText("Título inventado da tarefa Aurora");
     const celulaModelo = await celula(linhaRegistrada, idioma === "en" ? "Model" : "Modelo");
-    const celulaEsforco = await celula(linhaRegistrada, idioma === "en" ? "Effort" : "Esforço");
+    const celulaEsforco = await celula(linhaRegistrada, textos[idioma].esforco);
+    const celulaEspecialidade = await celula(linhaRegistrada, textos[idioma].especialidade);
     await expect(celulaModelo).toContainText("gpt-fixture");
+    await expect(celulaModelo.locator("strong")).toHaveText("gpt-fixture");
     await expect(celulaEsforco).toContainText("high");
+    await expect(celulaEspecialidade).toContainText("test-generator");
     await expect(celulaAgente).toContainText(`${textos[idioma].papel} · ${textos[idioma].sessao}`);
     const medir = async () => celulaAgente.evaluate((e) => {
       const textNodes = [...e.querySelectorAll("*")].flatMap((el) => [...el.childNodes]).filter((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim());
@@ -109,12 +116,12 @@ test("lista Agentes mantém identidade legível em 1272 e 390 nos três idiomas"
     await expect(agenteAusente).not.toContainText("Outro título inventado");
     await expect(await celula(linhaAusente, textos[idioma].tarefa)).toContainText("Outro título inventado");
     const ausenteTexto = (await agenteAusente.innerText()).split("\n").map((s) => s.trim()).filter(Boolean);
-    expect(ausenteTexto).toEqual([textos[idioma].ausente, textos[idioma].sessao]);
+    expect(ausenteTexto).toEqual([textos[idioma].ausente, textos[idioma].sessaoSolta]);
     for (const motivo of ["motivo-nome-fixture-388", "motivo-especialidade-fixture-388", "motivo-modelo-fixture-388", "motivo-esforco-fixture-388"])
       await expect(lista).not.toContainText(motivo);
     await expect(await celula(linhaAusente, idioma === "en" ? "Model" : "Modelo")).toContainText("—");
-    await expect(await celula(linhaAusente, idioma === "en" ? "Effort" : "Esforço")).toContainText("—");
-    await expect(await celula(linhaAusente, idioma === "en" ? "Factory" : "Factory")).toContainText("—");
+    await expect(await celula(linhaAusente, textos[idioma].esforco)).toContainText("—");
+    await expect(await celula(linhaAusente, textos[idioma].especialidade)).toContainText("—");
     await page.setViewportSize({ width: 390, height: 844 });
     await expect.poll(() => lista.locator(".rolagem").evaluate((e) => e.scrollWidth > e.clientWidth)).toBe(true);
     await expect(celulaAgente).toBeVisible();
@@ -123,7 +130,7 @@ test("lista Agentes mantém identidade legível em 1272 e 390 nos três idiomas"
       const nodes = [...e.querySelectorAll("*")].flatMap((el) => [...el.childNodes]).filter((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim());
       return nodes.map((node) => { const r = document.createRange(); r.selectNodeContents(node); return { text: node.textContent?.trim(), rects: [...r.getClientRects()].length }; });
     });
-    expect(ausenteNodes.map((n) => n.text)).toEqual([textos[idioma].ausente, textos[idioma].sessao]);
+    expect(ausenteNodes.map((n) => n.text)).toEqual([textos[idioma].ausente, textos[idioma].sessaoSolta]);
     expect(ausenteNodes.every((n) => n.rects > 0)).toBe(true);
     await page.context().close();
   }
