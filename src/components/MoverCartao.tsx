@@ -1,6 +1,6 @@
 "use client";
 // F61 cartao-arrasta: o gesto de arrastar, o botão de posição, o selo "Ordem sua" e a faixa de ordem não guardada.
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent as PonteiroReact, type FocusEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as PonteiroReact, type FocusEvent } from "react";
 import { t, type Chave } from "@/lib/idioma";
 import { arrastou, type Acao } from "./arrasto";
 
@@ -186,7 +186,6 @@ export function Vao({ altura, n, total }: { altura: number; n: number; total: nu
  * voltar aos bots, e o cartão diz "Ordem dos bots" e oferece Desfazer, até ela mexer de novo na coluna.
  */
 export function SeloOrdem({ automatica, retorno = false, volta, desfaz }: { automatica: boolean; retorno?: boolean; volta: () => void; desfaz: () => void }) {
-  const [posicao, setPosicao] = useState<{ left: number; top: number } | null>(null);
   const caixa = useRef<HTMLDivElement>(null);
   // quem escolheu pelo botão continua com o foco no selo quando ele troca de ícone
   const segue = useRef(false);
@@ -196,39 +195,12 @@ export function SeloOrdem({ automatica, retorno = false, volta, desfaz }: { auto
     segue.current = false;
     caixa.current?.querySelector("button")?.focus({ preventScroll: true });
   }, [automatica]);
-  useLayoutEffect(() => {
-    if (!mostra) {
-      setPosicao(null);
-      return;
-    }
-    const reposiciona = () => {
-      const pai = caixa.current;
-      const icone = pai?.querySelector(".quadro-ordem");
-      const aviso = pai?.querySelector<HTMLElement>(".quadro-selo-volta");
-      if (!pai || !icone || !aviso) return;
-      const p = pai.getBoundingClientRect();
-      const i = icone.getBoundingClientRect();
-      const a = aviso.getBoundingClientRect();
-      const left = Math.max(8, Math.min(i.right - a.width, window.innerWidth - a.width - 8));
-      const baixo = i.bottom + 6;
-      const preferido = baixo + a.height <= window.innerHeight - 8 ? baixo : i.top - a.height - 6;
-      const top = Math.max(8, Math.min(preferido, window.innerHeight - a.height - 8));
-      setPosicao({ left: left - p.left, top: top - p.top });
-    };
-    reposiciona();
-    window.addEventListener("resize", reposiciona);
-    window.addEventListener("scroll", reposiciona, true);
-    return () => {
-      window.removeEventListener("resize", reposiciona);
-      window.removeEventListener("scroll", reposiciona, true);
-    };
-  }, [mostra]);
   return (
     <div ref={caixa} className="quadro-selo" data-testid="cartao-controle">
       <span data-testid="coluna-ordem">
         {automatica ? (
           // o robô não faz nada: não grava, não muda a ordem e não abre cartão (B-4)
-          <button type="button" className="quadro-ordem" aria-label={t("Ordem dos bots")} title={t("Ordem dos bots")}>
+          <span role="img" tabIndex={-1} className="quadro-ordem quadro-ordem-robo" aria-label={t("Ordem dos bots")} title={t("Ordem dos bots")}>
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
               <path d="M8 1.5v2" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
               <rect x="3" y="3.5" width="10" height="8" rx="2" fill="none" stroke="currentColor" strokeWidth="1.5" />
@@ -236,7 +208,8 @@ export function SeloOrdem({ automatica, retorno = false, volta, desfaz }: { auto
               <circle cx="10" cy="7.5" r="1" fill="currentColor" />
               <path d="M6 14.5v-3M10 14.5v-3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
             </svg>
-          </button>
+            <span className="quadro-ordem-rotulo">{t("Dos bots")}</span>
+          </span>
         ) : (
           <button
             type="button"
@@ -252,11 +225,12 @@ export function SeloOrdem({ automatica, retorno = false, volta, desfaz }: { auto
               <circle cx="8" cy="5.5" r="2.75" fill="none" stroke="currentColor" strokeWidth="1.5" />
               <path d="M2.75 14c.4-2.7 2.5-4.5 5.25-4.5s4.85 1.8 5.25 4.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
             </svg>
+            <span className="quadro-ordem-rotulo">{t("Sua ordem")}</span>
           </button>
         )}
       </span>
       {mostra && (
-        <div className="quadro-selo-volta" style={posicao ?? undefined}>
+        <div className="quadro-selo-volta">
           <span>{t("Ordem dos bots")}</span>
           <button
             type="button"
