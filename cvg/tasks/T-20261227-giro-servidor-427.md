@@ -35,6 +35,13 @@ tests:
 signed_off_by: supervisor:Gil
 signed_off_at: 2026-12-27T19:16:58Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:f1bba93cd401b504021b6f4f1d475cfa18dce6b131b7ab3cd316f9886e1aabb2
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-27T19:23:24Z
+accepted_tier: 1
+accepted_attempt_id: 36a78391-3525-401c-8c07-8f161fd5ce6c
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:f1bba93cd401b504021b6f4f1d475cfa18dce6b131b7ab3cd316f9886e1aabb2
+acceptance_record_digest: sha256:cc9d64948b1036ef860cb2fe444393124bc8cefa51c26fe84d7a7a6c7006d6f5
 ---
 Papel: worker Nina | agentspec:python:ai-prompt-specialist.
 
