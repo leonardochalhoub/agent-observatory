@@ -7,7 +7,6 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./app";
 import { cena, dashboardFalso } from "./dashboard-cena";
 import { abreTelaEm } from "./idioma-tela";
-import { define, localAtual } from "../../src/lib/idioma";
 
 const HORA = 3_600_000;
 // Fixture A-1: agentes 546 h/54600¢; conversa ligada 10 h/100¢; sem vínculo 123 h/100¢; conversas 133 h/200¢; total 679 h/54800¢.
@@ -102,8 +101,8 @@ function tresTemposDaTabela(periodo = "semana", muda: Record<string, unknown> = 
 const faixa = (page: Page) => page.getByTestId("tempos-faixa");
 const titulo = (page: Page) => faixa(page).getByRole("heading", { level: 2 });
 const bloco = (page: Page, id: "agentes" | "conversas" | "semVinculo" | "total" | "aberto") => page.getByTestId(`tempo-${id}`);
-const numero = (page: Page, id: "agentes" | "conversas" | "semVinculo" | "total" | "aberto") => id === "semVinculo" ? bloco(page, id).locator(".tempo-sem-vinculo-valor") : bloco(page, id).locator(".tempo-numero");
-const nome = (page: Page, id: "agentes" | "conversas" | "semVinculo" | "total" | "aberto") => id === "semVinculo" ? bloco(page, id).locator(".tempo-sem-vinculo-texto") : bloco(page, id).locator(".tempo-nome");
+const numero = (page: Page, id: "agentes" | "conversas" | "semVinculo" | "total" | "aberto") => bloco(page, id).locator(id === "semVinculo" ? ".tempo-sem-vinculo-valor, .tempo-numero" : ".tempo-numero");
+const nome = (page: Page, id: "agentes" | "conversas" | "semVinculo" | "total" | "aberto") => bloco(page, id).locator(id === "semVinculo" ? ".tempo-sem-vinculo-texto, .tempo-nome" : ".tempo-nome");
 const explica = (page: Page) => page.getByRole("button", { name: "Explicar os três tempos" });
 const explicacao = (page: Page) => page.getByTestId("tempo-explicacao");
 const alturaDaFaixa = (page: Page) => faixa(page).evaluate((e) => e.getBoundingClientRect().height);
@@ -503,14 +502,16 @@ test("TD-C2-1 A-1 números grandes cabem em 390 px nas três línguas; global e 
     porFactory: { "fa-loja": factory }, });
   for (const idioma of ["pt", "es", "en"] as const) {
     const page = await abreTelaEm(browser, app.url("/"), idioma, { prepara: (p) => cena(p, { dashboard: (q) => fixture(q) }), pronta: (p) => expect(faixa(p)).toBeVisible() }, [390, 844], "light");
-    define(idioma);
-    const formato = new Intl.NumberFormat(localAtual(), { useGrouping: "always" });
+    const locale = { pt: "pt-BR", es: "es-ES", en: "en-US" }[idioma];
+    const formato = new Intl.NumberFormat(locale, { useGrouping: "always" });
     const localizados = [1060, 11285, 2503, 12345, 8782, 9842].map((n) => formato.format(n));
     const [ag, conv, sem, total, convF, totalF] = localizados;
     await expect(numero(page, "agentes")).toHaveText(ag!);
     await expect(numero(page, "conversas")).toHaveText(conv!);
     await expect(numero(page, "total")).toHaveText(total!);
-    await expect(page.getByTestId("tempo-semVinculo").locator(".tempo-numero")).toHaveText(sem!);
+    const detalheGlobal = page.getByTestId("tempo-semVinculo");
+    expect(await page.getByTestId("tempo-conversas").evaluate((e) => e.contains(document.querySelector('[data-testid="tempo-semVinculo"]'))), `${idioma}: detalhe descendente de conversas`).toBe(true);
+    await expect(detalheGlobal.locator(".tempo-sem-vinculo-valor")).toHaveText(sem!);
     await expect(numero(page, "aberto")).toHaveText(sem!);
     await expect(nome(page, "conversas")).toContainText(/conversas|conversaciones|conversations/i);
     const palavraTraduzida = idioma === "pt" ? "conversas" : idioma === "es" ? "conversaciones" : "conversations";
@@ -530,6 +531,7 @@ test("TD-C2-1 A-1 números grandes cabem em 390 px nas três línguas; global e 
     const conversasGlobalExibido = Number((await numero(page, "conversas").innerText()).replace(/\D/g, ""));
     const totalGlobalExibido = Number((await numero(page, "total").innerText()).replace(/\D/g, ""));
     expect(agentesGlobalExibido + conversasGlobalExibido).toBe(totalGlobalExibido);
+    expect(await semRolagemDeLado(page), `${idioma}: sem rolagem lateral a 390 px no global`).toBe(true);
     await page.goto(app.url("/?factory=fa-loja&periodo=semana"));
     await expect(numero(page, "agentes")).toHaveText(ag!);
     await expect(numero(page, "conversas")).toHaveText(convF!);
@@ -539,10 +541,10 @@ test("TD-C2-1 A-1 números grandes cabem em 390 px nas três línguas; global e 
     const partes = await faixa(page).evaluate((f) => { const grupo = f.querySelector(".tempo-partes")!; const detalhe = f.querySelector('[data-testid="tempo-semVinculo"]')!; return { fora: !grupo.contains(detalhe), agentes: Number(f.querySelector('[data-testid="tempo-agentes"] .tempo-numero')!.textContent!.replace(/\D/g, "")), conversas: Number(f.querySelector('[data-testid="tempo-conversas"] .tempo-numero')!.textContent!.replace(/\D/g, "")), total: Number(f.querySelector('[data-testid="tempo-total"] .tempo-numero')!.textContent!.replace(/\D/g, "")) }; });
     expect(partes.fora).toBe(true);
     expect(partes.agentes + partes.conversas).toBe(partes.total);
+    expect(await semRolagemDeLado(page), `${idioma}: sem rolagem lateral a 390 px no filtro`).toBe(true);
     await page.setViewportSize({ width: 1272, height: 649 });
     await expect.poll(() => alturaDaFaixa(page)).toBe(82);
     await expect.poll(() => page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight])).toEqual([1272, 649]);
-    expect(await semRolagemDeLado(page), `${idioma}: sem rolagem lateral`).toBe(true);
     await page.context().close();
   }
 });
