@@ -38,9 +38,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/fila-vagas.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Codex-367
+signed_off_at: 2026-12-27T00:56:36Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:57b780f92516ed2aad5cd5f91adcd0ec787df21bc0d0f3878c18aa5864964801
 ---
 Papel: worker Luana | especialista-telas.
 
