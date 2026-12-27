@@ -116,3 +116,34 @@ test("AS-16 (B-7, anexo B): na aba Factories, o número de cada linha é o concl
   for (const f of todas) expect(await numeroDe(page, f.id), f.id).toBe(f.concluidas);
   expect(await numeroDe(page, "todas")).toBe(todas.reduce((s: number, f: any) => s + f.concluidas, 0));
 });
+
+test("AS-18: o nome escolhido aparece uma vez na faixa em Factories e nas outras abas, a 390 e 1272 px", async ({ page, start }) => {
+  const app = await start({ env: { OBS_FACTORIES: fabricas() } });
+  await page.route("**/api/caminho?*", (r) => r.fulfill({ json: { passos: [{ tipo: "factory", nome: nomeDe("padaria"), href: "/factories/padaria" }], abas: null } }));
+
+  for (const largura of [390, 1272]) {
+    await page.setViewportSize({ width: largura, height: 649 });
+    for (const rota of [
+      "/factories/padaria",
+      "/?factory=padaria",
+      "/agile?factory=padaria",
+      "/tarefas?factory=padaria",
+      "/execucoes?factory=padaria",
+      "/traces?factory=padaria",
+      "/desempenho?factory=padaria",
+      "/finops?factory=padaria",
+      "/tokenomics?factory=padaria",
+    ]) {
+      await page.goto(app.url(rota));
+      const faixa = page.getByTestId("faixa");
+      await expect(faixa.getByTestId("faixa-nome"), `${largura}: ${rota}`).toHaveText(nomeDe("padaria"));
+      await expect(faixa.getByText(nomeDe("padaria"), { exact: true }), `${largura}: ${rota} não repete o nome`).toHaveCount(1);
+      const cabe = await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+      expect(cabe, `${largura}: ${rota} sem rolagem horizontal`).toBe(true);
+      if (rota === "/factories/padaria") {
+        await expect(page.getByRole("heading", { name: "Padaria", exact: true })).toBeVisible();
+        await page.screenshot({ path: `/tmp/painel-v1-factories-${largura}.png` });
+      }
+    }
+  }
+});

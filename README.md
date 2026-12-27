@@ -119,11 +119,11 @@ Your numbers will be different. `ignoradas` are lines the dashboard did not unde
 | `No such built-in module: node:sqlite` | Node is too old. Update it |
 | All zeros | The folders have no sessions or the path is wrong. Check `claude_projects` and `codex_roots` in the section Use other folders |
 
-💡 **Want to see a full dashboard without using your data?** Generate the made-up sessions in a new folder and read only those. In step 5, repeat `OBS_CONFIG` and `OBS_DB` in front of the command.
+💡 **Want to see a full dashboard without using your data?** Generate the made-up sessions in a new folder and read only those. In step 5, repeat `OBS_CONFIG`, `OBS_DB` and `OBS_AGILE` in front of the command.
 
 ```bash
 npx tsx tests/fixtures/make.ts /tmp/loja-aurora
-OBS_CONFIG=/tmp/loja-aurora/observatory.json OBS_DB=/tmp/loja-aurora/obs.db npm run ingest
+OBS_CONFIG=/tmp/loja-aurora/observatory.json OBS_DB=/tmp/loja-aurora/obs.db OBS_AGILE=/tmp/loja-aurora/agile npm run ingest
 ```
 
 ### 4. Build 🧱
@@ -299,6 +299,7 @@ The three-dot button, at the end of the bar, holds the pages that do not fit in 
 - 🧩 **Task Types**: how long, how much and how many tests does each task type take, and what falls outside the norm?
 - 🔗 **Lineage**: where each table and column comes from, and how they connect.
 - 👁️ **Vigia**: what Vigia did, analyzed and proposed in the period, with the orders it watched, the cost of the calls and the proposals.
+- 🧪 **Simple Test**: ask a question through the current Factory flow and see the answer and timings.
 
 ### Inside a task and a trace
 

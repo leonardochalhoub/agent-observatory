@@ -1,6 +1,6 @@
 "use client";
 // F61 cartao-arrasta: o gesto de arrastar, o botão de posição, o selo "Ordem sua" e a faixa de ordem não guardada.
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as PonteiroReact, type FocusEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent as PonteiroReact, type FocusEvent } from "react";
 import { t, type Chave } from "@/lib/idioma";
 import { arrastou, type Acao } from "./arrasto";
 
@@ -184,6 +184,7 @@ export function Vao({ altura, n, total }: { altura: number; n: number; total: nu
 /** "Ordem sua" (abre "Voltar à ordem automática") ou "Ordem automática · Desfazer". */
 export function SeloOrdem({ automatica, volta, desfaz }: { automatica: boolean; volta: () => void; desfaz: () => void }) {
   const [aberto, setAberto] = useState(false);
+  const [posicao, setPosicao] = useState<{ left: number; top: number } | null>(null);
   const caixa = useRef<HTMLDivElement>(null);
   // quem escolheu pelo menu continua com o foco no selo quando ele muda de texto
   const segue = useRef(false);
@@ -192,6 +193,33 @@ export function SeloOrdem({ automatica, volta, desfaz }: { automatica: boolean; 
     segue.current = false;
     caixa.current?.querySelector("button")?.focus({ preventScroll: true });
   }, [automatica]);
+  useLayoutEffect(() => {
+    if (!aberto || automatica) {
+      setPosicao(null);
+      return;
+    }
+    const reposiciona = () => {
+      const pai = caixa.current;
+      const icone = pai?.querySelector(".quadro-ordem");
+      const aviso = pai?.querySelector<HTMLElement>(".quadro-selo-volta");
+      if (!pai || !icone || !aviso) return;
+      const p = pai.getBoundingClientRect();
+      const i = icone.getBoundingClientRect();
+      const a = aviso.getBoundingClientRect();
+      const left = Math.max(8, Math.min(i.right - a.width, window.innerWidth - a.width - 8));
+      const baixo = i.bottom + 6;
+      const preferido = baixo + a.height <= window.innerHeight - 8 ? baixo : i.top - a.height - 6;
+      const top = Math.max(8, Math.min(preferido, window.innerHeight - a.height - 8));
+      setPosicao({ left: left - p.left, top: top - p.top });
+    };
+    reposiciona();
+    window.addEventListener("resize", reposiciona);
+    window.addEventListener("scroll", reposiciona, true);
+    return () => {
+      window.removeEventListener("resize", reposiciona);
+      window.removeEventListener("scroll", reposiciona, true);
+    };
+  }, [aberto, automatica]);
   return (
     <div
       ref={caixa}
@@ -233,6 +261,7 @@ export function SeloOrdem({ automatica, volta, desfaz }: { automatica: boolean; 
         <button
           type="button"
           className="quadro-selo-volta"
+          style={posicao ?? undefined}
           onClick={() => {
             setAberto(false);
             segue.current = true;

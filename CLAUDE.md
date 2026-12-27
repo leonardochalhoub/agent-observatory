@@ -83,6 +83,7 @@ Se o navegador dos testes reclamar de `libasound.so.2`, aponte `LD_LIBRARY_PATH`
 | `tokenomics` | Tokenomics | horas de agente, horas do dono e custo |
 | `traces` | Traces | `traces/[id]` é a página de um trace (pedido, resposta, passos, JSON) |
 | `vigia` | Vigia | o que o Vigia fez, analisou e propôs; abre pelo link do cartão do olho, sem aba |
+| `src/app/teste-simples` | Teste Simples | pergunta pelo fluxo atual da Factory, resposta, tempos e histórico |
 
 ### Rotas de `src/app/api`
 

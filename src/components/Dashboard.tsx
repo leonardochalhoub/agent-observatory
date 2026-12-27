@@ -3,13 +3,14 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import type { dashboard } from "@/server/dashboard";
 import type { quadro } from "@/server/quadro";
 import { linhaDoAceite, PERIODOS, porcento, variacao } from "@/lib/indicadores";
+import { custosEmCentavos } from "@/lib/tempos";
 import type { Escolha } from "./tokenomics/filtro";
 import { useBusca, useLiveCalmo } from "./data";
 import { Estado } from "./Estado";
 import { dataCurta, int, modeloCurto, NO_DATA, usd } from "./format";
 import { Quadro as QuadroVivo } from "./Quadro";
 import { VerAFonte, type Source } from "./Provenance";
-import { TempoDosAgentes, type DadosDaFaixa, type FontesDaFaixa, type ListasDaFaixa } from "./TempoDosAgentes";
+import { TempoDosAgentes, type DadosDaFaixa, type ListasDaFaixa } from "./TempoDosAgentes";
 import { qsDaLista } from "./Lista";
 import { useIdioma } from "./Idioma";
 import { comFactory, enderecoDaFactory, useFactory } from "./FactoryNoTopo";
@@ -215,7 +216,17 @@ export function Dashboard({ inicial, linkInvalido }: { inicial: Escolha; linkInv
   const visto = factory === null ? p : p && daFabrica ? { ...p, ...daFabrica } : null;
   // a faixa "Tempo dos agentes" sai da mesma resposta dos cartões, e espera como eles quando a factory ainda não chegou
   const faixa = visto && p ? dadosDaFaixa(visto, p, factory) : null;
-  const fontes: FontesDaFaixa | null = visto && p ? { agentes: fonteDe(p, "trabalho", factory), bots: fonteDe(p, "trabalho", SEM_FACTORY), aberto: fonteDe(p, "duracao", factory) } : null;
+  const custoAgentesBruto = (() => {
+    if (!visto || !p) return null;
+    if (factory !== null) return visto.custo.nanoUsd ?? (visto.execucoes.total === 0 ? 0 : null);
+    const por = Object.entries(p.porFactory ?? {}).filter(([id]) => id !== SEM_FACTORY).map(([, v]) => v);
+    if (por.some((v) => v.custo.nanoUsd === null && v.execucoes.total > 0)) return null;
+    return por.reduce((s, v) => s + (v.custo.nanoUsd ?? 0), 0);
+  })();
+  const custoBotsBruto = faixa?.custoBots ?? (factory !== null ? 0 : null);
+  const custos = p && custoAgentesBruto !== null && custoBotsBruto !== null
+    ? custosEmCentavos(visto?.custo.nanoUsd ?? null, custoAgentesBruto, custoBotsBruto)
+    : null;
   // o período e a factory que cada lista leva no endereço (o intervalo leva de e ate)
   const qs = qsDaLista({ p: escolhido, de: intervalo?.de, ate: intervalo?.ate }, factory);
   const listas: ListasDaFaixa = { agentes: `/lista/horas?parte=agentes&${qs}`, bots: factory === null ? `/lista/horas?parte=bots&${qs}` : undefined };
@@ -296,7 +307,7 @@ export function Dashboard({ inicial, linkInvalido }: { inicial: Escolha; linkInv
           {p === null && painel.falhou ? (
             <Estado tipo="erro" acao={{ rotulo: t("Tentar de novo"), onClick: painel.tentar }} />
           ) : (
-            <TempoDosAgentes dados={faixa} fontes={fontes} listas={listas} />
+            <TempoDosAgentes dados={faixa} custoAgentes={custos?.agentes ?? custoAgentesBruto} listas={listas} />
           )}
           <QuadroVivo dados={quadroVisto} factory={factory} semNada={semNada} pendente={q === null && !quadroBusca.falhou} falhou={quadroBusca.falhou} tentar={quadroBusca.tentar} />
         </>

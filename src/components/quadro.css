@@ -236,7 +236,7 @@
 .quadro-selo { position: relative; grid-column: 3; grid-row: 2; justify-self: end; align-self: center; font-size: 12px; line-height: 16px; color: var(--color-muted); }
 /* alvo de 24 px sem engordar a linha de 16 px; o botão de ordem tem a regra dele (B-12). `:where` mantém a força antiga deste seletor */
 .quadro-selo button:where(:not(.quadro-ordem)) { min-height: 24px; margin: -4px 0; padding: 0 6px; font-size: 12px; }
-.quadro-selo .quadro-selo-volta { position: absolute; right: 0; top: calc(100% + 6px); z-index: 5; margin: 0; width: max-content; min-height: 28px; color: var(--color-ink); }
+.quadro-selo .quadro-selo-volta { position: absolute; left: 0; top: 0; z-index: 5; box-sizing: border-box; width: max-content; max-width: calc(100vw - 16px); min-height: 28px; white-space: nowrap; overflow-wrap: normal; margin: 0; color: var(--color-ink); }
 /* tarefa 341, ajustes do Designer (8,6 → 9): B-12 */
 .quadro-ordem { border: 0; background: transparent; color: var(--color-ink); border-radius: 8px; padding: 0 6px; }
 .quadro-ordem:is(:hover, :focus) { background: color-mix(in srgb, var(--color-ink) 8%, transparent); }

@@ -49,7 +49,7 @@
   "ontem": ["ayer", "yesterday"],
   "a semana anterior": ["la semana anterior", "the previous week"],
   "os 6 meses anteriores": ["los 6 meses anteriores", "the previous 6 months"],
-  "{pct}% sobre {rotulo}": ["{pct}% frente a {rotulo}", "{pct}% vs. {rotulo}"],
+  "{pct}% sobre {rotulo}": ["{pct}% vs. {rotulo}", "{pct}% vs. {rotulo}"],
   "antes: 0": ["antes: 0", "before: 0"],
   "nenhuma etapa no período": ["ninguna etapa en el período", "no steps in this period"],
   "{n} de {total} etapa": ["{n} de {total} etapa", "{n} of {total} step"],
@@ -118,7 +118,7 @@
   "{n} entre etapas": ["{n} entre etapas", "{n} between steps"],
   "{n} sem ninguém": ["{n} sin nadie", "{n} with no one"],
   "1 espera você": ["1 espera tu respuesta", "1 waits for you"],
-  "{n} esperam você": ["{n} esperan tu respuesta", "{n} wait for you"],
+  "{n} esperam você": ["{n} te esperan", "{n} wait for you"],
   "{n} outra coisa": ["{n} otra cosa", "{n} something else"],
   "espera outra coisa": ["espera otra cosa", "waiting on something else"],
   "esperam outra coisa": ["esperan otra cosa", "waiting on something else"],
@@ -338,6 +338,8 @@
   "por hora": ["por hora", "per hour"],
   "Não foi possível ligar ou desligar o Vigia. Tente de novo.": ["No se ha podido encender o apagar el Vigía. Inténtalo de nuevo.", "Could not turn Vigia on or off. Try again."],
   "agentes trabalhando": ["agentes trabajando", "agents working"],
+  "agentes trabalhando · custa {usd}": ["agentes trabajando · cuesta {usd}", "agents working · costs {usd}"],
+  "agentes trabalhando · custo não calculado": ["agentes trabajando · costo sin calcular", "agents working · cost not calculated"],
   "fora das factories · custa": ["fuera de las factories · cuesta", "outside the factories · costs"],
   "fora das factories · custa {usd}": ["fuera de las factories · cuesta {usd}", "outside the factories · costs {usd}"],
   "fora das factories · custo não calculado": ["fuera de las factories · costo sin calcular", "outside the factories · cost not calculated"],
@@ -421,5 +423,7 @@
   "Origem das chamadas ausente; histórico: sem dado.": ["Falta la fuente de llamadas; historial: sin datos.", "Call source is missing; history: no data."],
   "Origem das propostas ausente; histórico: sem dado.": ["Falta la fuente de propuestas; historial: sin datos.", "Proposal source is missing; history: no data."],
   "Origem das paradas ausente; histórico: sem dado.": ["Falta la fuente de paradas; historial: sin datos.", "Stop source is missing; history: no data."],
-  "Atividade, efeitos, custos e propostas do Vigia, com o que fica sem dado.": ["Actividad, efectos, costos y propuestas de Vigia, con lo que queda sin datos.", "Vigia activity, effects, costs, and proposals, including what has no data."]
+  "Atividade, efeitos, custos e propostas do Vigia, com o que fica sem dado.": ["Actividad, efectos, costos y propuestas de Vigia, con lo que queda sin datos.", "Vigia activity, effects, costs, and proposals, including what has no data."],
+  "Teste Simples": ["Prueba simple", "Simple Test"],
+  "Executa uma pergunta pela Factory e mostra a resposta com os tempos.": ["Envía una pregunta por Factory y muestra la respuesta con los tiempos.", "Sends a question through the Factory and shows the answer with timings."]
 }

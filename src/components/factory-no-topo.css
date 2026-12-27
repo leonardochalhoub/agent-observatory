@@ -65,7 +65,7 @@
   .faixa { height: auto; min-height: 48px; gap: 4px; }
   .faixa button.faixa-volta { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: none; font-size: 26px; line-height: 1; }
   .faixa-pilula { flex: 1 1 0; height: auto; min-height: 44px; border-radius: 22px; }
-  .faixa-nome { flex: 1 1 auto; max-width: none; height: auto; min-height: 44px; padding: 0 12px; border-radius: 22px 0 0 22px; font-size: 13px; line-height: 18px; }
+  .faixa-nome { flex: 1 1 auto; justify-content: center; text-align: center; max-width: none; height: auto; min-height: 44px; padding: 0 12px; border-radius: 22px 0 0 22px; font-size: 13px; line-height: 18px; }
   /* o nome cabe em até duas linhas de 16 px (32 px, abaixo dos 36 px de teto) */
   .faixa-nome span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; line-height: 16px; }
   .faixa button.faixa-seta { width: 44px; height: 44px; border-radius: 0 22px 22px 0; }
@@ -87,8 +87,9 @@
 
 /* celular: a faixa pode quebrar e a pílula mostra o nome. Na página da tarefa ela vira só o sinal e a seta, 44 px de área de toque; o sinal fica parado num anel visível (o pausado é outra forma); o nome acessível (aria-label) segue completo com estado e hora */
 @media (max-width: 600px) {
-  .faixa { flex-wrap: wrap; }
-  .faixa-pilula { flex-basis: 140px; }
+  .faixa { flex-wrap: wrap; justify-content: center; }
+  .faixa-pilula { flex: 0 1 auto; max-width: calc(100vw - 32px); }
+  .faixa-nome { justify-content: center; max-width: min(260px, calc(100vw - 76px)); }
   .faixa > .ao-vivo { padding-left: 0; }
   .faixa[data-tarefa] > .ao-vivo { margin: 0 4px; }
   .faixa[data-tarefa] > .ao-vivo .ao-pilula { width: 44px; height: 44px; padding: 0; gap: 0; justify-content: center; box-sizing: border-box; border-radius: 22px; }

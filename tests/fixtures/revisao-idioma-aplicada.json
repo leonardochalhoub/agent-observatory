@@ -93,7 +93,7 @@
   "arquivo": "src/i18n/principal.json",
   "chave": "{n} esperam você",
   "coluna": 0,
-  "sugerida": "{n} esperan tu respuesta"
+  "sugerida": "{n} te esperan"
  },
  {
   "arquivo": "src/i18n/principal.json",
@@ -117,7 +117,7 @@
   "arquivo": "src/i18n/principal.json",
   "chave": "{pct}% sobre {rotulo}",
   "coluna": 0,
-  "sugerida": "{pct}% frente a {rotulo}"
+  "sugerida": "{pct}% vs. {rotulo}"
  },
  {
   "arquivo": "src/i18n/principal.json",

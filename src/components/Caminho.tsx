@@ -205,8 +205,12 @@ export function Caminho() {
   const { alvo, lista, caminho: caminhoRecebido, falhou, span, quando } = useCaminho();
   const rota = canonico(usePathname());
   const fac = useSearchParams().get("factory");
-  // na página de uma tarefa com ?factory=, o passo da factory repete o seletor da faixa: sai (só esse passo)
-  const caminho = caminhoRecebido && /^\/tarefas\/[^/]+$/.test(rota) && fac !== null ? { ...caminhoRecebido, passos: caminhoRecebido.passos.filter((p) => !(p.tipo === "factory" && p.href === `/factories/${fac}`)) } : caminhoRecebido;
+  // na página de uma tarefa com ?factory=, e na página da própria factory, o passo repete o seletor da faixa: sai
+  const naFactory = caminhoRecebido !== null && /^\/factories\/[^/]+$/.test(rota) && caminhoRecebido.passos.length === 1 && caminhoRecebido.passos[0]?.tipo === "factory" && caminhoRecebido.passos[0].href === rota;
+  const naTarefa = /^\/tarefas\/[^/]+$/.test(rota) && fac !== null;
+  const caminho = caminhoRecebido && (naFactory || naTarefa)
+    ? { ...caminhoRecebido, passos: caminhoRecebido.passos.filter((p) => !(p.tipo === "factory" && ((naFactory && p.href === rota) || (naTarefa && p.href === `/factories/${fac}`)))) }
+    : caminhoRecebido;
   const id = useId();
   const [aberto, setAberto] = useState(false);
   if (alvo === null || falhou) return null;

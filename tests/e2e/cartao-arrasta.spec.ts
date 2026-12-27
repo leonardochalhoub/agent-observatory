@@ -8,7 +8,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import type { Browser, Locator, Page } from "@playwright/test";
 import { expect, test } from "./app";
-import { AGORA, cena, colunas, quadroFalso, TITULO_LONGO } from "./dashboard-cena";
+import { AGORA, cena, colunas, COM_ERRO, quadroFalso, TITULO_LONGO, type Colunas } from "./dashboard-cena";
 
 type Pedido = { topo?: number[]; automatica?: number[] };
 const TITULO_503 = "Comparar dois períodos no mesmo gráfico"; // cena: cartão 503, terceiro de Planejada
@@ -43,8 +43,8 @@ async function abre(page: Page, url: string, largura = 1272, altura = 1600) {
 }
 
 /** Rotas da cena. A ordem guardada muda a lista de Planejada no GET seguinte, como o servidor faria; cada POST fica anotado. */
-async function prepara(page: Page, opcoes: { falha?: (n: number) => boolean } = {}) {
-  const estado = { versao: 1, lista: [] as number[] };
+async function prepara(page: Page, opcoes: { falha?: (n: number) => boolean; ordemInicial?: number[]; colunas?: Colunas } = {}) {
+  const estado = { versao: 1, lista: [...(opcoes.ordemInicial ?? [])] };
   const pedidos: Pedido[] = [];
   const ordenaPelo = <T extends { numero: number }>(cs: T[]) => {
     const pos = (t: T, i: number) => (estado.lista.includes(t.numero) ? estado.lista.indexOf(t.numero) : estado.lista.length + i);
@@ -52,7 +52,7 @@ async function prepara(page: Page, opcoes: { falha?: (n: number) => boolean } = 
   };
   await cena(page, {
     quadro: (p) => {
-      const q = quadroFalso(p);
+      const q = quadroFalso(p, opcoes.colunas ?? colunas());
       for (const c of q.colunas) if (c.id === "planejada") c.cartoes = ordenaPelo(c.cartoes);
       return { ...q, ordem: { versao: estado.versao, lista: [...estado.lista] } };
     },
@@ -162,6 +162,39 @@ test("CA-4: \"Ordem sua\" aparece ao mexer; \"Voltar à ordem automática\" mand
   await selo.getByRole("button", { name: "Desfazer", exact: true }).click();
   expect(pedidos.at(-1), "Desfazer manda de volta a lista de antes").toEqual({ topo: [503] });
   await expect(selo.getByRole("button")).toHaveAccessibleName("Ordem sua. Voltar à ordem automática");
+});
+
+test("CA-9: o aviso para voltar à ordem automática fica legível e dentro da tela em todas as colunas e larguras", async ({ page, start }) => {
+  const app = await start();
+  await prepara(page, { ordemInicial: [501, 511, 521, 551, 561], colunas: colunas({ erro: COM_ERRO }) });
+  const ids = ["planejada", "andamento", "esperando", "erro", "concluida"];
+
+  for (const [largura, altura] of [[390, 844], [1272, 649]] as const) {
+    await abre(page, app.url("/"), largura, altura);
+    for (const id of ids) {
+      if (largura < 900) await page.getByTestId(`aba-${id}`).click();
+      const col = coluna(page, id);
+      const icone = col.getByTestId("coluna-ordem").getByRole("button");
+      await expect(icone, `${largura}: ícone da coluna ${id}`).toHaveCount(1);
+      await icone.click();
+      const aviso = col.locator(".quadro-selo-volta");
+      await expect(aviso, `${largura}: aviso da coluna ${id}`).toBeVisible();
+      const caixa = await aviso.evaluate((e) => {
+        const r = e.getBoundingClientRect();
+        const s = getComputedStyle(e);
+        return { x: r.x, direita: r.right, largura: r.width, altura: r.height, branco: s.whiteSpace, quebra: s.overflowWrap };
+      });
+      expect(caixa.x, `${largura}: o aviso começa dentro da tela na coluna ${id}`).toBeGreaterThanOrEqual(0);
+      expect(caixa.direita, `${largura}: o aviso termina dentro da tela na coluna ${id}`).toBeLessThanOrEqual(largura);
+      expect(caixa.largura, `${largura}: o texto tem espaço para ficar em uma linha na coluna ${id}`).toBeGreaterThan(150);
+      expect(caixa.altura, `${largura}: o aviso cabe em uma linha na coluna ${id}`).toBeLessThanOrEqual(32);
+      expect(caixa.branco, `${largura}: o texto não quebra na coluna ${id}`).toBe("nowrap");
+      expect(caixa.quebra, `${largura}: não quebra entre letras na coluna ${id}`).toBe("normal");
+      if (id === "concluida") await page.screenshot({ path: `/tmp/painel-v1-quadro-${largura}.png` });
+      await page.keyboard.press("Escape");
+      await expect(aviso).toBeHidden();
+    }
+  }
 });
 
 test("CA-5: se a ordem não foi guardada, o cartão volta, a faixa diz o que aconteceu, e \"Tentar de novo\" guarda; antes disso nada parece guardado (R-8, D3)", async ({ page, start }) => {
