@@ -339,7 +339,7 @@ test("AQ-4 (A-8, R-10, R-11): arrastar dentro da faixa muda a ordem no Dashboard
   await page.mouse.up();
   await expect.poll(() => pedidos.ordem.length).toBe(1);
   // trechoDoArraste (arrasto.ts) devolve do topo até o cartão movido: 505 fica antes do 503, então o trecho é só [505]
-  expect(pedidos.ordem[0], "o trecho é [505]").toEqual({ topo: [505] });
+  expect(pedidos.ordem[0], "o trecho é [505]").toEqual({ topo: [505], coluna: "planejada" });
   await expect.poll(() => numeros(cel.locator('[data-testid="quadro-cartao"]'))).toEqual([505, 503, 504]);
   await expect(itemDe(page, 505), "mover não muda a situação").toHaveAttribute("data-situacao", "planejada");
 
@@ -395,7 +395,7 @@ test("AQ-6 (A-8, R-12, A-13): pelo teclado, o botão de posição abre o menu, \
   await page.keyboard.press("Enter");
   await expect.poll(() => pedidos.ordem.length).toBe(1);
   // "Para o topo" leva o 505 ao topo da coluna inteira: trecho só com ele (trechoDoBotao em arrasto.ts)
-  expect(pedidos.ordem[0]).toEqual({ topo: [505] });
+  expect(pedidos.ordem[0]).toEqual({ topo: [505], coluna: "planejada" });
   // a leitura diz a posição na coluna inteira: 1 de 14 (as 14 planejadas de agora)
   await expect(page.getByTestId("quadro-fala")).toHaveText("“Ajustar o tempo da fornada”: posição 1 de 14 em Planejada.");
   await expect(itemDe(page, 505).getByTestId("cartao-posicao"), "o foco segue o cartão").toBeFocused();

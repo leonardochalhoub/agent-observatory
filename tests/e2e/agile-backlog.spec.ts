@@ -239,7 +239,7 @@ test("BL-2 (A-8, A-10, R-10, R-12): arrastar dentro do épico muda a ordem; solt
   await page.getByRole("menuitem", { name: "Para o topo", exact: true }).focus();
   await page.keyboard.press("Enter");
   await expect.poll(() => pedidos.ordem.length).toBe(2);
-  expect(pedidos.ordem[1], "\"Para o topo\" manda só o 501").toEqual({ topo: [501] });
+  expect(pedidos.ordem[1], "\"Para o topo\" manda só o 501").toEqual({ topo: [501], coluna: "planejada" });
   await expect(grupos(page)).toHaveText([EP4, EP1]);
   // EP-4 primeiro: 501 (lugar 1) e 502 (lugar 10); depois EP-1 com 505 à frente (lugar 2), como antes
   expect(await numerosBl(page)).toEqual([501, 502, 505, 503, 504, 506, 507, 508, 509, 510]);

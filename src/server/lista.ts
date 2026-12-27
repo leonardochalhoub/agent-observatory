@@ -1,10 +1,14 @@
 // F18a listas-dados: a lista que cada cartão do Dashboard abre. Só lê o banco. Cada total sai da mesma conta do cartão
 // (resumoPorFactory, trabalhoDeAgente, primeiraTentativa e contaDe do Dashboard, e a coluna Concluída do quadro).
 import { periodRange } from "../lib/period";
+import { botDaPasta, identidade, emOrdemDeUso, indiceDeNascimentos, leRegistros, tipoDaSessao, type NascimentoDaSessao, type OrigemNome, type TipoDeSessao } from "./agentes";
+import { loadConfig } from "./config";
 import { contaDe, PERIODOS, primeiraTentativa, type Folha, type Periodo } from "./dashboard";
 import type { Db } from "./db";
+import { lerNascimentos } from "./derive";
 import { donasDe, intervaloDoPedido, SEM_FACTORY, type DeclaradaFactory } from "./factories";
-import { calls, group, metric, nomesDasExecucoes, repositorios, resumoPorFactory } from "./metrics";
+import { calls, group, metric, nomesDasExecucoes, primeirosPedidos, resumoPorFactory, type Call } from "./metrics";
+import { papeisDoGrafo } from "./papeis";
 import { quadro } from "./quadro";
 import { trabalhoDeAgente } from "./tokenomics";
 
@@ -44,6 +48,34 @@ export interface LinhaTarefa {
   /** o instante em que a tarefa terminou */
   fim: string | null;
 }
+/** Uma linha da lista Agentes: a identidade da sessão, cada campo com a origem ou o motivo da falta (`null` ou lista vazia). */
+export interface LinhaAgente {
+  id: number;
+  /** o identificador da sessão (o mesmo que a fonte mostra) */
+  sessaoId: string;
+  projeto: string | null;
+  factoryId: string;
+  /** a primeira chamada da sessão no período (ISO, como o banco guarda) */
+  data: string;
+  custo: number | null;
+  /** vínculo da Factory (registro ou nascimento), linha Papel exata da primeira mensagem ou pasta de bot; nunca o nome da execução */
+  nome: string | null;
+  origem: OrigemNome | null;
+  motivoNome: string | null;
+  /** o tipo da sessão pelo vínculo factual (executor do laço, subagente, conversa de bot ou conversa solta); dito com ou sem nome */
+  tipoSessao: TipoDeSessao;
+  /** o título da tarefa (nome da execução), em campo próprio */
+  tituloTarefa: string | null;
+  papel: string | null;
+  especialidade: string | null;
+  motivoEspecialidade: string | null;
+  /** os modelos das chamadas, na ordem de uso, sem repetir */
+  modelos: string[];
+  motivoModelo: string | null;
+  /** os esforços das chamadas, como a fonte os grava (low, medium, high, xhigh, max), na ordem de uso */
+  esforcos: string[];
+  motivoEsforco: string | null;
+}
 export interface LinhaFolha {
   folha: string;
   factoryId: string;
@@ -57,6 +89,7 @@ export interface LinhaHoras {
 }
 export type Resposta =
   | { linhas: LinhaSessao[]; total: { n: number; nanoUsd: number | null } }
+  | { linhas: LinhaAgente[]; total: { n: number; nanoUsd: number | null } }
   | { linhas: LinhaTarefa[]; total: { n: number } }
   | { linhas: LinhaFolha[]; total: { aceitas: number; n: number } }
   | { linhas: LinhaHoras[]; total: { ms: number | null } };
@@ -81,13 +114,13 @@ export function lePedido(q: URLSearchParams, declaradas: readonly string[]): Ped
 
 /** A lista de um cartão: as linhas somam no total, e o total é o número que o cartão mostra. */
 export function lista(db: Db, pedido: Pedido, agora: Date): Resposta {
-  const { dona, declaradas } = donasDe(db);
+  const { dona, declaradas, projetos } = donasDe(db);
   const atual = periodRange(pedido.periodo, agora, pedido.custom ?? undefined);
   switch (pedido.tipo) {
     // o cartão Agentes e o Equivalente em API contam as mesmas sessões
     case "custo":
     case "agentes":
-      return sessoes(db, pedido, atual, dona, declaradas);
+      return sessoes(db, pedido, atual, dona, declaradas, projetos);
     case "tarefas":
       return tarefas(db, pedido, agora);
     case "aceite":
@@ -104,32 +137,115 @@ const daFactory = (pedido: Pedido, id: string): boolean => pedido.factory === nu
 const porTempo = (a: string, b: string, chaveA: string | number, chaveB: string | number): number =>
   a === b ? (chaveA < chaveB ? -1 : chaveA > chaveB ? 1 : 0) : a < b ? -1 : 1;
 
-function sessoes(db: Db, pedido: Pedido, atual: Trecho, dona: Map<number, string>, declaradas: DeclaradaFactory[]): Resposta {
+function sessoes(db: Db, pedido: Pedido, atual: Trecho, dona: Map<number, string>, declaradas: DeclaradaFactory[], projetos: Map<number, string>): Resposta {
   // o total e o de cada factory saem de resumoPorFactory, a conta do cartão Agentes e do Equivalente em API
   const conta = resumoPorFactory(db, atual, dona, declaradas);
   const resumo = pedido.factory === null ? conta.total : conta.porFactory[pedido.factory];
   const list = calls(db, "ts >= ? AND ts < ?", atual.from.toISOString(), atual.to.toISOString()).filter((c) => daFactory(pedido, dona.get(c.runId) ?? SEM_FACTORY));
   const porSessao = [...group(list, (c) => c.runId)];
+  const total = { n: resumo.metric.agents, nanoUsd: resumo.metric.nanoUsd };
+  // a lista Agentes mostra a identidade de cada sessão; a de custo, o custo. As mesmas sessões e o mesmo total.
+  return pedido.tipo === "agentes" ? { linhas: linhasAgentes(db, porSessao, dona, projetos), total } : { linhas: linhasCusto(db, porSessao, dona, projetos), total };
+}
+
+/** A data da sessão é a da primeira chamada no período. */
+const primeiraChamada = (chamadas: Call[]): string => chamadas.map((c) => c.ts ?? "").reduce((a, t) => (t < a ? t : a));
+
+/** O custo da sessão: `null` quando alguma chamada dela não tem preço (nunca a soma pela metade). */
+function custoDaSessao(chamadas: Call[]): number | null {
+  const m = metric(chamadas);
+  return m.missing === 0 ? m.nanoUsd : null;
+}
+
+function linhasCusto(db: Db, porSessao: [number, Call[]][], dona: Map<number, string>, projetos: Map<number, string>): LinhaSessao[] {
   const ids = porSessao.map(([id]) => id);
   const agentes = new Map((db.raw.prepare("SELECT id, external_id FROM run WHERE id IN (SELECT value FROM json_each(?))").all(JSON.stringify(ids)) as { id: number; external_id: string }[]).map((r) => [r.id, r.external_id]));
-  const projetos = repositorios(db);
   const nomes = nomesDasExecucoes(db, ids);
-  const linhas = porSessao.map(([id, chamadas]): LinhaSessao => {
-    const m = metric(chamadas);
+  const linhas = porSessao.map(([id, chamadas]): LinhaSessao => ({
+    id,
+    // toda sessão com chamada é uma execução do banco: o nome sempre existe
+    titulo: nomes.get(id)!,
+    agente: agentes.get(id) ?? null,
+    projeto: projetos.get(id) ?? null,
+    factoryId: dona.get(id) ?? SEM_FACTORY,
+    data: primeiraChamada(chamadas),
+    custo: custoDaSessao(chamadas),
+  }));
+  linhas.sort((a, b) => porTempo(a.data, b.data, a.id, b.id));
+  return linhas;
+}
+
+/** A linha de cada sessão da lista Agentes: identidade por `identidade`, papel do grafo, título da execução e modelos e esforços em uso. */
+function linhasAgentes(db: Db, porSessao: [number, Call[]][], dona: Map<number, string>, projetos: Map<number, string>): LinhaAgente[] {
+  const ids = porSessao.map(([id]) => id);
+  const execucoes = new Map((db.raw.prepare("SELECT id, external_id, cwd FROM run WHERE id IN (SELECT value FROM json_each(?))").all(JSON.stringify(ids)) as RunDaSessao[]).map((r): [number, RunDaSessao] => [r.id, r]));
+  // o papel sai do grafo inteiro, como o cartão Agentes: um supervisor fora do período e da factory também conta
+  const papeis = papeisDoGrafo(db, db.raw.prepare("SELECT id, role, papel FROM run").all() as RunDoGrafo[]);
+  // a abertura de cada sessão da lista é lida uma vez: o título e a identidade usam o mesmo 1º pedido
+  const pedidos = primeirosPedidos(db, ids);
+  const titulos = nomesDasExecucoes(db, ids, pedidos);
+  const { vinculos, executores } = vinculosDaFactory(db);
+  const spawns = subagentesDe(db, ids);
+  const linhas = porSessao.map(([id, chamadas]): LinhaAgente => {
+    const run = execucoes.get(id);
+    // a chamada sempre tem a execução dela no banco: sem ela, o dado está quebrado e a resposta falha em vez de inventar a linha
+    if (!run) throw new Error(`execução ${id} sem linha na tabela run`);
+    const ident = identidade(run.external_id, run.cwd, pedidos.get(id) ?? null, vinculos);
+    const modelos = emOrdemDeUso(chamadas, (c) => c.model);
+    const esforcos = emOrdemDeUso(chamadas, (c) => c.effort);
     return {
       id,
-      // toda sessão com chamada é uma execução do banco: o nome sempre existe
-      titulo: nomes.get(id)!,
-      agente: agentes.get(id) ?? null,
+      sessaoId: run.external_id,
       projeto: projetos.get(id) ?? null,
       factoryId: dona.get(id) ?? SEM_FACTORY,
-      data: chamadas.map((c) => c.ts ?? "").reduce((a, t) => (t < a ? t : a)),
-      // a sessão com uma chamada sem preço não tem custo calculado: `null`, nunca a soma pela metade
-      custo: m.missing === 0 ? m.nanoUsd : null,
+      data: primeiraChamada(chamadas),
+      custo: custoDaSessao(chamadas),
+      nome: ident.nome,
+      origem: ident.origem,
+      motivoNome: ident.motivoNome,
+      tipoSessao: tipoDaSessao({ executorDoLaco: executores.has(run.external_id), subagente: spawns.has(id), bot: botDaPasta(run.cwd) !== null }),
+      tituloTarefa: titulos.get(id) ?? null,
+      // a presença em executores[] da Factory prova o papel de worker, mesmo sem papel no grafo
+      papel: executores.has(run.external_id) ? "worker" : (papeis.get(id) ?? null),
+      especialidade: ident.especialidade,
+      motivoEspecialidade: ident.motivoEspecialidade,
+      modelos,
+      motivoModelo: modelos.length > 0 ? null : "sem modelo nas chamadas do período",
+      esforcos,
+      motivoEsforco: esforcos.length > 0 ? null : "sem esforço nas chamadas do período",
     };
   });
   linhas.sort((a, b) => porTempo(a.data, b.data, a.id, b.id));
-  return { linhas, total: { n: resumo.metric.agents, nanoUsd: resumo.metric.nanoUsd } };
+  return linhas;
+}
+
+/** A execução de uma sessão, só as colunas que a identidade lê. (`type`, não `interface`: o cast da linha do banco exige a assinatura implícita.) */
+type RunDaSessao = {
+  id: number;
+  external_id: string;
+  cwd: string | null;
+};
+
+/** Uma execução do banco, só as colunas que o grafo de papéis lê. */
+type RunDoGrafo = { id: number; role: string | null; papel: string | null };
+
+/**
+ * O que a Factory declara deste pedido: o nome de cada sessão (o `agentes` de cada linha `registro`, do repositório dela, e o
+ * registro de nascimento da configuração) e as sessões dos executores do laço. Lidos uma vez por pedido, sem cache entre
+ * pedidos. O nascimento vale mais que o registro no nome.
+ */
+function vinculosDaFactory(db: Db): { vinculos: Map<string, NascimentoDaSessao>; executores: Set<string> } {
+  const corpos = (db.raw.prepare("SELECT body FROM event WHERE type = 'registro' AND run_id IN (SELECT id FROM run WHERE source = 'fabrica') ORDER BY ts, id").all() as { body: string | null }[]).map((r) => r.body);
+  const { agentes, executores } = leRegistros(corpos);
+  const nascimento = loadConfig().nascimentos;
+  const nascidos = nascimento ? indiceDeNascimentos(lerNascimentos(nascimento)) : new Map<string, NascimentoDaSessao>();
+  return { vinculos: new Map([...agentes, ...nascidos]), executores };
+}
+
+/** As sessões da lista que são filhas de um spawn provado no banco: `edge` de spawn, não inferida e ainda com a prova na origem. Uma consulta, em lote. */
+function subagentesDe(db: Db, ids: number[]): Set<number> {
+  const filhas = db.raw.prepare("SELECT DISTINCT to_id FROM edge WHERE kind = 'spawn' AND inferred = 0 AND origin_removed = 0 AND to_id IN (SELECT value FROM json_each(?))").all(JSON.stringify(ids)) as { to_id: number }[];
+  return new Set(filhas.map((r) => r.to_id));
 }
 
 function tarefas(db: Db, pedido: Pedido, agora: Date): Resposta {

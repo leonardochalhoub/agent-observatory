@@ -596,6 +596,11 @@ export const CATALOGO = {
             de: "src/lib/ordem.ts, que a calcula, e src/server/painel-arquivo.ts, que a grava",
             para: "src/server/quadro.ts e src/server/agile/arvore.ts",
           },
+          coluna: {
+            porque: "A coluna do quadro em que a pessoa agiu (planejada, andamento, esperando, erro ou concluida). Nulo quando o pedido não disse; a linha antiga pode vir sem o campo e segue a regra de antes.",
+            de: "src/server/painel-arquivo.ts, que grava a coluna que a rota recebeu, ou nula quando o pedido não traz",
+            para: "src/server/quadro.ts, que decide por coluna se a ordem é da pessoa",
+          },
         },
         tag: {
           ...DO_PAINEL,

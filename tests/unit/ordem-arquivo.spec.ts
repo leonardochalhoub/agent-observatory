@@ -158,3 +158,11 @@ test("P-12 (B-6) pasta sem permissão: a gravação lança erro e não cria nada
   expect(() => m.gravaOrdem({ topo: [101] })).toThrow();
   expect(existsSync(join(pai, "agile"))).toBe(false);
 });
+
+test("P-13 (T375-B-2) grava a coluna opcional mantendo o formato v1", async () => {
+  const m = await modulo();
+  m.gravaOrdem({ topo: [101, 102], coluna: "planejada" });
+  const registro = JSON.parse(readFileSync(arquivo(), "utf8").trim());
+  expect(registro).toMatchObject({ v: 1, tipo: "ordem", moveu: 102, lista: [101, 102], coluna: "planejada" });
+  expect(m.lePainel()).toMatchObject({ versao: 1, lista: [101, 102] });
+});
