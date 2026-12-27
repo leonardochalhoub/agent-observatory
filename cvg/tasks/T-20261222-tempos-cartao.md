@@ -43,9 +43,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/dashboard-tres-tempos.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Marina
+signed_off_at: 2026-12-27T09:51:25Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:1cb25d2eb0fd4eff6694f729dcd592d4c4a2d68166893cbfcecf4733badecd0e
 ---
 Papel: worker Paula | task-architect.
 
