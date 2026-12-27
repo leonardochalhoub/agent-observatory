@@ -41,9 +41,10 @@ tests:
   paths:
     - tests/unit/quadro-concluidas.spec.ts
     - tests/e2e/quadro-concluidas.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Celso
+signed_off_at: 2026-12-27T13:02:34Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:8813aa99794a5bb8a3e5c87be1c6d74627729bf9dccbb7774ddcaf505580e965
 ---
 Papel: worker Arquiteto | especialista-dados-ts.
 
