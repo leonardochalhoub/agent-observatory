@@ -39,9 +39,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/lista-agentes388.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Rosa
+signed_off_at: 2026-12-27T12:37:01Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:30a38958cea312c78f2ee2b03e8afd3f1b943c1a97a9218435158d07fd261f06
 ---
 Papel: worker Lia | especialista-telas.
 
