@@ -5,7 +5,7 @@ titulo: "comparação de trabalho e espera"
 status: ready
 format_version: 3
 profile: standard
-effort: M
+effort: S
 budget_iterations: 3
 agent: any
 parent: (none)
@@ -61,14 +61,20 @@ A prova sintética committed usa banco e eventos inventados. Nenhuma linha, iden
 
 ## Behavior
 - **B-1** [pedido: "Comparação com a aba Desempenho usando o cálculo e os grupos existentes."] `runTree` preenche `tempo.comparacao` e cada `tarefaArquitetura().despachos[].tempo.comparacao` da mesma tarefa com o mesmo objeto de comparação e amostra; grupo não elegível ou coorte com menos de 8 casos medíveis retorna `null` nos dois consumidores.
-- **B-2** [pedido: "usando ... os grupos existentes."] A coorte é selecionada pelo mesmo código e pelas mesmas regras de Desempenho. O teste chama a entrada de produção de Desempenho com período e factory, chama `runTree` e `tarefaArquitetura` para a referência, e demonstra que casos fora de cada filtro não participam; não se cria query, regra de grupo ou filtro paralelo. O grupo de referência conta uma vez na coorte.
+- **B-2** [pedido: "usando o cálculo e os grupos existentes."] A coorte é selecionada pelo mesmo código e pelas mesmas regras de Desempenho. O teste chama a entrada de produção de Desempenho com período e factory, chama `runTree` e `tarefaArquitetura` para a referência, e demonstra que casos fora de cada filtro não participam; não se cria query, regra de grupo ou filtro paralelo. O grupo de referência conta uma vez na coorte.
 - **B-3** [pedido: "Trabalho e espera são distribuições independentes"] Cada caso mantém o par `{trabalhoMs, esperaMs}` de `tempoDoGrupo`; atividade paralela é unida antes de somar trabalho, espera é decorrido menos trabalho e o caso sem qualquer medida necessária é excluído. A validação compara os dois lados do par com a mesma amostra elegível.
-- **B-4** [pedido: "usando o cálculo ... existentes."] Contar exatamente os casos elegíveis e chamar `medidas` da produção separadamente para os valores de trabalho e de espera. Retornar `mediana`, `p90` e `p99` como pares; cada campo corresponde ao resultado do helper (inclusive `null` quando o helper não calcula cauda). Não calcular percentil ou arredondamento próprio.
+- **B-4** [pedido: "usando o cálculo e os grupos existentes."] Contar exatamente os casos elegíveis e chamar `medidas` da produção separadamente para os valores de trabalho e de espera. Retornar `mediana`, `p90` e `p99` como pares; cada campo corresponde ao resultado do helper (inclusive `null` quando o helper não calcula cauda). Não calcular percentil ou arredondamento próprio.
 - **B-5** [pedido: "Comparação com a aba Desempenho"] Os limites são 7, 8, 19 e 20: 7 casos não produzem comparação; 8 e 19 produzem contagem e medidas compartilhadas; 20 produz contagem, medianas, p90 e p99 do helper. A visibilidade de caudas em 8–19 permanece escolha da folha visual.
-- **B-6** [pedido: "com os grupos existentes."] `href` leva à `/desempenho` com o mesmo período e factory usados na seleção. Sem factory, omite `factory`; não adiciona `tarefa` à query porque a API atual não aceita esse filtro.
-- **B-7** [pedido: "usando o cálculo ... existentes."] Preservar `Node.startedAt`, `runTree.total`, duração, elegibilidade e filtros legados de Desempenho. A comparação não muda a resposta de métricas além de `tempo.comparacao`.
+- **B-6** [pedido: "os grupos existentes."] `href` leva à `/desempenho` com o mesmo período e factory usados na seleção. Sem factory, omite `factory`; não adiciona `tarefa` à query porque a API atual não aceita esse filtro.
+- **B-7** [pedido: "usando o cálculo e os grupos existentes."] Preservar `Node.startedAt`, `runTree.total`, duração, elegibilidade e filtros legados de Desempenho. A comparação não muda a resposta de métricas além de `tempo.comparacao`.
 
 ## Bordas
+- entrada: sem tarefa associada ou sem amostra de oito casos medíveis, retornar comparação nula (eval_1)
+- legado: preservar os totais de execução e os campos já retornados pelo Desempenho (eval_1)
+- colisao: execuções simultâneas do mesmo grupo contam seu intervalo de trabalho uma vez; os dois consumidores usam a mesma coorte (eval_1)
+- tempo: respeitar a janela de Desempenho e excluir tarefas encerradas fora dela (eval_1)
+- falha: caso sem registros temporais suficientes não entra na amostra como zero (eval_1)
+- real: conferir a coorte sobre a cópia privada em modo somente leitura (eval_2)
 - **grupo real:** amostra sintética monta tarefas/execuções e valida os IDs elegíveis contra a resposta da entrada real `desempenho()`; `runTree` e `tarefaArquitetura` recebem a mesma coorte, e cada despacho retorna o mesmo objeto que a árvore correspondente.
 - **filtros:** tarefa de outra factory e tarefa fora do período são controles negativos; nenhuma entra em `casos`, trabalho, espera ou percentis.
 - **limiares:** n=7, 8, 19 e 20; contagem exata, medianas e caudas conferidas com `medidas` para os dois lados.
