@@ -4,7 +4,7 @@
 
 - **Spec (canonical):** `cvg/tasks/T-20261222-tarefa-titulo-linha-07.md`
 - **Contract:** `cvg/execution/T-20261222-tarefa-titulo-linha-07/execution-profile.yaml`
-- **Epoch:** `T-20261222-tarefa-titulo-linha-07@114e810d5698`
+- **Epoch:** `T-20261222-tarefa-titulo-linha-07@f2f9522dda3e`
 - **Project conventions:** `CLAUDE.md` (read it once; it is the router)
 
 ## Goal
