@@ -426,6 +426,7 @@
   "Pergunta: {pergunta}": ["Pregunta: {pergunta}", "Question: {pergunta}"],
   "Último registro · {etapa} · {hora}": ["Último registro · {etapa} · {hora}", "Last record · {etapa} · {hora}"],
   "Sem registro ainda": ["Aún sin registro", "No record yet"],
+  "Resposta registrada": ["Respuesta registrada", "Answer recorded"],
   "Pergunta aqui": ["Pregunta aquí", "Question here"],
   "Passou às {hora}": ["Pasó a las {hora}", "Passed at {hora}"],
   "sem registro nesta pergunta": ["sin registro en esta pregunta", "no record for this question"],

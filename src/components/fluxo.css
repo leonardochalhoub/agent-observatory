@@ -66,12 +66,22 @@
 .fluxo .fluxo-no[data-percurso="aqui"]{border-width:3px}
 .fluxo .fluxo-percurso-marca{display:block;font-size:12px;font-weight:700;line-height:1.1}
 .fluxo .fluxo-percurso-marca.fluxo-sem{font-weight:400;font-style:italic;color:var(--color-muted)}
-/* em celular o percurso fica em pé: uma etapa embaixo da outra, sem as linhas, as raias nem o balão */
+/* o número da passagem: selo redondo na cor da etapa, sem o ✓ (que parece aprovação) */
+.fluxo .fluxo-passagem{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-right:4px;border:1.5px solid var(--c);border-radius:99px;background:var(--fluxo-caixa);color:var(--c);font-size:11px;font-weight:700;line-height:1;vertical-align:middle}
+/* o traço entre caixas vizinhas só aparece no celular, onde o percurso fica em pé */
+.fluxo .fluxo-ligacao{display:none}
+/* "Só este teste": o trecho provado fica em destaque; os outros ficam fracos */
+.fluxo.fluxo-percurso .fluxo-linhas line[data-provado="sim"]{stroke-width:3}
+.fluxo.fluxo-so-teste .fluxo-linhas line[data-provado="nao"],.fluxo.fluxo-so-teste .fluxo-ligacao[data-provado="nao"]{opacity:.25}
+/* em celular o percurso fica em pé: uma etapa embaixo da outra, com o traço entre elas e o balão logo depois da etapa de agora; sem as linhas, as raias nem a roda */
 @media (max-width:599px){
   .fluxo.fluxo-percurso .fluxo-rola{overflow:visible}
   .fluxo.fluxo-percurso .fluxo-palco{min-width:0;height:auto;display:flex;flex-direction:column;gap:8px}
-  .fluxo.fluxo-percurso .fluxo-faixa,.fluxo.fluxo-percurso .fluxo-linhas,.fluxo.fluxo-percurso .fluxo-portao,.fluxo.fluxo-percurso .fluxo-selo,.fluxo.fluxo-percurso .fluxo-roda,.fluxo.fluxo-percurso .fluxo-balao{display:none}
+  .fluxo.fluxo-percurso .fluxo-faixa,.fluxo.fluxo-percurso .fluxo-linhas,.fluxo.fluxo-percurso .fluxo-portao,.fluxo.fluxo-percurso .fluxo-selo,.fluxo.fluxo-percurso .fluxo-roda{display:none}
   .fluxo.fluxo-percurso .fluxo-no,.fluxo.fluxo-percurso .fluxo-volta{position:static!important;left:auto!important;top:auto!important;width:100%!important;transform:none!important;height:auto;min-height:56px;white-space:normal}
+  .fluxo.fluxo-percurso .fluxo-balao{position:static!important;left:auto!important;top:auto!important;transform:none;align-self:flex-end;margin-right:4px;transition:none}
+  .fluxo.fluxo-percurso .fluxo-ligacao{display:block;flex:none;align-self:center;width:2px;height:14px;background:var(--fluxo-linha)}
+  .fluxo.fluxo-percurso .fluxo-ligacao[data-provado="sim"]{width:4px;background:var(--fluxo-humano)}
 }
 .percurso-pergunta{margin:12px 0}
 .percurso-pergunta h2{margin:0 0 6px;font-size:18px}

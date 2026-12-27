@@ -39,7 +39,10 @@ test("o percurso segue a pergunta concluída, não a mais nova que ainda está o
   const percurso = page.getByTestId("percurso");
   await expect(percurso).toContainText(concluido.pergunta);
   await expect(percurso).not.toContainText(ocupado.pergunta);
-  await expect(percurso.getByTestId("fluxo-etapa-release")).toHaveAttribute("data-percurso", "aqui");
+  // a resposta fica no fim do teste; a etapa aqui é a última que o registro prova (Implementa), nunca Release
+  await expect(percurso.getByTestId("percurso-resposta")).toBeVisible();
+  await expect(percurso.getByTestId("fluxo-etapa-implementa")).toHaveAttribute("data-percurso", "aqui");
+  await expect(percurso.getByTestId("fluxo-etapa-release")).not.toHaveAttribute("data-percurso");
 });
 
 test("pergunta nova com POST pendente: o percurso mostra Sem registro ainda e nenhuma etapa fica aqui", async ({ page, start }) => {

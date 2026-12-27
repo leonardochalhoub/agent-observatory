@@ -46,14 +46,19 @@ test("sem registro mostra Sem registro ainda; com o POST pendente, a etapa aqui 
   await expect(etapa("plano")).toHaveAttribute("data-percurso", "aqui", { timeout: 10_000 });
   await expect(page.getByTestId("percurso-balao")).toHaveAttribute("data-etapa", "plano");
   await expect(etapa("pedido")).toHaveAttribute("data-percurso", "passou");
+  await expect(etapa("pedido").locator('[data-passagem="1"]')).toHaveText("1");
   atual = registro(PASSOS[2]!);
   await expect(etapa("implementa")).toHaveAttribute("data-percurso", "aqui", { timeout: 10_000 });
   await expect(etapa("implementa")).toContainText("Pergunta aqui");
+  await expect(etapa("implementa").locator('[data-passagem="3"]')).toHaveText("3");
   await expect(etapa("release")).not.toHaveAttribute("data-percurso");
+  // a resposta chega: fica no fim do teste, e o balão não anda até Release (nunca há registro de Release)
   atual = final;
   liberar();
-  await expect(etapa("release")).toHaveAttribute("data-percurso", "aqui", { timeout: 10_000 });
-  await expect(etapa("implementa")).toHaveAttribute("data-percurso", "passou");
+  await expect(page.getByTestId("percurso-resposta")).toContainText("Resposta registrada", { timeout: 10_000 });
+  await expect(etapa("implementa")).toHaveAttribute("data-percurso", "aqui");
+  await expect(page.getByTestId("percurso-balao")).toHaveAttribute("data-etapa", "implementa");
+  await expect(etapa("release")).not.toHaveAttribute("data-percurso");
 });
 
 test("modo Tudo mostra os números; trocar o modo não muda a etapa aqui; etapa passada mostra a hora", async ({ page, start }) => {
@@ -62,23 +67,39 @@ test("modo Tudo mostra os números; trocar o modo não muda a etapa aqui; etapa 
   await page.goto(app.url("/teste-simples"));
   const percurso = page.getByTestId("percurso");
   await expect(page.getByTestId("percurso-modo-teste")).toHaveAttribute("aria-pressed", "true");
-  await expect(percurso.getByTestId("fluxo-etapa-release")).toHaveAttribute("data-percurso", "aqui");
-  await expect(page.getByTestId("percurso-ultimo")).toHaveText("Último registro · Release · 15:16:20");
+  await expect(percurso.getByTestId("fluxo-etapa-implementa")).toHaveAttribute("data-percurso", "aqui");
+  await expect(percurso.getByTestId("fluxo-etapa-release")).not.toHaveAttribute("data-percurso");
+  await expect(page.getByTestId("percurso-resposta")).toHaveText("Resposta registrada · 15:16:20");
+  await expect(page.getByTestId("percurso-ultimo")).toHaveText("Último registro · Resposta registrada · 15:16:20");
+  // B-2: as passagens na ordem real; só o trecho Plano → Implementa, que o registro prova, fica em destaque
+  await expect(percurso.locator('[data-passagem="1"]')).toHaveText("1");
+  await expect(percurso.locator('[data-passagem="2"]')).toHaveText("2");
+  await expect(percurso.locator('[data-passagem="3"]')).toHaveText("3");
+  await expect(percurso.locator('line[data-provado="sim"]')).toHaveCount(1);
+  await expect(percurso.locator('line[data-provado="nao"]').first()).toHaveCSS("opacity", "0.25");
   await expect(percurso.getByTestId("fluxo-numero")).toHaveCount(0);
   await percurso.getByTestId("fluxo-etapa-plano").click();
   await expect(page.getByTestId("fluxo-lista")).toContainText("15:02:00");
   await page.getByTestId("percurso-modo-tudo").click();
   await expect(page.getByTestId("percurso-modo-tudo")).toHaveAttribute("aria-pressed", "true");
   await expect(percurso.getByTestId("fluxo-numero").first()).toBeAttached();
-  await expect(percurso.getByTestId("fluxo-etapa-release")).toHaveAttribute("data-percurso", "aqui");
+  await expect(percurso.getByTestId("fluxo-etapa-implementa")).toHaveAttribute("data-percurso", "aqui");
+  await expect(percurso.locator('line[data-provado="nao"]').first()).not.toHaveCSS("opacity", "0.25");
 });
 
-test("a 390 px não há rolagem lateral e a etapa aqui está na tela", async ({ page, start }) => {
+test("a 390 px nos dois modos: não há rolagem lateral, a etapa aqui e o balão estão na tela, e o traço liga as etapas", async ({ page, start }) => {
   const app = await start();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.route("**/api/teste-simples", (route) => route.fulfill({ json: { registros: [registro(FIM, true)] } }));
   await page.goto(app.url("/teste-simples"));
   await expect(page.getByTestId("percurso")).toBeVisible();
-  await expect(page.locator('[data-percurso="aqui"]')).toBeVisible();
-  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  for (const modo of ["percurso-modo-teste", "percurso-modo-tudo"]) {
+    await page.getByTestId(modo).click();
+    await expect(page.locator('[data-percurso="aqui"]')).toBeVisible();
+    // B-3: o balão fica na etapa de agora, e as ligações entre as caixas vizinhas aparecem
+    await expect(page.getByTestId("percurso-balao")).toHaveAttribute("data-etapa", "implementa");
+    await expect(page.getByTestId("percurso-balao")).toBeVisible();
+    await expect(page.getByTestId("percurso-ligacao").first()).toBeVisible();
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  }
 });

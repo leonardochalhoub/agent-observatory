@@ -1,13 +1,13 @@
 // Percurso da pergunta do Teste Simples: os marcos que o registro prova, na ordem, e onde a pergunta está no mapa. Puro: serve na tela e no servidor.
 import type { RegistroTesteSimples } from "../server/teste-simples";
 
-/** As etapas do mapa da Factory que um registro do Teste Simples prova, na ordem em que acontecem. */
-export const ETAPAS_DO_PERCURSO = ["pedido", "plano", "implementa", "release"] as const;
+/** As etapas do mapa da Factory que um registro do Teste Simples prova, na ordem em que acontecem. Release não entra: não há registro dele; a resposta tem hora própria (`horaDaResposta`). */
+export const ETAPAS_DO_PERCURSO = ["pedido", "plano", "implementa"] as const;
 export type EtapaDoPercurso = (typeof ETAPAS_DO_PERCURSO)[number];
 
 export interface PassoDaPergunta {
   etapa: EtapaDoPercurso;
-  marco: "pedido" | "supervisor" | "worker" | "resposta";
+  marco: "pedido" | "supervisor" | "worker";
   /** ISO, com o instante em que o marco foi provado */
   hora: string;
 }
@@ -28,12 +28,25 @@ export function percursoDe(registro: Pick<RegistroTesteSimples, "em" | "tempos">
   const marcos: [EtapaDoPercurso, PassoDaPergunta["marco"], number | null | undefined][] = [
     ["plano", "supervisor", registro.tempos?.supervisorMs],
     ["implementa", "worker", registro.tempos?.primeiroWorkerMs],
-    ["release", "resposta", registro.tempos?.respostaMs],
   ];
   for (const [etapa, marco, ms] of marcos) {
     if (typeof ms === "number" && Number.isFinite(ms)) passos.push({ etapa, marco, hora: new Date(inicio + ms).toISOString() });
   }
   return passos;
+}
+
+/** A hora em que a resposta foi registrada, ou `null` sem `respostaMs` numérico. Fica no fim do teste, fora das etapas. */
+export function horaDaResposta(registro: Pick<RegistroTesteSimples, "em" | "tempos">): string | null {
+  const inicio = Date.parse(registro.em);
+  const ms = registro.tempos?.respostaMs;
+  if (!Number.isFinite(inicio) || typeof ms !== "number" || !Number.isFinite(ms)) return null;
+  return new Date(inicio + ms).toISOString();
+}
+
+/** Um trecho do mapa está provado só quando liga duas etapas com marco, uma logo depois da outra. Sem destino (a roda, a volta), não está. */
+export function ligacaoProvada(passos: readonly PassoDaPergunta[], de: string, ate: string | undefined): boolean {
+  const indice = passos.findIndex((p) => p.etapa === de);
+  return ate !== undefined && indice >= 0 && passos[indice + 1]?.etapa === ate;
 }
 
 /** Onde a pergunta está numa etapa do mapa; `null` quando a etapa não é do percurso ou a pergunta ainda não chegou nela. */
