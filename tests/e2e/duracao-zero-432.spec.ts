@@ -15,9 +15,9 @@ const tarefaJson = () => ({ tarefa: { numero: 77, titulo: "Tarefa sintética", r
 const conversa = (fim: string | null) => ({ numero: 77, titulo: "Tarefa sintética", descricao: null, prontoQuando: null, estado: fim ? "done" : "in_progress", bot: "Bot de teste", criadaEm: "2026-12-22T09:30:00Z", comecouEm: "2026-12-22T09:35:00Z", atualizadaEm: AGORA, terminadaEm: fim, notaFinal: null, pergunta: null, espera: null, prs: [], conversa: { completa: true, comentarios: 0, doDono: 0, acontecimentos: [] }, marcos: { pedida: "2026-12-22T09:30:00Z", comecou: "2026-12-22T09:35:00Z", esperandoVoce: null, esperando: null, ultimoSinal: null, concluida: fim, cancelada: null } });
 type Item = Pick<Historia, "coluna" | "pontos" | "medidoMin" | "comparacao" | "terminadaEm"> & Partial<Pick<Historia, "contaExecucao">>;
 const historia = (x: Item): Historia => ({ numero: 77, chave: "SYN-77", titulo: "Tarefa sintética", epico: null, factory: "sintetica", coluna: x.coluna, esperaVoce: false, bot: "Bot de teste", pontos: x.pontos, medidoMin: x.medidoMin, comparacao: x.comparacao, contaExecucao: x.contaExecucao ?? null, comentarios: 0, comecouEm: "2026-12-22T09:35:00Z", mexidaEm: AGORA, terminadaEm: x.terminadaEm, lugar: null, revisao: false, estado: null, desde: null, pedidaEm: null });
-async function abre(page: Page, app: { url: (p: string) => string }, item: Item, fim: string | null = item.terminadaEm, idioma = "pt") {
+async function abre(page: Page, app: { url: (p: string) => string; origin: string }, item: Item, fim: string | null = item.terminadaEm, idioma = "pt") {
   await page.clock.setFixedTime(new Date(AGORA));
-  await page.context().addCookies([{ name: "obs-idioma-escolhido", value: idioma, url: app.url("/") }]);
+  await page.context().addCookies([{ name: "obs-idioma-escolhido", value: idioma, url: app.origin }]);
   await page.route("**/api/tarefas/77", r => r.fulfill({ json: tarefaJson() }));
   await page.route("**/api/tarefas/77/spec*", r => r.fulfill({ json: { tipo: "nenhuma" } }));
   await page.route("**/api/agile/historias/77", r => r.fulfill({ json: conversa(fim) }));
@@ -36,21 +36,26 @@ test("A-4: DatasDosMarcos omite duração sem execução e mede do pedido ao fim
     { idioma: "en", texto: /took\s+\d+\s*(?:min|h)/i, pedido: /From request to done/ },
   ] as const;
   for (const { idioma, texto, pedido } of cases) {
-    await page.context().addCookies([{ name: "obs-idioma-escolhido", value: idioma, url: app.url("/") }]);
-    const fim = "2026-12-22T09:35:00Z"; // início e fim iguais; sem execução
-    await abre(page, app, { coluna: "concluida", pontos: null, medidoMin: null, comparacao: null, terminadaEm: fim }, fim);
-    const concluida = page.locator('[data-testid="datas-marco"] [data-passo="concluida"]');
-    await expect(concluida).toBeVisible();
-    // A linha deve omitir a frase completa, mesmo que o intervalo resulte em zero minutos.
-    await expect(concluida).not.toContainText(texto);
-    await expect(page.getByText(pedido)).toBeVisible();
+    const contexto = await page.context().browser()!.newContext({ timezoneId: "America/Sao_Paulo", viewport: { width: 1272, height: 800 } });
+    const pagina = await contexto.newPage();
+    try {
+      const fim = "2026-12-22T09:35:00Z"; // início e fim iguais; sem execução
+      await abre(pagina, app, { coluna: "concluida", pontos: null, medidoMin: null, comparacao: null, terminadaEm: fim }, fim, idioma);
+      const concluida = pagina.locator('[data-testid="datas-marco"] [data-passo="concluida"]');
+      await expect(concluida).toBeVisible();
+      // A linha deve omitir a frase completa, mesmo que o intervalo resulte em zero minutos.
+      await expect(concluida).not.toContainText(texto);
+      await expect(pagina.getByText(pedido)).toBeVisible();
 
-    const fimValido = "2026-12-22T11:35:00Z"; // 2 h do pedido, 2 h do início ao fim
-    await page.unroute("**/api/agile/historias/77");
-    await page.route("**/api/agile/historias/77", r => r.fulfill({ json: conversa(fimValido) }));
-    await page.route(/\/api\/agile(\?.*)?$/, r => r.fulfill({ json: { ...resposta(), faixas: {}, ordem: { versao: 0, lista: [] }, historias: [...resposta().historias.filter(h => h.numero !== 77), historia({ coluna: "concluida", pontos: null, medidoMin: null, comparacao: null, terminadaEm: fimValido })] } }));
-    await page.reload();
-    await expect(concluida).toContainText(texto);
-    await expect(page.getByText(pedido)).toBeVisible();
+      const fimValido = "2026-12-22T11:35:00Z"; // 2 h do pedido, 2 h do início ao fim
+      await pagina.unroute("**/api/agile/historias/77");
+      await pagina.route("**/api/agile/historias/77", r => r.fulfill({ json: conversa(fimValido) }));
+      await pagina.route(/\/api\/agile(\?.*)?$/, r => r.fulfill({ json: { ...resposta(), faixas: {}, ordem: { versao: 0, lista: [] }, historias: [...resposta().historias.filter(h => h.numero !== 77), historia({ coluna: "concluida", pontos: null, medidoMin: null, comparacao: null, terminadaEm: fimValido })] } }));
+      await pagina.reload();
+      await expect(concluida).toContainText(texto);
+      await expect(pagina.getByText(pedido)).toBeVisible();
+    } finally {
+      await contexto.close();
+    }
   }
 });
