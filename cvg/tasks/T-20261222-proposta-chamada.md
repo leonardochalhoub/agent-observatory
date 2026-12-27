@@ -38,9 +38,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/proposta-chamada-395.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Beatriz
+signed_off_at: 2026-12-27T09:39:19Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:bf586379c7b947974ff1b924e128ee16b92892d64b6410fdd63d7278d8415b02
 ---
 Papel: worker chamada | especialista-dados-ts.
 
