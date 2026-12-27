@@ -11,7 +11,7 @@
         "epoch_change"
       ]
     },
-    "epoch": "T-20261227-teste-prazo-427@baddac3a87fe",
+    "epoch": "T-20261227-teste-prazo-427@ad2ae01d06f0",
     "grants": [
       {
         "capability": "fs.read",
@@ -293,7 +293,7 @@
     "id": "T-20261227-teste-prazo-427",
     "spec_ref": {
       "path": "cvg/tasks/T-20261227-teste-prazo-427.md",
-      "sha256": "baddac3a87fe8d8c602df3cbf3d9f0ee8904a812412868788b18d6dab4be6fdf"
+      "sha256": "ad2ae01d06f00bed7f031e559afc68483e088d78d6373cc64ce31dcd3ba748e0"
     }
   },
   "topology": {

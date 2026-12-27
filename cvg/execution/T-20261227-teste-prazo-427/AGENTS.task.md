@@ -4,7 +4,7 @@
 
 - **Spec (canonical):** `cvg/tasks/T-20261227-teste-prazo-427.md`
 - **Contract:** `cvg/execution/T-20261227-teste-prazo-427/execution-profile.yaml`
-- **Epoch:** `T-20261227-teste-prazo-427@baddac3a87fe`
+- **Epoch:** `T-20261227-teste-prazo-427@ad2ae01d06f0`
 - **Project conventions:** `CLAUDE.md` (read it once; it is the router)
 
 ## Goal
