@@ -152,10 +152,10 @@ test.each([
   // Contrato antecipado da fonte tipada; a fixture atravessa montaArvore sem tocar no produto.
   const comprovada = { ...base, contaExecucoes: new Map([[numero, execucoes]]) } as EntradaAgile & { contaExecucoes: Map<number, typeof execucoes> };
   const arvore = montaArvore(comprovada);
-  const h = arvore.historias[0]!;
+  const h = arvore.historias.find((historia) => historia.numero === numero)!;
   expect(h).toMatchObject({ medidoMin: 50, comparacao: elegivel ? expect.anything() : null, contaExecucao: { origem: "soma", execucoes: 2, trabalhoMs: 50 * minuto, custoUsd: 0.25 } });
   expect(h.pontos?.mudado?.em).toBe(em);
 
   const semLink = montaArvore({ ...comprovada, eventos: [eventoInicio(numero, "2026-12-20T10:00:00.000Z")] } as typeof comprovada);
-  expect(semLink.historias[0]).toMatchObject({ contaExecucao: null });
+  expect(semLink.historias.find((historia) => historia.numero === numero)).toMatchObject({ contaExecucao: null });
 });
