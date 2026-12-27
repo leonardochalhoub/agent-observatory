@@ -1,12 +1,12 @@
 ---
-id: T-20261222-ordem-aviso
+id: T-20261222-ordem-aviso-c2
 title: "Aviso de ordem por coluna"
 titulo: "aviso de ordem"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -18,8 +18,6 @@ touches_paths:
   - src/components/QuadroAgile.tsx
   - src/components/quadro.css
   - src/i18n/principal.json
-  - tests/e2e/ordem-por-coluna.spec.ts
-  - tests/e2e/cartao-arrasta.spec.ts
 creates_paths: []
 source_note: "F18a ordem-aviso"
 created: 2026-12-27T13:44:41Z
@@ -40,13 +38,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/e2e/ordem-por-coluna.spec.ts
-    - tests/e2e/cartao-arrasta.spec.ts
-signed_off: true
-signed_off_by: supervisor:Aline
-signed_off_at: 2026-12-27T20:41:14Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:7b08b1fbc2f798b1882b3ad8650be5ad993e6f7aeaeb68c3a78faf7793993b5b
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Lia | especialista-telas.
 
@@ -73,6 +68,12 @@ Papel: worker Lia | especialista-telas.
 ```
 
 3. Rodar o Exit Check sem alterar a prova.
+
+## Ciclo anterior
+
+- causa: teto no preparo do worktree histórico sem identidade para a revisão
+- correcao: preservar o resultado da prova isolada e repor o mesmo patch no novo laço
+- skill: skills/factory-licoes/SKILL.md
 
 ## Goal
 
