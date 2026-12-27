@@ -59,12 +59,12 @@ Ajustar a posição da sigla e impedir que a lista de idiomas cubra o botão Mai
 - **B-2** [pedido: "os defeitos confirmados foram corrigidos"] Com a lista de idiomas aberta, o botão Mais páginas recebe um clique real, abre o menu e fecha a lista. O inverso continua funcionando. A lista mantém os alvos dos idiomas, segue dentro da janela e preserva foco e Esc.
 
 ## Bordas
-- entrada: es e en em 360 e 390 px após a escolha.
-- legado: sigla desktop e o balão de nome existente.
-- colisao: Mais abre sem clicar através da lista de idiomas a 1248 × 790, e alterna de volta.
-- tempo: a duração e o fechamento da sigla não mudam.
-- falha: Esc fecha a lista e mantém o foco no disparador.
-- real: as cenas existentes clicam em controles reais da página.
+- entrada: es e en em 360 e 390 px após a escolha. (eval_2)
+- legado: sigla desktop e o balão de nome existente. (eval_2)
+- colisao: Mais abre sem clicar através da lista de idiomas a 1248 × 790, e alterna de volta. (eval_2)
+- tempo: a duração e o fechamento da sigla não mudam. (eval_2)
+- falha: Esc fecha a lista e mantém o foco no disparador. (eval_2)
+- real: as cenas existentes clicam em controles reais da página. (eval_2)
 
 ## Success Criteria
 
