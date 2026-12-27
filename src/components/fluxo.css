@@ -69,10 +69,19 @@
 /* tela estreita: o desenho rola dentro do bloco, a página não */
 @media (max-width:899px){.fluxo .fluxo-rola{overflow-x:auto}.fluxo .fluxo-palco{min-width:860px}.fluxo .fluxo-pe .fluxo-frase{max-width:100%;flex:1 1 100%}.fluxo .fluxo-volta{min-height:44px}}
 .fluxo small{font-size:12px}
-/* o percurso da pergunta (Teste Simples): o balão anda até a etapa de agora; sem movimento se pedido ou se falta marco (data-anda="nao") */
-.fluxo .fluxo-balao{position:absolute;transform:translate(-100%,-50%);width:22px;height:22px;border-radius:99px;background:var(--fluxo-humano);color:var(--fluxo-sobre);font-size:13px;font-weight:700;line-height:22px;text-align:center;transition:left .8s,top .8s;pointer-events:none;z-index:1}
-.fluxo .fluxo-balao[data-anda="nao"]{transition:none}
-@media (prefers-reduced-motion:reduce){.fluxo .fluxo-balao{transition:none}}
+/* o percurso da pergunta (Teste Simples): o balão anda pelas setas até a etapa de agora (o script põe o trajeto em translate); sem movimento com pedido de reduzir */
+.fluxo .fluxo-balao{position:absolute;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:99px;background:var(--fluxo-humano);color:var(--fluxo-sobre);font-size:13px;font-weight:700;line-height:22px;text-align:center;pointer-events:none;z-index:1}
+/* as faíscas seguem o balão com atraso; o centro fica no do balão (22 px à esquerda do ponto de parada) e, parado, cada uma está invisível */
+.fluxo .fluxo-faisca{position:absolute;width:6px;height:6px;margin:-3px 0 0 -14px;border-radius:99px;background:var(--run-a);opacity:0;pointer-events:none;z-index:1}
+.fluxo .fluxo-faisca-2{background:var(--run-b)}
+.fluxo .fluxo-faisca-3{background:var(--run-c)}
+/* o brilho da pergunta em andamento: a ficha aqui tem a sombra do run e um anel que gira (o anel é o de globals.css) */
+.fluxo .fluxo-no[data-brilha="sim"]{box-shadow:0 0 14px var(--run-g)}
+@media (prefers-reduced-motion:reduce){.fluxo .anel[data-gira] > span{animation:none}}
+/* a resposta: caixa da raia Humano, na cor de concluído, sem brilho */
+.fluxo .percurso-respondida{position:absolute;height:82px;display:flex;flex-direction:column;justify-content:center;padding:2px 5px;background:var(--fluxo-caixa);border:3px solid var(--ok);border-radius:8px;color:var(--ok-t);font-size:12px;line-height:1.1;text-align:left;overflow-wrap:anywhere}
+.fluxo .percurso-respondida strong{font-size:13.5px}
+.fluxo .percurso-respondida span{font-variant-numeric:tabular-nums}
 .fluxo .fluxo-no[data-percurso]{border-width:2.5px}
 .fluxo .fluxo-no[data-percurso="aqui"]{border-width:3px}
 .fluxo .fluxo-percurso-marca{display:block;font-size:12px;font-weight:700;line-height:1.1}
@@ -89,8 +98,12 @@
   .fluxo.fluxo-percurso .fluxo-rola{overflow:visible}
   .fluxo.fluxo-percurso .fluxo-palco{min-width:0;height:auto;display:flex;flex-direction:column;gap:8px}
   .fluxo.fluxo-percurso .fluxo-faixa,.fluxo.fluxo-percurso .fluxo-linhas,.fluxo.fluxo-percurso .fluxo-portao,.fluxo.fluxo-percurso .fluxo-selo,.fluxo.fluxo-percurso .fluxo-roda{display:none}
-  .fluxo.fluxo-percurso .fluxo-no,.fluxo.fluxo-percurso .fluxo-volta{position:static!important;left:auto!important;top:auto!important;width:100%!important;transform:none!important;height:auto;min-height:56px;white-space:normal}
-  .fluxo.fluxo-percurso .fluxo-balao{position:static!important;left:auto!important;top:auto!important;transform:none;align-self:flex-end;margin-right:4px;transition:none}
+  /* a ficha é o bloco que contém o próprio anel: relativa, não estática, para o anel (absolute) não crescer até o palco */
+  .fluxo.fluxo-percurso .fluxo-no,.fluxo.fluxo-percurso .fluxo-volta{position:relative!important;left:auto!important;top:auto!important;width:100%!important;transform:none!important;height:auto;min-height:56px;white-space:normal}
+  /* o balão cai sobre o canto de cima à direita da caixa atual (o centro na borda de cima; a coluna não cresce), e fica por cima */
+  .fluxo.fluxo-percurso .fluxo-balao{position:relative!important;left:auto!important;top:auto!important;transform:none;align-self:flex-end;margin:-11px -6px -19px 0;z-index:2}
+  .fluxo.fluxo-percurso .fluxo-faisca{display:none}
+  .fluxo.fluxo-percurso .percurso-respondida{position:static!important;left:auto!important;top:auto!important;width:100%!important;height:auto;min-height:56px}
   .fluxo.fluxo-percurso .fluxo-ligacao{display:block;flex:none;align-self:center;width:2px;height:14px;background:var(--fluxo-linha)}
   .fluxo.fluxo-percurso .fluxo-ligacao[data-provado="sim"]{width:4px;background:var(--fluxo-humano)}
 }

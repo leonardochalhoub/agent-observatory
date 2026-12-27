@@ -2,7 +2,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentProps, type CSSProperties } from "react";
 import { t, type Chave } from "@/lib/idioma";
 import type { Etapa, IdEtapa, RespostaFluxo } from "@/lib/fluxo";
-import { balaoAnda, estadoNaEtapa, ETAPAS_DO_PERCURSO, horaDeSaoPaulo, ligacaoProvada, type EstadoNaEtapa, type PassoDaPergunta } from "@/lib/percurso";
+import { estadoNaEtapa, ETAPAS_DO_PERCURSO, horaDeSaoPaulo, ligacaoProvada, trajeto, trajetoDoBalao, type CaixaDoMapa, type EstadoNaEtapa, type PassoDaPergunta, type PercursoDoMapa } from "@/lib/percurso";
 import { useBusca, useLiveCalmo } from "./data";
 import { Estado } from "./Estado";
 import { dataCurta, int } from "./format";
@@ -13,6 +13,11 @@ import "./fluxo.css";
 const AO_VIVO_MS = 15_000;
 const CHAVE_RECOLHIDO = "obs-fluxo-recolhido";
 const PARTE = 10;
+// o balão e as faíscas: 1,4 s de trajeto; a ordem de cada peça é 5 vezes a posição da ficha (no celular, em pé)
+const DURACAO_MS = 1400;
+const ATRASO_FAISCA_MS = 120;
+const UNIDADE = 1239; // a largura do desenho em unidades (53 a 1292), a mesma de horizontal()
+const ORDEM = 5;
 
 // sem DOM (teste em node) não há o que ler
 const useAntesDePintar = typeof window === "undefined" ? useEffect : useLayoutEffect;
@@ -80,7 +85,7 @@ interface Trecho {
   pontos: string;
   tracejada?: boolean;
   de: IdEtapa;
-  ate?: IdEtapa;
+  ate?: IdEtapa | "resposta";
 }
 
 const LINHAS: Trecho[] = [
@@ -98,6 +103,24 @@ const LINHAS: Trecho[] = [
   { cor: "humano", pontos: "1216,406 1216,428 313,428 313,96", de: "retorno", ate: "pedido" },
 ];
 
+// a resposta: a caixa na raia Humano, acima de Implementa, e o trecho que sobe até ela (só quando a pergunta foi respondida)
+const RESPOSTA = { x0: 770, x1: 920, y: 13 };
+const TRECHO_RESPOSTA: Trecho = { cor: "gate", pontos: "845,116 845,96", de: "implementa", ate: "resposta" };
+// o desvio pedido → plano: a ligação que o registro prova sem passar por Spec nem por Aprova a spec (sem registro delas); passa no vão entre as duas linhas de caixas
+const desvio: Trecho = { cor: "humano", pontos: "319,95 319,106 689,106 689,116", de: "pedido", ate: "plano" };
+const IMPLEMENTA = FICHAS.findIndex((f) => f.id === "implementa");
+
+// onde o balão para em cada etapa: o canto de cima à direita da ficha, e a ordem no celular
+const PARADAS: { id: string; x1: number; y: number; ordem: number }[] = [
+  ...FICHAS.map((f, i) => ({ id: f.id, x1: f.x1, y: f.y, ordem: ORDEM * i - 1 })),
+  { id: "resposta", x1: RESPOSTA.x1, y: RESPOSTA.y, ordem: ORDEM * IMPLEMENTA + 3 },
+];
+// as caixas do desenho: o balão anda pela borda delas (a altura é a do .fluxo-no)
+const CAIXAS: (CaixaDoMapa & { id: string })[] = [
+  ...FICHAS.map((f) => ({ id: f.id, x0: f.x0, x1: f.x1, y: f.y })),
+  { id: "resposta", ...RESPOSTA },
+];
+
 const RODA: [Chave, Chave][] = [
   ["Ambiente", "nuvem ou compute próprio"],
   ["Acesso", "secrets · MCPs · skills"],
@@ -109,7 +132,7 @@ const horizontal = (x: number) => `${((x - 53) * 100) / 1239}%`;
 const largura = (de: number, ate: number) => `${((ate - de) * 100) / 1239}%`;
 
 /** Trechos retos em % (x) e px (y): a seta não se deforma quando a largura muda. Com `passos`, cada trecho diz se o percurso o prova (`data-provado`). */
-function Linhas({ base, passos }: { base: string; passos?: PassoDaPergunta[] }) {
+function Linhas({ base, linhas, passos, respondida }: { base: string; linhas: Trecho[]; passos?: PassoDaPergunta[]; respondida: boolean }) {
   return (
     <svg className="fluxo-linhas" width="100%" height="100%" aria-hidden="true" focusable="false">
       <defs>
@@ -119,9 +142,9 @@ function Linhas({ base, passos }: { base: string; passos?: PassoDaPergunta[] }) 
           </marker>
         ))}
       </defs>
-      {LINHAS.map(({ cor: c, pontos, tracejada, de, ate }) => {
+      {linhas.map(({ cor: c, pontos, tracejada, de, ate }) => {
         const p = pontos.split(" ").map((s) => s.split(",").map(Number) as [number, number]);
-        const provado = passos && (ligacaoProvada(passos, de, ate) ? "sim" : "nao");
+        const provado = passos && (ligacaoProvada(passos, de, ate, respondida) ? "sim" : "nao");
         return p.slice(1).map(([x, y], i) => (
           <line
             key={`${pontos}-${i}`}
@@ -245,9 +268,22 @@ export function FaixaSupervisor({ etapa, siglas, botao }: { etapa: Etapa; siglas
 }
 
 /** O fluxo da Factory ao vivo: as raias, as etapas com o que há em cada uma e a lista da etapa escolhida. Com `percurso`, mostra por onde a pergunta passou. */
-export function Fluxo({ factory, percurso }: { factory?: string; percurso?: { passos: PassoDaPergunta[]; soTeste: boolean } }) {
+export function Fluxo({ factory, percurso }: { factory?: string; percurso?: PercursoDoMapa }) {
   const passos = percurso?.passos ?? [];
   const soTeste = percurso?.soTeste ?? false;
+  // respondida: a caixa da resposta é o "aqui" e o trecho até ela; só brilha a pergunta em andamento
+  const respostaEm = percurso?.situacao === "respondida" ? percurso.respostaEm : null;
+  const respondida = respostaEm !== null;
+  const brilha = percurso?.situacao === "andando";
+  // o desvio só existe no percurso e quando o registro prova pedido → plano; a resposta, quando a pergunta foi respondida
+  const comDesvio = percurso && ligacaoProvada(passos, "pedido", "plano") ? [desvio] : [];
+  const linhas = [...LINHAS, ...comDesvio, ...(respondida ? [TRECHO_RESPOSTA] : [])];
+  const ultimo = passos.at(-1);
+  const destino = respondida ? PARADAS.find((p) => p.id === "resposta") : PARADAS.find((p) => p.id === ultimo?.etapa);
+  const estadoDe = (id: IdEtapa): EstadoNaEtapa | null => {
+    const estado = estadoNaEtapa(passos, id);
+    return respondida && estado === "aqui" ? "passou" : estado; // com resposta, a última etapa marcada já passou
+  };
   const { escolha } = usePeriodo();
   const aoVivo = useLiveCalmo(AO_VIVO_MS);
   const { data, falhou, tentar } = useBusca<RespostaFluxo>(`/api/factories/fluxo?${pedidoDoPeriodo(escolha)}${factory ? `&factory=${encodeURIComponent(factory)}` : ""}`, aoVivo);
@@ -293,9 +329,66 @@ export function Fluxo({ factory, percurso }: { factory?: string; percurso?: { pa
   }, [aberta]);
 
   const etapas = data?.etapas;
-  // o balão fica na ficha do último marco
-  const ultimo = passos.at(-1);
-  const balao = ultimo && FICHAS.find((f) => f.id === ultimo.etapa);
+  // o balão anda só quando o MESMO registro muda de passo; na primeira pintura, ou com outro registro, ele só aparece
+  const chave = percurso?.chave;
+  const alvo = destino?.id;
+  const antes = useRef<{ chave?: string; id: string; x: number; y: number } | null>(null);
+  const voo = useRef<Animation[]>([]);
+  useAntesDePintar(() => {
+    const anterior = antes.current;
+    voo.current.forEach((animacao) => animacao.cancel());
+    voo.current = [];
+    const balaoNaTela = secao.current?.querySelector<HTMLElement>('[data-testid="percurso-balao"]');
+    if (!balaoNaTela || !destino) {
+      antes.current = null;
+      return;
+    }
+    const r = balaoNaTela.getBoundingClientRect();
+    const agora = { x: r.left + window.scrollX, y: r.top + window.scrollY };
+    antes.current = { chave, id: destino.id, ...agora };
+    const reduzido = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+    if (!anterior || anterior.chave !== chave || anterior.id === destino.id || reduzido) return;
+    // o balão anima só por um trecho direto de/para (uma seta ou o desvio); sem ele, só muda de lugar. No celular o desvio não conta: a coluna passaria sobre as caixas
+    const celular = getComputedStyle(balaoNaTela).position !== "absolute";
+    const direto = linhas.filter((l) => l.de === anterior.id && l.ate === destino.id && !(celular && l === desvio));
+    if (direto.length === 0) return;
+    if (celular) {
+      // no celular o balão está em pé, na ordem da lista: só anima o transform do lugar anterior ao novo
+      const dx = anterior.x - agora.x;
+      const dy = anterior.y - agora.y;
+      voo.current = [balaoNaTela.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: DURACAO_MS, easing: "ease-in-out" })];
+      return;
+    }
+    // no desenho, o balão percorre o trecho direto; as faíscas seguem o mesmo trajeto com atraso
+    const de = PARADAS.find((p) => p.id === anterior.id);
+    const ate = destino;
+    const caminho = de ? trajeto(direto, de.id, ate.id) : [];
+    const caixaDe = CAIXAS.find((c) => c.id === anterior.id);
+    const caixaAte = CAIXAS.find((c) => c.id === ate.id);
+    if (!de || !caixaDe || !caixaAte || caminho.length === 0) return;
+    const largura = balaoNaTela.parentElement?.clientWidth ?? 0;
+    // o balão sai do canto da caixa de origem, anda pela borda até a seta, segue a seta e anda pela borda do destino até o canto
+    const pontos = trajetoDoBalao(caixaDe, caixaAte, caminho);
+    // a posição de cada ponto, em px a partir do lugar de agora; o tempo de cada trecho segue o comprimento dele
+    const rel = pontos.map(([x, y]) => [((x - ate.x1) * largura) / UNIDADE, y - ate.y]);
+    const acumulado = [0];
+    for (let i = 1; i < rel.length; i++) acumulado.push(acumulado[i - 1]! + Math.hypot(rel[i]![0]! - rel[i - 1]![0]!, rel[i]![1]! - rel[i - 1]![1]!));
+    const total = acumulado.at(-1)!;
+    if (total === 0) return;
+    const quadros = rel.map(([dx, dy], i) => ({ translate: `${dx}px ${dy}px`, offset: acumulado[i]! / total }));
+    const faiscas = [...(secao.current?.querySelectorAll<HTMLElement>(".fluxo-faisca") ?? [])];
+    voo.current = [
+      balaoNaTela.animate(quadros, { duration: DURACAO_MS, easing: "linear" }),
+      ...faiscas.map((faisca, k) =>
+        faisca.animate(
+          quadros.map((q, i) => ({ ...q, opacity: i === 0 || i === quadros.length - 1 ? 0 : 1 })),
+          { duration: DURACAO_MS, delay: ATRASO_FAISCA_MS * (k + 1), fill: "both", easing: "linear" },
+        ),
+      ),
+    ];
+  }, [chave, alvo, !!etapas]); // com o desenho chegando, o efeito roda de novo e guarda onde o balão está
+  useEffect(() => () => voo.current.forEach((animacao) => animacao.cancel()), []);
+
   const botao = (id: IdEtapa) => ({
     type: "button" as const,
     "data-testid": `fluxo-etapa-${id}`,
@@ -334,17 +427,21 @@ export function Fluxo({ factory, percurso }: { factory?: string; percurso?: { pa
                 <small>{t(r.sub)}</small>
               </div>
             ))}
-            <Linhas base={base} passos={percurso && passos} />
+            <Linhas base={base} linhas={linhas} passos={percurso && passos} respondida={respondida} />
             {FICHAS.map((f, i) => {
-              const estado = estadoNaEtapa(passos, f.id);
+              const estado = estadoDe(f.id);
+              // o brilho é da ficha em que a pergunta está, e só enquanto anda
+              const brilho = brilha && estado === "aqui";
               return (
                 <button
                   key={f.id}
                   {...botao(f.id)}
                   data-percurso={estado === "aqui" || estado === "passou" ? estado : undefined}
+                  data-brilha={brilho ? "sim" : undefined}
                   className={f.cheia ? "fluxo-no fluxo-cheio" : "fluxo-no"}
-                  style={{ ...cor(f.cor), left: horizontal(f.x0), width: largura(f.x0, f.x1), top: f.y, ...ordem(3 * i) }}
+                  style={{ ...cor(f.cor), left: horizontal(f.x0), width: largura(f.x0, f.x1), top: f.y, ...ordem(ORDEM * i) }}
                 >
+                  {brilho && <span className="anel" data-gira aria-hidden="true"><span /></span>}
                   <strong>
                     <Icone nome={f.icone} />
                     {t(f.nome)}
@@ -355,18 +452,43 @@ export function Fluxo({ factory, percurso }: { factory?: string; percurso?: { pa
                 </button>
               );
             })}
+            {/* a resposta: a caixa na raia Humano, acima de Implementa; no celular, logo abaixo dela */}
+            {respostaEm && (
+              <div
+                data-testid="percurso-respondida"
+                data-percurso="aqui"
+                className="percurso-respondida"
+                style={{ left: horizontal(RESPOSTA.x0), width: largura(RESPOSTA.x0, RESPOSTA.x1), top: RESPOSTA.y, ...ordem(ORDEM * IMPLEMENTA + 4) }}
+              >
+                <strong>{t("Respondida")}</strong>
+                <span>{horaDeSaoPaulo(respostaEm)}</span>
+              </div>
+            )}
             {/* o traço entre caixas vizinhas, que no celular liga as fichas em pé; a ordem de cada um sai da ficha de cima */}
             {percurso &&
-              FICHAS.slice(0, -1).map((f, i) => (
-                <span
-                  key={`ligacao-${f.id}`}
-                  data-testid="percurso-ligacao"
-                  data-provado={ligacaoProvada(passos, f.id, FICHAS[i + 1]!.id) ? "sim" : "nao"}
-                  aria-hidden="true"
-                  className="fluxo-ligacao"
-                  style={ordem(3 * i + 2)}
-                />
-              ))}
+              FICHAS.slice(0, -1).map((f, i) => {
+                // com a resposta, o traço de Implementa para Verifica não aparece: fica um só, de Implementa até a caixa da resposta
+                if (respondida && f.id === "implementa") return null;
+                return (
+                  <span
+                    key={`ligacao-${f.id}`}
+                    data-testid="percurso-ligacao"
+                    data-provado={ligacaoProvada(passos, f.id, FICHAS[i + 1]!.id) ? "sim" : "nao"}
+                    aria-hidden="true"
+                    className="fluxo-ligacao"
+                    style={ordem(ORDEM * i + 2)}
+                  />
+                );
+              })}
+            {respondida && (
+              <span
+                data-testid="percurso-ligacao"
+                data-provado={ligacaoProvada(passos, "implementa", "resposta", true) ? "sim" : "nao"}
+                aria-hidden="true"
+                className="fluxo-ligacao"
+                style={ordem(ORDEM * IMPLEMENTA + 3)}
+              />
+            )}
             <span className="fluxo-portao" style={{ left: horizontal(490) }}>
               {t("Gate humano 1")}
             </span>
@@ -386,19 +508,20 @@ export function Fluxo({ factory, percurso }: { factory?: string; percurso?: { pa
                 </div>
               ))}
             </div>
-            <button {...botao("retorno")} className="fluxo-volta" style={{ left: horizontal(674), top: 401, ...ordem(3 * FICHAS.length) }}>
+            <button {...botao("retorno")} className="fluxo-volta" style={{ left: horizontal(674), top: 401, ...ordem(ORDEM * FICHAS.length) }}>
               {t("O que falhou e o que custou volta como ajuste de skill e de pipeline")}
               {!soTeste && <Numero etapa={etapas.retorno} unidade={["lição nova", "lições novas"]} />}
             </button>
-            {balao && (
+            {/* as faíscas vêm antes do balão: o balão fica por cima delas; ficam invisíveis fora do trajeto */}
+            {destino && [1, 2, 3].map((k) => <span key={k} className={`fluxo-faisca fluxo-faisca-${k}`} aria-hidden="true" style={{ left: horizontal(destino.x1), top: destino.y }} />)}
+            {destino && (
               // encostado no canto de cima à direita da própria ficha: não sobe para o título nem sai do mapa
               <span
                 data-testid="percurso-balao"
-                data-etapa={balao.id}
-                data-anda={balaoAnda(passos) ? "sim" : "nao"}
+                data-etapa={destino.id}
                 aria-hidden="true"
                 className="fluxo-balao"
-                style={{ left: horizontal(balao.x1), top: balao.y, ...ordem(3 * FICHAS.indexOf(balao) + 1) }}
+                style={{ left: horizontal(destino.x1), top: destino.y, ...ordem(destino.ordem) }}
               >
                 ?
               </span>

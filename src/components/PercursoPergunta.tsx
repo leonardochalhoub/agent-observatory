@@ -1,7 +1,7 @@
 "use client";
 import { useState, type MouseEvent } from "react";
 import { t, type Chave } from "@/lib/idioma";
-import { horaDaResposta, horaDeSaoPaulo, percursoDe, type EtapaDoPercurso } from "@/lib/percurso";
+import { horaDaResposta, horaDeSaoPaulo, percursoDe, situacaoDoMapa, type EtapaDoPercurso } from "@/lib/percurso";
 import type { RegistroTesteSimples } from "@/server/teste-simples";
 import { Fluxo } from "./Fluxo";
 
@@ -22,6 +22,7 @@ export function PercursoPergunta({ registro }: { registro: RegistroTesteSimples 
   const passos = registro ? percursoDe(registro) : [];
   const ultimo = passos.at(-1);
   const resposta = registro ? horaDaResposta(registro) : null;
+  const situacao = registro ? situacaoDoMapa(registro) : "parada";
   return (
     <section data-testid="percurso" className="percurso-pergunta" aria-labelledby="percurso-titulo">
       <div className="percurso-cab">
@@ -47,7 +48,7 @@ export function PercursoPergunta({ registro }: { registro: RegistroTesteSimples 
             ? t("Último registro · {etapa} · {hora}", { etapa: t(NOME[ultimo.etapa]), hora: horaDeSaoPaulo(ultimo.hora) })
             : t("Sem registro ainda")}
         </p>}
-      <Fluxo percurso={{ passos, soTeste }} />
+      <Fluxo percurso={{ passos, soTeste, situacao, respostaEm: resposta, chave: registro?.id ?? "" }} />
     </section>
   );
 }
