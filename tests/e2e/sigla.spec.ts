@@ -109,7 +109,7 @@ test("SG-E4: nas Factories a sigla vem na frase do agora, na lista de tarefas e 
   const horta = { ...base, id: "horta", nome: "Factory Horta", estado: "trabalhando", agentesAgora: 1, ultimaAtividade: AGORA, tarefas: [tarefa(20, "Canteiro novo", true), tarefa(21, "Rega por horário", false)] };
   const sem = { ...base, id: "sem-factory", nome: "Sem factory", estado: "parada", tarefas: [] };
   const item = (n: number, texto: string) => ({ texto, href: `/tarefas/${n}`, worker: null, especialista: null, desde: null });
-  const etapas = Object.fromEntries(["pedido", "spec", "aprova", "plano", "implementa", "verifica", "evidencia", "pr", "release", "retorno"].map((id) => {
+  const etapas = Object.fromEntries(["pedido", "spec", "aprova", "plano", "implementa", "verifica", "evidencia", "pr", "release", "retorno", "supervisor"].map((id) => {
     const itens = id === "pedido" ? [item(7, "Placa da entrada")] : id === "retorno" ? [item(7, "Regar cedo evita perda")] : [];
     return [id, { n: itens.length, parcial: false, itens }];
   }));
