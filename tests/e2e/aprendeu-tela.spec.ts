@@ -28,10 +28,10 @@ const FAIXA_ANTIGA = 36;
 const RELATIVOS = new Set([".desempenho-cab", ".desempenho-ciclo"]);
 
 /** Compara a caixa com y, h e (se houver) x e w, com 2 px de tolerância por peça (anexo D). */
-async function mede(page: Page, sel: string, esperado: { x?: number; y?: number; w?: number; h?: number }) {
+async function mede(page: Page, sel: string, esperado: { x?: number; y?: number; w?: number; h?: number }, relativos = RELATIVOS) {
   const c = await caixa(page, sel); console.log("MED", sel, page.viewportSize()?.width, c.y, c.height);
   if (esperado.x !== undefined) expect(Math.abs(c.x - esperado.x), `${sel} x`).toBeLessThanOrEqual(2);
-  if (esperado.y !== undefined && RELATIVOS.has(sel)) {
+  if (esperado.y !== undefined && relativos.has(sel)) {
     const faixa = await caixa(page, '[data-testid="faixa"]');
     expect(Math.abs((c.y - (faixa.y + faixa.height)) - (esperado.y - FAIXA_ANTIGA)), `${sel} y, a partir da base da faixa`).toBeLessThanOrEqual(2);
   } else if (esperado.y !== undefined) expect(Math.abs(c.y - esperado.y), `${sel} y`).toBeLessThanOrEqual(2);
@@ -41,7 +41,8 @@ async function mede(page: Page, sel: string, esperado: { x?: number; y?: number;
 
 // M1 a M15 e M25 do anexo D: a 1272 × 649 (a página tem exatamente 649)
 const MEDIDAS_1272 = [
-  ["cabeçalho", ".desempenho-cab", { y: 64, h: 36 }],
+  // A faixa comum já recebe o título e o Ao vivo. 44 − 36 = 8 px após a faixa.
+  ["respiro após a faixa", ".desempenho-cab", { y: 44, h: 4 }],
   ["ciclo", ".desempenho-ciclo", { x: 24, y: 110, w: 1224, h: 106 }],
   ["faixa", "[data-testid=desempenho-pesa]", { x: 24, y: 222, h: 44 }],
   ["trilho", ".desempenho-trilho", { x: 24, y: 270, h: 36 }],
@@ -107,7 +108,9 @@ test.describe("primeira tela a 1272 × 649, com deviceScaleFactor 1.5", () => {
   test("AT-7a: medidas M1 a M15 e M25 do anexo D, a 1272 × 649, sem rolagem", async ({ page, start }) => {
     const app = await start();
     await abre(page, app.url("/desempenho"));
-    for (const [, sel, esperado] of MEDIDAS_1272) await mede(page, sel, esperado);
+    await expect(page.locator("h1.faixa-titulo")).toHaveText("Desempenho");
+    await expect(page.locator("[data-testid=faixa] .ao-pilula")).toHaveCount(1);
+    for (const [, sel, esperado] of MEDIDAS_1272) await mede(page, sel, esperado, new Set([".desempenho-cab"]));
     // M13: a escala no cabeçalho, "0" e o máximo sobre a coluna das barras
     await expect(page.locator(".al-escala > span")).toHaveText(["Tarefas com esse erro", "0", /^\d+%$/]);
     expect(await rolagem(page), "sem rolagem vertical a 1272 × 649").toBeLessThanOrEqual(0);
