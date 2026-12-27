@@ -17,7 +17,7 @@ touches_paths:
 creates_paths:
   - tests/e2e/duracao-zero-432.spec.ts
 source_note: "F18a duracao-zero"
-created: 2026-12-27T23:02:43Z
+created: 2026-12-27T23:05:55Z
 tags: []
 owner: (none)
 priority: P1
@@ -136,11 +136,6 @@ eval_2
 ## Papéis
 - supervisor: Davi | agentspec:architect:genai-architect
 - worker: Bia | especialista-telas
-- juiz: Bruno | agentspec:python:code-reviewer
-
-## Papéis
-- supervisor: Teo | agentspec:architect:genai-architect
-- worker: Fio | agentspec:python:python-developer
 - juiz: Bruno | agentspec:python:code-reviewer
 
 ## Rollback Plan
