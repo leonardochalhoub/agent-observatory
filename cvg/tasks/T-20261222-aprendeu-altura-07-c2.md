@@ -41,9 +41,10 @@ tests:
     - tests/e2e/aprendeu-tela.spec.ts
     - tests/e2e/aprendeu-acabamento.spec.ts
     - tests/e2e/aprendeu-causas.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Amélia
+signed_off_at: 2026-12-27T07:22:13Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:1ede681ddd015c7ce641729a22db707b36b890495c6f8a4bc5e434780588f6fa
 ---
 Papel: worker Eva | especialista-telas.
 
