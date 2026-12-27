@@ -1,6 +1,6 @@
 ---
-id: T-20261222-proposta-chamada-c2
-title: "Chamada isolada da proposta 395"
+id: T-20261222-proposta-chamada-d
+title: "Catálogo pronto na proposta Agile"
 titulo: "proposta Agile"
 status: ready
 format_version: 3
@@ -17,8 +17,8 @@ touches_paths:
   - tests/unit/proposta-chamada-395.spec.ts
 creates_paths:
   - src/app/api/agile/proposta/route.ts
-source_note: "F18a proposta-chamada-c2"
-created: 2026-12-27T09:56:00Z
+source_note: "F18a proposta-chamada-d"
+created: 2026-12-27T10:19:43Z
 tags: []
 owner: (none)
 priority: P1
@@ -38,10 +38,9 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/proposta-chamada-395.spec.ts
-signed_off: true
-signed_off_by: supervisor:Beatriz
-signed_off_at: 2026-12-27T09:57:59Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:79c10a82c81a2c67f803502a811425001daf7a20cd513acc4ee773e8153c88a3
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker chamada | especialista-dados-ts.
 
@@ -49,12 +48,12 @@ Papel: worker chamada | especialista-dados-ts.
 P1 · Leo, 27/12/2026, chat do Professor: "vai trazer Specs, e se uma spec tiver tarefas grande demais para serem apenas Histórias ou Sub-Histórias, a AI ajuda a decidir Quais Épicos podem ser criados, em que ordem, para executar as tarefas de forma ótima." R-6, literalmente: "A chamada **DEVE** ir ao modelo sem nenhuma ferramenta, sem servidor MCP, sem configuração do projeto e em pasta vazia, com limite de tempo, cancelamento, um pedido por vez e o custo registrado; **NÃO DEVE** abrir agente do Orca nem pedir chave paga nova." D-4: "texto pedindo para o modelo ignorar ordens não é proteção; a proteção é ele não ter ferramenta."
 
 ## Ciclo anterior
-- causa: erro TS2769 no tipo de ambiente para execFile
-- correcao: adaptar tipo sem novas variáveis e testar tipos no eval
+- causa: spec não previa a conta na linha principal
+- correcao: usar resposta guardada
 - skill: task-architect
 
 ## Goal
-Ligar a rota POST à execução sem ferramentas da proposta, com limites explícitos de origem, JSON e tamanho, sem alterar tela nem persistir proposta. Entrada aceita somente `{ spec }`; catálogo vem da árvore no servidor, projetado para `CatalogoAgile` (`id`, `titulo`, `resumo`), e a função `proporDecomposicao` valida a saída antes de responder.
+Ligar a rota POST à execução sem ferramentas da proposta, com limites explícitos de origem, JSON e tamanho, sem alterar tela nem persistir proposta. Entrada aceita somente `{ spec }`; catálogo vem apenas da resposta já guardada de `${BASE}/api/agile`, projetado para `CatalogoAgile` (`id`, `titulo`, `resumo`), e a função `proporDecomposicao` valida a saída antes de responder.
 
 ## Context
 P1 assentou `proporDecomposicao(input, executar)` em `src/server/agile/proposta.ts`: recebe `PedidoSimulado` com spec e catálogo e um `Executar`, confere `RespostaSimulada`, e produz `ResultadoProposta`, inclusive erros tipados sem expor mensagem da execução. O executor concreto precisa adaptar a resposta estruturada da CLI à forma `{ itens }` e encaminhá-la a essa validação. Catálogo é exclusivamente servidor; não enviar conteúdo do catálogo em logs, erros ou diagnóstico.
@@ -72,13 +71,15 @@ A chamada permitida é `execFile` (sem shell e sem Orca), Claude Code 2.1.358, c
 - **B-6** [pedido: "A chamada **DEVE** ir ao modelo sem nenhuma ferramenta, sem servidor MCP, sem configuração do projeto e em pasta vazia, com limite de tempo, cancelamento, um pedido por vez e o custo registrado"] Exportar POST em `src/app/api/agile/proposta/route.ts`; implementar executor server-only dentro de `src/server/agile/proposta.ts`, injetável na rota. Interface `executarProposta(pedido: PedidoSimulado, signal?: AbortSignal): Promise<ExecucaoProposta>` com o tipo exato definido em B-3. (eval_1)
 - **B-7** [pedido: "A chamada **DEVE** ir ao modelo sem nenhuma ferramenta, sem servidor MCP, sem configuração do projeto e em pasta vazia, com limite de tempo, cancelamento, um pedido por vez e o custo registrado"] Provas automatizadas usam mock do executor/child process e spec inventada; não invocam modelo real nem ferramentas, e preservam cobertura existente de catálogo/escritores e endereço, incluindo cinco arquivos de teste unitário. A-5/A-6 reais ficam para execução externa pela supervisora. (eval_1)
 - **B-8** [pedido: "A chamada **DEVE** ir ao modelo sem nenhuma ferramenta, sem servidor MCP, sem configuração do projeto e em pasta vazia, com limite de tempo, cancelamento, um pedido por vez e o custo registrado"] A prova de isolamento inspeciona opções/argv/cwd/env/stdin via mock e confirma que a spec hostil não causa leitura, escrita ou comando; nenhum arquivo de prova real é tocado. (eval_1)
+- **B-9** [pedido: "vai trazer Specs"] A rota procura `${BASE}/api/agile` em `runtime().naHora.guardadas().find` e usa apenas a resposta guardada, inclusive cache quente ou velha; nunca chama diretamente `arvore` nem altera `arvore.ts`. Em cache miss, recusar imediatamente com HTTP 503/código `catalogo_indisponivel`; não esperar cálculo nem criar linha de execução nova. (eval_1)
+- **B-10** [pedido: "A resposta do modelo **DEVE** ser conferida por código antes de aparecer"] Resposta de catálogo ausente, com erro ou conteúdo inválido devolve HTTP 503/código `catalogo_indisponivel` e não chama CLI/modelo. (eval_1)
 
 ## Bordas
 - entrada: JSON inválido, chave extra ou corpo acima do limite é recusado antes da execução (eval_1).
-- legado: catálogo vem da árvore do servidor, não do cliente (eval_1).
+- legado: catálogo usa resposta guardada quente ou velha de `${BASE}/api/agile`, nunca leitura direta de `arvore` (eval_1).
 - colisao: uma execução ativa; concorrente recebe imediatamente 409/`ocupado`, sem fila (eval_1).
 - tempo: timeout de 120000 ms e AbortSignal cancelam a execução e limpam a pasta (eval_1).
-- falha: CLI ausente, opção não reconhecida ou saída inválida retorna erro seguro, sem fallback nem eco de stdout/stderr/spec (eval_1).
+- falha: CLI ausente, opção não reconhecida ou saída inválida retorna erro seguro, sem fallback nem eco de stdout/stderr/spec; catálogo ausente retorna 503 `catalogo_indisponivel` antes do modelo (eval_1).
 - real: A-5/A-6 reais ficam para execução externa pela supervisora — motivo: eval não chama modelo real (eval_1).
 
 ## eval_1
@@ -88,7 +89,7 @@ eval_1() {
   npm run typecheck && npx vitest run tests/unit/proposta-chamada-395.spec.ts tests/unit/proposta-regra-395.spec.ts tests/unit/catalogo-escritores.spec.ts tests/unit/endereco.spec.ts tests/unit/periodo-endereco.spec.ts --maxWorkers=1
 }
 ```
-O teste de chamada usa mocks para provar argumentos isolados, stdin exclusivo, cwd vazio, ambiente mínimo, serialização, timeout/cancelamento, limpeza, limites da rota e adaptação ao validador P1; não chama modelo real. Inclui testes aplicáveis de catálogo/escritores e endereço. A-5 e A-6 reais ficam para execução externa pela supervisora.
+O teste de chamada usa mocks para provar argumentos isolados, stdin exclusivo, cwd vazio, ambiente mínimo, serialização, timeout/cancelamento, limpeza, limites da rota, cache quente/velho/ausente, nenhuma chamada direta a `arvore`, nenhuma chamada ao modelo sem catálogo e adaptação ao validador P1; não chama modelo real. Inclui testes aplicáveis de catálogo/escritores e endereço. A-5 e A-6 reais ficam para execução externa pela supervisora. No aceite externo, em cópia do banco e com CLI simulada, verificar cache quente, velho e ausente. Em cada cenário, medir no máximo 200 ms de parada atribuível ao POST; medir separadamente uma sonda sem POST como controle. Isso não entra no eval nem adiciona linha de execução.
 
 ## Success Criteria
 ```bash
@@ -105,7 +106,7 @@ success_criteria:
     description: "R-6: rota restrita e execução direta isolada, serializada, cancelável, limpa e validada pelo módulo P1; custo/duração sem fabricação"
     runnable: bash
     check_type: deterministic
-    verifies: [B-1, B-2, B-3, B-4, B-5, B-6, B-7, B-8]
+    verifies: [B-1, B-2, B-3, B-4, B-5, B-6, B-7, B-8, B-9, B-10]
     terminal: true
     expected_duration_sec: 120
 retry_policy:
