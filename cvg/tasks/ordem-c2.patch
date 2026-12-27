@@ -1,0 +1,691 @@
+diff --git a/src/app/api/quadro/ordem/route.ts b/src/app/api/quadro/ordem/route.ts
+index 58f97de8..a1025369 100644
+--- a/src/app/api/quadro/ordem/route.ts
++++ b/src/app/api/quadro/ordem/route.ts
+@@ -1,18 +1,24 @@
+-import { atendeGravacao, gravaOrdem, listaDeTarefas } from "@/server/painel-arquivo";
++import { atendeGravacao, ehColunaDaOrdem, gravaOrdem, listaDeTarefas } from "@/server/painel-arquivo";
+ import { avisaGravacao } from "@/server/runtime";
+ 
+ const MAXIMO = 2000;
+ 
+-/** `{"topo": [...]}` ou `{"automatica": [...]}`: uma chave só, de 1 a 2.000 tarefas sem repetir. */
++/**
++ * `{"topo": [...]}` ou `{"automatica": [...]}`, com `coluna` opcional (a coluna em que a pessoa agiu, sem ela o pedido é o antigo):
++ * uma chave de ordem só, de 1 a 2.000 tarefas sem repetir.
++ */
+ export function POST(request: Request) {
+   return atendeGravacao(
+     request,
+     (corpo) => {
+-      const [chave, ...outras] = Object.keys(corpo);
++      const { coluna, ...resto } = corpo;
++      const [chave, ...outras] = Object.keys(resto);
+       if (outras.length || (chave !== "topo" && chave !== "automatica")) return null;
+-      const lista = corpo[chave];
++      if (coluna !== undefined && coluna !== null && !ehColunaDaOrdem(coluna)) return null;
++      const lista = resto[chave];
+       if (!listaDeTarefas(lista) || lista.length < 1 || lista.length > MAXIMO) return null;
+-      return () => gravaOrdem(chave === "topo" ? { topo: lista } : { automatica: lista });
++      const onde = ehColunaDaOrdem(coluna) ? coluna : null;
++      return () => gravaOrdem(chave === "topo" ? { topo: lista, coluna: onde } : { automatica: lista, coluna: onde });
+     },
+     avisaGravacao,
+   );
+diff --git a/src/components/Backlog.tsx b/src/components/Backlog.tsx
+index 26dd5637..07a8dc7f 100644
+--- a/src/components/Backlog.tsx
++++ b/src/components/Backlog.tsx
+@@ -98,7 +98,7 @@ export function Backlog({ cab, dados, falhou, tentar, factory, q }: { cab: React
+   // a Planejada inteira, sem as que estão em Revisão: o lugar e o movimento contam por esta lista
+   const cheia = historias.filter((h) => !h.revisao && h.coluna === COLUNA).sort((a, b) => (a.lugar ?? 0) - (b.lugar ?? 0));
+   const colunas = [{ id: COLUNA, nome: "Planejada", cartoes: cheia.map((h) => ({ numero: h.numero, titulo: h.titulo, esperaVoce: h.esperaVoce })) }] as unknown as ColunaDoServidor[];
+-  const { naOrdem, aoMover, falha } = useOrdem({ colunas, ordem: usa?.ordem, tentar, anuncia });
++  const { naOrdem, aoMover, falha } = useOrdem({ colunas, ordem: usa ? { ...usa.ordem, autoria: usa.autoria } : undefined, tentar, anuncia });
+   // a fila inteira, na ordem da tela (a que a pessoa pediu por cima da do servidor)
+   const fila = naOrdem(colunas[0]!).cartoes.map((i) => porNumero.get(i.numero)!);
+   const numeros = fila.map((h) => h.numero);
+diff --git a/src/components/MoverCartao.tsx b/src/components/MoverCartao.tsx
+index d2745554..a8a37be5 100644
+--- a/src/components/MoverCartao.tsx
++++ b/src/components/MoverCartao.tsx
+@@ -181,20 +181,23 @@ export function Vao({ altura, n, total }: { altura: number; n: number; total: nu
+   );
+ }
+ 
+-/** "Ordem sua" (abre "Voltar à ordem automática") ou "Ordem automática · Desfazer". */
+-export function SeloOrdem({ automatica, volta, desfaz }: { automatica: boolean; volta: () => void; desfaz: () => void }) {
+-  const [aberto, setAberto] = useState(false);
++/**
++ * O selo da ordem da coluna: o ícone de pessoa leva a ordem aos bots; o de robô é inerte. `retorno`: a pessoa acabou de
++ * voltar aos bots, e o cartão diz "Ordem dos bots" e oferece Desfazer, até ela mexer de novo na coluna.
++ */
++export function SeloOrdem({ automatica, retorno = false, volta, desfaz }: { automatica: boolean; retorno?: boolean; volta: () => void; desfaz: () => void }) {
+   const [posicao, setPosicao] = useState<{ left: number; top: number } | null>(null);
+   const caixa = useRef<HTMLDivElement>(null);
+-  // quem escolheu pelo menu continua com o foco no selo quando ele muda de texto
++  // quem escolheu pelo botão continua com o foco no selo quando ele troca de ícone
+   const segue = useRef(false);
++  const mostra = automatica && retorno;
+   useEffect(() => {
+     if (!segue.current) return;
+     segue.current = false;
+     caixa.current?.querySelector("button")?.focus({ preventScroll: true });
+   }, [automatica]);
+   useLayoutEffect(() => {
+-    if (!aberto || automatica) {
++    if (!mostra) {
+       setPosicao(null);
+       return;
+     }
+@@ -219,38 +222,32 @@ export function SeloOrdem({ automatica, volta, desfaz }: { automatica: boolean;
+       window.removeEventListener("resize", reposiciona);
+       window.removeEventListener("scroll", reposiciona, true);
+     };
+-  }, [aberto, automatica]);
++  }, [mostra]);
+   return (
+-    <div
+-      ref={caixa}
+-      className="quadro-selo"
+-      data-testid="cartao-controle"
+-      data-automatica={automatica ? "" : undefined}
+-      onBlur={(e) => saiu(e) && setAberto(false)}
+-      onKeyDown={(e) => {
+-        if (e.key !== "Escape" || !aberto) return;
+-        e.stopPropagation();
+-        setAberto(false);
+-        caixa.current?.querySelector("button")?.focus();
+-      }}
+-    >
++    <div ref={caixa} className="quadro-selo" data-testid="cartao-controle">
+       <span data-testid="coluna-ordem">
+         {automatica ? (
+-          <>
+-            {t("Ordem automática")}
+-            {" · "}
+-            <button
+-              type="button"
+-              onClick={() => {
+-                segue.current = true;
+-                desfaz();
+-              }}
+-            >
+-              {t("Desfazer")}
+-            </button>
+-          </>
++          // o robô não faz nada: não grava, não muda a ordem e não abre cartão (B-4)
++          <button type="button" className="quadro-ordem" aria-label={t("Ordem dos bots")} title={t("Ordem dos bots")}>
++            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
++              <path d="M8 1.5v2" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
++              <rect x="3" y="3.5" width="10" height="8" rx="2" fill="none" stroke="currentColor" strokeWidth="1.5" />
++              <circle cx="6" cy="7.5" r="1" fill="currentColor" />
++              <circle cx="10" cy="7.5" r="1" fill="currentColor" />
++              <path d="M6 14.5v-3M10 14.5v-3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
++            </svg>
++          </button>
+         ) : (
+-          <button type="button" className="quadro-ordem" aria-expanded={aberto} aria-label={t("Ordem sua. Voltar à ordem automática")} onClick={() => setAberto(!aberto)}>
++          <button
++            type="button"
++            className="quadro-ordem"
++            aria-label={t("Ordem sua. Voltar à ordem automática")}
++            title={t("Ordem sua. Voltar à ordem automática")}
++            onClick={() => {
++              segue.current = true;
++              volta();
++            }}
++          >
+             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+               <circle cx="8" cy="5.5" r="2.75" fill="none" stroke="currentColor" strokeWidth="1.5" />
+               <path d="M2.75 14c.4-2.7 2.5-4.5 5.25-4.5s4.85 1.8 5.25 4.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+@@ -258,19 +255,19 @@ export function SeloOrdem({ automatica, volta, desfaz }: { automatica: boolean;
+           </button>
+         )}
+       </span>
+-      {aberto && !automatica && (
+-        <button
+-          type="button"
+-          className="quadro-selo-volta"
+-          style={posicao ?? undefined}
+-          onClick={() => {
+-            setAberto(false);
+-            segue.current = true;
+-            volta();
+-          }}
+-        >
+-          {t("Voltar à ordem automática")}
+-        </button>
++      {mostra && (
++        <div className="quadro-selo-volta" style={posicao ?? undefined}>
++          <span>{t("Ordem dos bots")}</span>
++          <button
++            type="button"
++            onClick={() => {
++              segue.current = true;
++              desfaz();
++            }}
++          >
++            {t("Desfazer")}
++          </button>
++        </div>
+       )}
+     </div>
+   );
+diff --git a/src/components/Quadro.tsx b/src/components/Quadro.tsx
+index cf0a6ff8..3c7a6236 100644
+--- a/src/components/Quadro.tsx
++++ b/src/components/Quadro.tsx
+@@ -11,6 +11,7 @@ import { cartaoDoPasso } from "@/lib/agora-texto";
+ import { ICONE_ESTADO } from "@/lib/estado";
+ import { chaveDoFiltro, guardaTexto, leTexto, procura, type Achado, type Campo, type CampoId, type Faixa } from "@/lib/filtro-quadro";
+ import { curto, ha } from "@/lib/indicadores";
++import { aplicaOrdem } from "@/lib/ordem";
+ import { t, traduz, type Chave } from "@/lib/idioma";
+ import { livreDaColuna, quantosCabem } from "@/lib/quadro-cabe";
+ import { AoVivo } from "./AoVivo";
+@@ -466,23 +467,49 @@ function vistaDe(c: Coluna, factory: string | null, passa?: Passa): Coluna {
+   return { ...c, cartoes, total: cartoes.length, revisao: factory === null ? c.revisao : (c.revisaoDe?.[factory] ?? 0) };
+ }
+ 
++/** O que a tela usa da autoria: a última ação com coluna de cada coluna, e os IDs que vêm de linha antiga sem ação com coluna. */
++export interface AutoriaDaTela {
++  acoes: Partial<Record<string, "topo" | "automatica">>;
++  antigos: number[];
++}
++/** A ordem que a tela recebe: a versão, a lista e, quando o servidor manda, a autoria. Resposta antiga, sem `autoria`, vale a presença na lista. */
++export interface OrdemDaTela {
++  versao: number;
++  lista: number[];
++  autoria?: AutoriaDaTela;
++}
++/** O selo de uma coluna: os bots (`automatica`) ou a pessoa; `retorno` é o cartão de Desfazer depois de a pessoa voltar aos bots. */
++export interface Selo {
++  automatica: boolean;
++  retorno: boolean;
++}
++
++/** Os cartões na ordem da lista guardada: os que ela nomeia vêm primeiro, na ordem dela; o resto segue como estava. */
++function porLista<T extends { numero: number }>(cartoes: T[], lista: number[]): T[] {
++  const posicao = new Map(aplicaOrdem(cartoes.map((c) => c.numero), lista).map((n, i): [number, number] => [n, i]));
++  return [...cartoes].sort((a, b) => posicao.get(a.numero)! - posicao.get(b.numero)!);
++}
++
+ /** A ordem da coluna: a que a pessoa pediu, a gravação, o "Desfazer" e a falha. */
+-export function useOrdem({ colunas, ordem, tentar, anuncia }: { colunas: Coluna[]; ordem: { versao: number; lista: number[] } | undefined; tentar: () => void; anuncia: (texto: string, urgente: boolean) => void }) {
++export function useOrdem({ colunas, ordem, tentar, anuncia }: { colunas: Coluna[]; ordem: OrdemDaTela | undefined; tentar: () => void; anuncia: (texto: string, urgente: boolean) => void }) {
+   // F61: a ordem que a tela mostra enquanto o servidor não a devolve. `versao` null = ainda sem resposta.
+   const [ordens, setOrdens] = useState<Partial<Record<IdColuna, { numeros: number[]; versao: number | null }>>>({});
+   const [confirmada, setConfirmada] = useState<{ lista: number[]; versao: number } | null>(null);
++  // a autoria que a pessoa acabou de dar a cada coluna: vale até o servidor devolver uma versão que já a traga
++  const [autoria, setAutoria] = useState<Partial<Record<IdColuna, { pessoa: boolean; versao: number }>>>({});
+   const [desfazer, setDesfazer] = useState<Partial<Record<IdColuna, number[]>>>({});
+   const [falha, setFalha] = useState<Falha | null>(null);
+   const versaoLida = ordem?.versao ?? -1;
+   const lista = confirmada && versaoLida < confirmada.versao ? confirmada.lista : (ordem?.lista ?? []);
+ 
+-  /** Manda o trecho; `muda` diz como a lista guardada fica quando o servidor aceita. */
+-  const guarda = async (corpo: { topo: number[] } | { automatica: number[] }, muda: (l: number[]) => number[]): Promise<number | null> => {
++  /** Manda o pedido da coluna; `muda` diz como a lista guardada fica quando o servidor aceita. */
++  const guarda = async (coluna: IdColuna, corpo: { topo: number[] } | { automatica: number[] }, muda: (l: number[]) => number[]): Promise<number | null> => {
+     try {
+-      const r = await fetch("/api/quadro/ordem", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corpo), signal: AbortSignal.timeout(30_000) });
++      const r = await fetch("/api/quadro/ordem", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...corpo, coluna }), signal: AbortSignal.timeout(30_000) });
+       if (!r.ok) return null;
+       const { versao } = (await r.json()) as { versao: number };
+       setConfirmada((antes) => ({ lista: muda(antes && antes.versao > versaoLida ? antes.lista : lista), versao }));
++      setAutoria((a) => ({ ...a, [coluna]: { pessoa: "topo" in corpo, versao } }));
+       tentar();
+       return versao;
+     } catch {
+@@ -494,7 +521,7 @@ export function useOrdem({ colunas, ordem, tentar, anuncia }: { colunas: Coluna[
+     const pedida = { numeros, versao: null };
+     setFalha(null);
+     setOrdens((o) => ({ ...o, [coluna]: pedida }));
+-    void guarda({ topo: trecho }, (l) => [...trecho, ...l.filter((n) => !trecho.includes(n))]).then((versao) => {
++    void guarda(coluna, { topo: trecho }, (l) => [...trecho, ...l.filter((n) => !trecho.includes(n))]).then((versao) => {
+       // um movimento mais novo na mesma coluna vence este
+       setOrdens((o) => (o[coluna] === pedida ? { ...o, [coluna]: versao === null ? undefined : { numeros, versao } } : o));
+       if (versao === null) setFalha({ titulo, tentar: () => sobeAoTopo(coluna, titulo, trecho, numeros) });
+@@ -503,12 +530,27 @@ export function useOrdem({ colunas, ordem, tentar, anuncia }: { colunas: Coluna[
+     });
+   };
+ 
+-  /** A coluna na ordem pedida, até a resposta do servidor já vir com ela. */
++  /**
++   * Quem manda na ordem da coluna, com os cartões que a tela tem: com ação com coluna nela, a última (`topo` = a pessoa);
++   * sem, só os IDs de linha antiga. Resposta antiga, sem `autoria`, vale a presença de qualquer cartão na lista.
++   */
++  const pessoaDe = (c: Coluna): boolean => {
++    const dada = autoria[c.id];
++    if (dada && versaoLida < dada.versao) return dada.pessoa;
++    const na = c.cartoes.filter((i) => lista.includes(i.numero)).map((i) => i.numero);
++    const a = ordem?.autoria;
++    if (!a) return na.length > 0;
++    const acao = a.acoes[c.id];
++    return acao !== undefined ? acao === "topo" && na.length > 0 : na.some((n) => a.antigos.includes(n));
++  };
++
++  /** A coluna na ordem que a tela mostra: a da pessoa (a lista guardada), e por cima o pedido que ainda não voltou. */
+   const naOrdem = (c: Coluna): Coluna => {
++    const dela = pessoaDe(c) ? { ...c, cartoes: porLista(c.cartoes, lista) } : c;
+     const o = ordens[c.id];
+-    if (!o || (o.versao !== null && versaoLida >= o.versao)) return c;
++    if (!o || (o.versao !== null && versaoLida >= o.versao)) return dela;
+     const lugar = (n: number) => (o.numeros.includes(n) ? o.numeros.indexOf(n) : o.numeros.length);
+-    return { ...c, cartoes: [...c.cartoes].sort((a, b) => lugar(a.numero) - lugar(b.numero)) };
++    return { ...dela, cartoes: [...dela.cartoes].sort((a, b) => lugar(a.numero) - lugar(b.numero)) };
+   };
+   const daTela = (id: IdColuna): Coluna => naOrdem(colunas.find((c) => c.id === id)!);
+ 
+@@ -523,9 +565,10 @@ export function useOrdem({ colunas, ordem, tentar, anuncia }: { colunas: Coluna[
+     const coluna = daTela(id);
+     const daColuna = new Set(coluna.cartoes.map((i) => i.numero));
+     const fora = lista.filter((n) => daColuna.has(n));
++    if (fora.length === 0) return;
+     setFalha(null);
+     setOrdens((o) => ({ ...o, [id]: undefined }));
+-    void guarda({ automatica: fora }, (l) => l.filter((n) => !fora.includes(n))).then((versao) => {
++    void guarda(id, { automatica: fora }, (l) => l.filter((n) => !fora.includes(n))).then((versao) => {
+       if (versao !== null) setDesfazer((d) => ({ ...d, [id]: fora }));
+       else setFalha({ titulo: coluna.cartoes.find((i) => i.numero === fora[0])?.titulo ?? "", tentar: () => volta(id) });
+     });
+@@ -538,8 +581,8 @@ export function useOrdem({ colunas, ordem, tentar, anuncia }: { colunas: Coluna[
+     sobeAoTopo(id, coluna.cartoes.find((i) => i.numero === trecho[0])?.titulo ?? "", trecho, numeros);
+   };
+ 
+-  /** "Ordem sua" (false), "Ordem automática · Desfazer" (true) ou nada */
+-  const selo = (c: Coluna): boolean | null => (desfazer[c.id] ? true : c.cartoes.some((i) => lista.includes(i.numero)) ? false : null);
++  /** O selo da coluna: a pessoa ou os bots, e o cartão de retorno depois de a pessoa voltar aos bots. Sem cartão na coluna, não há selo. */
++  const selo = (c: Coluna): Selo | null => (c.cartoes.length === 0 ? null : { automatica: !pessoaDe(c), retorno: !pessoaDe(c) && desfazer[c.id] !== undefined });
+ 
+   return { naOrdem, aoMover, volta, desfaz, selo, falha, setFalha };
+ }
+@@ -786,7 +829,7 @@ export function CabecaColuna({ c, periodo, id, texto, muda, filtrados, emUso, se
+   filtrados: unknown[];
+   emUso: boolean;
+   setEmUso: (emUso: boolean) => void;
+-  selo: boolean | null;
++  selo: Selo | null;
+   volta: () => void;
+   desfaz: () => void;
+   aberta: boolean;
+@@ -805,7 +848,7 @@ export function CabecaColuna({ c, periodo, id, texto, muda, filtrados, emUso, se
+       <p className="quadro-resumo" data-testid="coluna-resumo">
+         {resumo(c, periodo)}
+       </p>
+-      {selo !== null && <SeloOrdem automatica={selo} volta={volta} desfaz={desfaz} />}
++      {selo !== null && <SeloOrdem automatica={selo.automatica} retorno={selo.retorno} volta={volta} desfaz={desfaz} />}
+       {(aberta || quantos < filtrados.length) && (
+         <button type="button" className="quadro-mais" data-testid="coluna-mais" aria-expanded={aberta} aria-label={aberta ? t("Recolher") : t("Ver todas ({n})", { n: texto ? filtrados.length : c.total })} ref={botao} onClick={alterna}>
+           <span className="quadro-mais-texto">{aberta ? t("Recolher") : t("Ver todas")}</span>
+@@ -918,8 +961,8 @@ interface PropsColuna {
+   escolhida: boolean;
+   pausa: boolean;
+   aoFiltrar: () => void;
+-  /** "Ordem sua" (false), "Ordem automática · Desfazer" (true) ou nada */
+-  selo: boolean | null;
++  /** a pessoa ou os bots nesta coluna, e o cartão de retorno; `null` sem cartão na coluna */
++  selo: Selo | null;
+   aoMover: (mudanca: Mudanca) => void;
+   volta: () => void;
+   desfaz: () => void;
+@@ -1228,7 +1271,8 @@ export function Quadro({ dados, factory, passa, semNada, pendente, falhou, tenta
+     lugaresAntes.current = lugaresDe(grade.current).lugares;
+   }, []);
+ 
+-  const ordem = (dados as (Dados & { ordem?: { versao: number; lista: number[] } }) | null)?.ordem;
++  const comOrdem = dados as (Dados & { ordem?: { versao: number; lista: number[] }; autoria?: AutoriaDaTela }) | null;
++  const ordem = comOrdem?.ordem && { ...comOrdem.ordem, autoria: comOrdem.autoria };
+   const { naOrdem, aoMover, volta, desfaz, selo, falha, setFalha } = useOrdem({ colunas: dados?.colunas ?? [], ordem, tentar, anuncia });
+ 
+   const erroVazia = (vistos?.colunas.find((c) => c.id === "erro")?.cartoes.length ?? 0) === 0;
+diff --git a/src/components/QuadroAgile.tsx b/src/components/QuadroAgile.tsx
+index 1fcdb9ad..076971cc 100644
+--- a/src/components/QuadroAgile.tsx
++++ b/src/components/QuadroAgile.tsx
+@@ -5,7 +5,7 @@ import "./quadro.css";
+ import "./quadro-epico.css";
+ import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+ import { useSearchParams } from "next/navigation";
+-import { AbasDoQuadro, linkDoQuadro, Marcado, SINAL, useFaixa, useFala, useOrdem } from "./Quadro";
++import { AbasDoQuadro, linkDoQuadro, Marcado, SINAL, useFaixa, useFala, useOrdem, type AutoriaDaTela } from "./Quadro";
+ import { BotaoPosicao, FaixaFalha, SeloOrdem, useArrasto } from "./MoverCartao";
+ import { BotaoTirar, ConfirmaTirar, FalhaTirar } from "./TirarCartao";
+ import { FiltroColuna } from "./FiltroColuna";
+@@ -46,6 +46,8 @@ export interface DadosDoQuadro {
+   epicos: EpicoDoQuadro[];
+   historias: HistoriaDoQuadro[];
+   ordem: { versao: number; lista: number[] };
++  /** a autoria da ordem, como em `/api/quadro` */
++  autoria?: AutoriaDaTela;
+ }
+ 
+ /** A coluna como `useOrdem` a espera (a do Dashboard); aqui só entram id, nome e cartões. */
+@@ -181,7 +183,7 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
+   const cheias = Object.fromEntries(COLUNAS.map((id) => [id, historias.filter((h) => !h.revisao && h.coluna === id).sort((a, b) => (a.lugar ?? 0) - (b.lugar ?? 0))])) as Record<IdColuna, HistoriaDoQuadro[]>;
+   const colunasDoServidor = COLUNAS.map((id) => ({ id, nome: NOME[id], cartoes: cheias[id].map((h) => ({ numero: h.numero, titulo: h.titulo, esperaVoce: h.esperaVoce })) }));
+   const colunasTipo = colunasDoServidor as unknown as ColunaDoServidor[];
+-  const { naOrdem, aoMover, volta, desfaz, selo, falha, setFalha } = useOrdem({ colunas: colunasTipo, ordem: usa?.ordem, tentar, anuncia });
++  const { naOrdem, aoMover, volta, desfaz, selo, falha, setFalha } = useOrdem({ colunas: colunasTipo, ordem: usa ? { ...usa.ordem, autoria: usa.autoria } : undefined, tentar, anuncia });
+   const colunaTipo = (id: IdColuna): ColunaDoServidor => colunasTipo.find((c) => c.id === id)!;
+   const naTela = (id: IdColuna): HistoriaDoQuadro[] => naOrdem(colunaTipo(id)).cartoes.map((i) => porNumero.get(i.numero)!);
+   const ordenadas = Object.fromEntries(COLUNAS.map((id) => [id, naTela(id)])) as Record<IdColuna, HistoriaDoQuadro[]>;
+@@ -765,7 +767,7 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
+                           <FiltroColuna coluna={t(NOME[id])} texto={textos[id]} ficam={final[id].length} total={vis[id].length} muda={(v) => mudaTexto(id, v)} emUso={ignora} />
+                         )}
+                         {/* sem tarefa na coluna, o selo de ordem não aparece (B-3) */}
+-                        {s !== null && vis[id].length > 0 && <SeloOrdem automatica={s} volta={() => volta(id)} desfaz={() => desfaz(id)} />}
++                        {s !== null && vis[id].length > 0 && <SeloOrdem automatica={s.automatica} retorno={s.retorno} volta={() => volta(id)} desfaz={() => desfaz(id)} />}
+                         {temMais(id) && (
+                           <button
+                             type="button"
+diff --git a/src/components/quadro.css b/src/components/quadro.css
+index 11925147..e791b172 100644
+--- a/src/components/quadro.css
++++ b/src/components/quadro.css
+@@ -233,11 +233,14 @@
+ .quadro-menu small { font-size: 12px; }
+ .quadro-vao { display: flex; align-items: center; justify-content: center; box-sizing: border-box; border: 1px dashed var(--color-control-border); border-radius: 12px; font-size: 12px; color: var(--color-muted); font-variant-numeric: tabular-nums; }
+ /* o selo da ordem: na linha 2, à direita, centrado na linha */
++/* o selo fica na linha 2 nos dois estados (pessoa e robô): o cartão de retorno é absoluto, não cria linha */
+ .quadro-selo { position: relative; grid-column: 3; grid-row: 2; justify-self: end; align-self: center; font-size: 12px; line-height: 16px; color: var(--color-muted); }
+-.quadro-coluna-cab > .quadro-selo[data-automatica] { grid-area: 4 / 1 / auto / -1; justify-self: start; }
+ /* alvo de 24 px sem engordar a linha de 16 px; o botão de ordem tem a regra dele (B-12). `:where` mantém a força antiga deste seletor */
+ .quadro-selo button:where(:not(.quadro-ordem)) { min-height: 24px; margin: -4px 0; padding: 0 6px; font-size: 12px; }
+-.quadro-selo .quadro-selo-volta { position: absolute; left: 0; top: 0; z-index: 5; box-sizing: border-box; width: max-content; max-width: calc(100vw - 16px); min-height: 28px; white-space: nowrap; overflow-wrap: normal; margin: 0; color: var(--color-ink); }
++.quadro-selo .quadro-selo-volta { position: absolute; left: 0; top: 0; z-index: 5; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: max-content; max-width: calc(100vw - 16px); min-height: 28px; padding: 2px 4px 2px 8px; background: var(--color-subtle); border: 1px solid var(--color-control-border); border-radius: var(--radius-md); white-space: nowrap; overflow-wrap: normal; margin: 0; font-size: 12px; line-height: 16px; color: var(--color-ink); }
++/* o Desfazer tem 24 px e o cartão 28; no celular o alvo de 44 px é o ::after, sem engordar o cartão */
++.quadro-selo .quadro-selo-volta button { position: relative; min-width: 0; min-height: 24px; margin: -4px 0; padding: 0 6px; }
++@media (max-width: 900px) { .quadro-selo .quadro-selo-volta button::after { content: ""; position: absolute; inset: -10px -4px; } }
+ /* tarefa 341, ajustes do Designer (8,6 → 9): B-12 */
+ .quadro-ordem { border: 0; background: transparent; color: var(--color-ink); border-radius: 8px; padding: 0 6px; }
+ .quadro-ordem:is(:hover, :focus) { background: color-mix(in srgb, var(--color-ink) 8%, transparent); }
+@@ -345,7 +348,6 @@
+   .quadro:not(.qe) .quadro-coluna-cab > .quadro-resumo { grid-area: 2 / 1 / auto / -1; }
+   .quadro:not(.qe) .quadro-coluna-cab > .quadro-filtro { grid-area: 3 / 1 / auto / 4; justify-self: stretch; height: 44px; }
+   .quadro:not(.qe) .quadro-coluna-cab > .quadro-selo { grid-area: 3 / 4; align-self: center; }
+-  .quadro:not(.qe) .quadro-coluna-cab > .quadro-selo[data-automatica] { grid-area: 4 / 1 / auto / -1; justify-self: start; }
+   .quadro:not(.qe) .quadro-coluna-cab .quadro-filtro input { width: 100%; margin: 0; }
+ 
+   /* cartão na largura toda; o botão de posição fica a 8 px da borda, numa coluna que o pé do cartão deixa livre (48 px) */
+diff --git a/src/i18n/principal.json b/src/i18n/principal.json
+index 2bc646b2..c92eb143 100644
+--- a/src/i18n/principal.json
++++ b/src/i18n/principal.json
+@@ -217,6 +217,7 @@
+   "Voltar à ordem automática": ["Volver al orden automático", "Back to automatic order"],
+   "Ordem sua. Voltar à ordem automática": ["Orden manual. Volver al orden automático", "Your order. Back to automatic order"],
+   "Ordem automática": ["Orden automático", "Automatic order"],
++  "Ordem dos bots": ["Orden de los bots", "Bots' order"],
+   "Desfazer": ["Deshacer", "Undo"],
+   "Para o topo": ["Al principio", "Move to top"],
+   "Subir uma posição": ["Subir una posición", "Move up one"],
+diff --git a/src/server/agile/arvore.ts b/src/server/agile/arvore.ts
+index 5a0be149..d8df7110 100644
+--- a/src/server/agile/arvore.ts
++++ b/src/server/agile/arvore.ts
+@@ -5,7 +5,7 @@ import { lerFatos, type Fato } from "../desempenho";
+ import { etapasPorTarefa, type Etapa } from "../etapas";
+ import { donasDe, factoryDaTarefa, SEM_FACTORY, SEM_NOME } from "../factories";
+ import { colunaDe, emAndamentoDe, entradaDe, ESTADO, ordenaColunas, type Contas, type Entrada, type Estado, type IdColuna } from "../quadro";
+-import { lePainel, type Painel } from "../painel-arquivo";
++import { autoriaDoPainel, lePainel, type Autoria, type Painel, type PainelDaOrdem } from "../painel-arquivo";
+ import { now } from "../runtime";
+ import { chaveDaTarefa, siglaDe } from "../sigla";
+ import { tarefasDoOrca, type Tarefa } from "../tarefas";
+@@ -65,6 +65,8 @@ export interface Agile {
+   avisos: { tipo: "sem-registro" | "linha-ilegivel"; n?: number }[];
+   /** a ordem guardada pelo dono, igual à de `/api/quadro`; sem arquivo, versão 0 e lista vazia (B-7) */
+   ordem: { versao: number; lista: number[] };
++  /** a autoria da ordem, igual à de `/api/quadro` */
++  autoria?: Autoria;
+   /** a medida das concluídas com tempo medido, por tamanho (o nosso valor); tamanho sem nenhuma não tem chave (D7) */
+   faixas: Faixas;
+ }
+@@ -185,7 +187,7 @@ function cartaoDe(en: Entrada, conta: { semNinguem: boolean; github: number | nu
+ }
+ 
+ /** O lugar de cada tarefa na ordem do Dashboard (B-2): por coluna, com a coluna inteira; sem período nem filtro. Cancelada e Revisão ficam fora. */
+-function lugaresDe(entradas: Entrada[], painel: Agile["ordem"]): Map<number, number> {
++function lugaresDe(entradas: Entrada[], painel: PainelDaOrdem): Map<number, number> {
+   const porColuna = new Map<IdColuna, Entrada[]>();
+   for (const en of entradas) {
+     const grupo = porColuna.get(en.pos.coluna) ?? [];
+@@ -193,7 +195,7 @@ function lugaresDe(entradas: Entrada[], painel: Agile["ordem"]): Map<number, num
+     porColuna.set(en.pos.coluna, grupo);
+   }
+   const lugares = new Map<number, number>();
+-  for (const grupo of porColuna.values()) ordenaColunas(grupo, painel.lista).forEach((en, i) => lugares.set(en.tarefa.numero, i + 1));
++  for (const [coluna, grupo] of porColuna) ordenaColunas(grupo, painel, coluna).forEach((en, i) => lugares.set(en.tarefa.numero, i + 1));
+   return lugares;
+ }
+ 
+@@ -323,7 +325,7 @@ export function montaArvore(e: EntradaAgile): Agile {
+     const pos = colunaDe(t);
+     return pos === null ? [] : [entradaDe(t, pos)];
+   });
+-  const lugares = lugaresDe(entradas, e.painel);
++  const lugares = lugaresDe(entradas, e.escolhas ?? e.painel);
+   const porNumero = new Map(entradas.map((en) => [en.tarefa.numero, en]));
+   // na mesma chave, vale o épico do dono
+   const epicos = new Map([...e.registro.epicos, ...(e.escolhas?.epicos ?? [])]);
+@@ -333,7 +335,7 @@ export function montaArvore(e: EntradaAgile): Agile {
+   const historias = e.tarefas
+     .map((t) => historiaDe(t, e, epicos, comentarios, comecos, porNumero.get(t.numero) ?? null, lugares.get(t.numero) ?? null, medidoPor.get(t.numero) ?? null, faixas))
+     .sort(ordemHistorias);
+-  return { factories: factoriasDe(historias, e), epicos: epicosDe(historias, epicos), historias, avisos: e.registro.avisos, ordem: e.painel, faixas };
++  return { factories: factoriasDe(historias, e), epicos: epicosDe(historias, epicos), historias, avisos: e.registro.avisos, ordem: e.painel, autoria: autoriaDoPainel(e.escolhas ?? e.painel), faixas };
+ }
+ 
+ /**
+diff --git a/src/server/catalogo.ts b/src/server/catalogo.ts
+index efaaff78..5e4695f9 100644
+--- a/src/server/catalogo.ts
++++ b/src/server/catalogo.ts
+@@ -596,6 +596,11 @@ export const CATALOGO = {
+             de: "src/lib/ordem.ts, que a calcula, e src/server/painel-arquivo.ts, que a grava",
+             para: "src/server/quadro.ts e src/server/agile/arvore.ts",
+           },
++          coluna: {
++            porque: "A coluna do quadro em que a pessoa agiu (planejada, andamento, esperando, erro ou concluida). Nulo quando o pedido não disse; a linha antiga pode vir sem o campo e segue a regra de antes.",
++            de: "src/server/painel-arquivo.ts, que grava a coluna que a rota recebeu, ou nula quando o pedido não traz",
++            para: "src/server/quadro.ts, que decide por coluna se a ordem é da pessoa",
++          },
+         },
+         tag: {
+           ...DO_PAINEL,
+diff --git a/src/server/painel-arquivo.ts b/src/server/painel-arquivo.ts
+index 211d3cf9..2e7d08a5 100644
+--- a/src/server/painel-arquivo.ts
++++ b/src/server/painel-arquivo.ts
+@@ -3,7 +3,7 @@
+ import { randomUUID } from "node:crypto";
+ import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
+ import { join } from "node:path";
+-import { aplicaAutomatica, aplicaTopo } from "../lib/ordem";
++import { aplicaAutomatica, aplicaOrdem, aplicaTopo } from "../lib/ordem";
+ import { ESCALAS, valorValido, type Escala } from "../lib/escala-pontos";
+ import { CHAVE, CORES, lerRegistro, objeto, pasta, type Cor, type EpicoEscrito } from "./agile/registro";
+ 
+@@ -29,7 +29,14 @@ export interface Painel {
+   rascunhos?: RascunhoDoSupervisor[];
+   /** as decisões do dono sobre um rascunho, na ordem do arquivo; `le()` sempre põe a lista */
+   decisoes?: DecisaoDoDono[];
++  /** a última ação com coluna de cada coluna: `topo` (a pessoa) ou `automatica` (voltou aos bots); sem ela vale a regra das linhas antigas (`ordemDaColuna`) */
++  acoes?: Map<ColunaDaOrdem, "topo" | "automatica">;
++  /** os números que entraram na lista ou subiram numa ação com coluna: saem do fallback das linhas antigas */
++  explicitas?: Set<number>;
+ }
++/** As colunas do quadro em que a pessoa pode mexer na ordem (as cinco de `quadro.ts`). */
++export type ColunaDaOrdem = "planejada" | "andamento" | "esperando" | "erro" | "concluida";
++export const ehColunaDaOrdem = (v: unknown): v is ColunaDaOrdem => ["planejada", "andamento", "esperando", "erro", "concluida"].includes(v as string);
+ export interface ComentarioDoDono {
+   id: string;
+   tarefa: number;
+@@ -56,7 +63,8 @@ export type Mudanca = { tarefa: number; em: string } & (
+   | { tipo: "pontos"; valor: number | null; escala: Escala | null; antes: number | null; depois: number | null }
+   | { tipo: "epico-da-tarefa"; valor: string | null; antes: string | null; depois: string | null }
+ );
+-export type AcaoOrdem = { topo: number[] } | { automatica: number[] };
++/** `coluna`: a coluna em que a pessoa agiu; sem ela (pedido antigo), a linha leva `coluna` nulo. */
++export type AcaoOrdem = { topo: number[]; coluna?: ColunaDaOrdem | null } | { automatica: number[]; coluna?: ColunaDaOrdem | null };
+ export interface EpicoNovo {
+   factory: string;
+   nome: string;
+@@ -66,7 +74,7 @@ export interface EpicoNovo {
+ 
+ /** O que cada tipo de linha leva além do que toda linha tem. */
+ type Conteudo =
+-  | { tipo: "ordem"; moveu: number | null; lista: number[] }
++  | { tipo: "ordem"; moveu: number | null; lista: number[]; coluna: ColunaDaOrdem | null }
+   | { tipo: "tag"; tarefa: number; tag: "revisao"; posta: boolean }
+   | { tipo: "pontos"; tarefa: number; valor: number | null; escala: Escala | null; antes: number | null; depois: number | null }
+   | { tipo: "epico-da-tarefa"; tarefa: number; valor: string | null; antes: string | null; depois: string | null }
+@@ -107,6 +115,16 @@ function entra(painel: Painel, linha: string): void {
+   if (!objeto(l) || l.v !== 1) return;
+   if (l.tipo === "ordem") {
+     if (!listaDeTarefas(l.lista)) return;
++    const coluna = l.coluna ?? null;
++    if (coluna !== null && !ehColunaDaOrdem(coluna)) return;
++    if (ehColunaDaOrdem(coluna)) {
++      // ação com coluna: vale a última dela; o trecho que subiu e quem chegou à lista saem do fallback das linhas antigas
++      const moveu = typeof l.moveu === "number" ? l.moveu : null;
++      const trecho = moveu === null ? [] : l.lista.slice(0, l.lista.indexOf(moveu) + 1);
++      (painel.acoes ??= new Map()).set(coluna, moveu === null ? "automatica" : "topo");
++      const explicitas = (painel.explicitas ??= new Set<number>());
++      for (const n of [...trecho, ...l.lista.filter((x) => !painel.lista.includes(x))]) explicitas.add(n);
++    }
+     painel.lista = l.lista;
+   } else if (l.tipo === "tag") {
+     const { tarefa, tag, posta, em } = l;
+@@ -166,7 +184,7 @@ function texto(): string {
+ }
+ 
+ function le(conteudo: string): Painel {
+-  const painel: Painel = { versao: 0, lista: [], revisao: new Map(), pontos: new Map(), primeiros: new Map(), epicoDaTarefa: new Map(), epicos: new Map(), mudancas: [], comentarios: [], rascunhos: [], decisoes: [] };
++  const painel: Painel = { versao: 0, lista: [], revisao: new Map(), pontos: new Map(), primeiros: new Map(), epicoDaTarefa: new Map(), epicos: new Map(), mudancas: [], comentarios: [], rascunhos: [], decisoes: [], acoes: new Map(), explicitas: new Set() };
+   for (const linha of conteudo.split("\n")) if (linha.trim()) entra(painel, linha);
+   return painel;
+ }
+@@ -191,11 +209,43 @@ function grava(monta: (antes: Painel) => Conteudo[]): number {
+ }
+ 
+ export function gravaOrdem(acao: AcaoOrdem): number {
+-  return grava(({ lista }) => [
+-    "topo" in acao
+-      ? { tipo: "ordem", moveu: acao.topo.at(-1) ?? null, lista: aplicaTopo(lista, acao.topo) }
+-      : { tipo: "ordem", moveu: null, lista: aplicaAutomatica(lista, acao.automatica) },
+-  ]);
++  return grava(({ lista }) => {
++    const coluna = acao.coluna ?? null;
++    return [
++      "topo" in acao
++        ? { tipo: "ordem", moveu: acao.topo.at(-1) ?? null, lista: aplicaTopo(lista, acao.topo), coluna }
++        : { tipo: "ordem", moveu: null, lista: aplicaAutomatica(lista, acao.automatica), coluna },
++    ];
++  });
++}
++
++/**
++ * A ordem que vale numa coluna, para o quadro e a Agile. Com ação com coluna nela, vale a última: `topo` põe a ordem da
++ * pessoa, `automatica` volta à natural. Sem ação, só IDs da lista que não vieram de ação com coluna põem a coluna em ordem da
++ * pessoa (linha antiga). Em ordem da pessoa, a lista inteira vale na ordem dela; a natural segue como está.
++ */
++/** O que a conta da ordem lê do painel: a lista, e as ações com coluna quando o painel as tem. */
++export type PainelDaOrdem = Pick<Painel, "lista"> & Partial<Pick<Painel, "acoes" | "explicitas">>;
++
++/** Se a ordem visível desta coluna é da pessoa: com ação com coluna nela, vale a última; sem, só IDs de linha antiga contam. */
++export function pessoaNaColuna(painel: PainelDaOrdem, coluna: ColunaDaOrdem, natural: readonly number[]): boolean {
++  const naLista = natural.filter((n) => painel.lista.includes(n));
++  const acao = painel.acoes?.get(coluna);
++  return acao !== undefined ? acao === "topo" && naLista.length > 0 : naLista.some((n) => !painel.explicitas?.has(n));
++}
++
++/** Os números da coluna na ordem que vale: a da pessoa (a lista, nos que ela nomeia) ou a natural. */
++export function ordemDaColuna(painel: PainelDaOrdem, coluna: ColunaDaOrdem, natural: readonly number[]): number[] {
++  return pessoaNaColuna(painel, coluna, natural) ? aplicaOrdem(natural, painel.lista) : [...natural];
++}
++
++/** A autoria que a tela recebe, o mínimo para ela decidir o selo com os cartões que tem: a última ação de cada coluna e os IDs de linha antiga sem ação com coluna. */
++export interface Autoria {
++  acoes: Partial<Record<ColunaDaOrdem, "topo" | "automatica">>;
++  antigos: number[];
++}
++export function autoriaDoPainel(painel: PainelDaOrdem): Autoria {
++  return { acoes: Object.fromEntries(painel.acoes ?? []), antigos: painel.lista.filter((n) => !painel.explicitas?.has(n)) };
+ }
+ 
+ export function gravaRevisao(tarefa: number, posta: boolean): number {
+diff --git a/src/server/quadro.ts b/src/server/quadro.ts
+index cbe1af58..c1bac3ef 100644
+--- a/src/server/quadro.ts
++++ b/src/server/quadro.ts
+@@ -2,7 +2,6 @@
+ // Só lê o banco; o relógio vem de fora (`agora`). Quem trabalha sai de uma leitura só para todas as tarefas.
+ import type { CodigoEstado } from "../lib/estado";
+ import { trechoAnterior } from "../lib/anterior";
+-import { aplicaOrdem } from "../lib/ordem";
+ import { periodRange } from "../lib/period";
+ import { agoraDasTarefas, lerPassos, type Agora } from "./agora";
+ import type { Periodo } from "./dashboard";
+@@ -13,7 +12,7 @@ import { fichaDaSpec } from "./spec";
+ import { descendentesPorSpawn, ehEmTeste, estadosDe, folhasEmTeste } from "./estados";
+ import { donasDe, factoryDaTarefa, SEM_FACTORY } from "./factories";
+ import { metricOfRuns, type Metric } from "./metrics";
+-import { lePainel } from "./painel-arquivo";
++import { autoriaDoPainel, lePainel, ordemDaColuna, type Autoria, type ColunaDaOrdem, type PainelDaOrdem } from "./painel-arquivo";
+ import { tarefasDoOrca, type Despacho, type Marcos, type Tarefa } from "./tarefas";
+ import { vagasDe, type Vagas } from "./vagas";
+ 
+@@ -82,6 +81,8 @@ export interface Quadro {
+   colunas: Coluna[];
+   /** a ordem guardada pelo dono; sem arquivo, versão 0 e lista vazia */
+   ordem: { versao: number; lista: number[] };
++  /** a autoria da ordem (última ação de cada coluna e IDs de linha antiga): a tela decide o selo com os cartões que recebe */
++  autoria?: Autoria;
+   /** as vagas da fila de agora, sem filtro de período nem de factory; `null` sem itens do Orca */
+   vagas: Vagas | null;
+ }
+@@ -234,10 +235,10 @@ export function entradaDe(t: Tarefa, pos: Posicao): Entrada {
+   return { tarefa: t, pos, desde: desdeDe(t, pos), primeiro };
+ }
+ 
+-/** A ordem de uma coluna: o `sort` de hoje, quem está em Revisão sai, e a lista guardada pelo dono vale por cima. */
+-export function ordenaColunas(entradas: Entrada[], lista: readonly number[]): Entrada[] {
++/** A ordem de uma coluna: o `sort` de hoje, quem está em Revisão sai, e a ordem da pessoa vale por cima quando a coluna está nela. */
++export function ordenaColunas(entradas: Entrada[], painel: PainelDaOrdem, coluna: ColunaDaOrdem): Entrada[] {
+   const noQuadro = new Map([...entradas].sort(ordem).filter((e) => e.tarefa.revisao === null).map((e) => [e.tarefa.numero, e]));
+-  return aplicaOrdem([...noQuadro.keys()], lista).map((n) => noQuadro.get(n)!);
++  return ordemDaColuna(painel, coluna, [...noQuadro.keys()]).map((n) => noQuadro.get(n)!);
+ }
+ 
+ const fimDe = (t: Tarefa): number | null => {
+@@ -420,7 +421,7 @@ export function quadro(db: Db, periodo: Periodo | "intervalo", agora: Date, cust
+ 
+   // Concluída mostra todas as que o total conta (um cartão para cada, na ordem do quadro)
+   // a ordem guardada entra depois da regra de hoje; quem está em Revisão só é contado
+-  const { versao, lista } = lePainel();
++  const painel = lePainel();
+   const ordenadas = COLUNAS.map(({ id, nome }) => {
+     const todas = porColuna.get(id) ?? [];
+     const emRevisao = todas.filter((e) => e.tarefa.revisao !== null);
+@@ -429,7 +430,7 @@ export function quadro(db: Db, periodo: Periodo | "intervalo", agora: Date, cust
+       const fabrica = factoryDaTarefa(e.tarefa, dona);
+       revisaoDe[fabrica] = (revisaoDe[fabrica] ?? 0) + 1;
+     }
+-    return { id, nome, entradas: ordenaColunas(todas, lista), revisao: emRevisao.length, revisaoDe };
++    return { id, nome, entradas: ordenaColunas(todas, painel, id), revisao: emRevisao.length, revisaoDe };
+   });
+   const contas = emAndamentoDe(
+     db,
+@@ -451,7 +452,8 @@ export function quadro(db: Db, periodo: Periodo | "intervalo", agora: Date, cust
+     concluidasAntes,
+     porFactory: Object.fromEntries([...porFactory].map(([id, c]): [string, ContasDaFactory] => [id, { total: c.total, canceladas: c.canceladas, concluidasFora: c.concluidasFora, concluidasAntes: concluidasAntes === null ? null : c.noTrechoAnterior }])),
+     nomes: Object.fromEntries(nomes),
+-    ordem: { versao, lista },
++    ordem: { versao: painel.versao, lista: painel.lista },
++    autoria: autoriaDoPainel(painel),
+     vagas: vagasDe(db, agora),
+     colunas: ordenadas.map(({ id, nome, entradas, revisao, revisaoDe }) => ({
+       id,

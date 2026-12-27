@@ -10,7 +10,7 @@ import { papelNaTela, type Papel } from "@/lib/papel";
 import { PERIODOS, porcento } from "@/lib/indicadores";
 import { useBusca, useLiveCalmo } from "./data";
 import { Estado } from "./Estado";
-import { dateTime, horasDePessoa, int, NO_DATA, usd } from "./format";
+import { dateTime, horasDePessoa, int, NO_DATA, tk, usd } from "./format";
 import { useIdioma } from "./Idioma";
 import { pedidoDoPeriodo, useFactory, usePeriodo } from "./FactoryNoTopo";
 import { textoDoIntervalo } from "./Periodo";
@@ -88,7 +88,7 @@ function conteudoDa(lista: ListaDoEndereco, dados: Resposta, nomeDe: (id: string
       const r = dados as Extract<Resposta, { linhas: LinhaAgente[] }>;
       const custo = r.total.nanoUsd === null ? t("custo não calculado") : usd(r.total.nanoUsd);
       return {
-        cabecalho: [t("Agente"), t("Tarefa"), t("Especialidade"), t("Factory"), t("Data"), t("Modelo"), t("Esforço"), t("Custo")],
+        cabecalho: [t("Agente"), t("Tarefa"), tk("Especialidade"), t("Factory"), t("Data"), t("Modelo"), t("Esforço"), t("Custo")],
         linhas: r.linhas.map((l) => {
           // papel e tipo de sessão formam a segunda linha; a especialidade fica em coluna própria
           // o papel sai como a tela o escreve (caixa alta e nome traduzido, `papelNaTela`); o que o painel não conhece sai como veio

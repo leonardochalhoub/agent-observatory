@@ -181,20 +181,23 @@ export function Vao({ altura, n, total }: { altura: number; n: number; total: nu
   );
 }
 
-/** "Ordem sua" (abre "Voltar à ordem automática") ou "Ordem automática · Desfazer". */
-export function SeloOrdem({ automatica, volta, desfaz }: { automatica: boolean; volta: () => void; desfaz: () => void }) {
-  const [aberto, setAberto] = useState(false);
+/**
+ * O selo da ordem da coluna: o ícone de pessoa leva a ordem aos bots; o de robô é inerte. `retorno`: a pessoa acabou de
+ * voltar aos bots, e o cartão diz "Ordem dos bots" e oferece Desfazer, até ela mexer de novo na coluna.
+ */
+export function SeloOrdem({ automatica, retorno = false, volta, desfaz }: { automatica: boolean; retorno?: boolean; volta: () => void; desfaz: () => void }) {
   const [posicao, setPosicao] = useState<{ left: number; top: number } | null>(null);
   const caixa = useRef<HTMLDivElement>(null);
-  // quem escolheu pelo menu continua com o foco no selo quando ele muda de texto
+  // quem escolheu pelo botão continua com o foco no selo quando ele troca de ícone
   const segue = useRef(false);
+  const mostra = automatica && retorno;
   useEffect(() => {
     if (!segue.current) return;
     segue.current = false;
     caixa.current?.querySelector("button")?.focus({ preventScroll: true });
   }, [automatica]);
   useLayoutEffect(() => {
-    if (!aberto || automatica) {
+    if (!mostra) {
       setPosicao(null);
       return;
     }
@@ -219,38 +222,32 @@ export function SeloOrdem({ automatica, volta, desfaz }: { automatica: boolean; 
       window.removeEventListener("resize", reposiciona);
       window.removeEventListener("scroll", reposiciona, true);
     };
-  }, [aberto, automatica]);
+  }, [mostra]);
   return (
-    <div
-      ref={caixa}
-      className="quadro-selo"
-      data-testid="cartao-controle"
-      data-automatica={automatica ? "" : undefined}
-      onBlur={(e) => saiu(e) && setAberto(false)}
-      onKeyDown={(e) => {
-        if (e.key !== "Escape" || !aberto) return;
-        e.stopPropagation();
-        setAberto(false);
-        caixa.current?.querySelector("button")?.focus();
-      }}
-    >
+    <div ref={caixa} className="quadro-selo" data-testid="cartao-controle">
       <span data-testid="coluna-ordem">
         {automatica ? (
-          <>
-            {t("Ordem automática")}
-            {" · "}
-            <button
-              type="button"
-              onClick={() => {
-                segue.current = true;
-                desfaz();
-              }}
-            >
-              {t("Desfazer")}
-            </button>
-          </>
+          // o robô não faz nada: não grava, não muda a ordem e não abre cartão (B-4)
+          <button type="button" className="quadro-ordem" aria-label={t("Ordem dos bots")} title={t("Ordem dos bots")}>
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M8 1.5v2" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+              <rect x="3" y="3.5" width="10" height="8" rx="2" fill="none" stroke="currentColor" strokeWidth="1.5" />
+              <circle cx="6" cy="7.5" r="1" fill="currentColor" />
+              <circle cx="10" cy="7.5" r="1" fill="currentColor" />
+              <path d="M6 14.5v-3M10 14.5v-3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+          </button>
         ) : (
-          <button type="button" className="quadro-ordem" aria-expanded={aberto} aria-label={t("Ordem sua. Voltar à ordem automática")} onClick={() => setAberto(!aberto)}>
+          <button
+            type="button"
+            className="quadro-ordem"
+            aria-label={t("Ordem sua. Voltar à ordem automática")}
+            title={t("Ordem sua. Voltar à ordem automática")}
+            onClick={() => {
+              segue.current = true;
+              volta();
+            }}
+          >
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
               <circle cx="8" cy="5.5" r="2.75" fill="none" stroke="currentColor" strokeWidth="1.5" />
               <path d="M2.75 14c.4-2.7 2.5-4.5 5.25-4.5s4.85 1.8 5.25 4.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
@@ -258,19 +255,19 @@ export function SeloOrdem({ automatica, volta, desfaz }: { automatica: boolean; 
           </button>
         )}
       </span>
-      {aberto && !automatica && (
-        <button
-          type="button"
-          className="quadro-selo-volta"
-          style={posicao ?? undefined}
-          onClick={() => {
-            setAberto(false);
-            segue.current = true;
-            volta();
-          }}
-        >
-          {t("Voltar à ordem automática")}
-        </button>
+      {mostra && (
+        <div className="quadro-selo-volta" style={posicao ?? undefined}>
+          <span>{t("Ordem dos bots")}</span>
+          <button
+            type="button"
+            onClick={() => {
+              segue.current = true;
+              desfaz();
+            }}
+          >
+            {t("Desfazer")}
+          </button>
+        </div>
       )}
     </div>
   );
