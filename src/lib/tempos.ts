@@ -1,5 +1,5 @@
 // Os três tempos da faixa "Tempo dos agentes" (B-2): horas inteiras. O título mostra o trabalho (agentes + bots), não o total. Função pura: a tela e o teste usam a mesma conta.
-const HORA = 3_600_000;
+export const HORA = 3_600_000;
 
 export interface TresTempos {
   /** horas de agente das factories (`null` quando falta o dado) */
@@ -29,16 +29,23 @@ export function tresTempos(totalMs: number | null, agentesMs: number | null, bot
   return { agentes, bots, aberto: aberto === null || aberto < 0 ? null : aberto, trabalho };
 }
 
+/**
+ * Reparte um total inteiro em partes inteiras que somam o total: cada parte fica com o piso e as unidades que faltam vão para
+ * as maiores frações (maior resto). Falta fora de 0..partes não fecha: `null`.
+ */
+export function fechaNoTotal(total: number, partes: number[]): number[] | null {
+  const bases = partes.map(Math.floor);
+  const faltam = total - bases.reduce((s, b) => s + b, 0);
+  if (faltam < 0 || faltam > partes.length) return null;
+  const ordem = partes.map((v, i) => ({ i, fracao: v - bases[i]! })).sort((a, b) => b.fracao - a.fracao);
+  for (let k = 0; k < faltam; k++) bases[ordem[k]!.i]!++;
+  return bases;
+}
+
 /** Arredonda as duas parcelas do custo para centavos e distribui o resto para que elas fechem no total exibido. */
 export function custosEmCentavos(totalNano: number | null, agentesNano: number | null, botsNano: number | null): { agentes: number; bots: number } | null {
   if (totalNano === null || agentesNano === null || botsNano === null) return null;
   const unidade = 10_000_000; // nano-dólares por centavo
-  const valores = [agentesNano / unidade, botsNano / unidade];
-  const bases = valores.map(Math.floor);
-  const alvo = Math.round(totalNano / unidade);
-  let faltam = alvo - bases[0]! - bases[1]!;
-  if (faltam < 0 || faltam > 2) return null;
-  const ordem = valores.map((v, i) => ({ i, fracao: v - bases[i]! })).sort((a, b) => b.fracao - a.fracao);
-  for (let i = 0; i < faltam; i++) bases[ordem[i]!.i]!++;
-  return { agentes: bases[0]! * unidade, bots: bases[1]! * unidade };
+  const partes = fechaNoTotal(Math.round(totalNano / unidade), [agentesNano / unidade, botsNano / unidade]);
+  return partes === null ? null : { agentes: partes[0]! * unidade, bots: partes[1]! * unidade };
 }

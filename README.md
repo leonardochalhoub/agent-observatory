@@ -28,6 +28,12 @@
 A dashboard that runs on your computer. It shows what your coding agents did, how long they took and what that would be worth in dollars.
 It is for people who use **Claude Code** or **Codex** and want to follow the work without opening file after file.
 
+## Project and human role
+
+This is an initial prototype, with the goal of becoming open source and helping the community advance AI engineering. It is specialized for a local database. Cloud database support is a natural candidate for suggested future work, with latency taken into account. The Factory does not run on its own: a person adjusts the task, specification and model along the way, and reviews the work.
+
+The learning behind this project draws on lessons from Luan Moreno and Rafael Rodrigues, professors at [Engenharia de Dados Academy](https://meuscursos.engenhariadedadosacademy.com.br/). This acknowledgment does not imply their review or approval of the project.
+
 ![Each column is a task state. Tap the image to enlarge.](docs/img/quadro-en.png)
 
 _Each column is a task state. Tap the image to enlarge._
@@ -309,9 +315,9 @@ The three-dot button, at the end of the bar, holds the pages that do not fit in 
 
 _Each card is an agent, with model, state and value; the lines show who called whom. Tap to enlarge._
 
-**Comment on a task.** Under the list in **Conversation**, the **Your comment** field keeps your note in the panel, and it is still there after a reload. With **Notify the bot** checked (it starts checked), the panel also sends the note to the task's owner bot through Orca. Uncheck the box to keep one comment from notifying the bot. To turn it off for good, set `avisar_bot` to `false` in `config/observatory.json`. The panel notifies at most 10 times an hour; past that, the comment is still saved and the screen says it was not notified.
+**Comment on a task.** Under the list in **Conversation**, the **Your comment** field keeps your note in the panel, and it is still there after a reload. With **Notify the bot** checked (it starts checked), the panel also sends the note to the bot responsible for the task through Orca. Uncheck the box to keep one comment from notifying the bot. To turn it off for good, set `avisar_bot` to `false` in `config/observatory.json`. The panel notifies at most 10 times an hour; past that, the comment is still saved and the screen says it was not notified.
 
-**Supervisor's draft.** `npm run rascunho -- <task number> <file or ->` saves a draft from the supervisor on the task. It reads the text from a file or from the standard input, never from an argument. A draft has at most 600 letters and needs at least one link `[name](address)`; only `http`, `https` or a path of this panel pass (anything else, such as `javascript:`, is refused, and on screen a link that does not pass shows as plain text). The draft waits in **Conversation** marked **Waiting for your OK**, with the buttons **Publish** and **Don't publish**. **Publish** puts the text in the conversation as the supervisor's message and notifies the owner bot with a short fixed message that does not include the draft's text; the 10-per-hour limit applies. **Don't publish** keeps the draft on hold and notifies no one. Nothing goes to Orca without your Publish.
+**Supervisor's draft.** `npm run rascunho -- <task number> <file or ->` saves a draft from the supervisor on the task. It reads the text from a file or from the standard input, never from an argument. A draft has at most 600 letters and needs at least one link `[name](address)`; only `http`, `https` or a path of this panel pass (anything else, such as `javascript:`, is refused, and on screen a link that does not pass shows as plain text). The draft waits in **Conversation** marked **Waiting for your OK**, with the buttons **Publish** and **Don't publish**. **Publish** puts the text in the conversation as the supervisor's message and notifies the bot responsible for the task with a short fixed message that does not include the draft's text; the 10-per-hour limit applies. **Don't publish** keeps the draft on hold and notifies no one. Nothing goes to Orca without your Publish.
 
 **A trace** shows the request and the response at a glance. The rest sits behind buttons, such as **More details**, and the whole trace comes out in **Download JSON**.
 
@@ -369,7 +375,7 @@ The dashboard switches language at the top of the screen (português, español, 
 | **Agent time** | Start and end time of the sessions | Work of the agents in the factories and in No factory, added up. Agents that ran together count separately. What is left of the total is **open time only**, which costs nothing |
 | **Accepted on 1st try** | `factory/runs.jsonl` | Steps accepted on the first try over the total of steps in the period |
 | **By subscription** / **Pay as you go** | What the session records, or `billing_override` | Splits the equivalent by how it is paid |
-| **Actual time** | Agent sessions and the Orca item history | From the start to completion, not counting the wait for the owner of the project |
+| **Actual time** | Agent sessions and the Orca item history | From the start to completion, not counting the wait for the person responsible for the project |
 | **Estimate, causes and lessons** | `~/.local/share/factory/desempenho.jsonl` (the `FABRICA_DESEMPENHO_DIR` variable points to another folder) | Estimated time, causes noted and lessons from the local Factory record |
 | **Ingestion** | The reader itself | Files, lines read and lines ignored |
 

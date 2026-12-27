@@ -28,6 +28,12 @@
 Um painel que roda no seu computador e mostra o que os seus agentes de código fizeram, quanto tempo levaram e quanto isso valeria em dólar.
 É para quem usa **Claude Code** ou **Codex** e quer acompanhar o trabalho sem abrir arquivo por arquivo.
 
+## Projeto e participação humana
+
+Este é um protótipo inicial, com a ideia de se tornar código aberto e ajudar a comunidade a avançar na engenharia de IA. Ele é especializado em banco de dados local. O suporte a bancos na nuvem é um próximo passo natural para sugestões, levando a latência em conta. A Factory não roda sozinha: uma pessoa ajusta a tarefa, a spec e o modelo ao longo do caminho e revisa o trabalho.
+
+O aprendizado por trás deste projeto aproveita lições dos professores Luan Moreno e Rafael Rodrigues, da [Engenharia de Dados Academy](https://meuscursos.engenhariadedadosacademy.com.br/). Este crédito não significa que eles revisaram ou aprovaram o projeto.
+
 ![Cada coluna é um estado da tarefa. Toque na imagem para ampliar.](docs/img/quadro-pt.png)
 
 _Cada coluna é um estado da tarefa. Toque na imagem para ampliar._
@@ -309,9 +315,9 @@ No botão de três pontos, no fim da barra, ficam as páginas que não cabem nel
 
 _Cada cartão é um agente, com modelo, estado e valor; as linhas mostram quem chamou quem. Toque para ampliar._
 
-**Comentar numa tarefa.** Embaixo da lista, na **Conversa**, o campo **Seu comentário** guarda a sua nota no painel, e ela continua lá depois de recarregar. Com **Avisar o bot** marcada (vem marcada), o painel também manda a nota ao bot dono da tarefa, pelo Orca. Desmarque a caixa para que aquele comentário não avise o bot. Para desligar de vez, troque `avisar_bot` por `false` em `config/observatory.json`. O painel avisa no máximo 10 vezes por hora; passou disso, o comentário fica guardado e a tela diz que não foi avisado.
+**Comentar numa tarefa.** Embaixo da lista, na **Conversa**, o campo **Seu comentário** guarda a sua nota no painel, e ela continua lá depois de recarregar. Com **Avisar o bot** marcada (vem marcada), o painel também manda a nota ao bot responsável pela tarefa, pelo Orca. Desmarque a caixa para que aquele comentário não avise o bot. Para desligar de vez, troque `avisar_bot` por `false` em `config/observatory.json`. O painel avisa no máximo 10 vezes por hora; passou disso, o comentário fica guardado e a tela diz que não foi avisado.
 
-**Rascunho do supervisor.** `npm run rascunho -- <número da tarefa> <arquivo | ->` guarda um rascunho do supervisor na tarefa. O texto vem de um arquivo ou da entrada padrão, nunca de argumento. O rascunho tem até 600 letras e precisa de pelo menos um link `[nome](endereço)`; só passam `http`, `https` ou caminho deste painel (o resto, como `javascript:`, é recusado; na tela, um link que não passa sai como texto). O rascunho espera na **Conversa**, marcado **Esperando seu ok**, com os botões **Publicar** e **Não publicar**. **Publicar** põe o texto na conversa como fala do supervisor e avisa o bot dono com uma mensagem fixa e curta, sem o texto do rascunho; vale o limite de 10 avisos por hora. **Não publicar** deixa o rascunho em espera e não avisa ninguém. Nada vai ao Orca sem o seu Publicar.
+**Rascunho do supervisor.** `npm run rascunho -- <número da tarefa> <arquivo | ->` guarda um rascunho do supervisor na tarefa. O texto vem de um arquivo ou da entrada padrão, nunca de argumento. O rascunho tem até 600 letras e precisa de pelo menos um link `[nome](endereço)`; só passam `http`, `https` ou caminho deste painel (o resto, como `javascript:`, é recusado; na tela, um link que não passa sai como texto). O rascunho espera na **Conversa**, marcado **Esperando seu ok**, com os botões **Publicar** e **Não publicar**. **Publicar** põe o texto na conversa como fala do supervisor e avisa o bot responsável com uma mensagem fixa e curta, sem o texto do rascunho; vale o limite de 10 avisos por hora. **Não publicar** deixa o rascunho em espera e não avisa ninguém. Nada vai ao Orca sem o seu Publicar.
 
 **Um trace** mostra o pedido e a resposta à vista. O resto fica atrás de botões, como **Mais detalhes**, e o trace inteiro sai em **Baixar JSON**.
 
@@ -369,7 +375,7 @@ O painel troca de idioma no alto da tela (português, español, English) e, na p
 | **Tempo dos agentes** | Hora de começo e de fim das sessões | Trabalho dos agentes das factories e de Sem factory, somado. Quem rodou junto conta separado. O que sobra do total é o **tempo só aberto**, que não custa |
 | **Aceitas na 1ª tentativa** | `factory/runs.jsonl` | Etapas aceitas de primeira sobre o total de etapas do período |
 | **Pela assinatura / Pago por uso** | O que a sessão registra, ou `billing_override` | Divide o equivalente pela forma de pagamento |
-| **Tempo real** | Sessões dos agentes e histórico do item no Orca | Do começo até a conclusão, sem contar a espera pelo dono do projeto |
+| **Tempo real** | Sessões dos agentes e histórico do item no Orca | Do começo até a conclusão, sem contar a espera pela pessoa responsável pelo projeto |
 | **Previsto, causas e lições** | `~/.local/share/factory/desempenho.jsonl` (a variável `FABRICA_DESEMPENHO_DIR` aponta para outra pasta) | Tempo previsto, causas anotadas e lições do registro local da Factory |
 | **Ingestão** | O próprio leitor | Arquivos, linhas lidas e linhas ignoradas |
 
