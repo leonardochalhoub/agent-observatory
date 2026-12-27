@@ -94,11 +94,15 @@ async function confere(page: Page, w: number, i: Idioma, erros: string[]) {
   aviso("alvo de 44 px na marca, nas abas e no botão do celular", m.alvosDoCelular === null || m.alvosDoCelular >= 44, m);
   aviso("altura do botão: 44 até 720 px, 32 acima", m.altura.botao === (celular ? 44 : 32), m);
   aviso("altura das abas", JSON.stringify(m.altura.abas) === JSON.stringify([celular ? 44 : 32]), m);
-  aviso("12 px entre o idioma e o tema", m.folgaTema === 12, m);
-  aviso("idioma", JSON.stringify(m.idioma) === JSON.stringify(largo ? [154, 32] : [56, 32]), m);
+  // r1-abas-c2 reserva um vão de 4 px entre grupos com contadores de 1200 a 1320.
+  const folgaMinima = w >= 1200 && w <= 1320 ? 4 : 12;
+  aviso(`ao menos ${folgaMinima} px entre o idioma e o tema`, m.folgaTema >= folgaMinima, m);
+  // traces-modelo-negrito-c2 B-6: o trilho fechado mede 108 px.
+  aviso("idioma em repouso", JSON.stringify(m.idioma) === JSON.stringify(largo ? [108, 32] : [56, 32]), m);
   aviso("nome da marca à vista só a partir de 380", m.nomeDaMarca === w >= 380, m);
-  aviso("respiro das abas", m.pad === (w <= 1199 ? "5px" : w <= 1320 ? "8px" : "12px"), m);
-  aviso("letra das abas", m.letra === (w <= 379 ? 12 : celular ? 13 : 14), m);
+  // r1-abas-c2 permite reduzir o padding nos recortes para que os contadores caibam.
+  if (w <= 520 || w >= 1321) aviso("respiro das abas", m.pad === (w <= 520 ? "0px" : "12px"), m);
+  aviso("letra das abas", m.letra === (w <= 413 ? 12 : celular ? 13 : 14), m);
 
   await page.locator("header.top nav .mais").click();
   const aberto = await mede(page);
@@ -181,15 +185,51 @@ test("BO-2: a partir de 1200 px só as três bandeiras, com o nome para o leitor
   await page.context().close();
 });
 
-test("BO-3: com a barra de duas linhas, a página do trace continua sem rolar o documento", async ({ browser, start }) => {
+test("BO-3: com a barra adaptativa, a lista de passos e o rodapé do trace continuam acessíveis", async ({ browser, start }) => {
   const app = await start();
   const page = await abre(browser, app, "pt", 984);
   await page.goto(app.url(`/traces/${app.runId("sup-main")}`));
-  // F65 trace-na-ordem: a lista do trace é `passo` (a barra de duas linhas e a página sem rolagem continuam valendo)
+  // r1-traces-d B-7: o trabalho inteiro fica preso no alto enquanto a lista rola com o documento.
   await calma(page.getByTestId("passo").first()).toBeVisible();
   for (const [width, height] of [[900, 662], [984, 662], [1099, 790], [1100, 790]] as const) {
     await page.setViewportSize({ width, height });
-    await calma.poll(() => page.evaluate(() => document.scrollingElement!.scrollHeight - innerHeight), { message: `${width}x${height}` }).toBeLessThanOrEqual(0);
+    await calma.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth), { message: `${width}x${height}: sem rolagem lateral` }).toBeLessThanOrEqual(0);
+    const passo = page.getByTestId("passo").last();
+    await passo.scrollIntoViewIfNeeded();
+    await calma(passo).toBeInViewport();
+    const rodape = page.getByTestId("rodape");
+    await rodape.scrollIntoViewIfNeeded();
+    await calma(rodape).toBeInViewport();
   }
+  await page.context().close();
+});
+test("A5-ALVOS: os controles da barra e da faixa preservam os alvos nos pontos de encontro", async ({ browser, start }) => {
+  const app = await start();
+  const page = await abre(browser, app, "pt", 390);
+  for (const width of [390, 720, 984, 1199]) {
+    await page.setViewportSize({ width, height: 790 });
+    const controles = {
+      ...(width <= 720 ? { Mais: page.locator("header.top nav .mais") } : {}),
+      Idioma: page.locator("header.top .idioma-botao"),
+      Tema: page.getByTestId("tema"),
+      "Ao vivo": page.locator(".faixa > .ao-vivo > button"),
+    };
+    for (const [nome, controle] of Object.entries(controles)) {
+      await expect(controle).toBeVisible();
+      // Uma área de 44 px se estende 22 px para cada lado do centro.
+      // A amostra fica a 0,5 px da borda para não confundir a divisa com o pixel vizinho.
+      const interceptados = await controle.evaluate((e) => {
+        const r = e.getBoundingClientRect();
+        const x = r.left + r.width / 2;
+        const y = r.top + r.height / 2;
+        return [-21.5, 0, 21.5].filter((delta) => !e.contains(document.elementFromPoint(x, y + delta)));
+      });
+      expect(interceptados, `${width} px, ${nome}: pontos interceptados`).toEqual([]);
+    }
+  }
+  await page.setViewportSize({ width: 1272, height: 649 });
+  const faixa = page.locator(".faixa");
+  await expect(faixa).toBeVisible();
+  expect((await faixa.boundingBox())?.height, "altura da faixa a 1272").toBe(40);
   await page.context().close();
 });
