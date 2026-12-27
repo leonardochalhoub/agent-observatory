@@ -81,7 +81,7 @@ function tresTemposDaTabela(periodo = "semana", muda: Record<string, unknown> = 
       agentes: origem(h[0] + h[2], exibido[0] + exibido[2], exibido[0] + exibido[2]),
       conversasVinculadas: origem(h[1], exibido[1], exibido[1]),
       semVinculo: origem(h[3], exibido[3], exibido[3]),
-      total: origem(trabalho, exibido.reduce((a, b) => a + b, 0), exibido.reduce((a, b) => a + b, 0)),
+      total: origem(trabalho, exibido.reduce<number>((a, b) => a + b, 0), exibido.reduce<number>((a, b) => a + b, 0)),
     },
     porFactory: {
       "fa-loja": factory(aAg, aConv, n[0], n[1], 1),
@@ -190,7 +190,7 @@ test("TD-2 A-1 percorre os quatro períodos e mantém o custo da conversa sem pr
     await expect(nome(page, "agentes")).toContainText(usd(centavos[0] + centavos[2]));
     await expect(nome(page, "conversas")).toContainText(usd(centavos[1] + centavos[3]));
     await expect(nome(page, "semVinculo")).toContainText(usd(centavos[3]));
-    await expect(nome(page, "total")).toContainText(usd(centavos.reduce((a, b) => a + b, 0)));
+    await expect(nome(page, "total")).toContainText(usd(centavos.reduce<number>((a, b) => a + b, 0)));
   };
   await confere(recortes[1]);
   await page.getByTestId("periodo-dia").click();
