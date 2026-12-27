@@ -1,7 +1,7 @@
 // Planos aceitos da aba Agile. O aceite é um pedido à parte: confere a proposta de novo com o catálogo guardado agora e grava o plano inteiro,
 // um arquivo por conteúdo, em `OBS_AGILE/planos`. Não escreve no registro da Factory nem no `painel.jsonl`.
 import { createHash, randomUUID } from "node:crypto";
-import fs from "node:fs";
+import { linkSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { BASE } from "@/server/prontas";
 import { runtime } from "@/server/runtime";
@@ -121,20 +121,20 @@ function lePlano(texto: string): Plano | null {
  */
 function publica(plano: Plano): { plano: Plano; novo: boolean } {
   const dir = join(pasta(), PASTA);
-  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
   const destino = join(dir, `${plano.id}.jsonl`);
   const temp = join(dir, `.${plano.id}.${randomUUID()}.tmp`);
   try {
-    fs.writeFileSync(temp, `${JSON.stringify(plano)}\n`, { flag: "wx", mode: 0o600 });
-    fs.linkSync(temp, destino);
+    writeFileSync(temp, `${JSON.stringify(plano)}\n`, { flag: "wx", mode: 0o600 });
+    linkSync(temp, destino);
     return { plano, novo: true };
   } catch (e) {
     if (codigoDe(e) !== "EEXIST") throw e;
-    const vencedor = lePlano(fs.readFileSync(destino, "utf8"));
+    const vencedor = lePlano(readFileSync(destino, "utf8"));
     if (vencedor === null) throw new Error("plano guardado fora da forma");
     return { plano: vencedor, novo: false };
   } finally {
-    fs.rmSync(temp, { force: true });
+    rmSync(temp, { force: true });
   }
 }
 
@@ -162,8 +162,7 @@ export function listaPlanos(): Listagem {
   const dir = join(pasta(), PASTA);
   let nomes: string[];
   try {
-    nomes = fs
-      .readdirSync(dir)
+    nomes = readdirSync(dir)
       .filter((n) => n.endsWith(".jsonl"))
       .sort();
   } catch (e) {
@@ -173,7 +172,7 @@ export function listaPlanos(): Listagem {
   const planos: Plano[] = [];
   let ilegiveis = 0;
   for (const nome of nomes) {
-    const plano = lePlano(fs.readFileSync(join(dir, nome), "utf8"));
+    const plano = lePlano(readFileSync(join(dir, nome), "utf8"));
     if (plano === null) ilegiveis += 1;
     else planos.push(plano);
   }
