@@ -38,9 +38,14 @@ function ler(): RegistroDaEtapa[] {
   return registros;
 }
 
-/** Giro sem as nove etapas que não roda neste processo aparece como falhou. Só na leitura: o arquivo fica como está. */
+// outro processo pode estar rodando o giro: só depois deste prazo, sem fim gravado, ele aparece como falhou
+const PRAZO_SEM_PROCESSO_MS = 3 * 60_000;
+
+/** Giro em andamento que não roda neste processo e começou há mais de 3 minutos aparece como falhou. Só na leitura: o arquivo fica como está. */
 function giros(): GiroResumo[] {
-  return resumeGiros(ler()).map((g): GiroResumo => (g.estado === "em andamento" && g.id !== emUso ? { ...g, estado: "falhou" } : g));
+  const agora = Date.now();
+  return resumeGiros(ler()).map((g): GiroResumo =>
+    g.estado === "em andamento" && g.id !== emUso && agora - Date.parse(g.em) > PRAZO_SEM_PROCESSO_MS ? { ...g, estado: "falhou" } : g);
 }
 
 export function GET(request: Request): Response {

@@ -1,0 +1,32 @@
+.giro { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
+.giro h2, .giro h3, .giro p, .giro dl { margin: 0; }
+.giro h3 { font-size: 14px; font-weight: 600; color: var(--color-ink); }
+.giro-intro { color: var(--color-muted); }
+.giro-form { display: grid; gap: 8px; }
+.giro-form label { font-size: 13px; font-weight: 600; color: var(--color-ink); }
+.giro-linha { display: flex; flex-wrap: wrap; gap: 8px; }
+.giro-linha input { flex: 1 1 180px; min-width: 0; height: 32px; padding: 0 10px; border: 1px solid var(--color-control-border); border-radius: 8px; background: var(--color-canvas); color: var(--color-ink); font: inherit; }
+.giro button, .giro-modos button { min-height: 32px; padding: 0 16px; border: 1px solid var(--color-control-border); border-radius: 16px; background: var(--color-canvas); color: var(--color-ink); font-size: 13px; font-weight: 600; cursor: pointer; }
+.giro button:disabled, .giro-modos button:disabled { opacity: .5; cursor: default; }
+.giro button[type="submit"]:not(:disabled) { background: var(--color-ink); color: var(--color-canvas); border-color: var(--color-ink); }
+.giro-modos { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.giro-modos button[aria-pressed="true"] { background: var(--color-ink); color: var(--color-canvas); border-color: var(--color-ink); }
+.giro-erro { padding: 8px 12px; border: 1px solid var(--erro); border-radius: 8px; color: var(--erro-t); font-size: 13px; }
+.giro-mapa { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.giro-etapa { display: grid; gap: 8px; min-width: 0; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-subtle); }
+.giro-etapa-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.giro-etapa-topo strong { font-size: 14px; color: var(--color-ink); }
+.giro-estado { padding: 2px 10px; border: 1px solid var(--cor-borda); border-radius: 99px; color: var(--cor-texto); font-size: 12px; font-weight: 600; }
+.giro-tempo { font-size: 12px; color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.giro-agente { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 4px 12px; font-size: 12px; }
+.giro-agente dt { color: var(--color-muted); }
+.giro-agente dd { margin: 0; min-width: 0; color: var(--color-ink); overflow-wrap: anywhere; }
+.giro-total { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 12px 14px; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-canvas); color: var(--color-ink); font-size: 14px; font-variant-numeric: tabular-nums; }
+.giro a { display: inline-flex; align-items: center; min-height: 32px; color: var(--color-ink); font-size: 13px; font-weight: 600; }
+.giro-caixa { display: grid; gap: 8px; }
+.giro-anteriores { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.giro-anteriores li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 13px; color: var(--color-ink); }
+@media (max-width: 899px) {
+  .giro button, .giro-modos button, .giro a { min-height: 44px; }
+  .giro-linha input { height: 44px; }
+}

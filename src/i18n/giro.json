@@ -1,0 +1,23 @@
+{
+  "Giro completo": ["Giro completo", "Full run"],
+  "Uma palavra": ["Una palabra", "One word"],
+  "Uma palavra passa pelas nove etapas da esteira. O que não foi medido aparece como sem registro.": ["Una palabra pasa por las nueve etapas de la cadena. Lo que no se midió aparece como sin registro.", "One word goes through the nine stages of the pipeline. What was not measured shows as no record."],
+  "Rodar giro": ["Ejecutar giro", "Run cycle"],
+  "Abrir HTML": ["Abrir HTML", "Open HTML"],
+  "Aprovação": ["Aprobación", "Approval"],
+  "Implementação": ["Implementación", "Implementation"],
+  "Verificação": ["Verificación", "Verification"],
+  "PR simulado": ["PR simulado", "Simulated PR"],
+  "Release simulado": ["Release simulado", "Simulated release"],
+  "feita": ["hecha", "done"],
+  "Worker": ["Worker", "Worker"],
+  "leitura": ["lectura", "read"],
+  "escrita curta": ["escritura corta", "short write"],
+  "escrita longa": ["escritura larga", "long write"],
+  "Giros anteriores": ["Giros anteriores", "Previous runs"],
+  "Ainda não há giros registrados.": ["Todavía no hay giros registrados.", "There are no recorded runs yet."],
+  "informe uma palavra de 1 a 40 caracteres, sem espaço": ["indica una palabra de 1 a 40 caracteres, sin espacios", "enter a word of 1 to 40 characters, with no spaces"],
+  "já há um giro rodando neste processo": ["ya hay un giro en marcha en este proceso", "a run is already going in this process"],
+  "não foi possível rodar ou gravar o giro": ["no fue posible ejecutar o guardar el giro", "the run could not be run or saved"],
+  "não foi possível ler o histórico do giro": ["no fue posible leer el historial del giro", "the run history could not be read"]
+}

@@ -176,6 +176,11 @@ export function usoDoClaude(
   };
 }
 
+/** Ambiente do `claude`: o cache de prompt fica desligado, para o custo medido ser o da chamada inteira. */
+export function ambienteDoClaude(): NodeJS.ProcessEnv {
+  return { ...process.env, DISABLE_PROMPT_CACHING: "1" };
+}
+
 /** Roda o `claude` de verdade (ou o de OBS_GIRO_CLAUDE). Só usado pela rota; os testes usam agentes falsos. */
 export function agenteClaude(): Agente {
   const precos = loadPrices(process.env.OBS_PRICES || "config/prices.json");
@@ -184,7 +189,7 @@ export function agenteClaude(): Agente {
     const filho = execFile(
       process.env.OBS_GIRO_CLAUDE || "claude",
       argsDoClaude(papel),
-      { cwd: tmpdir(), timeout: 60_000, maxBuffer: 1_000_000 },
+      { cwd: tmpdir(), timeout: 60_000, maxBuffer: 1_000_000, env: ambienteDoClaude() },
       (erro, stdout) => {
         if (erro) return rejeitar(erro);
         try {
@@ -209,7 +214,7 @@ async function passo(etapa: Etapa, op: OpGiro, ctx: Ctx): Promise<Passo> {
     case "aprova":
       return { prova: { modo: "automatica", risco: false, motivo: "spec de teste, sem dado real e sem escrita externa" } };
     case "plano": {
-      const { texto, uso } = await op.agente("supervisor", SPEC_DO_GIRO.texto);
+      const { texto, uso } = await op.agente("supervisor", "Escreva o plano, em uma frase, para cumprir esta spec:\n" + SPEC_DO_GIRO.texto);
       ctx.plano = texto.trim();
       return { prova: { plano: ctx.plano.slice(0, 500) }, uso };
     }
@@ -222,8 +227,11 @@ async function passo(etapa: Etapa, op: OpGiro, ctx: Ctx): Promise<Passo> {
     }
     case "verifica":
       return { ok: ctx.linha === SPEC_DO_GIRO.saida, prova: { esperado: SPEC_DO_GIRO.saida, obtido: ctx.linha.slice(0, 200) } };
-    case "evidencia":
-      return { prova: { sha256: sha256(ctx.linha), conferido: true } };
+    case "evidencia": {
+      // confere a linha de novo contra a saída esperada: a evidência só vale se bater
+      const conferido = ctx.linha === SPEC_DO_GIRO.saida;
+      return { ok: conferido, prova: { sha256: sha256(ctx.linha), conferido } };
+    }
     case "pr":
       // simulado: nada de git, gh ou rede
       return { prova: { branch: `giro/${op.id}`, titulo: `${SPEC_DO_GIRO.titulo} (${op.id})`, arquivos: [`giro-${op.id}/hello.html`], aberto: false } };
@@ -316,12 +324,37 @@ function linhaDaEtapa(e: EtapaResumo): string {
   return `<tr>${celulas.map((c, i) => (i === 0 ? `<th scope="row">${escapa(c)}</th>` : `<td>${escapa(c)}</td>`)).join("")}</tr>`;
 }
 
+/** O que o PR e o release simulados registraram, escapado; o que não foi registrado aparece como "sem registro". */
+function registrosDoPrERelease(giro: GiroResumo): string {
+  const prova = (id: Etapa): Prova | null => {
+    const etapa = giro.etapas.find((e) => e.id === id);
+    return etapa?.estado === "feita" ? etapa.prova : null;
+  };
+  const pr = prova("pr");
+  const release = prova("release");
+  const lido = (origem: Prova | null, chave: string): string => {
+    const valor = origem?.[chave];
+    if (typeof valor === "string") return escapa(valor);
+    if (Array.isArray(valor) && valor.length > 0) return escapa(valor.map(String).join(", "));
+    return SEM_REGISTRO;
+  };
+  const itens: [string, string][] = [
+    ["Branch", lido(pr, "branch")],
+    ["Título", lido(pr, "titulo")],
+    ["Arquivos", lido(pr, "arquivos")],
+    ["Versão", lido(release, "versao")],
+  ];
+  return `<h2>PR e release simulados</h2>\n<dl>\n${itens.map(([nome, valor]) => `<dt>${nome}</dt><dd>${valor}</dd>`).join("\n")}\n</dl>`;
+}
+
 export function htmlDoGiro(giro: GiroResumo): string {
   const verificou = giro.etapas.find((e) => e.id === "verifica")?.estado === "feita";
   const resultado = verificou
     ? `<p class="saida">${escapa(SPEC_DO_GIRO.saida)}</p>`
     : "<p>A saída esperada não foi obtida.</p>";
-  const total = `<tr><th scope="row">Total</th><td>${escapa(giro.estado)}</td><td>${escapa(String(giro.totalMs))}</td><td></td><td></td><td></td><td></td><td>${escapa(giro.totalUsd === null ? SEM_REGISTRO : giro.totalUsd.toFixed(6))}</td></tr>`;
+  // giro que não chegou ao fim: o total é só o que foi medido
+  const rotuloTotal = giro.estado === "concluido" ? "Total" : "Total (parcial)";
+  const total = `<tr><th scope="row">${rotuloTotal}</th><td>${escapa(giro.estado)}</td><td>${escapa(String(giro.totalMs))}</td><td></td><td></td><td></td><td></td><td>${escapa(giro.totalUsd === null ? SEM_REGISTRO : giro.totalUsd.toFixed(6))}</td></tr>`;
   return `<!doctype html>
 <html lang="pt-BR">
 <head>
@@ -351,6 +384,7 @@ ${giro.etapas.map(linhaDaEtapa).join("\n")}
 ${total}
 </tbody>
 </table>
+${registrosDoPrERelease(giro)}
 <p>PR e release são simulados: nada foi aberto nem publicado.</p>
 </body>
 </html>
