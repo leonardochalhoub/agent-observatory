@@ -5,7 +5,7 @@ titulo: "uma conta por origem"
 status: ready
 format_version: 3
 profile: standard
-effort: S
+effort: M
 budget_iterations: 5
 agent: any
 parent: (none)
@@ -16,11 +16,10 @@ touches_paths:
   - src/server/dashboard.ts
   - src/server/lista.ts
   - src/lib/tempos.ts
-  - src/components/Dashboard.tsx
-  - src/components/TempoDosAgentes.tsx
-creates_paths: []
+creates_paths:
+  - tests/unit/dashboard-tempos-origem.spec.ts
 source_note: "F18a tempos-origem"
-created: 2026-12-27T07:56:22Z
+created: 2026-12-27T07:57:12Z
 tags: []
 owner: (none)
 priority: P1
@@ -39,6 +38,7 @@ evidence_refs: []
 
 tests:
   paths:
+    - tests/unit/dashboard-tempos-origem.spec.ts
 signed_off: false
 signed_off_by: (none)
 signed_off_at: (none)
@@ -50,19 +50,19 @@ Papel: worker Helena | task-architect.
 - **P2** · Revisão 2, decisão D8: "Para horas e custos, uma conversa só ganha Factory com vínculo comprovado. Atividade sem vínculo pode ser apresentada separadamente, com seu próprio recorte explícito."
 
 ## Goal
-O cartão de tempo apresenta horas e custos de agentes de factories, conversas/bots fora delas e total, com cobertura e reconciliação por período/factory sem atribuir a uma factory conversas sem vínculo comprovado.
+O servidor calcula corretamente horas e custos por origem, com cobertura e reconciliação por período/factory, sem atribuir a uma factory conversas sem vínculo comprovado. A tela e suas traduções pertencem à folha seguinte.
 
 ## Context
 A spec 380 v1 define R-1 a R-6; D1 exige vínculo conversa/tarefa já registrado e D2 mantém tempo aberto/parado fora da soma. F1 aponta que `dadosDaFaixa` zera bots quando há factory selecionada; F2 informa rateio de centavos em `custosEmCentavos`. Revisão 2, D8, especifica cobertura e separação do sem vínculo. A-5 exige reconciliação das listas; conforme escopo autorizado por 388, a reserva em `src/server/lista.ts` limita-se à função `horas` e parâmetros de horas; `sessoes`, tipos de suas linhas e testes de agentes permanecem com 388.
 
-Medição agregada read-only da semana 20–27/12/2026 UTC no `obs.db` da prévia: horas acumuladas dos runs main/subagent/bot Claude e main/bot Codex, respectivamente 1.710,23 h; custo agregado correspondente US$ 2.454,19. Dos 3.388 runs dessas origens, 1.428 não têm `task_id` registrado (42,2%); isso é um indicador conservador de ausência de vínculo direto, não prova de conversa elegível nem substitui a relação conversa/tarefa comprovada. Inclui sessões abertas até onde `ended_at` permite somar; sessões sem fim não entram na duração. Não emitir linhas, nomes, IDs ou outros dados pessoais.
+Medição validada da prévia, 21–27/12 no fuso São Paulo, em modo somente leitura e usando os mesmos intervalos e preços do painel: a maior parte das horas e quase todo o custo de conversas está sem vínculo com tarefa; apenas três sessões de conversa têm vínculo com tarefa sem factory e nenhuma com tarefa de factory. Os valores exatos ficam no relatório local, fora deste contrato e do git.
 
 ## Behavior
 - **B-1** [pedido: "quantidade de horas e custos dos agentes separados dos bots e conversas"] O resumo sem filtro mostra sempre horas e custo de agentes das factories, fora das factories (bots e conversas entre bots) e total dessas parcelas.
 - **B-2** [pedido: "uma conversa só ganha Factory com vínculo comprovado"] Com factory selecionada, contar conversas somente quando há vínculo registrado com tarefa daquela factory; atividades sem vínculo aparecem em parcela nomeada separada e nunca são atribuídas a factory.
 - **B-3** [pedido: "separados dos bots e conversas"] Mostrar cobertura/agregado sem vínculo explicitamente, diferenciando zero real, ausência de dados e falta de vínculo com textos próprios em PT-BR, EN-US e ES-ES.
 - **B-4** [pedido: "o total está apenas nos agentes, e zerado nos outros. conserte."] Parcelas não se sobrepõem e fecham com total em horas e centavos para Dia, Semana, Mês e intervalo, com e sem factory. Tempo aberto/parado permanece visível fora da soma.
-- **B-5** [pedido: "as listas que abrem de cada parte"] As listas das parcelas reconciliam com o cartão no mesmo período e factory. A reconciliação da lista usa o caminho normal, reservando em `src/server/lista.ts` somente a função `horas` e seus parâmetros de horas, conforme 388.
+- **B-5** [pedido: "as listas que abrem de cada parte"] As listas das parcelas reconciliam com os agregados do servidor no mesmo período e factory. A reconciliação da lista usa o caminho normal, reservando em `src/server/lista.ts` somente a função `horas` e seus parâmetros de horas, conforme 388.
 - **B-6** [pedido: "vínculo comprovado"] Títulos parecidos não estabelecem vínculo; usar somente associação registrada conversa/tarefa e factory da tarefa.
 
 ## Bordas
@@ -75,11 +75,16 @@ Medição agregada read-only da semana 20–27/12/2026 UTC no `obs.db` da prévi
 - sem-vínculo: [pedido: "título parecido não prova vínculo"] (D1) não inferir da semelhança de título.
 
 ## Success Criteria
-- Cartão e listas especificam três parcelas e reconciliação, com filtro de período/factory consistente e centavos fechados.
-- Vínculo é comprovado somente por associação persistida conversa/tarefa e factory da tarefa; atividade sem vínculo fica identificada à parte.
-- Estados zero, sem dado e sem vínculo têm traduções próprias em PT-BR, EN-US e ES-ES.
-- Tempo aberto/parado está fora da soma.
-- A implementação reserva em `src/server/lista.ts` apenas `horas` e parâmetros de horas; demais áreas citadas ficam com 388.
+```bash
+eval_1() {
+  export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib"
+  npx vitest run tests/unit/dashboard-tempos-origem.spec.ts --maxWorkers=1
+}
+```
+- Servidor calcula parcelas sem sobreposição e reconcilia totais em horas e centavos para período e factory.
+- Associação persistida é o único vínculo válido; sessões sem vínculo ficam separadas.
+- Tempo aberto/parado fica fora da soma.
+- `src/server/lista.ts` limita-se à função `horas` e seus parâmetros; `sessoes`, tipos de linha e testes de agentes permanecem com 388.
 
 ## Validation Card
 ```yaml
@@ -102,14 +107,19 @@ agent_contract:
   required_tools: [git, bash, python]
   timeout_minutes: 30
   sandbox_type: host
-  output_artifacts: [src/server/dashboard.ts, src/server/lista.ts, src/lib/tempos.ts, src/components/Dashboard.tsx, src/components/TempoDosAgentes.tsx]
+  output_artifacts: [src/server/dashboard.ts, src/server/lista.ts, src/lib/tempos.ts, tests/unit/dashboard-tempos-origem.spec.ts]
   mcp_dependencies: []
   emit: [pass, fail, retry_with_reason, parked_with_context]
   backend_metadata: {}
 ```
 
+## Exit Check
+```bash
+eval_1
+```
+
 ## Papéis
-- supervisor: Leo | agentspec:architect:genai-architect
+- supervisor: Marina | agentspec:architect:genai-architect
 - worker: Helena | task-architect
 - juiz: Bruno | agentspec:python:code-reviewer
 
