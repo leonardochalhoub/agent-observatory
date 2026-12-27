@@ -1,4 +1,4 @@
-// F330: o quadro diz quantas vagas há e, para cada vazia, desde quando e por quê. Cena inventada, rotas trocadas.
+// F109 A-1: vaga livre mantém o resumo de ocupação, mas não ganha linha no Quadro.
 import { expect, test } from "./app";
 import { AGORA, cena, quadroFalso } from "./dashboard-cena";
 import { abreTelaEm } from "./idioma-tela";
@@ -13,13 +13,13 @@ const VAGAS = {
   motivoDesde: "2026-12-22T21:53:00.000Z",
 };
 const TEXTO: Record<Idioma, { resumo: string; primeira: string; atraso: string }> = {
-  pt: { resumo: "5 de 7 vagas ocupadas", primeira: "Vaga livre há 22 min: a fila está abrindo a próxima", atraso: "passou de 1 minuto" },
-  es: { resumo: "5 de 7 puestos ocupados", primeira: "Puesto libre hace 22 min: la cola está abriendo la siguiente", atraso: "pasó de 1 minuto" },
-  en: { resumo: "5 of 7 slots taken", primeira: "Slot freed 22 min ago: the queue is opening the next one", atraso: "over 1 minute" },
+  pt: { resumo: "5 de 7 vagas ocupadas" },
+  es: { resumo: "5 de 7 puestos ocupados" },
+  en: { resumo: "5 of 7 slots taken" },
 };
 const com = (vagas: unknown) => (p: string) => ({ ...quadroFalso(p), vagas });
 
-test("FV-1: quantas vagas há e cada vazia com hora, motivo e atraso, em português, espanhol e inglês", async ({ browser, start }) => {
+test("FV-1: vaga livre não deixa linha nem espaço residual e preserva resumo, nos três idiomas", async ({ browser, start }) => {
   const app = await start();
   for (const i of ["pt", "es", "en"] as const) {
     const page = await abreTelaEm(browser, app.url("/"), i, {
@@ -29,13 +29,12 @@ test("FV-1: quantas vagas há e cada vazia com hora, motivo e atraso, em portugu
       },
       pronta: (p) => expect(p.getByTestId("quadro-vagas")).toBeVisible(),
     });
-    const vagas = page.getByTestId("quadro-vagas");
-    await expect(vagas.getByTestId("vagas-resumo"), i).toHaveText(TEXTO[i].resumo);
-    const vazias = vagas.getByTestId("vaga-vazia");
-    await expect(vazias, i).toHaveCount(2);
-    await expect(vazias.nth(0), i).toContainText(TEXTO[i].primeira);
-    await expect(vazias.nth(0).getByTestId("vaga-atrasada"), i).toContainText(TEXTO[i].atraso);
-    await expect(vazias.nth(1).getByTestId("vaga-atrasada"), i).toHaveCount(0);
+    const resumo = page.getByTestId("vagas-resumo");
+    await expect(resumo, i).toHaveText(TEXTO[i].resumo);
+    await expect(page.getByTestId("vaga-vazia"), i).toHaveCount(0);
+    await expect(page.getByTestId("quadro-vagas"), i).toBeVisible();
+    await expect(page.locator('[data-testid="quadro-vagas"]')).toHaveCSS("margin-bottom", "0px");
+    await expect(page.getByTestId("quadro-cartao").first(), i).toBeVisible();
     await page.context().close();
   }
 });
