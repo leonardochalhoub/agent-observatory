@@ -64,6 +64,7 @@
   "Sua faixa: de {de} a {ate}": ["Tu rango: de {de} a {ate}", "Your range: {de} to {ate}"],
   "Nossa faixa: de {de} a {ate}": ["Nuestro rango: de {de} a {ate}", "Our range: {de} to {ate}"],
   "{casos} prontas do tamanho {n}: mediana {mediana}": ["{casos} terminadas del tamaño {n}: mediana {mediana}", "{casos} finished of size {n}: median {mediana}"],
+  "maior {p}": ["máximo {p}", "maximum {p}"],
   "p90 {p}": ["p90 {p}", "p90 {p}"],
   "p99 {p}": ["p99 {p}", "p99 {p}"],
   "Sem faixa sua: falta uma pronta deste tamanho": ["Sin rango tuyo: falta una terminada de este tamaño", "No range of yours: no finished one of this size yet"],
