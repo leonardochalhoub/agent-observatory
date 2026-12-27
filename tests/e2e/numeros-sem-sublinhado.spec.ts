@@ -4,7 +4,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./app";
 import { abreTela, cada } from "./telas";
 
-const NUM = "button.num";
+const NUM = "button.num[data-metric]";
 const dados = (page: Page) =>
   page.evaluate((sel) => {
     const vis = (e: Element) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== "hidden"; };

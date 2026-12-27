@@ -3,6 +3,10 @@
 .tarefa-corpo { min-width: 0; }
 .tarefa-centro { min-width: 0; }
 @media (min-width: 900px) {
+  .tarefa-topo { display: grid; grid-template-columns: auto auto auto auto minmax(0, 1fr); align-items: center; }
+  .tarefa-topo h1 { grid-column: 1 / -1; grid-row: 1; white-space: nowrap; }
+}
+@media (min-width: 900px) {
   .tarefa-corpo.com-detalhe { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; align-items: start; }
 }
 /* Entre 900 e 1271 px, com o painel aberto, a linha de fichas ocupa a largura toda e o painel começa embaixo dela */
