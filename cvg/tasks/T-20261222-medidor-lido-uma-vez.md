@@ -17,7 +17,7 @@ touches_paths:
   - tests/unit/etapas-cache.spec.ts
 creates_paths: []
 source_note: "F18a medidor-lido-uma-vez"
-created: 2026-12-27T20:41:46Z
+created: 2026-12-27T20:42:36Z
 tags: []
 owner: (none)
 priority: P1
@@ -129,11 +129,6 @@ agent_contract:
 eval_1
 ```
 
-## Papéis
-- supervisor: Davi | task-architect
-- worker: ciclos | especialista-dados-ts
-- juiz: Bruno | code-reviewer
-
 ## Rollback Plan
 Reverter a invalidação e o reaproveitamento de leituras se alterarem a lista ou a ordem observada; manter as provas de saída anteriores.
 
@@ -154,8 +149,8 @@ Do-Not-Touch
 (none)
 
 ## Papéis
-- supervisor: Teo | agentspec:architect:genai-architect
-- worker: Fio | agentspec:python:python-developer
+- supervisor: Davi | agentspec:architect:genai-architect
+- worker: ciclos | especialista-dados-ts
 - juiz: Bruno | agentspec:python:code-reviewer
 
 ## Rollback Plan
