@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { CAMPOS_DE_RITUAL, chaveDe, refinamentoDe, rituaisPadrao, validaEdicao, type Campos, type Ritual, type Tipo } from "../../lib/rituais";
 import { diaDeSP, sprintDe, sprintDoAno, type Sprint } from "../../lib/sprint";
 import { pasta } from "./registro";
-import { estadoDasSprints, factoryConhecida } from "./sprints";
+import { estadoDasSprints, factoryConhecida, quebraAntes } from "./sprints";
 
 export type Acao = "aceitar" | "editar" | "cancelar" | "apagar" | "desfazer";
 export type MotivoRitual =
@@ -134,7 +134,8 @@ function lerLinhas(): LinhaDeRitual[] {
 /** Acrescenta uma linha. Só isto escreve no arquivo. */
 function grava(linha: LinhaDeRitual): void {
   mkdirSync(pasta(), { recursive: true, mode: 0o700 });
-  appendFileSync(arquivo(), `${JSON.stringify(linha)}\n`, { mode: 0o600 });
+  const caminho = arquivo();
+  appendFileSync(caminho, `${quebraAntes(caminho)}${JSON.stringify(linha)}\n`, { mode: 0o600 });
 }
 
 /** As pilhas da sprint, por chave, montadas na ordem do arquivo. */

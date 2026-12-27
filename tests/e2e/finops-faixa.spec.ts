@@ -53,9 +53,18 @@ test("FA-2: uma faixa por vez; abrir outra fecha a anterior, e a escolha segue q
   await expect(faixa(page)).toHaveCount(1);
   await expect(faixa(page).getByRole("heading", { name: "Por projeto" })).toBeVisible();
   await expect(botaoDo(page, "finops-tabela-model")).toHaveAttribute("aria-expanded", "false");
-  // o período muda: a faixa aberta continua aberta
+  // A faixa continua aberta após chegar a resposta do novo período.
+  const resposta = page.waitForResponse((r) => {
+    const url = new URL(r.url());
+    return url.pathname === "/api/finops"
+      && url.searchParams.get("period") === "intervalo"
+      && url.searchParams.get("from") === "2026-12-01"
+      && url.searchParams.get("to") === "2026-12-03"
+      && !url.searchParams.has("more");
+  });
   await setRange(page, "2026-12-01", "2026-12-03");
-  await expect(faixa(page)).toBeVisible();
+  expect((await resposta).ok()).toBe(true);
+  await expect(faixa(page).getByRole("heading", { name: "Por projeto" })).toBeVisible();
 });
 
 test("FA-3: a faixa tem a lista inteira, uma coluna, sem rolagem por dentro", async ({ page, start }) => {

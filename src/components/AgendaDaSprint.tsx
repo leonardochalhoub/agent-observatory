@@ -28,6 +28,8 @@ interface Aviso {
   desfazer: boolean;
   /** a chave da última ação: o Desfazer do aviso desfaz esta chave */
   chave: string;
+  /** a factory em que a ação foi feita: o Desfazer volta para ela, mesmo se a barra já trocou o recorte */
+  factory: string;
 }
 interface Previa {
   chave: string;
@@ -120,7 +122,7 @@ export function AgendaDaSprint({ factory }: { factory: string | null }) {
   const cartaoAberto = aberto === null ? null : (base.find((r) => r.chave === aberto) ?? null);
   const razao = sugestao ? t("{razao} seguem para a Sprint {k}", { razao: contagem(sugestao.n, "1 história aberta sem pontos", "{n} histórias abertas sem pontos"), k: numero(proximaSprint(sprint).numero) }) : null;
 
-  const envia = async (corpo: Corpo, texto: string, desfazer: boolean): Promise<boolean> => {
+  const envia = async (corpo: Corpo, texto: string, desfazer: boolean, factory: string = estado.factory): Promise<boolean> => {
     if (ocupado.current) return false;
     ocupado.current = true;
     setErro(false);
@@ -130,7 +132,7 @@ export function AgendaDaSprint({ factory }: { factory: string | null }) {
       const r = await fetch("/api/agile/rituais", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ ...corpo, factory: estado.factory }),
+        body: JSON.stringify({ ...corpo, factory }),
       });
       status = r.status;
     } catch {
@@ -139,7 +141,7 @@ export function AgendaDaSprint({ factory }: { factory: string | null }) {
     ocupado.current = false;
     if (status >= 200 && status < 300) {
       setAberto(null);
-      setAviso({ texto, desfazer, chave: corpo.chave });
+      setAviso({ texto, desfazer, chave: corpo.chave, factory });
       setTentativa((n) => n + 1);
       return true;
     }
@@ -255,7 +257,7 @@ export function AgendaDaSprint({ factory }: { factory: string | null }) {
     if (el?.isConnected) el.focus();
   };
 
-  const desfazerAviso = (chave: string) => void envia({ acao: "desfazer", chave }, t("Ritual desfeito"), false);
+  const desfazerAviso = (a: Aviso) => void envia({ acao: "desfazer", chave: a.chave }, t("Ritual desfeito"), false, a.factory);
 
   const cartao = (r: Cartao, naGrade: boolean) => {
     const ehSugestao = r.tipo === "Refinamento";
@@ -376,7 +378,7 @@ export function AgendaDaSprint({ factory }: { factory: string | null }) {
           <>
             {aviso.texto}
             {aviso.desfazer && (
-              <button type="button" onClick={() => desfazerAviso(aviso.chave)}>
+              <button type="button" onClick={() => desfazerAviso(aviso)}>
                 {t("Desfazer")}
               </button>
             )}
