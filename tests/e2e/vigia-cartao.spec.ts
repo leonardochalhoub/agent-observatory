@@ -73,7 +73,9 @@ test("A-1: esforço de chamadas.jsonl no cabeçalho e cartão, nos três idiomas
       await page.reload();
       await page.getByRole("switch", { name: { pt: "Vigia olhando", es: "Vigía mirando", en: "Vigia watching" }[idioma] }).focus();
       await expect(page.getByTestId("vigia-modelo")).toHaveText(`Claude Haiku 5.5 · ${nivel}`);
-      await expect(cartao.locator("dl > div").filter({ has: page.getByText("Modelo", { exact: true }) })).toContainText(`Claude Haiku 5.5 · ${nivel}`);
+      const rotuloModelo = { pt: "Modelo", es: "Modelo", en: "Model" }[idioma];
+      const campoModelo = cartao.locator("dl > div").filter({ has: page.locator("dt", { hasText: new RegExp(`^${rotuloModelo}$`) }) }).locator("dd");
+      await expect(campoModelo).toHaveText(`Claude Haiku 5.5 · ${nivel}`);
     }
   }
 });
