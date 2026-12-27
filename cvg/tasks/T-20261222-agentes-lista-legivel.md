@@ -19,7 +19,7 @@ touches_paths:
   - tests/e2e/lista-agentes388.spec.ts
 creates_paths: []
 source_note: "F18a agentes-lista-legivel"
-created: 2026-12-27T12:31:29Z
+created: 2026-12-27T12:32:33Z
 tags: []
 owner: (none)
 priority: P1
@@ -63,12 +63,12 @@ O escopo de produto é `src/components/Lista.tsx`, `src/components/lista.css` e 
 - **B-6** [pedido: "Uma linha comum tem no máximo duas linhas a 1272px, também legível a 390px com rolagem lateral, sem redesenhar outras listas."] A linha comum ocupa no máximo duas linhas a 1272px; a 390px permanece legível com rolagem lateral. Não redesenhar outras listas.
 
 ## Bordas
-- **entrada** [pedido: "Coluna Agente com largura mínima que mostre o nome inteiro, sem quebrar palavra no meio."] (eval_1) Tipos válidos para a implementação da coluna e seu conteúdo.
-- **legado** [pedido: "O motivo técnico sai da célula e continua na resposta do servidor; se usar explicação, só uma curta em Ver a fonte em pt/es/en."] (eval_1) A resposta do servidor continua carregando o motivo técnico e a implementação mantém compatibilidade com os dados existentes.
-- **colisao** [pedido: "Segunda linha, menor: papel e tipo de sessão separados por “ · ”, sem repetir."] (eval_2) Quando papel e tipo de sessão compartilham a célula, aparecem uma vez cada e com o separador pedido.
-- **tempo** [pedido: "Uma linha comum tem no máximo duas linhas a 1272px"] (eval_2) A composição da linha comum não excede duas linhas na largura de 1272px.
-- **falha** [pedido: "Especialidade, modelo e esforço cada um com valor ou “—”."] (eval_2) Campo ausente ou vazio apresenta “—” sem apagar os valores dos demais campos.
-- **real** [pedido: "também legível a 390px com rolagem lateral, sem redesenhar outras listas."] (eval_2) A lista de agentes fica legível a 390px com rolagem lateral e as demais listas mantêm seu desenho.
+- entrada: [pedido: "Coluna Agente com largura mínima que mostre o nome inteiro, sem quebrar palavra no meio."] (eval_1) Tipos válidos para a implementação da coluna e seu conteúdo.
+- legado: [pedido: "O motivo técnico sai da célula e continua na resposta do servidor; se usar explicação, só uma curta em Ver a fonte em pt/es/en."] (eval_1) A resposta do servidor continua carregando o motivo técnico e a implementação mantém compatibilidade com os dados existentes.
+- colisao: [pedido: "Segunda linha, menor: papel e tipo de sessão separados por “ · ”, sem repetir."] (eval_2) Quando papel e tipo de sessão compartilham a célula, aparecem uma vez cada e com o separador pedido.
+- tempo: [pedido: "Uma linha comum tem no máximo duas linhas a 1272px"] (eval_2) A composição da linha comum não excede duas linhas na largura de 1272px.
+- falha: [pedido: "Especialidade, modelo e esforço cada um com valor ou “—”."] (eval_2) Campo ausente ou vazio apresenta “—” sem apagar os valores dos demais campos.
+- real: [pedido: "também legível a 390px com rolagem lateral, sem redesenhar outras listas."] (eval_2) A lista de agentes fica legível a 390px com rolagem lateral e as demais listas mantêm seu desenho.
 
 ## eval_1
 Verificação estática de tipos com `npx tsc --noEmit`.
@@ -96,7 +96,7 @@ success_criteria:
     description: "Verificação estática de tipos"
     runnable: bash
     check_type: deterministic
-    verifies: []
+    verifies: [B-3]
     terminal: true
   - id: eval_2
     description: "Build e teste E2E da lista de agentes nas larguras e estados especificados"
