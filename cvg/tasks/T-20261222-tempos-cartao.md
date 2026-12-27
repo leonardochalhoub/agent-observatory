@@ -43,6 +43,10 @@ tests:
   paths:
     - tests/e2e/dashboard-tres-tempos.spec.ts
     - tests/e2e/listas.spec.ts
+    - tests/e2e/idioma-principal.spec.ts
+    - tests/e2e/pagina-inicial.spec.ts
+    - tests/e2e/quadro-tela.spec.ts
+    - tests/e2e/aviso-no-canto.spec.ts
 signed_off: false
 signed_off_by: (none)
 signed_off_at: (none)
@@ -87,11 +91,11 @@ eval_1() {
 }
 eval_2() {
   export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-  npm run build && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/dashboard-tres-tempos.spec.ts tests/e2e/listas.spec.ts -g "TD-|LT-[235]:|LT-15:|LT-15:" --workers=1
+  npm run build && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/dashboard-tres-tempos.spec.ts tests/e2e/listas.spec.ts tests/e2e/idioma-principal.spec.ts tests/e2e/pagina-inicial.spec.ts tests/e2e/quadro-tela.spec.ts tests/e2e/aviso-no-canto.spec.ts -g "TD-|LT-[2345]:|LT-15:|IP-2:|PI-6:|QT-7:|AC-1:" --workers=1
 }
 ```
 A-1 a A-4: cartão separa origens, estados e tempo aberto em todos os recortes; parcelas e total fecham em horas e centavos. A-5: links/listas de cada parte reproduzem horas e custo pela mesma conta e preservam legado; não calcular comparativo anterior nem refazer a resposta completa do dashboard para exibir a conta de horas. A-6: prova manual dirigida com dados reais no cartão e na lista; nota Designer fica para o dono.
-TD afetados: `TD-` e casos existentes `IP-2`, `PI-6`, `QT-7` e `AC-1`, pelos pontos de contato com a faixa, em `tests/e2e/dashboard-tres-tempos.spec.ts`. LT afetados: `LT-2`, `LT-3`, `LT-5` e `LT-15` em `tests/e2e/listas.spec.ts`; `LT-15` prova A-5. O link do cartão de total usa `getByTestId("tempo-total").getByRole("link")`; o de sem vínculo usa `getByTestId("tempo-semVinculo").getByRole("link")`, semVinculo sem parâmetro factory.
+TD afetados: `TD-` e casos existentes `IP-2`, `PI-6`, `QT-7` e `AC-1`, pelos pontos de contato com a faixa, em `tests/e2e/dashboard-tres-tempos.spec.ts`. LT afetados: `LT-2`, `LT-3`, `LT-4`, `LT-5` e `LT-15` em `tests/e2e/listas.spec.ts`; `LT-15` prova A-5. O link do cartão de total usa `getByTestId("tempo-total").getByRole("link")`; o de sem vínculo usa `getByTestId("tempo-semVinculo").getByRole("link")`, semVinculo sem parâmetro factory.
 
 ## Validation Card
 
@@ -105,7 +109,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 60
   - id: eval_2
-    description: "build e e2e TD-/LT-[235]: verificam separação, reconciliação e listas"
+    description: "build e e2e TD-/LT-[2345]/LT-15/IP-2/PI-6/QT-7/AC-1 verificam separação, reconciliação, listas, idioma e layout"
     runnable: bash
     check_type: deterministic
     verifies: [B-1, B-2, B-3, B-4, B-5, B-6]
