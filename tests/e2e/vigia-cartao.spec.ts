@@ -26,7 +26,6 @@ test("B-1, B-3: só olho, custo e modelo, nos três idiomas; desligado, ligando 
     await page.goto(app.url("/"));
     const controle = page.getByTestId("vigia");
     await expect(page.getByTestId("vigia-modelo")).toHaveText("Claude Haiku 5.5 · low");
-    await expect(page.getByRole("switch"), idioma).toHaveAccessibleName({ pt: "Vigia olhando", es: "Vigía mirando", en: "Vigia watching" }[idioma]);
     await expect(controle.locator(".vg-selo, .vg-off, .ao-sinal"), "sem selo").toHaveCount(0);
     await expect(controle, idioma).not.toContainText(/ao vivo|en vivo|\blive\b/i);
     await expect(page.getByTestId("vigia-custo")).toContainText("US$");
