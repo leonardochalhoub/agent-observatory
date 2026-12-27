@@ -14,9 +14,11 @@ supersedes: (none)
 
 touches_paths:
   - src/components/mais-paginas.css
+  - tests/e2e/bots-tela.spec.ts
+  - tests/e2e/barra-e-menu.spec.ts
 creates_paths: []
 source_note: "F18a barra-menu-foco-07"
-created: 2026-12-27T09:03:33Z
+created: 2026-12-27T09:07:05Z
 tags: []
 owner: (none)
 priority: P1
