@@ -14,6 +14,7 @@ supersedes: (none)
 
 touches_paths:
   - src/server/etapas.ts
+  - tests/unit/etapas-cache.spec.ts
 creates_paths: []
 source_note: "F18a medidor-lido-uma-vez"
 created: 2026-12-27T20:52:08Z
@@ -44,6 +45,7 @@ signed_off_sig: hmac-sha256-v3:705d1b9b:3207598f9f19552bd6e852ef0082f99fc275e141
 Papel: worker ciclos | especialista-dados-ts.
 
 ## Pedido do dono
+- R-4: "a memória usada não deve crescer com o número de cópias além das referências às linhas diferentes".
 - "O item 429 pede leitura única dos registros do medidor com saída idêntica, ordem preservada, regra sem git e invalidação quando o arquivo muda ou some."
 - **P1** · Leo, 23/12/2026, com foto da aba Factories vazia: "acontece bastante isso no site, já te pedi para resolver"
 - **P2** · Leo, 27/12/2026, chat do Professor: "pode continuar tudo automaticamente sem mim, implantar com qualidade 100% da revisão 2"
