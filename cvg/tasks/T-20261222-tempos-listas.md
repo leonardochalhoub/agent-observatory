@@ -42,9 +42,10 @@ tests:
   paths:
     - tests/e2e/listas.spec.ts
     - tests/unit/lista-dados.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Marina
+signed_off_at: 2026-12-27T14:19:31Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:eca125574425f558ecb1adec3c5c89b689abbc6e0fd18eac2e324ab5e3d78cf8
 ---
 Papel: worker Paula | task-architect.
 
