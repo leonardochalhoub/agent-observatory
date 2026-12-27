@@ -33,8 +33,8 @@ evidence_refs: []
 tests:
   na: "tests/unit/teste-simples-caller.spec.ts é pré-fornecido antes do bind"
 signed_off_by: supervisor:Gil
-signed_off_at: 2026-12-27T22:01:24Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:4b7fa93a70f88ed96cbda198d7bfba21d6024823e206af99c4d92a1fb8bf2450
+signed_off_at: 2026-12-27T22:01:50Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:f79336ae4f9f277c9fc9b38d3d76a3b6af222bb1a47a71e1453861fe6a0fdf29
 ---
 Papel: worker Dora | react-specialist.
 
@@ -62,7 +62,7 @@ A pergunta do Teste Simples roda num servidor iniciado fora de um workspace do O
 - entrada: variável com caminho relativo falha com motivo, sem chamar o Orca (eval_1).
 - legado: os testes do Teste Simples seguem passando (eval_1).
 - colisao: n/a — a rota já recusa duas perguntas ao mesmo tempo.
-- tempo: listar e criar usam o mesmo teto de 12 s da CLI.
+- tempo: n/a — sem janela nem data; os comandos novos usam o teto de 12 s já existente.
 - falha: recusa do Orca vira motivo com código (eval_1).
 - real: n/a — o supervisor confere na prévia com chamada só de leitura e uma pergunta num servidor próprio.
 
