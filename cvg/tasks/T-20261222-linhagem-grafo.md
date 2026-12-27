@@ -16,9 +16,13 @@ touches_paths:
   - src/components/Linhagem.tsx
   - src/components/linhagem.css
   - src/i18n/linhagem.json
-creates_paths: []
+  - tests/unit/linhagem.spec.ts
+  - tests/unit/grafo-raiz-juiz.spec.ts
+  - tests/e2e/linhagem.spec.ts
+creates_paths:
+  - tests/e2e/linhagem-grafo.spec.ts
 source_note: "F18a linhagem-grafo"
-created: 2026-12-27T20:56:12Z
+created: 2026-12-27T21:01:52Z
 tags: []
 owner: (none)
 priority: P1
@@ -58,19 +62,19 @@ Na rota atual de Linhagem, permitir que a pessoa escolha uma tabela e coluna e v
 A página atual usa `src/components/Linhagem.tsx`, `src/components/linhagem.css`, `src/server/linhagem.ts` e `src/i18n/linhagem.json`. O servidor já lê esquema, catálogo e mapa. Preservar o caminho de rota e os dados atuais. A amostra `/home/leochalhoub/.local/share/agent-observatory-specs/amostras/revisao-2-linhagem.html` orienta o CSS e a composição: cartão de grafo, três faixas, nós de tabela e campos, caminhos visuais por coluna, controles de foco, alternância grafo/lista, resumo de formação e responsividade. Usar o desenho como referência visual, sem copiar marca ou logo do Databricks e sem inventar dados.
 
 ## Behavior
-- **B-1** [pedido literal: "Eu quero a linhagem gráfica, semelhante ao que existe no Unity Catalog do Databricks"] Mostrar o foco no centro, origens à esquerda e destinos à direita, com ligações entre as colunas comprovadas pelo mapa.
-- **B-2** [pedido literal: "a linhagem não está legal, está feia"] Selecionar uma coluna destaca somente seu caminho comprovado nos dois sentidos e apresenta uma frase inteligível sobre como o valor é formado; seleção sem prova informa essa condição sem desenhar ligação presumida.
-- **B-3** [pedido literal: "pode continuar tudo automaticamente sem mim"] Permitir trocar tabela em foco e voltar ao foco inicial usando ponteiro, toque e teclado, com foco visível e controles acessíveis.
-- **B-4** [pedido literal: "Eu quero a linhagem gráfica"] Manter alternância para lista equivalente; grafo e lista exibem os mesmos nomes e a mesma contagem de ligações atuais.
-- **B-5** [pedido literal: "implantar com qualidade 100% da revisão 2"] A tabela com mais colunas e a tabela mais ligada permanecem legíveis a 390 px e 1272 px, sem cortes de texto ou linhas sobre texto, em pt, es e en, em tema claro e escuro.
+- **B-1** [pedido: "Eu quero a linhagem gráfica, semelhante ao que existe no Unity Catalog do Databricks"] Mostrar o foco no centro, origens à esquerda e destinos à direita, com ligações entre as colunas comprovadas pelo mapa.
+- **B-2** [pedido: "a linhagem não está legal, está feia. [Bot: Designer](bot:6f180c3d-3039-4558-932a-0007678f1829) ajude a melhorar, chame outros bots se precisar. Eu quero a linhagem gráfica, semelhante ao que existe no Unity Catalog do Databricks"] Selecionar uma coluna destaca somente seu caminho comprovado nos dois sentidos e apresenta uma frase inteligível sobre como o valor é formado; seleção sem prova informa essa condição sem desenhar ligação presumida.
+- **B-3** [pedido: "pode continuar tudo automaticamente sem mim, implantar com qualidade 100% da revisão 2"] Permitir trocar tabela em foco e voltar ao foco inicial usando ponteiro, toque e teclado, com foco visível e controles acessíveis.
+- **B-4** [pedido: "Eu quero a linhagem gráfica, semelhante ao que existe no Unity Catalog do Databricks"] Manter alternância para lista equivalente; grafo e lista exibem os mesmos nomes e a mesma contagem de ligações atuais.
+- **B-5** [pedido: "implantar com qualidade 100% da revisão 2"] A tabela com mais colunas e a tabela mais ligada permanecem legíveis a 390 px e 1272 px, sem cortes de texto ou linhas sobre texto, em pt, es e en, em tema claro e escuro.
 
 ## Bordas
-- **dados** [pedido: "Eu quero a linhagem gráfica, semelhante ao que existe no Unity Catalog do Databricks"] (eval_2) Para cada tabela real do catálogo, comparar ligações do grafo com o mapa nos dois sentidos (A-1).
-- **seleção** [pedido: "Eu quero a linhagem gráfica"] (eval_2) Selecionar coluna, trocar foco e reiniciar por clique e somente teclado; caminho selecionado e frase acompanham estado (A-2).
-- **paridade** [pedido: "Eu quero a linhagem gráfica"] (eval_2) Lista e grafo correspondem em nomes e contagem, sem duplicar nem omitir relação (A-3).
-- **volume** [pedido: "implantar com qualidade 100% da revisão 2"] (eval_2) Renderizar a maior tabela e a mais ligada em 390 e 1272 px, nos três idiomas; verificar texto integral e sobreposição (A-4).
-- **fidelidade** [pedido: "implantar com qualidade 100% da revisão 2"] (eval_2) A tela usa catálogo real; as capturas claro/escuro em computador/celular e nota do Designer 9+ são verificação visual após entrega (A-5).
-- **sem prova** [pedido: "Eu quero a linhagem gráfica, semelhante ao que existe no Unity Catalog do Databricks"] (eval_2) Coluna sem origem comprovada não ganha aresta inferida; o teste de ligações compara com o mapa atual.
+- entrada: [pedido: "Eu quero a linhagem gráfica, semelhante ao que existe no Unity Catalog do Databricks"] (eval_2) O grafo mostra foco, origens e destinos com as ligações coluna a coluna do mapa (A-1).
+- legado: [pedido: "Eu quero a linhagem gráfica, semelhante ao que existe no Unity Catalog do Databricks"] (eval_2) Catálogo, mapa e lista preservam nomes e contagem de relações existentes (A-3).
+- colisao: [pedido: "Eu quero a linhagem gráfica, semelhante ao que existe no Unity Catalog do Databricks"] (eval_2) Ao selecionar coluna, só seu caminho comprovado fica destacado; trocar foco e reiniciar atualiza o caminho (A-2).
+- tempo: [pedido: "implantar com qualidade 100% da revisão 2"] (eval_2) As tabelas maiores cabem em 390 e 1272 px nos idiomas cobertos sem corte ou sobreposição (A-4).
+- falha: [pedido: "Eu quero a linhagem gráfica, semelhante ao que existe no Unity Catalog do Databricks"] (eval_2) Coluna sem prova não produz ligação presumida; a navegação por mouse e teclado cobre a mudança de foco (A-2).
+- real: [pedido: "implantar com qualidade 100% da revisão 2"] n/a — capturas claro/escuro no computador e celular e nota 9+ do Designer são revisão visual após a entrega (A-5).
 
 ## eval_1
 ```bash
@@ -150,36 +154,12 @@ eval_1
 eval_2
 ```
 
-## Papéis
-- supervisor: Heitor | agentspec:architect:genai-architect
-- worker: Bia | especialista-telas
-- juiz: Bruno | agentspec:python:code-reviewer
-
-## Rollback Plan
-Reverter apenas os arquivos dentro do contrato deste corpo se o grafo divergir do mapa, quebrar a navegação/lista ou falhar critérios de responsividade; manter a rota e o catálogo que já funcionam.
-
-## Observability Hooks
-(none)
-
-## Anti-Patterns
-- Alterar a rota ou trocar o catálogo/mapa atual por dados escritos à mão.
-- Desenhar ligação sem prova no mapa, ou mudar contagens para facilitar a apresentação.
-- Desalinhar a lista equivalente do grafo.
-- Copiar marca, logo ou interface proprietária do Databricks.
-- Cortar rótulos, sobrepor arestas ao texto ou remover acessibilidade de teclado.
-
-## Do-Not-Touch
-- `src/app/linhagem/page.tsx`: preservar a rota e integração atual.
-- `src/server/linhagem.ts`: preservar leitura do esquema, catálogo e mapa.
-- `src/lib/idioma.ts`, fontes do banco, demais rotas e arquivos fora do contrato.
-- Nenhum arquivo com dados privados.
-
 ## Open Questions
 (none)
 
 ## Papéis
-- supervisor: Teo | agentspec:architect:genai-architect
-- worker: Fio | agentspec:python:python-developer
+- supervisor: Heitor | agentspec:architect:genai-architect
+- worker: Bia | especialista-telas
 - juiz: Bruno | agentspec:python:code-reviewer
 
 ## Rollback Plan
