@@ -44,15 +44,29 @@ export function AgentCard({ node, subtreeRunning, inferida, antes }: Props) {
   const temp = temperature(node.model, node.source);
   // nó do ledger da fábrica sem chamada nem início: a sessão ainda não rodou (não é zero, nem falta de dado)
   const naoRodou = (m: Metric) => node.source === "fabrica" && m.calls === 0 && m.startedAt === null;
+  // com título, a temperatura e os avisos de preço vão para o controle de detalhes: o cartão fechado tem a mesma altura nos dois motores
+  const titulado = !!node.titulo;
+  const temperaturaLinhas = (
+    <>
+      <p>{t("temperatura: {t}", { t: traduz(temp.text) })}</p>
+      {temp.source && <p className="muted fonte-temperatura">{t("fonte da temperatura: {fonte}", { fonte: traduz(temp.source) })}</p>}
+    </>
+  );
+  const precos = (
+    <>
+      <p className="muted">{t(ESTIMATIVA)}</p>
+      {node.source === "codex" && <p className="muted">{t(CODEX_ASSUMPTION)}</p>}
+    </>
+  );
   return (
     <div data-testid="agent-card" className="agent-card" role="group" aria-label={t("Cartão do agente {nome}", { nome: firstLine(node.name) })}>
       {antes}
       <p><strong>{papelNaTela(node.papel)}</strong></p>
       {/* dado: igual nos três idiomas */}
       <p className="agente-nome" data-testid="agente-nome" data-operacao>{firstLine(node.name)}</p>
+      {titulado && <p className="titulo-agente" data-testid="agente-titulo">{node.titulo}</p>}
       <EspecialistaLinha node={node} />
-      <p>{t("temperatura: {t}", { t: traduz(temp.text) })}</p>
-      {temp.source && <p className="muted fonte-temperatura">{t("fonte da temperatura: {fonte}", { fonte: traduz(temp.source) })}</p>}
+      {titulado ? <p>{t("Modelo: {valor}", { valor: node.model ?? t(NONE) })}</p> : temperaturaLinhas}
       <p>{t("esforço: {esforco}", { esforco: esforcoTexto(node.effort) })}</p>
       {/* lado a lado: empilhadas, o cartão dobra de altura e cobre os nós vizinhos */}
       <div className="columns">
@@ -87,8 +101,15 @@ export function AgentCard({ node, subtreeRunning, inferida, antes }: Props) {
           {inferida && <p>{t("ligação: inferida")}</p>}
         </>
       )}
-      <p className="muted">{t(ESTIMATIVA)}</p>
-      {node.source === "codex" && <p className="muted">{t(CODEX_ASSUMPTION)}</p>}
+      {titulado ? (
+        <details className="card-detalhes" data-testid="card-detalhes">
+          <summary>{t("Ver detalhes")}</summary>
+          {temperaturaLinhas}
+          {precos}
+        </details>
+      ) : (
+        precos
+      )}
     </div>
   );
 }

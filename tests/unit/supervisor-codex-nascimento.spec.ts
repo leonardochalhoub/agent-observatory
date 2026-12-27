@@ -40,6 +40,8 @@ test("registro Codex preserva identidade Sol; WORKER Codex Luna recebe despacho,
   const parsed = lerNascimentos(birth);
   expect(parsed[0]).toMatchObject({ motor: "codex", nome: "Sol", orca: "orca-test" });
   const { db } = await ingest(config(dir, { codex_roots: [codexDir], nascimentos: birth }));
+  // Metadado Orca sintético: o título do despacho vem do registro real da tarefa, indexado pelo dispatchId no pedido.
+  db.raw.prepare("INSERT INTO meta (key, value) VALUES ('orca', ?)").run(JSON.stringify({ items: [{ title: "Cartão Codex", dispatches: [{ ref: "ctx_ab12", latest: null, title: "", state: "working" }] }] }));
   const sol = listRuns(db).find((r) => r.externalId === "sol-session")!;
   const tree = runTree(db, sol.id);
   const card = tree.nodes.find((n) => n.externalId === "sol-session")!;
@@ -60,6 +62,7 @@ test("registro Codex preserva identidade Sol; WORKER Codex Luna recebe despacho,
   const workerMarkup = renderToStaticMarkup(createElement(AgentCard, { node: luna, subtreeRunning: false, inferida: false }));
   expect(workerMarkup).toContain("WORKER");
   expect(workerMarkup).toContain("Luna");
+  expect(workerMarkup).toContain("Cartão Codex");
   expect(workerMarkup).toMatch(/US\$|USD|\$/);
   expect(workerMarkup).toContain("em andamento");
   db.close();

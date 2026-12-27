@@ -259,6 +259,10 @@ body:has(main [popover]:popover-open) [popover]:popover-open, body:has(main [pop
 .agent-card .agente-nome { overflow-wrap: anywhere; }
 .agent-card .fonte-temperatura { font-size: 12px; }
 .agent-card .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 8px; }
+/* título curto do despacho: o mesmo texto no cartão e na caixa do grafo (a imagem copia a caixa) */
+.titulo-agente { overflow-wrap: anywhere; }
+/* controle de detalhes: altura fixa de 44 px nos dois motores, alvo de toque e texto centrado nela */
+.agent-card .card-detalhes > summary { min-height: 44px; line-height: 44px; cursor: pointer; }
 .judge-detail { max-width: 280px; background: var(--bg); border: 1px solid var(--accent); border-radius: 8px; padding: 8px; font-size: 12px; }
 .one-line { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 /* estado: esqueleto em cor sólida, sem animação; aviso de conexão discreto */
