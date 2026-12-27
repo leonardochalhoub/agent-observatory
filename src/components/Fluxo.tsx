@@ -106,6 +106,8 @@ const LINHAS: Trecho[] = [
 // a resposta: a caixa na raia Humano, acima de Implementa, e o trecho que sobe até ela (só quando a pergunta foi respondida)
 const RESPOSTA = { x0: 770, x1: 920, y: 13 };
 const TRECHO_RESPOSTA: Trecho = { cor: "gate", pontos: "845,116 845,96", de: "implementa", ate: "resposta" };
+// o desvio pedido → plano: a ligação que o registro prova sem passar por Spec nem por Aprova a spec (sem registro delas); passa no vão entre as duas linhas de caixas
+const desvio: Trecho = { cor: "humano", pontos: "319,95 319,106 689,106 689,116", de: "pedido", ate: "plano" };
 const IMPLEMENTA = FICHAS.findIndex((f) => f.id === "implementa");
 
 // onde o balão para em cada etapa: o canto de cima à direita da ficha, e a ordem no celular
@@ -268,7 +270,9 @@ export function Fluxo({ factory, percurso }: { factory?: string; percurso?: Perc
   const respostaEm = percurso?.situacao === "respondida" ? percurso.respostaEm : null;
   const respondida = respostaEm !== null;
   const brilha = percurso?.situacao === "andando";
-  const linhas = respondida ? [...LINHAS, TRECHO_RESPOSTA] : LINHAS;
+  // o desvio só existe no percurso e quando o registro prova pedido → plano; a resposta, quando a pergunta foi respondida
+  const comDesvio = percurso && ligacaoProvada(passos, "pedido", "plano") ? [desvio] : [];
+  const linhas = [...LINHAS, ...comDesvio, ...(respondida ? [TRECHO_RESPOSTA] : [])];
   const ultimo = passos.at(-1);
   const destino = respondida ? PARADAS.find((p) => p.id === "resposta") : PARADAS.find((p) => p.id === ultimo?.etapa);
   const estadoDe = (id: IdEtapa): EstadoNaEtapa | null => {
@@ -339,17 +343,21 @@ export function Fluxo({ factory, percurso }: { factory?: string; percurso?: Perc
     antes.current = { chave, id: destino.id, ...agora };
     const reduzido = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
     if (!anterior || anterior.chave !== chave || anterior.id === destino.id || reduzido) return;
-    if (getComputedStyle(balaoNaTela).position !== "absolute") {
+    // o balão anima só por um trecho direto de/para (uma seta ou o desvio); sem ele, só muda de lugar. No celular o desvio não conta: a coluna passaria sobre as caixas
+    const celular = getComputedStyle(balaoNaTela).position !== "absolute";
+    const direto = linhas.filter((l) => l.de === anterior.id && l.ate === destino.id && !(celular && l === desvio));
+    if (direto.length === 0) return;
+    if (celular) {
       // no celular o balão está em pé, na ordem da lista: só anima o transform do lugar anterior ao novo
       const dx = anterior.x - agora.x;
       const dy = anterior.y - agora.y;
       voo.current = [balaoNaTela.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: DURACAO_MS, easing: "ease-in-out" })];
       return;
     }
-    // no desenho, o balão percorre as setas do caminho; as faíscas seguem o mesmo trajeto com atraso
+    // no desenho, o balão percorre o trecho direto; as faíscas seguem o mesmo trajeto com atraso
     const de = PARADAS.find((p) => p.id === anterior.id);
     const ate = destino;
-    const caminho = de ? trajeto(linhas, de.id, ate.id) : [];
+    const caminho = de ? trajeto(direto, de.id, ate.id) : [];
     if (!de || caminho.length === 0) return;
     const largura = balaoNaTela.parentElement?.clientWidth ?? 0;
     const pontos = [[de.x1, de.y], ...caminho, [ate.x1, ate.y]];
@@ -450,16 +458,20 @@ export function Fluxo({ factory, percurso }: { factory?: string; percurso?: Perc
             )}
             {/* o traço entre caixas vizinhas, que no celular liga as fichas em pé; a ordem de cada um sai da ficha de cima */}
             {percurso &&
-              FICHAS.slice(0, -1).map((f, i) => (
-                <span
-                  key={`ligacao-${f.id}`}
-                  data-testid="percurso-ligacao"
-                  data-provado={ligacaoProvada(passos, f.id, FICHAS[i + 1]!.id) ? "sim" : "nao"}
-                  aria-hidden="true"
-                  className="fluxo-ligacao"
-                  style={ordem(ORDEM * i + 2)}
-                />
-              ))}
+              FICHAS.slice(0, -1).map((f, i) => {
+                // com a resposta, o traço de Implementa para Verifica não aparece: fica um só, de Implementa até a caixa da resposta
+                if (respondida && f.id === "implementa") return null;
+                return (
+                  <span
+                    key={`ligacao-${f.id}`}
+                    data-testid="percurso-ligacao"
+                    data-provado={ligacaoProvada(passos, f.id, FICHAS[i + 1]!.id) ? "sim" : "nao"}
+                    aria-hidden="true"
+                    className="fluxo-ligacao"
+                    style={ordem(ORDEM * i + 2)}
+                  />
+                );
+              })}
             {respondida && (
               <span
                 data-testid="percurso-ligacao"

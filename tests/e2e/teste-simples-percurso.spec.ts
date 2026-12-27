@@ -75,11 +75,11 @@ test("modo Tudo mostra os números; trocar o modo não muda a etapa aqui; etapa 
   await expect(percurso.getByTestId("fluxo-etapa-release")).not.toHaveAttribute("data-percurso");
   await expect(page.getByTestId("percurso-resposta")).toHaveText("Resposta registrada · 15:16:20");
   await expect(page.getByTestId("percurso-ultimo")).toHaveCount(0);
-  // B-2: as passagens na ordem real; só o trecho Plano → Implementa, que o registro prova, fica em destaque
+  // B-2: as passagens na ordem real; só os trechos que o registro prova ficam em destaque: o desvio Pedido → Plano (3 linhas), Plano → Implementa (1) e a resposta (1)
   await expect(percurso.locator('[data-passagem="1"]')).toHaveText("1");
   await expect(percurso.locator('[data-passagem="2"]')).toHaveText("2");
   await expect(percurso.locator('[data-passagem="3"]')).toHaveText("3");
-  await expect(percurso.locator('line[data-provado="sim"]')).toHaveCount(1);
+  await expect(percurso.locator('line[data-provado="sim"]')).toHaveCount(5);
   await expect(percurso.locator('line[data-provado="nao"]').first()).toHaveCSS("opacity", "0.25");
   await expect(percurso.getByTestId("fluxo-numero")).toHaveCount(0);
   await percurso.getByTestId("fluxo-etapa-plano").click();

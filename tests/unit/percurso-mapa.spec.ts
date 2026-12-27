@@ -1,9 +1,12 @@
 // percurso-mapa: a situação da pergunta, o trajeto no mapa e o que o Fluxo desenha em cada situação. Dados inventados.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Fluxo } from "../../src/components/Fluxo";
 import { situacaoDoMapa, trajeto, type PassoDaPergunta } from "../../src/lib/percurso";
+import { REPO } from "./helpers";
 
 const busca = vi.hoisted(() => ({ atual: {} as { data: unknown; falhou: boolean } }));
 vi.mock("../../src/components/data", () => ({
@@ -16,7 +19,7 @@ vi.mock("../../src/components/FactoryNoTopo", () => ({
 }));
 vi.mock("../../src/components/Sigla", () => ({ useSiglas: () => ({}), Sigla: () => null }));
 
-const IDS = ["pedido", "spec", "aprova", "plano", "implementa", "verifica", "evidencia", "pr", "release", "retorno"];
+const IDS = ["supervisor", "pedido", "spec", "aprova", "plano", "implementa", "verifica", "evidencia", "pr", "release", "retorno"];
 const ETAPAS = Object.fromEntries(IDS.map((id) => [id, { n: 0, parcial: false, itens: [] }]));
 
 beforeEach(() => {
@@ -43,6 +46,12 @@ const html = (p?: ReturnType<typeof percurso>) => renderToStaticMarkup(createEle
 // as tags de abertura que contêm a marca (atributo ou classe)
 const abertura = (h: string, marca: string) => h.match(new RegExp(`<[^>]*${marca}[^>]*>`))?.[0] ?? "";
 const tagsComAnel = (h: string) => (h.match(/<[^>]+>/g) ?? []).filter((tag) => /class="[^"]*\banel\b/.test(tag));
+const tagsCom = (h: string, marca: string) => (h.match(/<[^>]+>/g) ?? []).filter((tag) => tag.includes(marca));
+// a posição de cada peça no celular (a ordem do flex), e as coordenadas y de cada linha do desenho
+const ordemDa = (tag: string) => Number(tag.match(/order:(\d+)/)?.[1]);
+const linhasDoDesenho = (h: string) => h.match(/<line [^>]*>/g) ?? [];
+const sim = (h: string) => linhasDoDesenho(h).filter((tag) => tag.includes('data-provado="sim"'));
+const ys = (tag: string) => `${tag.match(/y1="([\d.]+)"/)?.[1]}>${tag.match(/y2="([\d.]+)"/)?.[1]}`;
 
 describe("situacaoDoMapa", () => {
   const em = "2026-12-26T15:00:00-03:00";
@@ -159,5 +168,57 @@ describe("Fluxo com percurso", () => {
     expect(h).not.toContain("percurso-balao");
     expect(h).not.toContain("percurso-respondida");
     expect(tagsComAnel(h)).toHaveLength(0);
+  });
+});
+
+describe("celular até 599 px: o anel fica na ficha", () => {
+  it("o CSS põe a ficha como relativa, sem position static: o anel gira dentro dela e não cresce até o palco", () => {
+    const css = readFileSync(join(REPO, "src/components/fluxo.css"), "utf8");
+    const inicio = css.indexOf("@media (max-width:599px){");
+    expect(inicio).toBeGreaterThan(-1);
+    const bloco = css.slice(inicio, css.indexOf("\n}", inicio));
+    const regra = bloco.match(/\.fluxo\.fluxo-percurso \.fluxo-no[^{]*\{([^}]*)\}/)?.[1] ?? "";
+    expect(regra).toContain("position:relative!important");
+    expect(regra).not.toContain("position:static");
+  });
+});
+
+describe("celular até 599 px: os traços em volta da resposta", () => {
+  it("andando: entre Implementa e Verifica há um traço", () => {
+    const h = html(percurso("andando"));
+    const implementa = ordemDa(abertura(h, 'data-testid="fluxo-etapa-implementa"'));
+    const verifica = ordemDa(abertura(h, 'data-testid="fluxo-etapa-verifica"'));
+    const entre = tagsCom(h, 'data-testid="percurso-ligacao"').map(ordemDa).filter((o) => o > implementa && o < verifica);
+    expect(entre).toHaveLength(1);
+  });
+
+  it("respondida: entre Implementa e Verifica há um só traço, e ele fica acima da caixa da resposta, não abaixo", () => {
+    const h = html(percurso("respondida"));
+    const implementa = ordemDa(abertura(h, 'data-testid="fluxo-etapa-implementa"'));
+    const resposta = ordemDa(abertura(h, 'data-testid="percurso-respondida"'));
+    const verifica = ordemDa(abertura(h, 'data-testid="fluxo-etapa-verifica"'));
+    const entre = tagsCom(h, 'data-testid="percurso-ligacao"').map(ordemDa).filter((o) => o > implementa && o < verifica);
+    expect(entre).toHaveLength(1);
+    expect(entre[0]).toBeLessThan(resposta);
+  });
+});
+
+describe("desvio pedido -> plano", () => {
+  it("com o plano provado, o desvio são três trechos no vão entre as caixas, em cor humana e provados", () => {
+    const h = html(percurso("andando"));
+    expect(sim(h).map(ys)).toEqual(expect.arrayContaining(["95>106", "106>106", "106>116"]));
+    expect(sim(h).filter((tag) => tag.includes("var(--fluxo-humano)"))).toHaveLength(3);
+    expect(sim(h)).toHaveLength(4); // o desvio (3) e plano -> implementa (1)
+  });
+
+  it("sem plano não há desvio: nenhuma linha fica provada", () => {
+    const h = html({ ...percurso("andando"), passos: [PASSOS[0]!] });
+    expect(sim(h)).toHaveLength(0);
+  });
+
+  it("sem a prop percurso não há desvio nem linha provada", () => {
+    const h = html();
+    expect(sim(h)).toHaveLength(0);
+    expect(h).not.toContain("data-provado");
   });
 });

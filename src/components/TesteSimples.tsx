@@ -49,7 +49,7 @@ export function TesteSimples() {
   const [atual, setAtual] = useState<RegistroTesteSimples | null>(null);
   const [aguardando, setAguardando] = useState(false);
   const [perguntaEnviada, setPerguntaEnviada] = useState("");
-  const [enviadaEm, setEnviadaEm] = useState(0);
+  const [idsAntes, setIdsAntes] = useState<string[]>([]);
   const [erro, setErro] = useState("");
   const cancelador = useRef<AbortController | null>(null);
 
@@ -67,9 +67,9 @@ export function TesteSimples() {
     return () => controller.abort();
   }, [idioma]);
 
-  // com envio em curso, o percurso é a pergunta enviada, desde a hora do envio (folga de 5 s), em qualquer estado menos "ocupado": ao concluir, a tela segue nela; sem envio, a mais recente que não está "ocupado" (ocupado nunca é o percurso)
+  // com envio em curso, o percurso é a pergunta enviada cujo id não estava no histórico antes do envio, em qualquer estado menos "ocupado": ao concluir, a tela segue nela; sem envio, a mais recente que não está "ocupado" (ocupado nunca é o percurso)
   const percursoRegistro = aguardando
-    ? historico.find((registro) => registro.pergunta === perguntaEnviada && registro.estado !== "ocupado" && Date.parse(registro.em) >= enviadaEm - 5_000) ?? null
+    ? historico.find((registro) => registro.pergunta === perguntaEnviada && registro.estado !== "ocupado" && !idsAntes.includes(registro.id)) ?? null
     : historico.find((registro) => registro.estado !== "ocupado") ?? (atual && atual.estado !== "ocupado" ? atual : null);
   // com envio em curso, relê o histórico a cada 2 s. Sem envio, só relê uma pergunta "em andamento" dentro do prazo: uma linha presa não faz a tela reler para sempre.
   const frescaEmAndamento = percursoRegistro?.estado === "em andamento" && Date.now() - Date.parse(percursoRegistro.em) <= PRAZO_EM_CURSO_MS;
@@ -94,7 +94,7 @@ export function TesteSimples() {
     cancelador.current = controller;
     setAguardando(true);
     setPerguntaEnviada(pergunta.trim());
-    setEnviadaEm(Date.now());
+    setIdsAntes(historico.map((registro) => registro.id));
     setErro("");
     const limite = window.setTimeout(() => controller.abort(), PRAZO_EM_CURSO_MS);
     try {
