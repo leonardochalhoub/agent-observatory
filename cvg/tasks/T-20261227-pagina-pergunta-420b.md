@@ -39,9 +39,9 @@ execution_backend: any
 signed_off: true
 signed_off_by: supervisor:Teo
 signed_off_at: 2026-12-27T17:29:57Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-27T17:50:27Z
 evidence_refs: []
 
 titulo: "Deixar a página Pergunte à Factory bem feita e mostrar o estado real"
@@ -50,6 +50,10 @@ tests:
     - tests/unit/teste-simples-orfa.spec.ts
     - tests/e2e/teste-simples-pagina.spec.ts
 signed_off_sig: hmac-sha256-v3:705d1b9b:5d5efcb2e299ef9c74b69d059565e916c131db58718b73da349193b815cd25e3
+accepted_tier: 1
+accepted_attempt_id: 9e57ab55-2acb-4085-8c37-ac6eb17fda78
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:5d5efcb2e299ef9c74b69d059565e916c131db58718b73da349193b815cd25e3
+acceptance_record_digest: sha256:d798007b535b61d3d78f451b49bcc1a21835c221ea31fbbbbecffa29f93a7322
 ---
 Papel: worker Lia | frontend-developer.
 
