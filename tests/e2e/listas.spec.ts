@@ -94,7 +94,7 @@ test("LT-2: o rodapé de cada lista é o total do cartão de origem, por períod
   }
 });
 
-test("LT-3: as partes da faixa abrem as horas; \"tempo só aberto\" não tem link e diz que não há lista; o \"–\" de bots com factory não tem link (B-2)", async ({ page, start }) => {
+test("LT-3: as partes da faixa abrem as horas; \"tempo só aberto\" não tem link e diz que não há lista; bots sem atividade com factory não têm link (B-2)", async ({ page, start }) => {
   const app = await comFactories(start);
   const f = await fabricaComTrabalho(app);
   await page.goto(app.url("/?periodo=mes"));
@@ -109,6 +109,34 @@ test("LT-3: as partes da faixa abrem as horas; \"tempo só aberto\" não tem lin
   await numeroDaParte(page, "agentes").getByRole("link").click();
   await expect(lista(page)).toBeVisible();
   await expect(rodape(page)).toContainText(/Total: (<\s?1|[\d.,]+) h/);
+});
+
+test("LT-15: A-5: cartões e listas pelo caminho normal reproduzem as mesmas horas e custos, com e sem factory", async ({ page, start }) => {
+  const app = await comFactories(start);
+  const f = await fabricaComTrabalho(app);
+  // Fixture sintética do app: duas sessões de agentes, duas conversas vinculadas e duas sem vínculo; os mesmos registros alimentam cartões e listas.
+  for (const factory of [null, f] as const) {
+    const sufixo = `?periodo=mes${factory ? `&factory=${factory}` : ""}`;
+    await page.goto(app.url(`/${sufixo}`));
+    const d = await app.json(`/api/dashboard${sufixo}`);
+    const esperado = factory ? d.porFactory[factory].origens : d.origens;
+    const pares = [["agentes", "agentes"], ["bots", "conversasVinculadas"], ["aberto", "semVinculo"]] as const;
+    for (const [id, parte] of pares) {
+      const link = numeroDaParte(page, id).getByRole("link");
+      if (parte === "semVinculo" && factory) {
+        await expect(link, "parcela sem vínculo é global e não leva factory").toHaveAttribute("href", /\/lista\/horas\?.*parte=semVinculo(?!.*factory=)/);
+      } else {
+        await expect(link, `${parte}: link do cartão`).toHaveAttribute("href", new RegExp(`/lista/horas\\?.*parte=${parte}`));
+      }
+      const href = await link.getAttribute("href");
+      await page.goto(app.url(href!));
+      await expect(rodape(page), `${factory ?? "todas"}/${parte} horas`).toContainText(String(Math.round(esperado[parte].ms / 3_600_000)));
+      await expect(rodape(page), `${factory ?? "todas"}/${parte} custo`).toContainText(String(esperado[parte].custoCentavos));
+      await page.goto(app.url(`/${sufixo}`));
+    }
+  }
+  await page.goto(app.url("/lista/horas?parte=bots&periodo=mes"));
+  await expect(lista(page)).toBeVisible(); // compatibilidade do endereço antigo
 });
 
 test("LT-4: \"Ver a fonte\" está em todo número com lista e é irmão do link, nunca filho dele (B-3)", async ({ page, start }) => {
