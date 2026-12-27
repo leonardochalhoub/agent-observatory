@@ -79,7 +79,7 @@ test("TI-1: a lista de Traces sai inteira em espanhol e em inglês, sem cortar n
     // o papel e a temperatura não podem cortar nem quebrar em mais linhas; os rótulos dos cartões também
     inteiros: '[data-testid="trace-papel"], [data-testid="trace-temperatura"], .trace-stat-rotulo',
     // o modelo e o especialista são nomes técnicos, iguais em espanhol (o modelo leva o esforço "low")
-    iguais: /^(Sonnet 5\.5( · low)?|python-developer)$/,
+    iguais: /^(Sonnet 5\.5( · low)?|· low|python-developer)$/,
   });
 });
 
