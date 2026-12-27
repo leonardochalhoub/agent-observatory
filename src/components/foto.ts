@@ -1,8 +1,10 @@
 // F37 imagem-arquitetura: monta a folha no DOM, tira a imagem e grava o arquivo. Tudo no navegador, sem rede nem servidor.
 // Texto de fora entra só por `textContent`; o HTML da folha vai ao SVG serializado, e o SVG vira PNG num canvas.
 import { blocoDeMetadados, escalaDaFoto, limpa, nomeDoArquivo } from "@/lib/foto";
-import { t, type Chave } from "@/lib/idioma";
+import { t, traduz, type Chave } from "@/lib/idioma";
+import type { Pausa, TempoDoGrupo } from "@/server/contas-tarefas";
 import type { Passo } from "@/server/recorte";
+import { contagem, dateTime, duration } from "./format";
 
 export type Situacao = { icone: string; texto: string; cor: string };
 /** Um texto da tabela com os seus valores: o mesmo que `t` recebe. */
@@ -16,6 +18,53 @@ export type Foto = { acima: string; titulo: string; situacao: Situacao; dados: D
 export function linhaAcima(passos: Passo[] | undefined, ...fim: Rotulo[]): string {
   const fabrica = passos?.find((p) => p.tipo === "factory" && p.href)?.nome;
   return ["Agent Observatory", ...(fabrica ? [fabrica] : []), ...fim.map(([chave, valores]) => t(chave, valores))].join(" · ");
+}
+
+/** O reinício mais recente da lista, em qualquer ordem; sem reinício, `null`. */
+export function reinicioMaisRecente(reinicios: string[] | null | undefined): string | null {
+  if (!reinicios?.length) return null;
+  return reinicios.reduce((maior, r) => (Date.parse(r) > Date.parse(maior) ? r : maior));
+}
+
+/** As pausas numa linha: "2 pausas: pergunta aberta do dono (20 min 00 s); sem registro (1 h 15 min)". */
+export function pausasDeTexto(pausas: Pausa[]): string {
+  if (!pausas.length) return contagem(0, "{n} pausa", "{n} pausas");
+  const lista = pausas.map((p) => `${traduz(p.motivo)} (${duration(p.duracaoMs)})`).join("; ");
+  return `${contagem(pausas.length, "{n} pausa", "{n} pausas")}: ${lista}`;
+}
+
+/** As linhas do tempo de um grupo, com os mesmos números da tela. Sem cobertura, "sem dado": nunca zero. */
+export function dadosDoTempo(tempo: TempoDoGrupo | null | undefined): Dado[] {
+  if (!tempo) return [];
+  const sem = t("sem dado");
+  return [
+    ["Trabalho", tempo.trabalhoMs === null ? sem : duration(tempo.trabalhoMs)],
+    ["Espera", tempo.esperaMs === null ? sem : duration(tempo.esperaMs)],
+    ["Agente-horas", tempo.agenteHorasMs === null ? sem : duration(tempo.agenteHorasMs)],
+    ["Pausas", tempo.pausas === null ? sem : pausasDeTexto(tempo.pausas)],
+    ["Último reinício", tempo.reinicios === null ? sem : tempo.reinicios.length === 0 ? t("nenhum") : dateTime(reinicioMaisRecente(tempo.reinicios))],
+  ];
+}
+
+/**
+ * Início, fim e decorrido do grupo, para o cabeçalho e a foto. Com o resumo do servidor, só ele vale (não mistura com os nós);
+ * sem resumo, o intervalo dos nós. Uma conta só: a tela e a exportação mostram os mesmos números.
+ */
+export function janelaDoGrupo(tempo: TempoDoGrupo | null | undefined, nos: { startedAt: string | null; endedAt: string | null }[]): { inicio: string | null; fim: string | null; ms: number | null } {
+  if (tempo) return { inicio: tempo.inicio, fim: tempo.fim, ms: tempo.decorridoMs };
+  const instantes = (v: (string | null)[]) => v.filter((x): x is string => !!x).sort((a, b) => Date.parse(a) - Date.parse(b));
+  const inicio = instantes(nos.map((n) => n.startedAt))[0] ?? null;
+  const fim = instantes(nos.map((n) => n.endedAt)).at(-1) ?? null;
+  return { inicio, fim, ms: inicio && fim ? Date.parse(fim) - Date.parse(inicio) : null };
+}
+
+/** Início, fim e duração do grupo no topo da foto. Sem resumo, a duração se chama "Duração", como antes. */
+export function dadosDaJanela({ inicio, fim, ms }: { inicio: string | null; fim: string | null; ms: number | null }, resumo: boolean): Dado[] {
+  return [
+    ["Início", inicio === null ? null : dateTime(inicio)],
+    ["Fim", fim === null ? null : dateTime(fim)],
+    [resumo ? "Decorrido" : "Duração", ms === null ? null : duration(ms)],
+  ];
 }
 
 /** Situações em que a imagem não muda mais: as outras levam o aviso de que é a daquele momento. */
