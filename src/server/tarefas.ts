@@ -1,11 +1,12 @@
 // F11: tarefas = itens do Orca. Cada despacho liga às execuções pelo `--dispatch-id` do preâmbulo do supervisor.
 import type { EstadoAgente } from "../lib/estado";
 import { papelDaPosicao, type Papel } from "../lib/papel";
+import { tempoDoGrupo, type TempoDoGrupo } from "./contas-tarefas";
 import type { OrcaItem, OrcaState } from "./adapters/orca";
 import { agoraDasTarefas, lerPassos, type Agora } from "./agora";
 import type { Db } from "./db";
 import { descendentesPorSpawn, estadosDe } from "./estados";
-import { alcance, clock, idDoDespacho, metricOfRuns, primeiroPedido, tituloDoDespacho, type Metric } from "./metrics";
+import { alcance, clock, comparacaoTempo, idDoDespacho, metricOfRuns, perguntasDasExecucoes, primeiroPedido, tituloDoDespacho, trechosDasExecucoes, vidasDasExecucoes, type FiltroComparacaoTempo, type Metric } from "./metrics";
 import { lePainel } from "./painel-arquivo";
 import type { QuemEsta } from "./quem-esta";
 import { FECHADOS, voltas } from "./volta";
@@ -393,6 +394,8 @@ export type DespachoArquitetura = Despacho & {
   ultimoEvento: string | null;
   /** o mesmo estado da caixa do supervisor (`runTree`); sem sessão, `null` */
   estadoAgente: EstadoAgente | null;
+  /** o tempo do despacho: a janela dele (início e fim do Orca) e o trabalho das sessões dentro dela; `total` segue com a vida das sessões */
+  tempo: TempoDoGrupo;
 };
 export interface Arquitetura {
   tarefa: TarefaComTotais;
@@ -404,7 +407,7 @@ export interface Arquitetura {
 }
 
 /** Um bloco por despacho (ordem de início), o total da tarefa e o passo em que a folha está; número desconhecido, `null`. */
-export function tarefaArquitetura(db: Db, numero: number): Arquitetura | null {
+export function tarefaArquitetura(db: Db, numero: number, filtroTempo: FiltroComparacaoTempo = { periodo: "6meses", factory: null }): Arquitetura | null {
   const base = tarefasDoOrca(db).find((t) => t.numero === numero);
   if (!base) return null;
   const agora = agoraDasTarefas(db, lerPassos().passos).get(numero) ?? null;
@@ -414,6 +417,8 @@ export function tarefaArquitetura(db: Db, numero: number): Arquitetura | null {
   const descendentes = descendentesPorSpawn(db, supervisores);
   const papel = new Map(supervisores.map((s): [number, Papel] => [s, papelDaPosicao({ juiz: false, executor: false, raiz: true, comFilhos: (descendentes.get(s) ?? []).length > 1, pai: null })]));
   const estados = estadosDe(db, supervisores, { agora: clock(), papel, descendentes });
+  // a comparação depende só da tarefa e do filtro: uma vez por resposta, dividida por todos os despachos dela
+  const comparacao = base.despachos.length ? comparacaoTempo(db, numero, filtroTempo) : null;
   const despachos = base.despachos.map((d): DespachoArquitetura => {
     const total = metricOfRuns(db, d.execucoes);
     const supervisor = d.execucoes[0] ?? null;
@@ -424,10 +429,18 @@ export function tarefaArquitetura(db: Db, numero: number): Arquitetura | null {
       total,
       ultimoEvento: total.endedAt,
       estadoAgente: supervisor === null ? null : (estados.get(supervisor) ?? null),
+      tempo: { ...tempoDoGrupo(trechosDasExecucoes(db, d.execucoes), janelaDoDespacho(d), vidasDasExecucoes(db, d.execucoes, clock()), perguntasDasExecucoes(db, d.execucoes)), comparacao },
     };
   });
   // a mesma soma de `tarefasComTotais`: cada sessão uma vez, mesmo que dois despachos a alcancem
   return { tarefa: { ...base, total: metricOfRuns(db, base.execucoes) }, despachos, agora, quem: null };
+}
+
+/** A janela do despacho em ms: início e fim do Orca; sem fim e ainda trabalhando, até agora. Sem a hora, `null`. */
+function janelaDoDespacho(d: Despacho): { inicio: number | null; fim: number | null } {
+  const inicio = d.inicio === null ? NaN : Date.parse(d.inicio);
+  const fim = d.fim !== null ? Date.parse(d.fim) : d.estado === "working" ? clock() : NaN;
+  return { inicio: Number.isFinite(inicio) ? inicio : null, fim: Number.isFinite(fim) ? fim : null };
 }
 
 /** Instantes ISO em ordem crescente; sem instante vai para o fim. */

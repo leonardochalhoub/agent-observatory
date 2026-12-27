@@ -277,5 +277,7 @@
   "Nenhum tipo de trabalho tem 8 partes neste período.": ["Ningún tipo de trabajo tiene 8 partes en este período.", "No type of work has 8 parts in this period."],
   "Barras de 0 a {max} min, contando as partes refeitas e sem a espera por vaga.": ["Barras de 0 a {max} min, contando las partes rehechas y sin la espera por turno.", "Bars from 0 to {max} min, counting redone parts and without the wait for a slot."],
   "Modelo do WORKER na primeira rodada do tipo: o que trabalhou de verdade.": ["Modelo del WORKER en la primera ronda del tipo: el que de verdad trabajó.", "WORKER model in the type's first round: the one that actually did the work."],
-  "{n} de {m} primeiras rodadas": ["{n} de {m} primeras rondas", "{n} of {m} first rounds"]
+  "{n} de {m} primeiras rodadas": ["{n} de {m} primeras rondas", "{n} of {m} first rounds"],
+  "Comparação com o mesmo grupo": ["Comparación con el mismo grupo", "Comparison with the same group"],
+  "Ver no Desempenho ›": ["Ver en Desempeño ›", "See in Performance ›"]
 }

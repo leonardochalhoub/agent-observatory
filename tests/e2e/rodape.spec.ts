@@ -35,12 +35,11 @@ const noFuso = (iso: string, ordem: "dm" | "md") => {
   return `${data}/${p.year} ${p.hour}:${p.minute}`;
 };
 
-test("B-3: versão, em construção e data em dd/mm/aaaa HH:mm no português, no fuso de São Paulo", async ({ browser, start }) => {
+test("B-3: nome da edição e data em dd/mm/aaaa HH:mm no português, no fuso de São Paulo", async ({ browser, start }) => {
   const app = await start();
   const page = await abrir(browser, app, 1248, 790, "/");
   const rodape = page.getByTestId("rodape");
-  await expect(rodape).toContainText(/v\d+\.\d+/);
-  await expect(rodape).toContainText("em construção");
+  await expect(rodape.locator(".rodape-versao > span").first()).toHaveText("0.7 - Revisão dos Mestres");
   const time = rodape.locator("time");
   await expect(time).toHaveText(`atualizado em ${noFuso((await time.getAttribute("datetime"))!, "dm")}`);
 });
@@ -52,7 +51,7 @@ test("B-3: em inglês a data sai em mm/dd/aaaa e os rótulos mudam", async ({ br
   const page = await ctx.newPage();
   await page.goto(app.url("/"));
   const rodape = page.getByTestId("rodape");
-  await expect(rodape).toContainText("under construction");
+  await expect(rodape.locator(".rodape-versao > span").first()).toHaveText("0.7 - Revisão dos Mestres");
   await expect(rodape).toContainText("Where the data comes from");
   const time = rodape.locator("time");
   await expect(time).toHaveText(`updated ${noFuso((await time.getAttribute("datetime"))!, "md")}`);
@@ -114,5 +113,39 @@ test("B-8: o texto cinza de 12 px tem contraste de 4,5:1 ou mais nos dois temas"
     };
     const [a, b] = [lum(cor), lum(fundo)].sort((x, y) => y - x);
     expect((a + 0.05) / (b + 0.05), scheme).toBeGreaterThanOrEqual(4.5);
+  }
+});
+
+test("RV-3: nome português da edição e altura nos três idiomas e nas duas telas", async ({ browser, start }) => {
+  const app = await start();
+  const idiomas = [
+    { codigo: "pt", origem: "De onde vêm os dados", data: "atualizado em", ordem: "dm" },
+    { codigo: "es", origem: "De dónde vienen los datos", data: "actualizado el", ordem: "dm" },
+    { codigo: "en", origem: "Where the data comes from", data: "updated", ordem: "md" },
+  ] as const;
+  const telas = [
+    { width: 1272, height: 649, rodape: 49 },
+    { width: 390, height: 844, rodape: 133 },
+  ];
+  for (const idioma of idiomas) {
+    for (const tela of telas) {
+      const ctx = await browser.newContext({ viewport: { width: tela.width, height: tela.height } });
+      try {
+        await ctx.addCookies([{ name: "obs-idioma-escolhido", value: idioma.codigo, url: app.url("/") }]);
+        const page = await ctx.newPage();
+        await page.goto(app.url("/"));
+        const rodape = page.getByTestId("rodape");
+        const versao = rodape.locator(".rodape-versao > span").first();
+        await expect(versao).toHaveText("0.7 - Revisão dos Mestres");
+        const nome = rodape.locator('.rodape-versao [lang="pt-BR"]');
+        await expect(nome).toContainText("Revisão dos Mestres");
+        await expect(rodape.getByRole("link", { name: idioma.origem })).toBeVisible();
+        const time = rodape.locator("time");
+        await expect(time).toHaveText(`${idioma.data} ${noFuso((await time.getAttribute("datetime"))!, idioma.ordem)}`);
+        expect((await rodape.boundingBox())!.height, idioma.codigo).toBe(tela.rodape);
+      } finally {
+        await ctx.close();
+      }
+    }
   }
 });

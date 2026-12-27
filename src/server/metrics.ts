@@ -10,7 +10,7 @@ import { bucketKey, formatDateTime, periodRange, type Bucket, type PeriodKey } f
 import { orcaParadoDesde } from "../lib/fontes";
 import { comHora } from "../lib/titulo";
 import { agoraDaSessao, lerPassos, type Agora } from "./agora";
-import { duracaoUnida, papeisDasArvores, resumoDaMedida, trechosDe, type Medida, type SessaoDoPapel, type Trecho } from "./contas-tarefas";
+import { duracaoUnida, papeisDasArvores, resumoDaMedida, tempoDoGrupo, trechosDe, type Medida, type SessaoDoPapel, type TempoDoGrupo, type Trecho } from "./contas-tarefas";
 import type { Db } from "./db";
 import { estadosDe, folhasEmTeste } from "./estados";
 import { donasDe, factoryDaTarefa, SEM_FACTORY, SEM_NOME } from "./factories";
@@ -18,7 +18,11 @@ import { injected, labelOf, repoOf } from "./label";
 import { loadPrices, priceCall, type PriceTable } from "./pricing";
 import { papeisDoGrafo } from "./papeis";
 import { redact } from "./redact";
-import { execucoesDaTarefa, type Tarefa } from "./tarefas";
+import { execucoesDaTarefa, tarefasDoOrca, type Tarefa } from "./tarefas";
+import { comecosDe, lerFatos, linhasDaCoorte, recorteDaCoorte } from "./tempo-coorte";
+import { relogioPorTarefa } from "./relogio";
+import { medidas } from "../lib/medidas";
+import type { Periodo } from "./dashboard";
 import type { Billing, Provider, Source, Tokens } from "./types";
 
 export interface Metric {
@@ -703,7 +707,60 @@ export function lastEffort(list: Call[]): string | null {
   return com.length ? com[com.length - 1]!.effort : null;
 }
 
-export function runTree(db: Db, rootRunId: number): { root: number; nodes: Node[]; edges: Edge[]; groups: Group[]; total: Metric; totalRuns: number[]; judges: Metric; agora: Agora[] | null } {
+/**
+ * Trechos de trabalho das execuções `ids`: os instantes de cada uma (usage e event) pelo `trechosDe`, mais cada
+ * chamada–resultado (mesmo `ref` na mesma execução), que conta mesmo quando passa do limite de pausa. Sem registro, `[]`.
+ */
+export function trechosDasExecucoes(db: Db, ids: number[]): Trecho[] {
+  if (!ids.length) return [];
+  const porRun = new Map<number, number[]>();
+  const anota = (id: number, ts: string | null) => {
+    const t = Date.parse(ts ?? "");
+    if (!Number.isFinite(t)) return;
+    const lista = porRun.get(id);
+    if (lista) lista.push(t);
+    else porRun.set(id, [t]);
+  };
+  for (const u of rows(db, `SELECT run_id, ts FROM usage WHERE run_id IN (${marks(ids)})`, ...ids)) anota(u.run_id, u.ts);
+  const chamadas = new Map<string, number>();
+  const pares: Trecho[] = [];
+  for (const e of rows(db, `SELECT run_id, ts, type, ref FROM event WHERE run_id IN (${marks(ids)}) ORDER BY id`, ...ids)) {
+    anota(e.run_id, e.ts);
+    const t = Date.parse(e.ts ?? "");
+    if (e.ref === null || !Number.isFinite(t)) continue;
+    const chave = `${e.run_id}|${e.ref}`;
+    if (e.type === "tool_call") {
+      if (!chamadas.has(chave)) chamadas.set(chave, t);
+    } else if (e.type === "tool_result") {
+      const ini = chamadas.get(chave);
+      if (ini !== undefined && t >= ini) {
+        pares.push([ini, t]);
+        chamadas.delete(chave);
+      }
+    }
+  }
+  return [...[...porRun.values()].flatMap((instantes) => trechosDe(instantes)), ...pares];
+}
+
+/** Início e fim de cada execução de `ids` (ms), para o agente-horas: uma ativa, sem fim, vai até `agora`. Sem início, não entra. */
+export function vidasDasExecucoes(db: Db, ids: number[], agora: number): Trecho[] {
+  if (!ids.length) return [];
+  return rows(db, `SELECT started_at, ended_at FROM run WHERE id IN (${marks(ids)})`, ...ids).flatMap((r): Trecho[] => {
+    const [a, b] = [Date.parse(r.started_at ?? ""), r.ended_at ? Date.parse(r.ended_at) : agora];
+    return Number.isFinite(a) && Number.isFinite(b) && b >= a ? [[a, b]] : [];
+  });
+}
+
+/** Janelas em que o dono foi perguntado (`AskUserQuestion`, do tool_call ao tool_result do mesmo ref) nas execuções `ids`. */
+export function perguntasDasExecucoes(db: Db, ids: number[]): Trecho[] {
+  if (!ids.length) return [];
+  return rows(db, `SELECT tc.ts AS de, tr.ts AS ate FROM event tc JOIN event tr ON tr.run_id = tc.run_id AND tr.ref = tc.ref AND tr.type = 'tool_result' WHERE tc.type = 'tool_call' AND tc.name = 'AskUserQuestion' AND tc.ref IS NOT NULL AND tc.run_id IN (${marks(ids)})`, ...ids).flatMap((l): Trecho[] => {
+    const [a, b] = [Date.parse(l.de ?? ""), Date.parse(l.ate ?? "")];
+    return Number.isFinite(a) && Number.isFinite(b) && b >= a ? [[a, b]] : [];
+  });
+}
+
+export function runTree(db: Db, rootRunId: number, filtroTempo: { periodo: Periodo | "intervalo"; factory: string | null; intervalo?: { from: string; to: string } } = { periodo: "6meses", factory: null }): { root: number; nodes: Node[]; edges: Edge[]; groups: Group[]; total: Metric; totalRuns: number[]; judges: Metric; agora: Agora[] | null; tempo: TempoDoGrupo } {
   const outgoing = db.raw.prepare("SELECT from_id, to_id, kind, evidence, inferred, origin_removed FROM edge WHERE from_id = ? ORDER BY to_id, kind");
   const edges: Edge[] = [];
   const ids = new Set([rootRunId]);
@@ -783,7 +840,53 @@ export function runTree(db: Db, rootRunId: number): { root: number; nodes: Node[
   });
   // o total e a fonte dele usam as mesmas execuções: handoff fica de fora dos dois
   const totalRuns = reach(rootRunId, judges);
-  return { root: rootRunId, nodes, edges, groups, total: sum(totalRuns), totalRuns, judges: metric([...judges].flatMap((x) => byRun.get(x) ?? []), spans), agora };
+  // o tempo da árvore: do 1º trabalho das execuções do total até o fim delas (uma ativa vai até agora); sem trabalho, nulo
+  const doTotal = new Set(totalRuns);
+  const noTotal = base.filter((n) => doTotal.has(n.id));
+  const finais = noTotal.flatMap((n) => (n.endedAt ? [Date.parse(n.endedAt)] : [])).filter(Number.isFinite);
+  const fim = noTotal.some((n) => n.status === "running") ? clock() : finais.length ? Math.max(...finais) : null;
+  const tempo = tempoDoGrupo(trechosDasExecucoes(db, totalRuns), { inicio: null, fim }, vidasDasExecucoes(db, totalRuns, clock()), perguntasDasExecucoes(db, totalRuns));
+  const tarefas = tarefasDoOrca(db);
+  const referencia = tarefas.find((t) => t.execucoes.some((id) => totalRuns.includes(id)));
+  if (referencia) tempo.comparacao = comparacaoTempo(db, referencia.numero, filtroTempo);
+  return { root: rootRunId, nodes, edges, groups, total: sum(totalRuns), totalRuns, judges: metric([...judges].flatMap((x) => byRun.get(x) ?? []), spans), agora, tempo };
+}
+
+export type FiltroComparacaoTempo = { periodo: Periodo | "intervalo"; factory: string | null; intervalo?: { from: string; to: string } };
+
+/**
+ * Mesma coorte que a aba Desempenho, pela seleção de tempo-coorte.ts (sem chamar `desempenho()`); cada tarefa contribui com o par
+ * produzido pela conta temporal compartilhada.
+ * Sem cache: cada chamada refaz a coorte. Caminho de volta, se a medida pedir: cache por banco, com limite e expiração, sem SUM(id).
+ */
+export function comparacaoTempo(db: Db, numero: number, filtro: FiltroComparacaoTempo = { periodo: "6meses", factory: null }): TempoDoGrupo["comparacao"] {
+  const todas = tarefasDoOrca(db);
+  const referencia = todas.find((t) => t.numero === numero);
+  if (!referencia) return null;
+  const { peloProjeto: dona } = donasDe(db);
+  const factory = factoryDaTarefa(referencia, dona);
+  const factoryFiltro = filtro.factory ?? (factory === SEM_FACTORY ? null : factory);
+  const agora = new Date(clock());
+  const relogios = relogioPorTarefa(db, agora.getTime(), comecosDe(lerFatos().fatos));
+  const linhas = linhasDaCoorte(recorteDaCoorte(todas, factoryFiltro, (t) => factoryDaTarefa(t, dona)), relogios, periodRange(filtro.periodo, agora, filtro.intervalo), agora);
+  if (!linhas.some((l) => l.numero === numero)) return null;
+  const pares = linhas.flatMap((tarefa) => {
+    const runsDaTarefa = tarefa.execucoes;
+    if (!runsDaTarefa.length) return [];
+    const fins = rows(db, `SELECT ended_at FROM run WHERE id IN (${marks(runsDaTarefa)})`, ...runsDaTarefa);
+    const fim = fins.some((r) => r.ended_at === null) ? clock() : Math.max(...fins.map((r) => Date.parse(r.ended_at ?? "")).filter(Number.isFinite));
+    if (!Number.isFinite(fim)) return [];
+    const tempo = tempoDoGrupo(trechosDasExecucoes(db, runsDaTarefa), { inicio: null, fim }, vidasDasExecucoes(db, runsDaTarefa, clock()), perguntasDasExecucoes(db, runsDaTarefa));
+    return tempo.trabalhoMs !== null && tempo.trabalhoMs > 0 && tempo.esperaMs !== null ? [{ trabalhoMs: tempo.trabalhoMs, esperaMs: tempo.esperaMs }] : [];
+  });
+  if (pares.length < 8) return null;
+  const trabalho = medidas(pares.map((p) => p.trabalhoMs));
+  const espera = medidas(pares.map((p) => p.esperaMs));
+  if (!trabalho || !espera) return null;
+  const url = new URLSearchParams({ periodo: filtro.periodo });
+  if (filtro.periodo === "intervalo" && filtro.intervalo) { url.set("from", filtro.intervalo.from); url.set("to", filtro.intervalo.to); }
+  if (factoryFiltro) url.set("factory", factoryFiltro);
+  return { casos: pares.length, mediana: { trabalhoMs: trabalho.mediana, esperaMs: espera.mediana }, p90: trabalho.p90 === null || espera.p90 === null ? null : { trabalhoMs: trabalho.p90, esperaMs: espera.p90 }, p99: trabalho.p99 === null || espera.p99 === null ? null : { trabalhoMs: trabalho.p99, esperaMs: espera.p99 }, href: `/desempenho?${url.toString()}` };
 }
 
 /**

@@ -17,6 +17,7 @@ const TABELA: [string, string, string][] = [
   ["/tarefas/10", "/tareas/10", "/tasks/10"],
   ["/tipos-de-tarefas", "/tipos-de-tareas", "/task-types"],
   ["/vigia", "/vigia", "/watcher"],
+  ["/teste-simples", "/teste-simples", "/teste-simples"],
   ["/agile", "/agile", "/agile"],
   ["/agile/epicos/horta", "/agile/epicas/horta", "/agile/epics/horta"],
   ["/factories", "/factories", "/factories"],

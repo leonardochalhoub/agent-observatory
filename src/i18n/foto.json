@@ -14,7 +14,14 @@
   "Equipe": ["Equipo", "Team"],
   "Projeto": ["Proyecto", "Project"],
   "Situação": ["Estado", "Status"],
+  "Tempo do despacho": ["Tiempo del despacho", "Dispatch time"],
+  "Duração das execuções": ["Duración de las ejecuciones", "Runs duration"],
   "grupo {n} de {total}": ["grupo {n} de {total}", "group {n} of {total}"],
   "1 agente": ["1 agente", "1 agent"],
-  "{n} agentes": ["{n} agentes", "{n} agents"]
+  "{n} agentes": ["{n} agentes", "{n} agents"],
+  "Trabalho": ["Trabajo", "Work"],
+  "Espera": ["Espera", "Waiting"],
+  "Agente-horas": ["Agente-horas", "Agent-hours"],
+  "Pausas": ["Pausas", "Pauses"],
+  "Último reinício": ["Último reinicio", "Last restart"]
 }

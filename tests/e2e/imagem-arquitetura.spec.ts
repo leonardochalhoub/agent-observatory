@@ -129,10 +129,32 @@ test("IA-4: os dados da execução estão escritos no topo, com os números da t
   await expect(folha.locator(".foto-acima")).toHaveText("Agent Observatory · Factory Horta do Bairro · Tarefa Canteiro novo · Execução");
   await expect(folha.locator(".foto-titulo .foto-nome")).toHaveText(titulo);
   await expect(folha.locator(".foto-titulo .foto-etiqueta")).toHaveText(/^\s*✓ Concluído\s*$/);
-  const [inicio, duracao] = tempo.split(" · ");
+  const [inicioComRotulo, fimComRotulo, duracaoComRotulo] = tempo.split(" · ");
+  const inicio = inicioComRotulo!.replace(/^Início real: /, "");
+  const fim = fimComRotulo!.replace(/^Fim: /, "");
+  const duracao = duracaoComRotulo!.replace(/^Decorrido: /, "");
   const [tokens, custo] = [/^([\d.]+) tokens/.exec(total)![1], /Equivalente em API: (.+)$/s.exec(total)![1]!.trim()];
-  const esperado = [["Projeto", projeto], ["Início", inicio], ["Duração", duracao], ["Equivalente em API", custo], ["Total de tokens", tokens], ["Equipe", "1 SUPERVISOR · 6 WORKERS · 2 JUÍZES"]];
-  expect(await dados(folha)).toEqual(esperado);
+  const base = [["Projeto", projeto], ["Início", inicio], ["Fim", fim], ["Decorrido", duracao], ["Equivalente em API", custo], ["Total de tokens", tokens]];
+  const tela = (id: string) => page.getByTestId(id).innerText();
+  const pausaRows = await page.locator('[data-testid="cab-cartao-tempo"] ul').first().locator("li").allTextContents();
+  const pausaTexto = pausaRows.map((row) => {
+    const partes = row.split(" · ");
+    return `${partes.at(-1)} (${partes.at(-2)})`;
+  }).join("; ");
+  const nPausas = pausaRows.length;
+  const reinicio = (await tela("cab-reinicio")).replace(/\s*i\s*$/, "").replace(/^Último reinício: /, "");
+  const tempos = [
+    ["Trabalho", (await tela("cab-trabalho")).replace(/^Trabalho: /, "")],
+    ["Espera", (await tela("cab-espera")).replace(/^Espera: /, "")],
+    ["Agente-horas", (await tela("cab-agente-horas")).replace(/^Agente-horas: /, "")],
+    ["Pausas", `${nPausas} ${nPausas === 1 ? "pausa" : "pausas"}${pausaTexto ? `: ${pausaTexto}` : ""}`],
+    ["Último reinício", reinicio],
+  ];
+  const valoresDaFoto = await dados(folha);
+  expect(valoresDaFoto.slice(0, 6)).toEqual(base);
+  expect(valoresDaFoto.slice(6, 11)).toEqual(tempos);
+  const equipeEsperada = ["Equipe", "1 SUPERVISOR · 6 WORKERS · 2 JUÍZES"];
+  expect(valoresDaFoto.at(-1)).toEqual(equipeEsperada);
   await expect(folha.locator(".foto-ligacao"), "cada tipo de ligação uma vez").toHaveText(["delegou", "retorno", "avaliação"]);
   // o pé: quando a imagem foi tirada, no horário de São Paulo; situação final não leva o aviso
   const pe = (await folha.locator(".foto-pe").innerText()).trim();
@@ -144,7 +166,7 @@ test("IA-4: os dados da execução estão escritos no topo, com os números da t
   expect(png.campo("dc:title")).toBe(titulo);
   const comentario = png.campo("exif:UserComment")!;
   expect(png.campo("dc:description")).toBe(comentario);
-  for (const [nome, valor] of esperado) expect(comentario).toContain(`${nome}: ${valor}`);
+  for (const [nome, valor] of [...base, ...tempos, equipeEsperada]) expect(comentario).toContain(`${nome}: ${valor}`);
   for (const texto of ["Factory Horta do Bairro", "Situação: Concluído", pe, page.url()]) expect(comentario).toContain(texto);
   expect(png.campo("xmp:CreatorTool")).toBe("Agent Observatory");
   expect(png.campo("xmp:CreateDate"), "a mesma hora do pé, com o fuso escrito").toMatch(new RegExp(`^${y}-${m}-${d}T${hm}:\\d\\d-03:00$`));
@@ -187,7 +209,7 @@ test("IA-6: numa tarefa com vários supervisores, o botão do que está à vista
   await expect(folha.locator(".foto-acima")).toHaveText("Agent Observatory · Factory Horta do Bairro · Tarefa Canteiro novo · grupo 2 de 3");
   await expect(folha.locator(".foto-titulo .foto-nome")).toHaveText("Etapa sintética 2");
   await expect(folha.locator(".foto-titulo .foto-etiqueta")).toHaveText(/^\s*✓ Concluído\s*$/);
-  expect(await dados(folha)).toEqual([["Bot", "bot-a"], ["Início", "22/12/2026 09:00:00"], ["Duração", "5 min 00 s"], ["Equivalente em API", "≈ US$ 2,50"], ["Total de tokens", "1 mi"], ["Equipe", "1 SUPERVISOR · 5 WORKERS"]]);
+  expect(await dados(folha)).toEqual([["Bot", "bot-a"], ["Início", "22/12/2026 09:00:00"], ["Duração das execuções", "5 min 00 s"], ["Equivalente em API", "≈ US$ 2,50"], ["Total de tokens", "1 mi"], ["Equipe", "1 SUPERVISOR · 5 WORKERS"]]);
   await expect(folha.locator(".foto-painel")).toHaveCount(0);
   expect(await folha.locator(".react-flow__node").count()).toBe(6);
   expect((await caixas(folha.locator("svg").first())).length).toBe(6);

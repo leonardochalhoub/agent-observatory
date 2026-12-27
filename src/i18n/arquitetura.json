@@ -466,5 +466,24 @@
   "Atual": [
     "Actual",
     "Current"
-  ]
+  ],
+  "Trabalho: {tempo}": ["Trabajo: {tempo}", "Work: {tempo}"],
+  "Espera: {tempo}": ["Espera: {tempo}", "Waiting: {tempo}"],
+  "Agente-horas: {tempo}": ["Agente-horas: {tempo}", "Agent-hours: {tempo}"],
+  "Pausas: {n}": ["Pausas: {n}", "Pauses: {n}"],
+  "{n} pausa": ["{n} pausa", "{n} pause"],
+  "{n} pausas": ["{n} pausas", "{n} pauses"],
+  "Último reinício: {quando}": ["Último reinicio: {quando}", "Last restart: {quando}"],
+  "Detalhes das pausas": ["Detalles de las pausas", "Pause details"],
+  "Detalhes dos reinícios": ["Detalles de los reinicios", "Restart details"],
+  "Reinícios (UTC−3)": ["Reinicios (UTC−3)", "Restarts (UTC−3)"],
+  "mais recente": ["el más reciente", "most recent"],
+  "Trabalho deste grupo: {razao}× a mediana": ["Trabajo de este grupo: {razao}× la mediana", "This group's work: {razao}× the median"],
+  "Mediana trabalho: {tempo}": ["Mediana de trabajo: {tempo}", "Median work: {tempo}"],
+  "Mediana espera: {tempo}": ["Mediana de espera: {tempo}", "Median waiting: {tempo}"],
+  "p90 trabalho: {tempo}": ["p90 trabajo: {tempo}", "p90 work: {tempo}"],
+  "p99 trabalho: {tempo}": ["p99 trabajo: {tempo}", "p99 work: {tempo}"],
+  "p90 espera: {tempo}": ["p90 espera: {tempo}", "p90 waiting: {tempo}"],
+  "p99 espera: {tempo}": ["p99 espera: {tempo}", "p99 waiting: {tempo}"],
+  "Comparação com o mesmo grupo: sem dado, o painel ainda não calcula essa comparação.": ["Comparación con el mismo grupo: sin dato, el panel todavía no calcula esa comparación.", "Comparison with the same group: no data, the panel does not compute this comparison yet."]
 }
