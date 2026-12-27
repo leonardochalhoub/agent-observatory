@@ -31,6 +31,10 @@ execution_backend: any
 evidence_refs: []
 tests:
   na: "TSP-U1, TSD-U3 e tests/unit/teste-simples-orca.spec.ts são pré-fornecidos e fora da escrita; eval_1 executa os três sem alteração."
+signed_off: true
+signed_off_by: dono:item-360:e5211
+signed_off_at: 2026-12-27T02:58:03Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:ffc8f6952df201b9f578138fe777eaeb83e1f1ee2cd935bf9caee2efd21696db
 ---
 Papel: worker Lia | especialista-dados-ts.
 
