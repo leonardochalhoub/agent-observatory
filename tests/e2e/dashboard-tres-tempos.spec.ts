@@ -376,7 +376,11 @@ test("TD-5 A-4 explicação abre por clique e teclado, fecha com Esc e restaura 
   await cena(page, { dashboard: (p) => tresFalso(p) });
   await page.setViewportSize({ width: 1272, height: 649 });
   await page.goto(app.url("/"));
-  await expect(titulo(page)).toContainText("Tempo dos agentes");
+  await expect(titulo(page)).toHaveText("Tempo dos agentes · 679");
+  await expect(page.getByTestId("indicadores")).toHaveAttribute("aria-busy", "false");
+  await expect(page.getByTestId("indicador-execucoes").locator(".indicador-numero")).toHaveText("1.491");
+  await expect(page.getByTestId("quadro")).toHaveAttribute("aria-busy", "false");
+  await expect(page.getByTestId("quadro-cartao").first()).toBeVisible();
   const quadroTopo = () => page.evaluate(() => document.querySelector('[data-testid="quadro"]')!.getBoundingClientRect().top);
   const topoAntes = await quadroTopo();
   await explica(page).click();
@@ -410,7 +414,7 @@ test("TD-5 A-4 explicação abre por clique e teclado, fecha com Esc e restaura 
 test("TD-6 A-4 espanhol e inglês traduzem parcelas e preservam contraste (A-4, B-6)", async ({ browser, start }) => {
   const app = await start();
   const casos = [
-    { i: "es", cor: "light", rotulos: ["agents trabajando · cuesta ≈ US$ 546,00", "conversaciones", "tiempo solo abierto · no cuesta"], ajuda: "Explicar los tres tiempos", usos: "tú hablando con los bots, un bot hablando con otro, automatizaciones y otros usos sin factory" },
+    { i: "es", cor: "light", rotulos: ["agentes trabajando · cuesta ≈ US$ 546,00", "conversaciones", "tiempo solo abierto · no cuesta"], ajuda: "Explicar los tres tiempos", usos: "tú hablando con los bots, un bot hablando con otro, automatizaciones y otros usos sin factory" },
     { i: "en", cor: "dark", rotulos: ["agents working · costs ≈ US$ 546.00", "conversations", "open time only · costs nothing"], ajuda: "Explain the three times", usos: "you talking to the bots, a bot talking to another, automations and other uses without a factory" },
   ] as const;
   for (const { i, cor, rotulos, ajuda, usos } of casos) {
