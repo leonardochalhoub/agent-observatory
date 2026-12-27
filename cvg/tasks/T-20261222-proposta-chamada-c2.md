@@ -18,7 +18,7 @@ touches_paths:
 creates_paths:
   - src/app/api/agile/proposta/route.ts
 source_note: "F18a proposta-chamada-c2"
-created: 2026-12-27T09:54:46Z
+created: 2026-12-27T09:56:00Z
 tags: []
 owner: (none)
 priority: P1
@@ -46,6 +46,11 @@ Papel: worker chamada | especialista-dados-ts.
 
 ## Pedido do dono
 P1 · Leo, 27/12/2026, chat do Professor: "vai trazer Specs, e se uma spec tiver tarefas grande demais para serem apenas Histórias ou Sub-Histórias, a AI ajuda a decidir Quais Épicos podem ser criados, em que ordem, para executar as tarefas de forma ótima." R-6, literalmente: "A chamada **DEVE** ir ao modelo sem nenhuma ferramenta, sem servidor MCP, sem configuração do projeto e em pasta vazia, com limite de tempo, cancelamento, um pedido por vez e o custo registrado; **NÃO DEVE** abrir agente do Orca nem pedir chave paga nova." D-4: "texto pedindo para o modelo ignorar ordens não é proteção; a proteção é ele não ter ferramenta."
+
+## Ciclo anterior
+- causa: erro TS2769 no tipo de ambiente para execFile
+- correcao: adaptar tipo sem novas variáveis e testar tipos no eval
+- skill: task-architect
 
 ## Goal
 Ligar a rota POST à execução sem ferramentas da proposta, com limites explícitos de origem, JSON e tamanho, sem alterar tela nem persistir proposta. Entrada aceita somente `{ spec }`; catálogo vem da árvore no servidor, projetado para `CatalogoAgile` (`id`, `titulo`, `resumo`), e a função `proporDecomposicao` valida a saída antes de responder.
