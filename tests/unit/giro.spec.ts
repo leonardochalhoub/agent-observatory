@@ -191,3 +191,30 @@ test("G-14 a rota mostra o giro sem fim recente como 'em andamento' e o antigo c
   expect(giros.find((g: { id: string }) => g.id === "g-andando").estado).toBe("em andamento");
   expect(giros.find((g: { id: string }) => g.id === "g-velho").estado).toBe("falhou");
 });
+// Acrescentar ao FIM de tests/unit/giro.spec.ts (G-15). readFileSync já vem importado de "node:fs".
+// Reusa: roda, agente, htmlDoGiro.
+
+test("G-15 o HTML do giro leva o logo de src/app/icon.svg inline, sem recurso externo", async () => {
+  const svg = readFileSync(join(process.cwd(), "src/app/icon.svg"), "utf8");
+  const { giro } = await roda(agente());
+  const html = htmlDoGiro(giro);
+
+  // cabeçalho com a marca: svg inline (aria-hidden) e o nome do app
+  const cabecalho = html.match(/<header class="marca">[\s\S]*?<\/header>/)?.[0] ?? "";
+  expect(cabecalho).toContain("<svg");
+  expect(cabecalho).toContain('viewBox="0 0 32 32"');
+  expect(cabecalho).toContain('aria-hidden="true"');
+  expect(cabecalho).toContain("Agent Observatory");
+  expect(html).toContain('class="marca"');
+  expect(html).toContain('viewBox="0 0 32 32"');
+
+  // cada desenho do icon.svg (atributo d) aparece no HTML
+  const desenhos = [...svg.matchAll(/\sd="([^"]*)"/g)].map((m) => m[1]!);
+  expect(desenhos.length).toBeGreaterThan(0);
+  for (const d of desenhos) expect(html).toContain(`d="${d}"`);
+
+  // documento sozinho: nenhum src, href ou url( para recurso externo (o xmlns do svg não conta)
+  const semXmlns = html.replace(/xmlns="[^"]*"/g, "");
+  expect(semXmlns).not.toMatch(/\s(src|href)=/);
+  expect(semXmlns).not.toContain("url(");
+});
