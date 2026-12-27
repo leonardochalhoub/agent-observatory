@@ -91,6 +91,7 @@ a.abre::after { content: ""; position: absolute; inset: 0; border-radius: var(--
 .tempo-numero button.num { font: inherit; color: inherit; }
 .tempo-unidade { font-size: 12px; line-height: 16px; font-weight: 400; color: var(--color-muted); }
 .tempo-nome { order: 1; flex: 1 1 100%; font-size: 12px; line-height: 16px; font-weight: 400; color: var(--color-muted); }
+.tempo-fonte { position: absolute; top: 8px; right: 44px; z-index: 1; color: var(--color-muted); font-size: 12px; line-height: 16px; text-decoration: underline; text-underline-offset: 2px; }
 
 /* o "?" tem 24 px, no canto de cima à direita; abaixo de 1200 px o alvo de toque é de 44 px: o pseudo-elemento parte de dentro
    da borda (22 px), então inset -11px dá 22 + 22 = 44 px (com -10px seria 42) */

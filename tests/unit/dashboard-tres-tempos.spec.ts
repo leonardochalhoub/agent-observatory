@@ -3,7 +3,7 @@
 // Funções novas: `tresTempos` (src/lib/tempos.ts) e `trabalhoDeAgente` (src/server/tokenomics.ts).
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
-import { tresTempos } from "../../src/lib/tempos";
+import { custosEmCentavos, tresTempos } from "../../src/lib/tempos";
 import { dashboard } from "../../src/server/dashboard";
 import { donasDe, SEM_FACTORY, type Declaracao } from "../../src/server/factories";
 import { finops } from "../../src/server/metrics";
@@ -61,6 +61,15 @@ function consultas(db: any, rodar: () => void): number {
 }
 
 describe("dashboard-tres-tempos: a conta dos três tempos (B-2, B-3, B-4, B-7, B-12)", () => {
+  test("TD-U0 arredonda custos por parcela e fecha no total em centavos, sem tirar uma parte do total", () => {
+    const total = 1_234_567_890;
+    const agentes = 987_654_321;
+    const bots = total - agentes;
+    const partes = custosEmCentavos(total, agentes, bots);
+    expect(partes).toEqual({ agentes: 990_000_000, bots: 240_000_000 });
+    expect(partes!.agentes + partes!.bots).toBe(Math.round(total / 10_000_000) * 10_000_000);
+    expect(custosEmCentavos(total, null, bots)).toBeNull();
+  });
   test("TD-U1 soma em horas inteiras: as três colunas somam o total arredondado; sem dado e negativo não viram número", () => {
     // 120,4 h de total, 40,2 h de agentes, 10,4 h de bots. Arredondados: 120, 40, 10. Só aberto = 120 − 40 − 10 = 70. Soma: 40 + 10 + 70 = 120. Trabalho = 40 + 10 = 50.
     expect(tresTempos(120.4 * H, 40.2 * H, 10.4 * H)).toEqual({ agentes: 40, bots: 10, aberto: 70, trabalho: 50 });

@@ -28,3 +28,17 @@ export function tresTempos(totalMs: number | null, agentesMs: number | null, bot
   const trabalho = agentes === null ? null : agentes + (bots ?? 0);
   return { agentes, bots, aberto: aberto === null || aberto < 0 ? null : aberto, trabalho };
 }
+
+/** Arredonda as duas parcelas do custo para centavos e distribui o resto para que elas fechem no total exibido. */
+export function custosEmCentavos(totalNano: number | null, agentesNano: number | null, botsNano: number | null): { agentes: number; bots: number } | null {
+  if (totalNano === null || agentesNano === null || botsNano === null) return null;
+  const unidade = 10_000_000; // nano-dólares por centavo
+  const valores = [agentesNano / unidade, botsNano / unidade];
+  const bases = valores.map(Math.floor);
+  const alvo = Math.round(totalNano / unidade);
+  let faltam = alvo - bases[0]! - bases[1]!;
+  if (faltam < 0 || faltam > 2) return null;
+  const ordem = valores.map((v, i) => ({ i, fracao: v - bases[i]! })).sort((a, b) => b.fracao - a.fracao);
+  for (let i = 0; i < faltam; i++) bases[ordem[i]!.i]!++;
+  return { agentes: bases[0]! * unidade, bots: bases[1]! * unidade };
+}

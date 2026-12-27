@@ -2,7 +2,6 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { t } from "@/lib/idioma";
 import { tresTempos } from "@/lib/tempos";
 import { horasDePessoa, int, NO_DATA, usd } from "./format";
-import { VerAFonte, type Source } from "./Provenance";
 
 /** Os números da faixa, em ms (o total e as partes). `null` quando falta o dado; zero de verdade quando não houve execução. */
 export interface DadosDaFaixa {
@@ -15,20 +14,13 @@ export interface DadosDaFaixa {
   daFactory: boolean;
 }
 
-/** De onde vem cada número, para a janela "Ver a fonte". */
-export interface FontesDaFaixa {
-  agentes: Source;
-  bots: Source;
-  aberto: Source;
-}
-
 /** Endereço da lista de cada parte; sem ele, o número não é link (o "tempo só aberto" não tem lista). */
 export interface ListasDaFaixa {
   agentes?: string;
   bots?: string;
 }
 
-function Parte({ id, valor, texto, nome, fonte, carregando, lista, semLista }: { id: "agentes" | "bots" | "aberto"; valor: number | null; texto?: string; nome: string; fonte?: Source; carregando: boolean; lista?: string; semLista?: boolean }) {
+function Parte({ id, valor, texto, nome, carregando, lista, semLista }: { id: "agentes" | "bots" | "aberto"; valor: number | null; texto?: string; nome: string; carregando: boolean; lista?: string; semLista?: boolean }) {
   // sem dado: a palavra no lugar do número e sem a unidade; carregando: a barra no lugar, na mesma geometria
   let numero: ReactNode;
   if (carregando) numero = <span className="esqueleto" aria-hidden="true" />;
@@ -41,13 +33,12 @@ function Parte({ id, valor, texto, nome, fonte, carregando, lista, semLista }: {
       {!carregando && valor !== null && <span className="tempo-unidade">h</span>}
       <span className="tempo-nome">{nome}</span>
       {semLista && !carregando && valor !== null && <span className="nota-sem-lista">{t("sem lista com este número ainda")}</span>}
-      {fonte && !carregando && valor !== null && <VerAFonte src={fonte} id={id} />}
     </div>
   );
 }
 
 /** A faixa "Tempo dos agentes": o total e as três partes numa linha, com o "?" que explica (B-1 a B-16). */
-export function TempoDosAgentes({ dados, fontes, listas = {} }: { dados: DadosDaFaixa | null; fontes: FontesDaFaixa | null; listas?: ListasDaFaixa }) {
+export function TempoDosAgentes({ dados, custoAgentes, listas = {} }: { dados: DadosDaFaixa | null; custoAgentes: number | null; listas?: ListasDaFaixa }) {
   const carregando = dados === null;
   const [aberta, setAberta] = useState(false);
   const ajuda = useRef<HTMLDivElement>(null);
@@ -86,6 +77,11 @@ export function TempoDosAgentes({ dados, fontes, listas = {} }: { dados: DadosDa
         ].filter((p): p is { id: string; horas: number } => p.horas !== null && p.horas > 0)
       : [];
   // o custo do FinOps no rótulo (B-3); sem custo calculado diz por que falta, e carregando não mostra valor
+  const nomeDosAgentes = carregando
+    ? t("agentes trabalhando")
+    : custoAgentes === null
+      ? t("agentes trabalhando · custo não calculado")
+      : t("agentes trabalhando · custa {usd}", { usd: usd(custoAgentes) });
   const nomeDosBots = daFactory
     ? t("fora das factories · só no total")
     : custo === null
@@ -101,10 +97,11 @@ export function TempoDosAgentes({ dados, fontes, listas = {} }: { dados: DadosDa
         {carregando ? <span className="esqueleto" aria-hidden="true" /> : horasDePessoa(tres?.trabalho ?? null)}
       </h2>
       <div className="tempo-partes">
-        <Parte id="agentes" valor={tres?.agentes ?? null} nome={t("agentes trabalhando")} fonte={fontes?.agentes} carregando={carregando} lista={listas.agentes} />
-        <Parte id="bots" valor={tres?.bots ?? null} texto={daFactory ? "–" : undefined} nome={nomeDosBots} fonte={daFactory ? undefined : fontes?.bots} carregando={carregando} lista={daFactory ? undefined : listas.bots} />
-        <Parte id="aberto" valor={tres?.aberto ?? null} nome={t("tempo só aberto · não custa")} fonte={fontes?.aberto} carregando={carregando} semLista />
+        <Parte id="agentes" valor={tres?.agentes ?? null} nome={nomeDosAgentes} carregando={carregando} lista={listas.agentes} />
+        <Parte id="bots" valor={tres?.bots ?? null} texto={daFactory ? "–" : undefined} nome={nomeDosBots} carregando={carregando} lista={daFactory ? undefined : listas.bots} />
+        <Parte id="aberto" valor={tres?.aberto ?? null} nome={t("tempo só aberto · não custa")} carregando={carregando} semLista />
       </div>
+      {!carregando && listas.agentes && <a className="tempo-fonte" data-testid="fonte-tempos" href={listas.agentes}>{t("Ver a fonte")}</a>}
       <div className="tempo-ajuda" ref={ajuda} onMouseEnter={() => setAberta(true)} onMouseLeave={() => setAberta(false)}>
         <button
           ref={botao}

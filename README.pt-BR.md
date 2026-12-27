@@ -119,11 +119,11 @@ Os seus números serão outros. `ignoradas` são linhas que o painel não entend
 | `No such built-in module: node:sqlite` | O Node é antigo. Atualize |
 | Tudo zero | As pastas não têm sessões ou o caminho está errado. Confira `claude_projects` e `codex_roots` na seção Usar outras pastas |
 
-💡 **Quer ver o painel cheio sem usar os seus dados?** Gere as sessões inventadas numa pasta nova e leia só elas. No passo 5, repita `OBS_CONFIG` e `OBS_DB` na frente do comando.
+💡 **Quer ver o painel cheio sem usar os seus dados?** Gere as sessões inventadas numa pasta nova e leia só elas. No passo 5, repita `OBS_CONFIG`, `OBS_DB` e `OBS_AGILE` na frente do comando.
 
 ```bash
 npx tsx tests/fixtures/make.ts /tmp/loja-aurora
-OBS_CONFIG=/tmp/loja-aurora/observatory.json OBS_DB=/tmp/loja-aurora/obs.db npm run ingest
+OBS_CONFIG=/tmp/loja-aurora/observatory.json OBS_DB=/tmp/loja-aurora/obs.db OBS_AGILE=/tmp/loja-aurora/agile npm run ingest
 ```
 
 ### 4. Compilar 🧱
@@ -299,6 +299,7 @@ No botão de três pontos, no fim da barra, ficam as páginas que não cabem nel
 - 🧩 **Tipos de Tarefas**: quanto leva, custa e testa cada tipo de tarefa e de etapa, e o que fica fora do normal?
 - 🔗 **Linhagem**: de onde vem cada tabela e coluna, e como se ligam.
 - 👁️ **Vigia**: o que o Vigia fez, analisou e propôs no período, com as ordens observadas, o custo das chamadas e as propostas.
+- 🧪 **Teste Simples**: faça uma pergunta pelo fluxo atual da Factory e veja a resposta e os tempos.
 
 ### Dentro de uma tarefa e de um trace
 

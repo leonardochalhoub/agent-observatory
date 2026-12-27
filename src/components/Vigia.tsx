@@ -281,13 +281,17 @@ export function Vigia({ quadroFalhou = false }: { quadroFalhou?: boolean }) {
           <span className="vigia-quadro-texto">{t("Atualização do quadro: tentando de novo")}</span>
         </span>
       )}
+      {/* o nome do botão é o texto visível; a ação de abrir os detalhes fica na descrição */}
+      <span id={`${id}-detalhes`} className="sr-only">
+        {t("Ver detalhes")}
+      </span>
       <button
         ref={dados}
         type="button"
         className="vg-dados"
         aria-expanded={aberto}
         aria-controls={aberto ? `${id}-cartao` : undefined}
-        aria-label={t("Vigia: {custo} hoje, modelo {modelo}. Ver detalhes", { custo: dinheiro(custo?.hoje ?? null), modelo: modelo ?? t(NO_DATA) })}
+        aria-describedby={`${id}-detalhes`}
         onClick={() => {
           if (!leitura) return;
           abriuPeloBotao.current = true;
