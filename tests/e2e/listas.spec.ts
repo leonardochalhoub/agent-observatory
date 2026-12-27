@@ -94,7 +94,7 @@ test("LT-2: o rodapé de cada lista é o total do cartão de origem, por períod
   }
 });
 
-test("LT-3: as partes da faixa abrem as horas; \"tempo só aberto\" não tem link e diz que não há lista; bots sem atividade com factory não têm link (B-2)", async ({ page, start }) => {
+test("LT-3: partes com lista abrem horas; aberto nunca tem link e bots sem atividade com factory não têm link (B-2)", async ({ page, start }) => {
   const app = await comFactories(start);
   const f = await fabricaComTrabalho(app);
   await page.goto(app.url("/?periodo=mes"));
@@ -114,24 +114,29 @@ test("LT-3: as partes da faixa abrem as horas; \"tempo só aberto\" não tem lin
 test("LT-15: A-5: cartões e listas pelo caminho normal reproduzem as mesmas horas e custos, com e sem factory", async ({ page, start }) => {
   const app = await comFactories(start);
   const f = await fabricaComTrabalho(app);
-  // Fixture sintética do app: duas sessões de agentes, duas conversas vinculadas e duas sem vínculo; os mesmos registros alimentam cartões e listas.
   for (const factory of [null, f] as const) {
-    const sufixo = `?periodo=mes${factory ? `&factory=${factory}` : ""}`;
+    const query = new URLSearchParams({ periodo: "mes", ...(factory ? { factory } : {}) });
+    const sufixo = `?${query}`;
     await page.goto(app.url(`/${sufixo}`));
     const d = await app.json(`/api/dashboard${sufixo}`);
-    const esperado = factory ? d.porFactory[factory].origens : d.origens;
-    const pares = [["agentes", "agentes"], ["bots", "conversasVinculadas"], ["aberto", "semVinculo"]] as const;
-    for (const [id, parte] of pares) {
-      const link = numeroDaParte(page, id).getByRole("link");
-      if (parte === "semVinculo" && factory) {
-        await expect(link, "parcela sem vínculo é global e não leva factory").toHaveAttribute("href", /\/lista\/horas\?.*parte=semVinculo(?!.*factory=)/);
-      } else {
-        await expect(link, `${parte}: link do cartão`).toHaveAttribute("href", new RegExp(`/lista/horas\\?.*parte=${parte}`));
-      }
+    const esperado = d.origens;
+    await expect(bloco(page, "aberto").getByRole("link")).toHaveCount(0);
+    const pares = [["agentes", "agentes"], ["conversas", "conversas"], ["total", "total"], ["semVinculo", "semVinculo"]] as const;
+    for (const [parte, card] of pares) {
+      const link = page.getByTestId(`tempo-${card}`).getByRole("link");
+      await expect(link, `${parte}: link do cartão`).toHaveAttribute("href", new RegExp(`/lista/horas\\?.*parte=${parte}`));
+      const params = new URL(app.url(await link.getAttribute("href")!)).searchParams;
+      expect(params.get("periodo")).toBe("mes");
+      if (parte === "semVinculo" && factory) expect(params.has("factory")).toBe(false);
+      else expect(params.get("factory")).toBe(factory);
       const href = await link.getAttribute("href");
       await page.goto(app.url(href!));
-      await expect(rodape(page), `${factory ?? "todas"}/${parte} horas`).toContainText(String(Math.round(esperado[parte].ms / 3_600_000)));
-      await expect(rodape(page), `${factory ?? "todas"}/${parte} custo`).toContainText(String(esperado[parte].custoCentavos));
+      const parcela = parte === "conversas" && !factory
+        ? { ms: d.origens.conversasVinculadas.ms + d.origens.semVinculo.ms, custoCentavos: d.origens.conversasVinculadas.custoCentavos + d.origens.semVinculo.custoCentavos }
+        : esperado[parte];
+      await expect(rodape(page), `${factory ?? "todas"}/${parte} horas`).toContainText(String(Math.round(parcela.ms / 3_600_000)));
+      const fmt = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "USD" }).format(parcela.custoCentavos / 100);
+      await expect(rodape(page), `${factory ?? "todas"}/${parte} custo`).toContainText(fmt);
       await page.goto(app.url(`/${sufixo}`));
     }
   }
