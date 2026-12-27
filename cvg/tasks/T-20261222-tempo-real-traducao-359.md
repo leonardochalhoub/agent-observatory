@@ -37,9 +37,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/tempo-real-traducao359.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Leo
+signed_off_at: 2026-12-27T03:16:31Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:f22d28fd3bd78065ed56ec3992003d08200deab0132824e4dec213708d804cff
 ---
 Papel: worker traducao | agentspec:architect:genai-architect.
 
