@@ -11,7 +11,7 @@
         "epoch_change"
       ]
     },
-    "epoch": "T-20261222-tempo-real-comparativo-359@7c0d0bf60afc",
+    "epoch": "T-20261222-tempo-real-comparativo-359@e3756d63bca9",
     "grants": [
       {
         "capability": "fs.read",
@@ -303,7 +303,7 @@
     "id": "T-20261222-tempo-real-comparativo-359",
     "spec_ref": {
       "path": "cvg/tasks/T-20261222-tempo-real-comparativo-359.md",
-      "sha256": "7c0d0bf60afcc7b8a0ab9621c7e6ac44ff035876719af9d66a62a20c5b6396b2"
+      "sha256": "e3756d63bca9db819eac61c3bae6b06918854c25367b03dbf3fa68a5c5335547"
     }
   },
   "topology": {

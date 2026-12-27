@@ -4,7 +4,7 @@
 
 - **Spec (canonical):** `cvg/tasks/T-20261222-tempo-real-comparativo-359.md`
 - **Contract:** `cvg/execution/T-20261222-tempo-real-comparativo-359/execution-profile.yaml`
-- **Epoch:** `T-20261222-tempo-real-comparativo-359@7c0d0bf60afc`
+- **Epoch:** `T-20261222-tempo-real-comparativo-359@e3756d63bca9`
 - **Project conventions:** `CLAUDE.md` (read it once; it is the router)
 
 ## Goal
