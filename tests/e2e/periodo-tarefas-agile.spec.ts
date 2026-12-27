@@ -116,8 +116,8 @@ test("PT-7 (B-6, A-5): no quadro de Agile só a coluna Concluída muda com o per
 test("PT-8 (B-7): a 1248 × 790 o grupo Período cabe numa linha na faixa e um clique em Mais páginas abre o menu", async ({ page, start }) => {
   const app = await start();
   await abre(page, app.url("/tarefas"));
-  const grupo = (await naFaixa(page, "pt").boundingBox())!;
-  expect(grupo.height).toBeLessThanOrEqual(40);
+  const grupo = naFaixa(page, "pt");
+  await expect.poll(async () => (await grupo.boundingBox())?.height ?? Infinity).toBeLessThanOrEqual(40);
   await page.getByRole("button", { name: /^Mais páginas/ }).click();
   await expect(page.locator("#mais-paginas")).toBeVisible();
 });

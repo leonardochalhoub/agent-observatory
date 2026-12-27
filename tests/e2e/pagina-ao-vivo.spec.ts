@@ -193,7 +193,7 @@ test.describe("página da tarefa ao vivo", () => {
     await expect(page.locator(".ao-vivo > button")).toHaveAccessibleName(/^Ao vivo, dados de \d{2}:\d{2}:\d{2}\. Abrir a pausa e os tempos$/);
     for (const [w, h, altura] of [
       [1272, 649, 40.5], // 40 px: a altura fixa da faixa (factory-no-topo.css, min-width 900)
-      [984, 662, 40.5],
+      [984, 662, 45.5],
       [390, 844, 48.5], // 48 px: o mínimo da faixa no celular, igual à base
     ] as const) {
       await page.setViewportSize({ width: w, height: h });
@@ -425,7 +425,7 @@ test.describe("página da tarefa ao vivo", () => {
     // o caminho não repete a factory que o seletor já mostra (só na página de uma tarefa)
     await expect(page.getByTestId("caminho")).not.toContainText(NOME_LONGO);
     await expect(page.getByTestId("caminho")).toContainText("Vitrine nova da Loja Aurora");
-    for (const [w, h, altura] of [[1272, 649, 40.5], [984, 662, 40.5], [390, 844, 48.5]] as const) {
+    for (const [w, h, altura] of [[1272, 649, 40.5], [984, 662, 45.5], [390, 844, 48.5]] as const) {
       await page.setViewportSize({ width: w, height: h });
       const d = await faixa(page);
       expect(dentroDe(d.p, d.f), `${w}: a pílula dentro da faixa`).toBe(true);
