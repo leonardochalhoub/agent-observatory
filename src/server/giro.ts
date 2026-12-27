@@ -1,7 +1,9 @@
 // Giro completo (item 427): a volta mínima pela esteira, só com registros medidos. Nada real aqui.
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { loadPrices, priceCall, type PriceTable } from "./pricing";
 
 export const ETAPAS = ["pedido", "spec", "aprova", "plano", "implementa", "verifica", "evidencia", "pr", "release"] as const;
@@ -307,6 +309,22 @@ export function resumeGiros(registros: RegistroDaEtapa[]): GiroResumo[] {
 const escapa = (texto: string) => texto.replace(/[&<>"']/g, (c) => ESCAPES[c]!);
 const valor = (v: number | null) => (v === null ? SEM_REGISTRO : String(v));
 
+// colunas da linha do tempo; cada célula leva o nome da coluna em data-rotulo, para a tabela virar blocos no celular
+const COLUNAS = ["Estado", "Tempo (ms)", "Papel e especialista", "Modelo", "Chamadas", "Tokens", "Custo (US$)"] as const;
+
+function somaDosAgentes(giro: GiroResumo): { tokens: number | null; chamadas: number | null } {
+  const agentes = giro.etapas.flatMap((e) => (e.agente ? [e.agente] : []));
+  if (agentes.length === 0) return { tokens: null, chamadas: null };
+  const tokensDe = (a: UsoDoAgente) => [a.tokens.entrada, a.tokens.escritaCurta, a.tokens.escritaLonga, a.tokens.leitura, a.tokens.saida];
+  const tokens = agentes.every((a) => tokensDe(a).every((n) => typeof n === "number"))
+    ? agentes.reduce((soma, a) => soma + tokensDe(a).reduce<number>((x, n) => x + (n ?? 0), 0), 0)
+    : null;
+  const chamadas = agentes.every((a) => typeof a.chamadas === "number")
+    ? agentes.reduce((soma, a) => soma + (a.chamadas ?? 0), 0)
+    : null;
+  return { tokens, chamadas };
+}
+
 function linhaDaEtapa(e: EtapaResumo): string {
   const a = e.agente;
   const sem = DE_AGENTE.includes(e.id) ? SEM_REGISTRO : "—";
@@ -347,45 +365,113 @@ function registrosDoPrERelease(giro: GiroResumo): string {
   return `<h2>PR e release simulados</h2>\n<dl>\n${itens.map(([nome, valor]) => `<dt>${nome}</dt><dd>${valor}</dd>`).join("\n")}\n</dl>`;
 }
 
+/** A marca do app: o desenho de src/app/icon.svg (o da barra do painel), inline e com aria-hidden; o nome em texto é o que se lê. */
+function marcaDoApp(): string {
+  const svg = readFileSync(join(process.cwd(), `src/app/icon.svg`), "utf8").trim();
+  return svg.replace(/^<svg /, `<svg class="marca-icone" aria-hidden="true" focusable="false" `);
+}
+
+// o relatório é um arquivo sozinho: as cores são deste arquivo (não lê os tokens do app), com variáveis próprias no escuro
+const ESTILO = `
+:root { color-scheme: light dark; --fundo: #f7f6f2; --cartao: #ffffff; --texto: #1c1b19; --suave: #5b5852; --borda: #d8d4c8; --destaque: #1f5f8b; --falha: #9b1c1c; }
+@media (prefers-color-scheme: dark) { :root { --fundo: #161615; --cartao: #1f1e1c; --texto: #efeee9; --suave: #b3afa4; --borda: #3d3b36; --destaque: #8cc4ea; --falha: #ff9b9b; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fundo); color: var(--texto); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { display: grid; gap: 24px; max-width: 960px; margin: 0 auto; padding: 24px 16px 40px; overflow-wrap: anywhere; }
+h1 { margin: 0; font-size: 1.25rem; font-weight: 650; }
+h2 { margin: 0 0 8px; font-size: 1.125rem; }
+p { margin: 0; }
+.marca { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+.marca-icone { width: 32px; height: 32px; flex: none; }
+.resultado { display: grid; gap: 8px; padding: 20px 24px; background: var(--cartao); border: 1px solid var(--borda); border-radius: 16px; }
+.saida { font-size: clamp(2.25rem, 8vw, 3.5rem); font-weight: 800; line-height: 1.05; color: var(--destaque); }
+.meta { color: var(--suave); }
+.numeros { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 0; }
+.numeros div { padding: 14px 16px; background: var(--cartao); border: 1px solid var(--borda); border-radius: 12px; }
+.numeros dt { color: var(--suave); font-size: .8125rem; }
+.numeros dd { margin: 4px 0 0; font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.parcial { font-size: .75rem; font-weight: 600; color: var(--suave); }
+table { width: 100%; border-collapse: collapse; background: var(--cartao); border: 1px solid var(--borda); border-radius: 12px; font-variant-numeric: tabular-nums; }
+th, td { padding: 10px 12px; border-bottom: 1px solid var(--borda); text-align: left; vertical-align: top; }
+thead th { font-size: .8125rem; font-weight: 600; color: var(--suave); }
+tbody th { font-weight: 600; white-space: nowrap; }
+tr.total th, tr.total td { border-top: 2px solid var(--texto); border-bottom: 0; font-weight: 700; }
+.simulados dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; margin: 0; }
+.simulados dd { margin: 0; }
+.nota, .rodape { color: var(--suave); font-size: .8125rem; }
+.rodape dl { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; }
+.rodape dd { margin: 0; }
+.rodape dt { font-weight: 600; }
+@media (max-width: 640px) {
+  thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  table, tbody, tr, th, td { display: block; width: 100%; }
+  table { background: none; border: 0; }
+  tr { margin-bottom: 12px; padding: 10px 12px; background: var(--cartao); border: 1px solid var(--borda); border-radius: 12px; }
+  th, td { padding: 4px 0; border: 0; }
+  tbody th { padding-bottom: 6px; font-size: 1rem; white-space: normal; }
+  td { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 8px; }
+  td::before { color: var(--suave); font-size: .8125rem; }
+  td:nth-child(2)::before { content: "Estado"; }
+  td:nth-child(3)::before { content: "Tempo (ms)"; }
+  td:nth-child(4)::before { content: "Papel e especialista"; }
+  td:nth-child(5)::before { content: "Modelo"; }
+  td:nth-child(6)::before { content: "Chamadas"; }
+  td:nth-child(7)::before { content: "Tokens"; }
+  td:nth-child(8)::before { content: "Custo (US$)"; }
+  .numeros dd { font-size: 1.25rem; }
+}
+`;
+
 export function htmlDoGiro(giro: GiroResumo): string {
   const verificou = giro.etapas.find((e) => e.id === "verifica")?.estado === "feita";
   const resultado = verificou
     ? `<p class="saida">${escapa(SPEC_DO_GIRO.saida)}</p>`
-    : "<p>A saída esperada não foi obtida.</p>";
-  // giro que não chegou ao fim: o total é só o que foi medido
-  const rotuloTotal = giro.estado === "concluido" ? "Total" : "Total (parcial)";
-  const total = `<tr><th scope="row">${rotuloTotal}</th><td>${escapa(giro.estado)}</td><td>${escapa(String(giro.totalMs))}</td><td></td><td></td><td></td><td></td><td>${escapa(giro.totalUsd === null ? SEM_REGISTRO : giro.totalUsd.toFixed(6))}</td></tr>`;
+    : `<p>A saída esperada não foi obtida.</p>`;
+  // giro que não chegou ao fim: cada número é só o que foi medido, e aparece marcado como parcial
+  const concluiu = giro.estado === "concluido";
+  const parcial = concluiu ? "" : ` <small class="parcial">parcial</small>`;
+  const medido = (texto: string | null) => (texto === null ? SEM_REGISTRO : `${escapa(texto)}${parcial}`);
+  const soma = somaDosAgentes(giro);
+  const rotuloTotal = concluiu ? "Total" : "Total (parcial)";
+  const total = `<tr class="total"><th scope="row">${rotuloTotal}</th><td>${escapa(giro.estado)}</td><td>${giro.totalMs}</td><td></td><td></td><td>${valor(soma.chamadas)}</td><td>${valor(soma.tokens)}</td><td>${giro.totalUsd === null ? SEM_REGISTRO : giro.totalUsd.toFixed(6)}</td></tr>`;
+  const numeros = [
+    ["Tempo total", medido(`${giro.totalMs} ms`)],
+    ["Custo total", medido(giro.totalUsd === null ? null : `US$ ${giro.totalUsd.toFixed(6)}`)],
+    ["Tokens", medido(soma.tokens === null ? null : String(soma.tokens))],
+    ["Chamadas", medido(soma.chamadas === null ? null : String(soma.chamadas))],
+  ].map(([rotulo, texto]) => `<div><dt>${rotulo}</dt><dd>${texto}</dd></div>`).join("\n");
   return `<!doctype html>
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Giro ${escapa(giro.id)}</title>
-<style>
-body { font-family: system-ui, sans-serif; margin: 2rem; line-height: 1.4; }
-table { border-collapse: collapse; }
-th, td { border: 1px solid; padding: 0.3rem 0.5rem; text-align: left; vertical-align: top; }
-.saida { font-size: 2rem; font-weight: bold; }
-</style>
+<style>${ESTILO}</style>
 </head>
 <body>
+<main>
+<header class="marca">${marcaDoApp()}<span>Agent Observatory</span></header>
 <h1>Giro de teste</h1>
+<section class="resultado">
 ${resultado}
-<dl>
-<dt>Id</dt><dd>${escapa(giro.id)}</dd>
-<dt>Palavra</dt><dd>${escapa(giro.palavra)}</dd>
-<dt>Data</dt><dd>${escapa(giro.em)}</dd>
-<dt>Estado</dt><dd>${escapa(giro.estado)}</dd>
+<p class="meta">Palavra <strong>${escapa(giro.palavra)}</strong> · estado <strong>${escapa(giro.estado)}</strong></p>
+</section>
+<dl class="numeros">
+${numeros}
 </dl>
 <table>
-<thead><tr><th>Etapa</th><th>Estado</th><th>Tempo (ms)</th><th>Papel e especialista</th><th>Modelo</th><th>Chamadas</th><th>Tokens</th><th>Custo (US$)</th></tr></thead>
+<thead><tr><th scope="col">Etapa</th>${COLUNAS.map((c) => `<th scope="col">${escapa(c)}</th>`).join("")}</tr></thead>
 <tbody>
 ${giro.etapas.map(linhaDaEtapa).join("\n")}
 ${total}
 </tbody>
 </table>
+<section class="simulados">
 ${registrosDoPrERelease(giro)}
-<p>PR e release são simulados: nada foi aberto nem publicado.</p>
+</section>
+<p class="nota">PR e release são simulados: nada foi aberto nem publicado.</p>
+<footer class="rodape"><dl><dt>Id</dt><dd>${escapa(giro.id)}</dd><dt>Data</dt><dd>${escapa(giro.em)}</dd></dl></footer>
+</main>
 </body>
 </html>
 `;
