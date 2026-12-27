@@ -325,7 +325,7 @@ function ambiente(): NodeJS.ProcessEnv {
  */
 function rodaClaude(cwd: string, pedido: PedidoSimulado, signal: AbortSignal | undefined): Promise<string> {
   return new Promise((resolve, reject) => {
-    const filho = execFile(BIN, ARGUMENTOS, { cwd, env: ambiente(), shell: false, timeout: TEMPO_LIMITE_MS, signal, encoding: "utf8" }, (erro, stdout) => {
+    const filho = execFile(BIN, ARGUMENTOS, { cwd, env: ambiente(), timeout: TEMPO_LIMITE_MS, signal, encoding: "utf8" }, (erro, stdout) => {
       if (erro) reject(new Error("a CLI falhou"));
       else resolve(stdout);
     });
