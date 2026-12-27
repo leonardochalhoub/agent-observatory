@@ -45,8 +45,8 @@ tests:
     - tests/e2e/cartao-arrasta.spec.ts
 signed_off: true
 signed_off_by: supervisor:Aline
-signed_off_at: 2026-12-27T15:16:49Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:683d503d6428456b0d95e269fa8daff34d4dca7265192f3db580b9db8515789d
+signed_off_at: 2026-12-27T20:41:14Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:7b08b1fbc2f798b1882b3ad8650be5ad993e6f7aeaeb68c3a78faf7793993b5b
 ---
 Papel: worker Lia | especialista-telas.
 
