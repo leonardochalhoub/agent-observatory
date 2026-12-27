@@ -345,3 +345,36 @@ test("AG-14 B-4 um Daily movido para as 14:00 termina junto dessa hora, e não v
     expect(Math.abs(caixa.y + caixa.height - fimEsperado), `${rotulo} o Daily não termina na hora dele`).toBeLessThanOrEqual(2);
   }
 });
+
+test("AG-ORIGEM: Desfazer conserva a factory de origem após trocar o recorte", async ({ page, start }) => {
+  const dir = registro();
+  writeFileSync(join(dir, "factories.yaml"), readFileSync(join(dir, "factories.yaml"), "utf8") +
+    "- id: vila-ipe\n  nome: Vila Ipê\n  resumo: Inventada.\n  repos: [f-vila]\n");
+  const ficha = JSON.stringify({ tipo: "factory", id: "vila-ipe", sigla: "VIP" });
+  writeFileSync(join(dir, "factory.jsonl"), ficha + "\n", { flag: "a" });
+  const app = await start({ env: ambiente(dir), prepare: estoqueDeTarefas });
+  await page.setViewportSize({ width: 1272, height: 649 });
+  const mutacoes: Array<{ acao: string; factory: string; chave: string }> = [];
+  await page.route(/\/api\/agile\/rituais(?:\?.*)?$/, async (rota) => {
+    if (rota.request().method() !== "POST") return rota.continue();
+    mutacoes.push(rota.request().postDataJSON());
+    await rota.fulfill({ json: { ok: true } });
+  });
+  await page.goto(agendaURL(app));
+  const sugestao = page.getByTestId("agenda-grade").locator('[data-ritual="Refinamento"]');
+  await expect(sugestao).toHaveAttribute("data-aceito", "false");
+  await sugestao.focus();
+  await page.keyboard.press("Enter");
+  await page.getByRole("dialog").getByRole("button", { name: "Aceitar sugestão" }).click();
+  await expect(page.getByTestId("agenda").getByRole("status")).toContainText("Ritual aceito");
+  await page.getByTestId("faixa-seta").click();
+  const chegada = page.waitForResponse((r) => r.url().includes("/api/agile/rituais?factory=vila-ipe") && r.ok());
+  await page.getByTestId("faixa-lista").getByRole("option", { name: /Vila Ipê/ }).click();
+  await chegada;
+  await expect(page).toHaveURL(/factory=vila-ipe/);
+  await page.getByTestId("agenda").getByRole("button", { name: "Desfazer", exact: true }).click();
+  await expect.poll(() => mutacoes.map((m) => [m.acao, m.factory])).toEqual([
+    ["aceitar", "loja-aurora"], ["desfazer", "loja-aurora"],
+  ]);
+  expect(mutacoes[1].chave).toBe(mutacoes[0].chave);
+});

@@ -385,3 +385,31 @@ test("PT-7 (amostra): o nome da subtarefa em negrito e a situação na cor dela,
     }
   }
 });
+
+test("PT-CONFLITO (409 fictício): edição recusada mantém diálogo e campos digitados", async ({ page, start }) => {
+  const dir = pasta();
+  const { app } = await monta(page, start, dir);
+  await vai(page, app, "/agile?visao=pessoas");
+  await botao(page, "Editar Ana Prado").click();
+  const editar = page.getByRole("dialog", { name: "Editar pessoa" });
+  await editar.getByLabel("Nome", { exact: true }).fill("Ana Revisada Inventada");
+  await editar.getByLabel("Papel", { exact: true }).fill("Oficina");
+  await editar.getByLabel("Contato (opcional)").fill("ana-revisada@exemplo.invalid");
+  const envios: unknown[] = [];
+  await page.route("**/api/agile/pessoas", (r) => {
+    if (r.request().method() !== "POST") return r.fallback();
+    envios.push(r.request().postDataJSON());
+    return r.fulfill({ status: 409, json: { erro: "edição desatualizada", motivo: "conflito-edicao" } });
+  });
+  await botao(editar, "Salvar").click();
+  await expect(editar.getByRole("alert")).toHaveText("Não foi possível gravar. A tela foi atualizada.");
+  const { id, ...esperado } = PESSOAS[0];
+  expect(envios).toEqual([{
+    acao: "mudar", id, esperado,
+    nome: "Ana Revisada Inventada", papel: "Oficina", contato: "ana-revisada@exemplo.invalid",
+  }]);
+  await expect(editar).toBeVisible();
+  await expect(editar.getByLabel("Nome", { exact: true })).toHaveValue("Ana Revisada Inventada");
+  await expect(editar.getByLabel("Papel", { exact: true })).toHaveValue("Oficina");
+  await expect(editar.getByLabel("Contato (opcional)")).toHaveValue("ana-revisada@exemplo.invalid");
+});

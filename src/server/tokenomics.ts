@@ -259,6 +259,14 @@ export interface Estimativas {
 const objeto = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const tripla = (v: unknown): v is Tripla => Array.isArray(v) && v.length === 3 && v.every((x) => typeof x === "number" && Number.isFinite(x));
 
+/** Os únicos campos da terceira estimativa que saem para o consumidor; o resto do registro não passa daqui. */
+const CAMPOS_TERCEIRA = ["prs", "prsLidos", "entregas", "min", "max", "porTamanho"] as const;
+const terceiraPublica = (v: Record<string, unknown>): Record<string, unknown> => {
+  const saida: Record<string, unknown> = {};
+  for (const campo of CAMPOS_TERCEIRA) if (campo in v) saida[campo] = v[campo];
+  return saida;
+};
+
 /** Leitura tolerante do registro: linha que não lê é contada; arquivo ausente não é erro (outra falha é). */
 export function lerEstimativas(caminho: string): Estimativas {
   const saida: Estimativas = { ausente: false, quebradas: 0, porNumero: new Map(), terceira: null };
@@ -277,7 +285,7 @@ export function lerEstimativas(caminho: string): Estimativas {
     } catch {
       linha = null;
     }
-    if (objeto(linha) && objeto(linha.terceira)) saida.terceira = linha.terceira;
+    if (objeto(linha) && objeto(linha.terceira)) saida.terceira = terceiraPublica(linha.terceira);
     else if (objeto(linha) && typeof linha.n === "number") {
       const atual = saida.porNumero.get(linha.n) ?? {};
       if (tripla(linha.a)) atual.a = linha.a;

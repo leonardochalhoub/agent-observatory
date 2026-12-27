@@ -12,13 +12,14 @@ const ABRE = async (page: Page, url: string) => {
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 };
 
-test("LN-1 (B-1): o menu lista Linhagem por último e leva a /linhagem", async ({ page, start }) => {
+test("LN-1 (B-1): o menu lista Linhagem antes de Vigia e leva a /linhagem", async ({ page, start }) => {
   const app = await start();
   await page.goto(app.url("/desempenho"));
   await page.getByRole("button", { name: /Mais páginas/ }).click();
   const links = page.locator("#mais-paginas a");
-  await expect(links.last()).toContainText("Linhagem");
-  await links.last().click();
+  await expect(links.nth(-2)).toHaveAttribute("href", "/linhagem");
+  await expect(links.last()).toHaveAttribute("href", "/vigia");
+  await page.locator('#mais-paginas a[href="/linhagem"]').click();
   await expect(page).toHaveURL(/\/linhagem$/);
   await expect(page).toHaveTitle("Linhagem · Agent Observatory");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Linhagem");

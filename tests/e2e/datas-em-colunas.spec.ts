@@ -16,8 +16,16 @@ async function caixa(loc: Locator) {
 
 /** As três colunas de um cartão: uma depois da outra com vão de 4 px, na mesma linha, dentro do cartão; dia acima da hora quando há hora. */
 async function confereColunas(cartao: Locator, colunas: Locator[]): Promise<number[]> {
-  const caixas = [await caixa(colunas[0]), await caixa(colunas[1]), await caixa(colunas[2])];
-  const dentro = await caixa(cartao);
+  const ids = await Promise.all(colunas.map((coluna) => coluna.getAttribute("data-testid")));
+  const { caixas, dentro } = await cartao.evaluate(async (el, ids) => {
+    await document.fonts.ready;
+    const caixas = ids.map((id) => {
+      const coluna = el.querySelector(`[data-testid="${id}"]`);
+      if (!coluna) throw new Error(`Coluna ausente: ${id}`);
+      return coluna.getBoundingClientRect().toJSON() as { x: number; y: number; right: number };
+    });
+    return { caixas, dentro: { right: el.getBoundingClientRect().right } };
+  }, ids);
   expect(caixas[0].right + 4).toBeLessThanOrEqual(caixas[1].x);
   expect(caixas[1].right + 4).toBeLessThanOrEqual(caixas[2].x);
   for (const c of caixas) expect(Math.abs(c.y - caixas[0].y)).toBeLessThanOrEqual(1);
