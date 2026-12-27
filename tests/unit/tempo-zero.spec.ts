@@ -68,6 +68,23 @@ test("A-1/B-2 sem execução sintética preserva ausência em vez de zero", () =
   expect(arvore.historias[0]?.medidoMin).toBeNull();
 });
 
+test("A-1/B-2 duração no mesmo minuto retorna nulo mesmo com ponto anterior", () => {
+  const numero = 319;
+  const inicio = "2026-12-20T10:00:05.000Z";
+  const fim = "2026-12-20T10:00:50.000Z";
+  const arvore = montaArvore(entrada({
+    tarefas: [tarefa(numero, { estado: "done", criadaEm: "2026-12-20T09:00:00.000Z", terminadaEm: fim })],
+    eventos: [eventoInicio(numero, inicio)],
+    registro: registro(new Map([[numero, historia(numero, { valor: 3, origem: "medido", porque: null })]])),
+    escolhas: escolha(numero, 1, "2026-12-20T09:30:00.000Z"),
+  }));
+  const historiaPronta = arvore.historias[0]!;
+  expect(historiaPronta.medidoMin).toBeNull();
+  expect(historiaPronta.comparacao).toBeNull();
+  expect(historiaPronta.comecouEm).toBe(inicio);
+  expect(historiaPronta.terminadaEm).toBe(fim);
+});
+
 test("A-1/B-3 espera e agente-horas de fixture continuam medidas distintas", () => {
   const inicio = Date.parse("2026-12-20T10:00:00.000Z");
   const grupo = tempoDoGrupo(
