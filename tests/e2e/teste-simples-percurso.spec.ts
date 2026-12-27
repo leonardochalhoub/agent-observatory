@@ -22,7 +22,7 @@ function registro(tempos: Tempos, concluido = false) {
   };
 }
 
-test("sem registro mostra Aguardando; com o POST pendente, a etapa aqui anda a cada leitura do GET", async ({ page, start }) => {
+test("sem registro mostra Sem registro ainda; com o POST pendente, a etapa aqui anda a cada leitura do GET", async ({ page, start }) => {
   const app = await start();
   let atual: ReturnType<typeof registro> | null = null;
   let liberar = () => {};
@@ -37,7 +37,7 @@ test("sem registro mostra Aguardando; com o POST pendente, a etapa aqui anda a c
   });
   const etapa = (id: string) => page.getByTestId(`fluxo-etapa-${id}`);
   await page.goto(app.url("/teste-simples"));
-  await expect(page.getByTestId("percurso")).toContainText("Aguardando registro");
+  await expect(page.getByTestId("percurso")).toContainText("Sem registro ainda");
   await page.getByRole("textbox", { name: /pergunta/i }).fill("Pergunta inventada do percurso");
   atual = registro(PASSOS[0]!);
   await page.getByRole("button", { name: /enviar/i }).click();

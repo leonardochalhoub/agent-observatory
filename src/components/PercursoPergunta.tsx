@@ -26,7 +26,7 @@ export function PercursoPergunta({ registro }: { registro: RegistroTesteSimples 
       </div>
       {registro && <p>{t("Pergunta: {pergunta}", { pergunta: registro.pergunta })}</p>}
       <p data-testid="percurso-ultimo">
-        {ultimo ? t("Último registro · {etapa} · {hora}", { etapa: t(NOME[ultimo.etapa]), hora: horaDeSaoPaulo(ultimo.hora) }) : t("Aguardando registro")}
+        {ultimo ? t("Último registro · {etapa} · {hora}", { etapa: t(NOME[ultimo.etapa]), hora: horaDeSaoPaulo(ultimo.hora) }) : t("Sem registro ainda")}
       </p>
       <Fluxo percurso={{ passos, soTeste }} />
     </section>

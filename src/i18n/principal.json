@@ -425,7 +425,7 @@
   "Só este teste": ["Solo esta prueba", "This test only"],
   "Pergunta: {pergunta}": ["Pregunta: {pergunta}", "Question: {pergunta}"],
   "Último registro · {etapa} · {hora}": ["Último registro · {etapa} · {hora}", "Last record · {etapa} · {hora}"],
-  "Aguardando registro": ["Esperando registro", "Waiting for a record"],
+  "Sem registro ainda": ["Aún sin registro", "No record yet"],
   "Pergunta aqui": ["Pregunta aquí", "Question here"],
   "Passou às {hora}": ["Pasó a las {hora}", "Passed at {hora}"],
   "sem registro nesta pergunta": ["sin registro en esta pregunta", "no record for this question"],

@@ -42,7 +42,7 @@ test("o percurso segue a pergunta concluída, não a mais nova que ainda está o
   await expect(percurso.getByTestId("fluxo-etapa-release")).toHaveAttribute("data-percurso", "aqui");
 });
 
-test("pergunta nova com POST pendente: o percurso mostra Aguardando e nenhuma etapa fica aqui", async ({ page, start }) => {
+test("pergunta nova com POST pendente: o percurso mostra Sem registro ainda e nenhuma etapa fica aqui", async ({ page, start }) => {
   const app = await start();
   const antigo = registro({ id: "percurso-antigo-1", pergunta: "Pergunta inventada antiga", resposta: "Resposta sintética", tempos: CHEIO });
   let gets = 0;
@@ -59,7 +59,7 @@ test("pergunta nova com POST pendente: o percurso mostra Aguardando e nenhuma et
   const antes = gets;
   await page.getByRole("button", { name: /enviar/i }).click();
   await expect.poll(() => gets).toBeGreaterThan(antes); // ao menos uma releitura com o POST pendente
-  await expect(percurso).toContainText("Aguardando registro");
+  await expect(percurso).toContainText("Sem registro ainda");
   await expect(percurso.locator('[data-percurso="aqui"]')).toHaveCount(0);
 });
 
