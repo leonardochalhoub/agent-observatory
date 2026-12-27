@@ -376,7 +376,8 @@ test("TD-5 A-4 explicação abre por clique e teclado, fecha com Esc e restaura 
   await cena(page, { dashboard: (p) => tresFalso(p) });
   await page.setViewportSize({ width: 1272, height: 649 });
   await page.goto(app.url("/"));
-  await expect(titulo(page)).toHaveText("Tempo dos agentes · 679");
+  await expect(titulo(page)).toContainText("Tempo dos agentes");
+  await expect(titulo(page)).not.toContainText("679");
   await expect(page.getByTestId("indicadores")).toHaveAttribute("aria-busy", "false");
   await expect(page.getByTestId("indicador-execucoes").locator(".indicador-numero")).toHaveText("1.491");
   await expect(page.getByTestId("quadro")).toHaveAttribute("aria-busy", "false");
