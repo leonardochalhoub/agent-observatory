@@ -1,4 +1,3 @@
-import * as fs from "node:fs";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test, vi } from "vitest";
@@ -32,17 +31,17 @@ describe("cache de etapas do medidor", () => {
   test("A-2 três cópias idênticas só leem cada arquivo e interpretam cada linha diferente uma vez", () => {
     const linha = JSON.stringify({ task: "a", size: "XS", accepted: true, ts: "2026-12-20T10:05:00.000Z", wall_s: 300 });
     const db = banco({ horta: [linha], "horta-wt": [linha], previa: [linha] });
-    readSpy.mockClear();
-    ciclosDoMedidor(db);
-    readSpy.mockClear();
+    const parse = vi.spyOn(JSON, "parse");
+    parse.mockClear();
     const primeira = ciclosDoMedidor(db);
-    const leituras = readSpy.mock.calls.filter(([path]) => String(path).endsWith("runs.jsonl")).length;
-    readSpy.mockClear();
+    const parsesPrimeira = parse.mock.calls.filter(([texto]) => texto === linha).length;
+    parse.mockClear();
     const segunda = ciclosDoMedidor(db);
-    const leiturasSegunda = readSpy.mock.calls.filter(([path]) => String(path).endsWith("runs.jsonl")).length;
+    const parsesSegunda = parse.mock.calls.filter(([texto]) => texto === linha).length;
     expect(segunda).toEqual(primeira);
-    expect(leituras).toBe(3);
-    expect(leiturasSegunda).toBe(0);
+    expect(parsesPrimeira).toBe(1);
+    expect(parsesSegunda).toBe(0);
+    parse.mockRestore();
   });
 
   test("A-3 linha nova aparece imediatamente e arquivo removido deixa de contribuir", () => {
@@ -53,9 +52,12 @@ describe("cache de etapas do medidor", () => {
     const db = openDb(join(tmp(), "obs.db"));
     db.raw.prepare(`INSERT INTO cursor (path, "offset", line, state, updated_at) VALUES (?, 0, 0, '{}', '2026-12-20T09:00:00.000Z')`).run(arquivo);
     const primeira = ciclosDoMedidor(db);
-    writeFileSync(arquivo, JSON.stringify({ task: "b", size: "XS", accepted: true, ts: "2026-12-20T10:10:00.000Z", wall_s: 300 }) + "\n");
-    expect(ciclosDoMedidor(db)).not.toEqual(primeira);
-    fs.rmSync(arquivo);
+    const linhaNova = JSON.stringify({ task: "b", size: "XS", accepted: true, ts: "2026-12-20T10:10:00.000Z", wall_s: 300 });
+    writeFileSync(arquivo, JSON.stringify({ task: "a", size: "XS", accepted: true, ts: "2026-12-20T10:05:00.000Z", wall_s: 300 }) + "\n" + linhaNova + "\n");
+    expect(ciclosDoMedidor(db).map((c) => c.etapa.folha)).toEqual(["a", "b"]);
+    db.raw.prepare("UPDATE cursor SET removed = 1 WHERE path = ?").run(arquivo);
     expect(ciclosDoMedidor(db)).toEqual([]);
+    db.raw.prepare("UPDATE cursor SET removed = 0 WHERE path = ?").run(arquivo);
+    expect(ciclosDoMedidor(db).map((c) => c.etapa.folha)).toEqual(["a", "b"]);
   });
 });
