@@ -11,7 +11,7 @@
         "epoch_change"
       ]
     },
-    "epoch": "T-20261222-tempos-cartao@e0f4e3ede104",
+    "epoch": "T-20261222-tempos-cartao@cc7adbdd88cb",
     "grants": [
       {
         "capability": "fs.read",
@@ -307,7 +307,7 @@
     "id": "T-20261222-tempos-cartao",
     "spec_ref": {
       "path": "cvg/tasks/T-20261222-tempos-cartao.md",
-      "sha256": "e0f4e3ede104d00e0d62e7295a2de74b6519a00ca91722a3a9d81a364b7e814a"
+      "sha256": "cc7adbdd88cbc22e739ba608e1a49376107f2977487a2088bf83b40fa83da179"
     }
   },
   "topology": {

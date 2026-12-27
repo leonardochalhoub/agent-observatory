@@ -4,7 +4,7 @@
 
 - **Spec (canonical):** `cvg/tasks/T-20261222-tempos-cartao.md`
 - **Contract:** `cvg/execution/T-20261222-tempos-cartao/execution-profile.yaml`
-- **Epoch:** `T-20261222-tempos-cartao@e0f4e3ede104`
+- **Epoch:** `T-20261222-tempos-cartao@cc7adbdd88cb`
 - **Project conventions:** `CLAUDE.md` (read it once; it is the router)
 
 ## Goal
