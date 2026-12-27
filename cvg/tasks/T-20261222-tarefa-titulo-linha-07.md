@@ -15,9 +15,11 @@ supersedes: (none)
 touches_paths:
   - src/app/tarefas/[numero]/page.tsx
   - src/app/tarefas/[numero]/tarefa.css
+  - tests/e2e/um-supervisor.spec.ts
+  - tests/e2e/agile-quadro-sprint.spec.ts
 creates_paths: []
 source_note: "F18a tarefa-titulo-linha-07"
-created: 2026-12-27T08:39:28Z
+created: 2026-12-27T08:43:04Z
 tags: []
 owner: (none)
 priority: P1
@@ -38,24 +40,26 @@ tests:
   paths:
     - tests/e2e/um-supervisor.spec.ts
     - tests/e2e/agile-quadro-sprint.spec.ts
-signed_off: true
-signed_off_by: supervisor:Amélia
-signed_off_at: 2026-12-27T08:41:17Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:c486ed6749ae22954d784a5900b050bc152865b832463417148db199f7df1afd
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Luana | especialista-telas.
+
+## Pedido do dono
+> os defeitos confirmados foram corrigidos
 
 ## Goal
 Preservar o título de 18 px em uma linha no recorte 984 × 662 e manter o caminho de volta ao Quadro.
 
 ## Contexto
-US-15 verde a 1272 × 649, vermelho a 984 × 662. Nessa largura o título precisa de aproximadamente 577 px, mas recebe 470,65625 px quando Ver no quadro ocupa 100 px, além do vão, ao lado da situação e do trilho. O título chega a 56 px de altura. O link deve continuar visível conforme quadro-por-papel, requisito 8. Não faça servidor de prova na porta 4400.
+US-15 verde a 1272 × 649, vermelho a 984 × 662. Nessa largura o título precisa de aproximadamente 577 px, mas recebe 470,65625 px quando Ver no quadro ocupa 100 px, além do vão, ao lado da situação e do trilho. O título chega a 56 px de altura. O link deve continuar visível conforme quadro-por-papel, requisito 8. Não faça servidor de prova na porta 4400. Os dois arquivos de teste declarados são provas existentes somente para leitura.
 
 ## Behavior
-- **B-1** [pedido: "o título da tarefa tem 18 px, na mesma linha de 28"] — A 984 × 662, o título da cena US-15 fica íntegro, com 18 px numa linha de 28 px, e a página cabe com o rodapé. Referência literal em seletor-sem-corte, requisito 5: “o título da tarefa tem 18 px, na mesma linha de 28”.
-- **B-2** [pedido: "tem o link Ver no quadro"] — O link Ver no quadro continua visível junto do topo, com o mesmo destino e foco no cartão ao voltar. Referência literal em quadro-por-papel, requisito 8: “tem o link ‘Ver no quadro ›’ para /agile?visao=quadro&historia=<número>”.
-- **B-3** [pedido: "Preservar o título de 18 px em uma linha no recorte 984 × 662"] — A 1272 × 649, o título da mesma cena continua numa linha de 28 px com letra de 22 px. Na janela estreita, manter todos os controles disponíveis e o título completo, sem rolagem lateral.
-- **B-4** [pedido: "manter o caminho de volta ao Quadro"] — A solução não reduz a fonte nem oculta controles, e preserva a linha dos números e seu seletor, as abas e a altura útil da arquitetura.
+- **B-1** [pedido: "os defeitos confirmados foram corrigidos"] — A 984 × 662, o título da cena US-15 fica íntegro, com 18 px numa linha de 28 px, e a página cabe com o rodapé. Referência literal em seletor-sem-corte, requisito 5: “o título da tarefa tem 18 px, na mesma linha de 28”.
+- **B-2** [pedido: "os defeitos confirmados foram corrigidos"] — O link Ver no quadro continua visível junto do topo, com o mesmo destino e foco no cartão ao voltar. Referência literal em quadro-por-papel, requisito 8: “tem o link ‘Ver no quadro ›’ para /agile?visao=quadro&historia=<número>”.
+- **B-3** [pedido: "os defeitos confirmados foram corrigidos"] — A 1272 × 649, o título da mesma cena continua numa linha de 28 px com letra de 22 px. Na janela estreita, manter todos os controles disponíveis e o título completo, sem rolagem lateral.
+- **B-4** [pedido: "os defeitos confirmados foram corrigidos"] — A solução não reduz a fonte nem oculta controles, e preserva a linha dos números e seu seletor, as abas e a altura útil da arquitetura.
 
 ## Bordas
 1. Entrada — US-15 a 984 × 662 com o título sintético comprido.
