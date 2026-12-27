@@ -6,7 +6,7 @@
   --cols: 24px minmax(0, 1fr) 220px 112px 72px 116px;
   color: var(--color-body); font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums;
 }
-.agile button:where(:not(.quadro *)) { padding: 0; border: 0; background: none; box-shadow: none; }
+.agile button:where(:not(.quadro *), .agile-visoes *, .bl-lado *) { padding: 0; border: 0; background: none; box-shadow: none; }
 .agile p, .agile ul { margin: 0; padding: 0; list-style: none; }
 .agile svg { display: block; flex: none; }
 
@@ -140,8 +140,11 @@
 @media (max-width: 374px) {
   .agile-cab > select.agile-visao { grid-column: 1 / -1; }
 }
+/* até 700 px, no quadro e no backlog: a visão e o épico dividem a linha em duas colunas de mesmo tamanho; a pílula do ao vivo fica na linha de cima, por cima das duas */
 @media (max-width: 700px) {
-  .agile .agile-cab .qe-barra select { width: 0; min-width: 100%; }
+  .agile .agile-cab:has(> .qe-barra) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .agile .agile-cab:has(> .qe-barra) > .ao-vivo { grid-column: 1 / -1; }
+  .agile .agile-cab:has(> .qe-barra) > select, .agile .agile-cab .qe-barra select { width: 100%; min-width: 0; }
 }
 
 @media (max-width: 1200px) {
