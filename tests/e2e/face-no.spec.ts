@@ -9,8 +9,20 @@ const porte77 = (page: Page) =>
     const tree = await (await route.fetch()).json();
     const boss = tree.nodes.find((n: any) => n.id === tree.root);
     const extra = (id: number, over: object) => ({ ...boss, id, externalId: `x${id}`, hasChildren: false, judgment: null, ...over });
-    const workers = Array.from({ length: 4 }, (_, i) =>
-      extra(5000 + i, { name: i === 1 ? "worker com um nome bem mais longo para quebrar a linha duas vezes" : `worker ${i}`, role: null, hasChildren: i === 0, statusInferred: i === 2, status: "done" }));
+    const workers = Array.from({ length: 4 }, (_, i) => {
+      const inferido = i === 2;
+      return extra(5000 + i, {
+        name: i === 1 ? "worker com um nome bem mais longo para quebrar a linha duas vezes" : `worker ${i}`,
+        role: null,
+        hasChildren: i === 0,
+        statusInferred: inferido,
+        status: "done",
+        // O estado resolvido é próprio de cada nó. O do supervisor não descreve estes workers.
+        estado: inferido
+          ? { codigo: "sem-resultado", texto: "Sem resultado", motivo: "terminou, resultado não registrado: sucesso não confirmado", prova: "dedução do registro" }
+          : { codigo: "concluido", texto: "Concluído", motivo: null, prova: "registro da execução" },
+      });
+    });
     const subs = Array.from({ length: 3 }, (_, i) => extra(7000 + i, { name: `sub ${i}`, role: null }));
     const juizes = Array.from({ length: 3 }, (_, i) => extra(9000 + i, { name: `juiz ${i}`, role: "judge", judgment: { judgeType: "revisor", verdict: "aprovado" } }));
     await route.fulfill({
@@ -76,7 +88,7 @@ test("FN-4: nó com estado deduzido não afirma sucesso: sem asterisco, com o mo
   await porte77(page);
   await openRun(page, app, "tree-main");
   const inferido = page.locator('[data-external-id="x5002"]').getByTestId("node-estado");
-  await expect(inferido).toHaveAttribute("title", "terminou, resultado não registrado");
+  await expect(inferido).toHaveAttribute("title", "terminou, resultado não registrado: sucesso não confirmado");
   await expect(inferido).toHaveText("– Sem resultado");
   await expect(page.locator('[data-external-id="x5000"]').getByTestId("node-estado")).toHaveText("✓ Concluído");
   await expect(page.getByTestId("legenda-inferido")).toHaveCount(0);
