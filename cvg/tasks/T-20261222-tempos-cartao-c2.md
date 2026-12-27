@@ -1,12 +1,12 @@
 ---
-id: T-20261222-tempos-cartao
+id: T-20261222-tempos-cartao-c2
 title: "Horas e custos por origem"
 titulo: "Separar horas e custos por origem no cartão"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -19,7 +19,6 @@ touches_paths:
   - src/lib/idioma.ts
   - src/server/dashboard.ts
   - src/lib/tempos.ts
-  - tests/e2e/dashboard-tres-tempos.spec.ts
 creates_paths:
   - src/i18n/tempos.json
 source_note: "F18a tempos-cartao"
@@ -41,12 +40,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/e2e/dashboard-tres-tempos.spec.ts
-signed_off: true
-signed_off_by: supervisor:Marina
-signed_off_at: 2026-12-27T09:58:21Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:5ba4c34c836653dcbe1a1b7fc794d7451fbf852c8f7c052c7d4427d3e25a9d7c
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Paula | task-architect.
 
@@ -54,6 +51,12 @@ Papel: worker Paula | task-architect.
 - **P1** · Leo, 27/12/2026: "eu pedi modificação aqui, precisa constar quantidade de horas e custos dos agentes separados dos bots e conversas. Antes estava só o total com as outras conversas, agora o total está apenas nos agentes, e zerado nos outros. conserte."
 - **P3** · Revisão 2, decisão D8: "Para horas e custos, uma conversa só ganha Factory com vínculo comprovado. Atividade sem vínculo pode ser apresentada separadamente, com seu próprio recorte explícito."
 - **Evidência visual** · `14.png`: com factory selecionada, agentes trabalhando mostram 644 h e custo; “fora das factories” aparece como traço e “só no total”.
+
+## Ciclo anterior
+
+- causa: TD-3 e TD-7 corrigidos no teste. O servidor arredonda cada factory isoladamente e perde custos conhecidos quando uma parcela não tem preço.
+- correcao: Preservar o cartão guardado. Repartir horas e centavos uma vez por origem e factory, produzindo todas as vistas pela soma dos valores alocados. Manter custos das parcelas com preço; total com preço ausente continua indisponível.
+- skill: especialista-dados-ts
 
 ## Goal
 O cartão exibe horas e custos por origem com uma conta reconciliada, respeitando factory, período, vínculo comprovado e estados sem dados/preço. A reconciliação completa das listas permanece no escopo final e será entregue na folha tempos-listas após a 388.
@@ -113,7 +116,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 240
 retry_policy:
-  max_iterations: 5
+  max_iterations: 3
   circuit_breaker_no_progress: 2
   on_terminal_failure: park_with_context
 agent_contract:
