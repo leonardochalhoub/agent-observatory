@@ -35,9 +35,9 @@ execution_backend: any
 signed_off: true
 signed_off_by: supervisor:Teo
 signed_off_at: 2026-12-27T17:57:21Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-27T18:01:26Z
 evidence_refs: []
 
 titulo: "Ir do mapa direto para a resposta e clarear o texto de exemplo"
@@ -45,6 +45,10 @@ tests:
   paths:
     - tests/unit/teste-simples-link.spec.ts
 signed_off_sig: hmac-sha256-v3:705d1b9b:6a9e2a642d42398b447f22841d4b9f3c5c41d77daf030acd7cb51ad19d61adcf
+accepted_tier: 1
+accepted_attempt_id: 0674fa67-187e-4da3-a816-e125428cc0ab
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:6a9e2a642d42398b447f22841d4b9f3c5c41d77daf030acd7cb51ad19d61adcf
+acceptance_record_digest: sha256:1bba1d38e83596b5def7ada34073b94229b9917316ec9f452d98fc0bda3659ba
 ---
 Papel: worker Lia | frontend-developer.
 
