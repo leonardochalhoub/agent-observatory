@@ -1,7 +1,9 @@
+import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import { medidas } from "../../src/lib/medidas";
 import { duracaoUnida, trechosDe } from "../../src/server/contas-tarefas";
+import { desempenho } from "../../src/server/desempenho";
 import { openDb } from "../../src/server/db";
 import { runTree } from "../../src/server/metrics";
 import { tarefaArquitetura } from "../../src/server/tarefas";
@@ -10,7 +12,39 @@ import { PAGES, scene } from "./tarefas-fixture";
 
 const db = openDb(join(tmp(), "tempo-real-dados359.db"));
 afterAll(() => db.close());
+afterEach(() => vi.unstubAllEnvs());
 const min = 60_000;
+
+const iso = (offsetMin: number, day = "2026-12-20") => new Date(Date.parse(`${day}T10:00:00.000Z`) + offsetMin * min).toISOString();
+
+function runWithRequest(db: ReturnType<typeof openDb>, id: number, task: number, dispatch: string, day: string) {
+  const start = Date.parse(`${day}T10:00:00.000Z`);
+  const end = new Date(start + 20 * min).toISOString();
+  db.raw.prepare("INSERT INTO run (id, external_id, source, name, role, started_at, ended_at, project, outcome) VALUES (?, ?, 'claude-code', ?, 'supervisor', ?, ?, 'fixture-sintetica', 'done')")
+    .run(id, `run-${task}`, `Tarefa sintética ${task}`, new Date(start).toISOString(), end);
+  db.raw.prepare("INSERT INTO event (run_id, ts, type, name, body, src_path, src_line, read_at, key) VALUES (?, ?, 'message', 'user', ?, 'fixture-sintetica.jsonl', 1, 'fixture', ?)")
+    .run(id, new Date(start).toISOString(), `You are working inside Orca.\n--task-id task_synthetic --dispatch-id ${dispatch}\n=== TASK ===\nFixture sintética ${task}`, `request-${task}`);
+  const uso = db.raw.prepare("INSERT INTO usage (source, message_id, run_id, ts, provider, model, input, output, src_path, src_line, read_at, origins) VALUES ('claude-code', ?, ?, ?, 'anthropic', 'claude-haiku-5-5', 10, 5, 'fixture-sintetica.jsonl', 1, 'fixture', '{}')");
+  for (const [i, offset] of [0, 2, 15, 17].entries()) uso.run(`usage-${task}-${i}`, id, new Date(start + offset * min).toISOString());
+}
+
+function comparisonScene(eligible = 8) {
+  const local = openDb(join(tmp(), "tempo-real-comparacao-elegivel.db"));
+  const items = Array.from({ length: eligible + 2 }, (_, i) => {
+    const number = 359 + i;
+    const dispatch = `ctx_${number.toString(16).padStart(8, "0")}`;
+    const day = i === eligible ? "2026-11-30" : "2026-12-20";
+    const status = i === eligible + 1 ? "canceled" : "done";
+    runWithRequest(local, i + 1, number, dispatch, day);
+    return {
+      uid: `fixture-${number}`, number, title: `Tarefa sintética ${number}`, description: null,
+      status, bot: "fixture", createdAt: iso(0, day), updatedAt: iso(20, day), closedAt: iso(20, day),
+      dispatches: [{ ref: dispatch, latest: null, title: `Despacho sintético ${number}`, state: "completed", startedAt: iso(0, day), settledAt: iso(20, day), pr: null }],
+    };
+  });
+  local.raw.prepare("INSERT INTO meta (key, value) VALUES ('orca', ?)").run(JSON.stringify({ chats: {}, worktrees: [], items }));
+  return local;
+}
 
 describe("Dados e intervalo: interfaces temporais de produção", () => {
   it("R-1 mantém total e Node.startedAt legados, e expõe resumo separado do grupo", () => {
@@ -25,8 +59,8 @@ describe("Dados e intervalo: interfaces temporais de produção", () => {
     const raiz = arvore.nodes.find((n) => n.id === 1)!;
     expect(raiz.startedAt).toBe("2026-12-26T17:00:00.000Z");
     expect(arvore.total).toMatchObject({ startedAt: "2026-12-26T17:00:00.000Z", endedAt: "2026-12-26T20:00:00.000Z", durationMs: 180 * min });
-    // B-1: a árvore deve usar a amostra comparável de Desempenho; hoje a produção devolve null.
-    expect(arvore.tempo.comparacao).not.toBeNull();
+    // O banco não tem tarefa/coorte elegível (<8); ausência deve continuar nula.
+    expect(arvore.tempo.comparacao).toBeNull();
     expect(arvore).toMatchObject({
       tempo: {
         inicio: "2026-12-26T18:15:00.000Z",
@@ -41,6 +75,45 @@ describe("Dados e intervalo: interfaces temporais de produção", () => {
         reinicios: ["2026-12-26T18:40:00.000Z"],
       },
     });
+  });
+
+  it("R-2 seleciona a coorte sintética do Desempenho e compartilha a comparação entre árvore e despacho", () => {
+    vi.stubEnv("FABRICA_DESEMPENHO_DIR", tmp());
+    const coorte = comparisonScene();
+    try {
+      const agora = new Date("2026-12-21T12:00:00.000Z");
+      const desempenhoDaCoorte = desempenho(coorte, { periodo: "intervalo", factory: null, intervalo: { from: "2026-12-20", to: "2026-12-20" } }, agora);
+      expect(desempenhoDaCoorte.tarefas.map((t) => t.tarefa).sort((a, b) => a - b)).toEqual([359, 360, 361, 362, 363, 364, 365, 366]);
+      const arvore = runTree(coorte, 1);
+      const despacho = tarefaArquitetura(coorte, 359)!.despachos[0]!;
+      expect(arvore.tempo).toMatchObject({ trabalhoMs: 4 * min, esperaMs: 16 * min });
+      expect(despacho.tempo).toMatchObject({ trabalhoMs: 4 * min, esperaMs: 16 * min });
+      expect(arvore.tempo.comparacao).toMatchObject({
+        casos: 8,
+        mediana: { trabalhoMs: 4 * min, esperaMs: 16 * min },
+        p90: null,
+        p99: null,
+        href: expect.stringContaining("/desempenho"),
+      });
+      expect(despacho.tempo.comparacao).toEqual(arvore.tempo.comparacao);
+      expect(arvore.total).toMatchObject({ durationMs: 20 * min });
+      expect(despacho.total.durationMs).toBe(20 * min);
+    } finally {
+      coorte.close();
+    }
+  });
+
+  it("R-1b deixa sete casos sem comparação nas duas entradas reais", () => {
+    vi.stubEnv("FABRICA_DESEMPENHO_DIR", tmp());
+    const coorte = comparisonScene(7);
+    try {
+      const lista = desempenho(coorte, { periodo: "intervalo", factory: null, intervalo: { from: "2026-12-20", to: "2026-12-20" } }, new Date("2026-12-21T12:00:00.000Z"));
+      expect(lista.tarefas.map((t) => t.tarefa).sort((a, b) => a - b)).toEqual([359, 360, 361, 362, 363, 364, 365]);
+      expect(runTree(coorte, 1).tempo.comparacao).toBeNull();
+      expect(tarefaArquitetura(coorte, 359)!.despachos[0]!.tempo.comparacao).toBeNull();
+    } finally {
+      coorte.close();
+    }
   });
 
   it("B-2 expõe agente-horas à parte do intervalo de parede", () => {
@@ -73,9 +146,30 @@ describe("Dados e intervalo: interfaces temporais de produção", () => {
   });
 
   it("B-4 confere medidas compartilhadas; limiares de exibição ficam para folha visual", () => {
+    expect(medidas(Array.from({ length: 7 }, (_, i) => i + 1))?.casos).toBe(7);
     expect(medidas(Array.from({ length: 8 }, (_, i) => i + 1))).toMatchObject({ casos: 8, mediana: 4.5 });
     expect(medidas(Array.from({ length: 19 }, (_, i) => i + 1))).toMatchObject({ casos: 19, mediana: 10 });
     expect(medidas(Array.from({ length: 20 }, (_, i) => i + 1))).toMatchObject({ casos: 20, mediana: 10.5, p90: 18.1, p99: 19.81 });
+  });
+
+  it.skipIf(!process.env.TEMPO359_SNAPSHOT_DB || !existsSync(process.env.TEMPO359_SNAPSHOT_DB))("R-2 confirmação local sem exportar dados", () => {
+    vi.stubEnv("FABRICA_DESEMPENHO_DIR", tmp());
+    const real = openDb(process.env.TEMPO359_SNAPSHOT_DB!, { readOnly: true });
+    try {
+      const tarefa = tarefaArquitetura(real, 359);
+      expect(Boolean(tarefa)).toBe(true);
+      const despacho = tarefa?.despachos.find((d) => d.supervisor !== null);
+      expect(Boolean(despacho)).toBe(true);
+      const arvore = runTree(real, despacho!.supervisor!);
+      const resposta = desempenho(real, { periodo: "6meses", factory: null }, new Date());
+      expect(resposta.tarefas.some((t) => t.tarefa === 359)).toBe(true);
+      expect(resposta.tarefas.length >= 8).toBe(true);
+      expect(Boolean(arvore.tempo.comparacao)).toBe(true);
+      expect(Boolean(despacho!.tempo.comparacao)).toBe(true);
+      expect(JSON.stringify(arvore.tempo.comparacao) === JSON.stringify(despacho!.tempo.comparacao)).toBe(true);
+    } finally {
+      real.close();
+    }
   });
 
   it("B-5 comprova despacho curto com execuções longas e exige tempo do próprio despacho", async () => {

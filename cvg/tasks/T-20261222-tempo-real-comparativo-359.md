@@ -16,9 +16,10 @@ touches_paths:
   - src/server/metrics.ts
   - src/server/tarefas.ts
   - src/server/contas-tarefas.ts
+  - src/server/desempenho.ts
   - tests/unit/tempo-real-dados359.spec.ts
 creates_paths: []
-source_note: "spec v3 do item 359: /home/leochalhoub/.local/share/agent-observatory-specs/tempo-real/spec-359.md; contrato espelhado em cvg/contracts/359/dados-e-intervalo.md"
+source_note: "spec v3 do item 359: /home/leochalhoub/.local/share/factory/specs/359/v3.md; contrato espelhado em cvg/contracts/359/dados-e-intervalo.md"
 created: 2026-12-26T22:13:00Z
 tags: []
 owner: (none)
@@ -53,7 +54,7 @@ O item 359 v3 pede "Comparação com a aba Desempenho usando o cálculo e os gru
 Preencher `runTree.tempo.comparacao` com as medidas de trabalho e espera dos mesmos casos e filtros de Desempenho, sem duplicar seleção, agrupamento ou estatística.
 
 ## Context
-`tempoDoGrupo` já produz `trabalhoMs` e `esperaMs`, mas sempre devolve `comparacao: null`. A aba Desempenho seleciona tarefas pelo período e pela factory (`src/server/desempenho.ts`, `/api/desempenho`); `medidas` em `src/lib/medidas.ts` é o cálculo compartilhado de contagem, mediana, p90 e p99. A rota atual de Desempenho aceita `periodo` e `factory`, não um parâmetro de tarefa. O item corrente identifica o grupo de referência; a coorte comparada é a lista real de casos de Desempenho que o recorte inclui.
+`tempoDoGrupo` já produz `trabalhoMs` e `esperaMs`, mas sempre devolve `comparacao: null`. A aba Desempenho seleciona tarefas pelo período e pela factory (`src/server/desempenho.ts`, `/api/desempenho`); `medidas` em `src/lib/medidas.ts` é o cálculo compartilhado de contagem, mediana, p90 e p99. A rota atual de Desempenho aceita `periodo` e `factory`, não um parâmetro de tarefa. A implementação pode extrair o recorte já selecionado por `desempenho()` para um helper compartilhado consumido por `runTree` e `tarefaArquitetura`, preservando a resposta pública da aba e evitando importação circular. O item corrente identifica o grupo de referência; a coorte comparada é a lista real de casos de Desempenho que o recorte inclui.
 
 A prova sintética committed usa banco e eventos inventados. Nenhuma linha, identidade, caminho ou valor de banco real pode entrar em fixture, log, evidence ref ou commit. Depois que a prova sintética estiver verde, eval_2 abre read-only a cópia privada `~/.local/state/obs-f18a/359-prova-real/snapshot.db` para confirmar a coorte real sem imprimir ou persistir seus dados.
 
