@@ -59,7 +59,7 @@ No código atual, a prova focal falha porque a entrada real é chamada duas veze
 - **B-2** [pedido: "compartilhar o resultado entre despachos"] Todos os despachos da mesma resposta recebem o mesmo objeto de comparação calculado, com os valores esperados para a fixture de oito casos.
 - **B-3** [pedido: "sem perder valores ou filtros"] A chamada única recebe o mesmo banco, número e objeto de filtros; preservar mediana, caudas, `href`, trabalho, espera, totais e resultados já cobertos pela suíte focal.
 - **B-4** [pedido: "sem cache global"] Fazer o reuso dentro da resposta local, sem novo cache global, sem depender de cronômetro e sem enfraquecer os testes de valores/filtros.
-- **B-5** [pedido: "Prove contagem via teste de integração/spy da entrada real, sem cronômetro como teste unitário."] O teste deve invocar `tarefaArquitetura` com cenário real de integração e contar a entrada exportada real por spy; não substituir por teste isolado de helper.
+- **B-5** [pedido: "comparar no máximo uma vez por tarefa por resposta"] O teste deve invocar `tarefaArquitetura` com cenário real de integração e contar a entrada exportada real por spy; não substituir por teste isolado de helper.
 
 ## Bordas
 - entrada: [pedido: "Prove contagem via teste de integração/spy da entrada real"] (eval_1) dois despachos devem acionar uma única chamada da entrada real.
