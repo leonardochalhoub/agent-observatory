@@ -32,13 +32,19 @@ describe("cache de etapas do medidor", () => {
     const linha = JSON.stringify({ task: "a", size: "XS", accepted: true, ts: "2026-12-20T10:05:00.000Z", wall_s: 300 });
     const db = banco({ horta: [linha], "horta-wt": [linha], previa: [linha] });
     const parse = vi.spyOn(JSON, "parse");
+    readSpy.mockClear();
     parse.mockClear();
     const primeira = ciclosDoMedidor(db);
     const parsesPrimeira = parse.mock.calls.filter(([texto]) => texto === linha).length;
+    const leiturasFrias = readSpy.mock.calls.filter(([path]) => String(path).endsWith("runs.jsonl")).length;
+    readSpy.mockClear();
     parse.mockClear();
     const segunda = ciclosDoMedidor(db);
     const parsesSegunda = parse.mock.calls.filter(([texto]) => texto === linha).length;
+    const leiturasQuentes = readSpy.mock.calls.filter(([path]) => String(path).endsWith("runs.jsonl")).length;
     expect(segunda).toEqual(primeira);
+    expect(leiturasFrias).toBe(3);
+    expect(leiturasQuentes).toBe(0);
     expect(parsesPrimeira).toBe(1);
     expect(parsesSegunda).toBe(0);
     parse.mockRestore();
@@ -58,6 +64,8 @@ describe("cache de etapas do medidor", () => {
     db.raw.prepare("UPDATE cursor SET removed = 1 WHERE path = ?").run(arquivo);
     expect(ciclosDoMedidor(db)).toEqual([]);
     db.raw.prepare("UPDATE cursor SET removed = 0 WHERE path = ?").run(arquivo);
+    readSpy.mockClear();
     expect(ciclosDoMedidor(db).map((c) => c.etapa.folha)).toEqual(["a", "b"]);
+    expect(readSpy.mock.calls.filter(([path]) => String(path) === arquivo)).toHaveLength(1);
   });
 });
