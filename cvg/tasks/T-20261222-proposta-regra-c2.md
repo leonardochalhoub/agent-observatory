@@ -38,9 +38,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/proposta-regra-395.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Beatriz
+signed_off_at: 2026-12-27T09:15:28Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:0ddc40c68bc5a215b3d3ff4887ef6a86e35f2b0577f54e1dedc2c9bbb6ae0cda
 ---
 Papel: worker Contrato | especialista-dados-ts.
 
