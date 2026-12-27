@@ -19,9 +19,15 @@ touches_paths:
   - src/components/idioma.css
   - src/components/quadro.css
   - src/components/vigia.css
+  - tests/e2e/barra-e-menu.spec.ts
+  - tests/e2e/quadro-cabe.spec.ts
+  - tests/e2e/quadro-tela.spec.ts
+  - tests/e2e/visual-geral.spec.ts
+  - tests/e2e/agora-tela.spec.ts
+  - tests/e2e/agora-visual.spec.ts
 creates_paths: []
 source_note: "F18a layout-final-279"
-created: 2026-12-27T02:00:41Z
+created: 2026-12-27T02:02:01Z
 tags: []
 owner: (none)
 priority: P1
@@ -69,15 +75,17 @@ Provar conjuntamente as mudanças de quadro-altura-passo, barra-alvos-279-c2 e c
 - **B-6** — No Trace, os passos e o rodapé são alcançáveis ao rolar e o documento não rola para o lado em nenhuma largura do BO-3. [pedido: "primeiro um resumo bem curto"]
 
 ## Bordas
-- **entrada** — Usar as cenas fictícias de barra com três contadores, Quadro com e sem aviso e Trace com passos, nos viewports originais.
-- **legado** — Preservar seleção, popover Mais, idioma, teclado e ordem das colunas. As provas devem seguir os contratos vigentes de cada tela.
-- **colisão** — Ao vivo, Idioma, Tema, Mais e o conteúdo do Quadro não podem disputar o mesmo ponto de clique.
-- **tempo** — Medir após estabilizar layout e, se solicitado, com movimento reduzido.
-- **falha** — Manter a prova da base e os guardas de interação quando uma emenda corrige uma asserção antiga.
-- **real** — Usar apenas fixtures e nenhum dado de produção nas provas da folha.
+- entrada: Usar as cenas fictícias de barra com três contadores, Quadro com e sem aviso e Trace com passos, nos viewports originais. (eval_2)
+- legado: Preservar seleção, popover Mais, idioma, teclado e ordem das colunas. As provas devem seguir os contratos vigentes de cada tela. (eval_2)
+- colisao: Ao vivo, Idioma, Tema, Mais e o conteúdo do Quadro não podem disputar o mesmo ponto de clique. (eval_2)
+- tempo: Medir após estabilizar layout e, se solicitado, com movimento reduzido. (eval_2)
+- falha: Manter a prova da base e os guardas de interação quando uma emenda corrige uma asserção antiga. (eval_2)
+- real: Usar apenas fixtures e nenhum dado de produção nas provas da folha. (eval_2)
 
-## Avaliação
+## Tempo de navegador
 O navegador integra três folhas e precisa medir os contratos específicos nas várias larguras de transição e nos três idiomas. O build ocorre antes da trava.
+
+## Success Criteria
 
 ```bash
 eval_1() {
@@ -91,8 +99,45 @@ eval_2() {
   npm run build 2>&1 | tail -40 || return
   flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/barra-e-menu.spec.ts tests/e2e/quadro-cabe.spec.ts tests/e2e/quadro-tela.spec.ts tests/e2e/visual-geral.spec.ts tests/e2e/agora-tela.spec.ts tests/e2e/agora-visual.spec.ts -g 'A-5:|A-5 nos outros idiomas:|A5-ALVOS:|BO-3:|CB-3:|QT-7:|V4:|V9:|AG-4 \(|AV-1 \(' --workers=1 2>&1 | tail -40
 }
-eval_1 && eval_2
 ```
+
+## Validation Card
+
+```yaml
+success_criteria:
+  - id: eval_1
+    description: Tipos
+    runnable: bash
+    check_type: deterministic
+    verifies: [B-1, B-2, B-3, B-4, B-5, B-6]
+    terminal: false
+    expected_duration_sec: 100
+  - id: eval_2
+    description: Provas de layout e guardas em navegador
+    runnable: bash
+    check_type: deterministic
+    verifies: [B-1, B-2, B-3, B-4, B-5, B-6]
+    terminal: true
+    expected_duration_sec: 480
+retry_policy:
+  max_iterations: 3
+  circuit_breaker_no_progress: 2
+  on_terminal_failure: park_with_context
+agent_contract:
+  version: 2
+  read: [intent, behavior, contract, guardrails]
+  produce: [code]
+  required_tools: [git, bash]
+  timeout_minutes: 45
+  sandbox_type: host
+  output_artifacts: []
+  mcp_dependencies: []
+  emit: [pass, fail, retry_with_reason, parked_with_context]
+  backend_metadata: {}
+```
+
+## Evidência
+No Quadro, reaplique a correção da altura da linha da meta já provada na folha quadro-altura-passo. Na casca, preserve as correções de barra-alvos-279-c2 e casca-movimento-alvo-d que passaram na composição de provas. A-5 ainda mediu 0 px de folga a 1248 px porque a margem direita de -4 px do idioma é aplicada ao vão de 4 px do recorte com contadores. Preserve o vão sem deslocar controles nas larguras de fora do recorte. BO-3, CB-3, QT-7 e a variante ES/EN do A-5 passaram com as provas atualizadas, sem mudança nova nesses comportamentos.
 
 ## Papéis
 - supervisor: Amélia | agentspec:architect:genai-architect
