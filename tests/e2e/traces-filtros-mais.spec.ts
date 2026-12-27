@@ -63,7 +63,7 @@ test("TFM-3: a URL vale ao abrir direto; pílulas na ordem (sem Período: ele es
 test("TFM-4: valor de periodo fora da lista vira Semana com aviso, sem erro e sem pílula", async ({ page, start }) => {
   const app = await start();
   await cena(page);
-  await page.goto(app.url("/traces?periodo=ontem"));
+  await page.goto(app.url("/traces?periodo=fora-da-lista"));
   await expect(page.getByRole("group", { name: "Período", exact: true }).getByRole("button", { name: "Semana", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("status").filter({ hasText: "Período do link inválido" })).toHaveText("Período do link inválido; mostrando Semana.");
   await expect(page.getByTestId("trace-pilula")).toHaveCount(0);
