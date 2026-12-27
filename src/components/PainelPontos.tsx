@@ -2,14 +2,22 @@
 // O painel de Pontos da aba Conversa: a escala, as cartas para dar o seu valor e os quadros Você, Nós e Medido (o desenho da amostra aprovada).
 // Grava pela mesma rota do campo de Pontos, com a mesma falha; a árvore relida vale para os dois. Vai dentro de `.agile`.
 import { useId, useRef, useState, type KeyboardEvent } from "react";
-import { int } from "./format";
+import { dataCurta, dolar, int } from "./format";
 import { Desenho, Falha, Medicao, NOME, PRAZO, SETA, tempoDe, useEscolha, type Comum, type Dono } from "./MudaHistoria";
 import { ESCALAS, pedeEpico, VALORES, type Escala } from "@/lib/escala-pontos";
 import { t } from "@/lib/idioma";
+import type { ContaExecucao } from "@/server/agile/arvore";
 
 const CADEADO = "M4.5 7.5h7v5.5h-7z M6 7.5V5.5a2 2 0 0 1 4 0v2";
 
 const numeroOuTraco = (v: number | null) => (v === null ? "–" : int(v));
+/** A conta somada em uma linha: quantas execuções entraram (cada uma uma só vez) e o custo; sem custo, diz que não foi calculado. */
+const somaDe = (c: ContaExecucao) => {
+  const soma = c.execucoes === 1 ? t("Soma de 1 execução") : t("Soma de {n} execuções", { n: int(c.execucoes) });
+  if (c.custoUsd === null) return `${soma} · ${t("custo não calculado")}`;
+  const custo = c.custo === "parcial" ? t("custo parcial: {valor}", { valor: dolar(c.custoUsd) }) : t("custo {valor}", { valor: dolar(c.custoUsd) });
+  return `${soma} · ${custo}`;
+};
 
 export function PainelPontos({ numero, dados, item, reler }: Comum) {
   const escolha = useEscolha<Dono>(numero, dados.ordem.versao, reler);
@@ -29,7 +37,11 @@ export function PainelPontos({ numero, dados, item, reler }: Comum) {
   const nosso = !escolha.vale && comDono ? (p?.mudado?.factory ?? null) : null;
   const concluida = item?.coluna === "concluida";
   const medido = item?.medidoMin ?? null;
+  // B-2: a conta de execução assinada; `null` sem execução comprovada (nunca zero)
+  const conta = item?.contaExecucao ?? null;
   const aviso = atual !== null && daValor !== null && pedeEpico(atual, daValor);
+  // B-3: ponto dado depois do fecho; sem o valor do dono, o rótulo do quadro Você diz isso
+  const posterior = !escolha.vale && p?.depoisDoFecho === true;
 
   const escolheEscala = (e: Escala) => {
     setEscalaEscolhida(e);
@@ -104,7 +116,7 @@ export function PainelPontos({ numero, dados, item, reler }: Comum) {
         <div className={atual === null ? "lado fechado" : "lado"}>
           <span>{t("Você")}</span>
           <strong>{numeroOuTraco(atual)}</strong>
-          <small>{atual === null ? t("ainda não") : t("estimado antes")}</small>
+          <small>{atual === null ? t("ainda não") : posterior ? t("depois do fecho") : t("estimado antes")}</small>
         </div>
         <div className={nosso === null ? "lado fechado" : "lado"}>
           <span>{t("Nós")}</span>
@@ -116,10 +128,16 @@ export function PainelPontos({ numero, dados, item, reler }: Comum) {
         <div className={medido !== null && concluida ? "lado" : "lado fechado"}>
           <span>{t("Medido")}</span>
           <strong>{medido !== null && concluida ? tempoDe(medido) : "–"}</strong>
-          <small>{medido !== null && concluida ? t("tempo da tarefa") : concluida ? t("sem dado") : t("quando ficar pronta")}</small>
+          <small>{medido !== null && concluida ? t("tempo da tarefa") : concluida ? t("sem execução registrada") : t("quando ficar pronta")}</small>
         </div>
       </div>
-      {!escolha.vale && comDono && concluida && medido !== null && p?.mudado !== undefined && p.escala !== undefined && (
+      {/* B-3: ponto dado depois do fecho mostra valor e hora, sem comparação; no instante do fecho não entra aqui */}
+      {!escolha.vale && p?.depoisDoFecho === true && p.mudado !== undefined && (
+        <p className="painel-nota">{t("Dado posterior ao fecho, dado em {data}. Fica fora da comparação.", { data: dataCurta(p.mudado.em) })}</p>
+      )}
+      {/* B-2: tempo e custo somados de mais de uma execução ficam identificados como soma */}
+      {medido !== null && concluida && conta?.origem === "soma" && <p className="painel-nota">{somaDe(conta)}</p>}
+      {!escolha.vale && comDono && concluida && medido !== null && p?.mudado !== undefined && p.escala !== undefined && p.depoisDoFecho !== true && (
         <Medicao medido={medido} comparacao={item?.comparacao ?? null} dono={{ valor: p.valor, escala: p.escala }} nosso={p.mudado.factory} faixas={dados.faixas} />
       )}
       {aviso && <p className="aviso-epico">{t("Esta história é maior que 5: vire um épico com histórias próprias.")}</p>}
