@@ -36,9 +36,10 @@ evidence_refs: []
 
 tests:
   na: "teste tests/unit/planos-agile.spec.ts preparado e commitado antes do bind, somente leitura para o executor"
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Lívia
+signed_off_at: 2026-12-27T11:59:57Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:c2ede1bdd4870a86d24e7f5d0a8db8f43dfc786c70e95110f2ea8067056b12ca
 ---
 Papel: worker Caio | especialista-dados-ts.
 
