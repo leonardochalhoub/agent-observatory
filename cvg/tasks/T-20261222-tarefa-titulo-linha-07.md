@@ -17,7 +17,7 @@ touches_paths:
   - src/app/tarefas/[numero]/tarefa.css
 creates_paths: []
 source_note: "F18a tarefa-titulo-linha-07"
-created: 2026-12-27T08:35:36Z
+created: 2026-12-27T08:38:20Z
 tags: []
 owner: (none)
 priority: P1
@@ -51,10 +51,10 @@ Preservar o título de 18 px em uma linha no recorte 984 × 662 e manter o camin
 US-15 verde a 1272 × 649, vermelho a 984 × 662. Nessa largura o título precisa de aproximadamente 577 px, mas recebe 470,65625 px quando Ver no quadro ocupa 100 px, além do vão, ao lado da situação e do trilho. O título chega a 56 px de altura. O link deve continuar visível conforme quadro-por-papel B-8. Não faça servidor de prova na porta 4400.
 
 ## Behavior
-- **B-1** — A 984 × 662, o título da cena US-15 fica íntegro, com 18 px numa linha de 28 px, e a página cabe com o rodapé. Referência literal em seletor-sem-corte B-5: “o título da tarefa tem 18 px, na mesma linha de 28”.
-- **B-2** — O link Ver no quadro continua visível junto do topo, com o mesmo destino e foco no cartão ao voltar. Referência literal em quadro-por-papel B-8: “tem o link ‘Ver no quadro ›’ para /agile?visao=quadro&historia=<número>”.
-- **B-3** — A 1272 × 649, o título da mesma cena continua numa linha de 28 px com letra de 22 px. Na janela estreita, manter todos os controles disponíveis e o título completo, sem rolagem lateral.
-- **B-4** — A solução não reduz a fonte nem oculta controles, e preserva a linha dos números e seu seletor, as abas e a altura útil da arquitetura.
+- **B-1** [pedido: "o título da tarefa tem 18 px, na mesma linha de 28"] — A 984 × 662, o título da cena US-15 fica íntegro, com 18 px numa linha de 28 px, e a página cabe com o rodapé. Referência literal em seletor-sem-corte B-5: “o título da tarefa tem 18 px, na mesma linha de 28”.
+- **B-2** [pedido: "tem o link Ver no quadro"] — O link Ver no quadro continua visível junto do topo, com o mesmo destino e foco no cartão ao voltar. Referência literal em quadro-por-papel B-8: “tem o link ‘Ver no quadro ›’ para /agile?visao=quadro&historia=<número>”.
+- **B-3** [pedido: "Preservar o título de 18 px em uma linha no recorte 984 × 662"] — A 1272 × 649, o título da mesma cena continua numa linha de 28 px com letra de 22 px. Na janela estreita, manter todos os controles disponíveis e o título completo, sem rolagem lateral.
+- **B-4** [pedido: "manter o caminho de volta ao Quadro"] — A solução não reduz a fonte nem oculta controles, e preserva a linha dos números e seu seletor, as abas e a altura útil da arquitetura.
 
 ## Bordas
 1. Entrada — US-15 a 984 × 662 com o título sintético comprido.
@@ -64,7 +64,7 @@ US-15 verde a 1272 × 649, vermelho a 984 × 662. Nessa largura o título precis
 5. Falha — o link permanece disponível enquanto a tarefa carrega e quando a consulta falha, conforme quadro-por-papel.
 6. Real — SQ-8 usa a rota da tarefa e confirma o foco no cartão do Quadro.
 
-## Exit Check
+## Success Criteria
 ```bash
 eval_1() {
   cd "$(git rev-parse --show-toplevel)" &&
@@ -76,6 +76,47 @@ eval_2() {
     npm run build &&
     npx playwright test tests/e2e/um-supervisor.spec.ts tests/e2e/agile-quadro-sprint.spec.ts -g 'US-(15|16):|SQ-8 ' --workers=1
 }
+```
+
+## Validation Card
+
+```yaml
+success_criteria:
+  - id: eval_1
+    description: Tipos
+    runnable: bash
+    check_type: deterministic
+    verifies: [B-3]
+    terminal: false
+    expected_duration_sec: 100
+  - id: eval_2
+    description: Título e acesso ao Quadro nos recortes aprovados
+    runnable: bash
+    check_type: deterministic
+    verifies: [B-1, B-2, B-3, B-4]
+    terminal: true
+    expected_duration_sec: 240
+retry_policy:
+  max_iterations: 3
+  circuit_breaker_no_progress: 2
+  on_terminal_failure: park_with_context
+agent_contract:
+  version: 2
+  read: [intent, behavior, contract, guardrails]
+  produce: [code]
+  required_tools: [git, bash]
+  timeout_minutes: 45
+  sandbox_type: host
+  output_artifacts: []
+  mcp_dependencies: []
+  emit: [pass, fail, retry_with_reason, parked_with_context]
+  backend_metadata: {}
+```
+
+## Exit Check
+
+```bash
+eval_1 && eval_2
 ```
 
 ## Papéis
