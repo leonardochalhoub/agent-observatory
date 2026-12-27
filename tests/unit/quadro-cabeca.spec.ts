@@ -22,10 +22,12 @@ describe("T341 cabeça do quadro", () => {
     expect(html).not.toContain(">Ordem sua<");
   });
 
-  test("T341-U3 (B-4): em ordem automática, o selo segue com 'Ordem automática' e 'Desfazer' como texto", () => {
+  test("T341-U3 (B-4): em repouso automático, o selo é um ícone de robô com rótulo acessível e sem desfazer inline", () => {
     define("pt");
     const html = renderToStaticMarkup(createElement(SeloOrdem, { automatica: true, volta: () => {}, desfaz: () => {} }));
-    expect(html).toContain("Ordem automática");
-    expect(html).toContain(">Desfazer<");
+    expect(html).toContain('aria-label="Ordem dos bots"');
+    expect(html).toContain("<svg");
+    expect(html).not.toContain("Ordem automática");
+    expect(html).not.toContain(">Desfazer<");
   });
 });

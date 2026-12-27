@@ -386,7 +386,7 @@ test("AG-15 (A-15, prova final com o servidor de verdade): a aba lê o `/api/agi
   test.skip(!process.env.AGILE_REAL, "prova final: depende da parte 1 (agile-registro) e de AGILE_REAL=1");
   const app = await start();
   const corpo = await app.json("/api/agile");
-  expect(Object.keys(corpo).sort()).toEqual(["avisos", "epicos", "factories", "historias"]);
+  expect(Object.keys(corpo).sort()).toEqual(["autoria", "avisos", "epicos", "factories", "faixas", "historias", "ordem"]);
   await page.setViewportSize({ width: 1272, height: ALTURA });
   await page.goto(app.url("/agile"));
   await expect(page.locator("section.agile-resumo")).toBeVisible();
