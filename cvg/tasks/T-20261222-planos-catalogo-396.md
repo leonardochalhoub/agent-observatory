@@ -36,9 +36,10 @@ evidence_refs: []
 
 tests:
   na: "testes preparados e somente leitura para executor; a validação eval_1 executa catálogo e planos"
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Lívia
+signed_off_at: 2026-12-27T13:03:30Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:bad499b44dc28331bb5d4e94cb5db35aa4618bb0388e3edfc0742ac68a2edd0e
 ---
 Papel: worker Lia | especialista-dados-ts.
 
