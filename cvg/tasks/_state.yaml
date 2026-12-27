@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-27T00:17:27Z
-graph_revision_digest: sha256:d3e73e08902d77cef39edeff5c8a57aed449f2f011d519b88c18a058e3240ae9
+graph_revision_digest: sha256:c0ea69bb40abc2c1fbb424fae4c11223bab9493e17454bab4b254eee1db5404e
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1231,6 +1231,12 @@ tasks:
   validator_version: 2
 - id: T-20261222-agenda-na-hora
   path: cvg/tasks/T-20261222-agenda-na-hora.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-27T00:17:27Z
+  validator_version: 2
+- id: T-20261222-agenda-origem-desfazer-c2
+  path: cvg/tasks/T-20261222-agenda-origem-desfazer-c2.md
   status: ready
   effort: S
   last_validated: 2026-12-27T00:17:27Z
@@ -3841,6 +3847,7 @@ ready_queue:
   - T-20261222-agenda-984-305-c2
   - T-20261222-agenda-grava-na-hora
   - T-20261222-agenda-na-hora
+  - T-20261222-agenda-origem-desfazer-c2
   - T-20261222-agentes-conta-d
   - T-20261222-agentes-desenho-copia
   - T-20261222-agentes-desenho-dois
@@ -4219,8 +4226,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 605
-  ready: 576
+  total: 606
+  ready: 577
   in_progress: 0
   blocked: 0
   done: 0
