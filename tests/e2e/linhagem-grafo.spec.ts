@@ -14,6 +14,7 @@ const tabela = (page: import("@playwright/test").Page, nome: string) =>
 test("A-1: grafo equivale exatamente ao mapa em toda tabela e nos dois sentidos", async ({ page, start }) => {
   const app = await start();
   await abrir(page, app.url("/linhagem"));
+  await page.getByRole("button", { name: "Grafo", exact: true }).click();
   const ligacoes = [
     ...MAPA.relacoes.map(({ de, coluna, para }) => ({ de, coluna, para })),
     ...MAPA.tabelas.flatMap((t) => t.colunas.flatMap((c) => c.origem ? [{ de: t.nome, coluna: c.nome, para: c.origem.de }] : [])),
@@ -41,6 +42,7 @@ test("A-1: grafo equivale exatamente ao mapa em toda tabela e nos dois sentidos"
 test("A-2: escolhe coluna, troca o foco e reinicia por clique e teclado", async ({ page, start }) => {
   const app = await start();
   await abrir(page, app.url("/linhagem"));
+  await page.getByRole("button", { name: "Lista", exact: true }).click();
   const coluna = page.locator("table.colunas .botao-col").first();
   await coluna.click();
   await expect(page.locator(".escolha-txt")).not.toBeEmpty();
@@ -64,6 +66,7 @@ test("A-2: escolhe coluna, troca o foco e reinicia por clique e teclado", async 
 test("A-3: lista e nó central preservam nome e contagem de colunas", async ({ page, start }) => {
   const app = await start();
   await abrir(page, app.url("/linhagem"));
+  await page.getByRole("button", { name: "Lista", exact: true }).click();
   for (const nome of ["run", "event", "usage", "decision", "judgment", "edge", "cost_state", "cursor", "ingest_issue", "meta", "item_evento", "mudanca_situacao"]) {
     const item = tabela(page, nome);
     const qtd = (await item.locator(".qtd").innerText()).match(/\d+/)?.[0];
@@ -74,9 +77,61 @@ test("A-3: lista e nó central preservam nome e contagem de colunas", async ({ p
   }
 });
 
+test("grafo: controle de modo adjacente ao foco tem alvo de 36 px no desktop e 40 px no mobile", async ({ page, start }) => {
+  const app = await start();
+  await abrir(page, app.url("/linhagem"));
+  const foco = page.getByTestId("lineage-focus-select");
+  const modos = page.getByRole("group", { name: /visualização|view/i });
+  await expect(foco).toBeVisible();
+  await expect(modos).toBeVisible();
+  const alinhamento = await page.evaluate(() => {
+    const f = document.querySelector('[data-testid="lineage-focus-select"]')!.getBoundingClientRect();
+    const m = document.querySelector('[data-testid="lineage-view-mode"]')!.getBoundingClientRect();
+    return Math.abs(f.top - m.top) < 2 && f.right <= m.left + 1;
+  });
+  expect(alinhamento, "controle do modo contíguo ao seletor de foco").toBe(true);
+  for (const [width, height, alvo] of [[1272, 649, 36], [390, 844, 40]] as const) {
+    await page.setViewportSize({ width, height });
+    const alturas = await page.locator('[data-testid="lineage-focus-select"], [data-testid^="lineage-view-"]').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
+    expect(alturas.length).toBeGreaterThanOrEqual(3);
+    for (const altura of alturas) expect(Math.round(altura)).toBe(alvo);
+  }
+});
+
+test("grafo: abre no foco run, com origens e destinos comprovados e setas só nas ligações do mapa", async ({ page, start }) => {
+  const app = await start();
+  await abrir(page, app.url("/linhagem"));
+  await expect(page.getByTestId("lineage-focus-table")).toHaveText("run");
+  await expect(page.getByTestId("lineage-graph")).toBeVisible();
+  const esperadas = [
+    ...MAPA.relacoes.map(({ de, coluna, para }) => ({ de, coluna, para })),
+    ...MAPA.tabelas.flatMap((t) => t.colunas.flatMap((c) => c.origem ? [{ de: t.nome, coluna: c.nome, para: c.origem.de }] : [])),
+  ].filter((l, i, todos) => l.de !== l.para && todos.findIndex((x) => x.de === l.de && x.coluna === l.coluna && x.para === l.para) === i);
+  const setas = await page.locator('[data-testid="lineage-edge"]').evaluateAll((els) => els.map((e) => {
+    const x = e as HTMLElement;
+    return `${x.dataset.fromTable}|${x.dataset.column}|${x.dataset.toTable}`;
+  }).sort());
+  const provadas = esperadas.filter((l) => l.de === "run" || l.para === "run").map((l) => `${l.de}|${l.coluna}|${l.para}`).sort();
+  expect(setas).toEqual(provadas);
+  await expect(page.locator('[data-testid="lineage-graph-column"]')).toHaveCount(3);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByTestId("lineage-graph-column")).toHaveCount(3);
+});
+
+test("grafo: catálogo fica disponível apenas na visualização Lista", async ({ page, start }) => {
+  const app = await start();
+  await abrir(page, app.url("/linhagem"));
+  await expect(page.getByRole("heading", { name: "Tabelas do banco" })).toBeHidden();
+  await page.getByRole("button", { name: "Lista", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Tabelas do banco" })).toBeVisible();
+  await page.getByRole("button", { name: "Grafo", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Tabelas do banco" })).toBeHidden();
+});
+
 test("A-4: extremos de colunas e ligações cabem em 390x844 e 1272x649 nos três idiomas", async ({ page, start }) => {
   const app = await start();
   await abrir(page, app.url("/linhagem"));
+  await page.getByRole("button", { name: "Lista", exact: true }).click();
   const idiomas = [
     { label: "Português (Brasil)", heading: "Linhagem" },
     { label: "Español (España)", heading: "Linaje" },
