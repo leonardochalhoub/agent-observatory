@@ -51,7 +51,7 @@ Papel: worker Lia | especialista-telas.
 - **B-4** — `TesteSimples.tsx`: durante o envio, escolha o registro do percurso pela pergunta igual, estado diferente de "ocupado" e `id` que NÃO estava no histórico antes do envio (guarde os ids no enviar), em vez de comparar `em` com o relógio. O teste de tela da linha 25 usa data fixa e hoje não acha o registro. [pedido: "já saiu a Resposta"]
 
 ## Context
-Leia `Fluxo.tsx` (LINHAS, efeito do balão, `ordem`), `fluxo.css` (bloco `max-width:599px`) e `TesteSimples.tsx` (`percursoRegistro`). Acrescente em `tests/unit/percurso-mapa.spec.ts` um caso para B-1 (lê fluxo.css), B-2 e B-3 (chame o desvio pelo nome `desvio` no código). Em `tests/e2e/teste-simples-percurso.spec.ts`, a asserção da linha 82 (`line[data-provado="sim"]` com contagem 1) passa a valer a contagem nova: desvio (3 linhas) + plano→implementa (1) + resposta (1) = 5; confira as outras contagens de linha do mesmo arquivo. Não apague casos. Não rode Playwright nem `npm run build`.
+Leia `Fluxo.tsx` (LINHAS, efeito do balão, `ordem`), `fluxo.css` (bloco `max-width:599px`) e `TesteSimples.tsx` (`percursoRegistro`). Acrescente em `tests/unit/percurso-mapa.spec.ts` um caso para B-1 (lê fluxo.css), B-2 e B-3 (chame o desvio pelo nome `desvio` no código). Em `tests/e2e/teste-simples-percurso.spec.ts`, a asserção da linha 82 (`line[data-provado="sim"]` com contagem 1) passa a valer a contagem nova: desvio (3 linhas) + plano→implementa (1) + resposta (1) = 5; confira as outras contagens de linha do mesmo arquivo. Não apague casos. Hoje um caso de percurso-mapa.spec.ts falha: a 424 (já na base) acrescentou FaixaSupervisor, que lê um campo que o dado simulado do teste não tem; complete o dado simulado. Não rode Playwright nem `npm run build`.
 
 ## Goal
 O mapa mostra com movimento só o que o registro prova, também no celular.
@@ -63,6 +63,9 @@ O mapa mostra com movimento só o que o registro prova, também no celular.
 - tempo: n/a — B-4 deixa de depender do relógio
 - falha: tests/unit/percurso-mapa.spec.ts — parada não brilha
 - real: n/a — telas e quadros conferidos uma vez no fim, com dados inventados
+
+## Vermelho na base
+`tests/unit/percurso-mapa.spec.ts`: o dado simulado não tem o campo que a faixa do SUPERVISOR (424) lê; esta folha completa o dado.
 
 ## Success Criteria
 
