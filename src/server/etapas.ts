@@ -64,16 +64,22 @@ function cicloDe(linha: Record<string, unknown>, projeto: string): CicloDoMedido
   };
 }
 
-/** Arquivo lido pela última vez: a identidade de quando foi lido e as linhas. */
-interface Lido {
-  sig: string;
-  linhas: string[];
+/** Uma linha distinta, interpretada uma vez: o objeto, ou null se quebrada. Todas as cópias do arquivo apontam para a mesma entrada. */
+interface Entrada {
+  linha: Record<string, unknown> | null;
 }
 
-/** Cache do medidor de um banco: só o que a última listagem ainda usa (o que some é descartado a cada chamada). */
+/** Arquivo lido pela última vez: a identidade de quando foi lido e só as referências às entradas (nunca o resultado do split). */
+interface Lido {
+  sig: string;
+  linhas: Entrada[];
+}
+
+/** Cache do medidor de um banco: só o que a última listagem ainda usa (o que some é descartado a cada chamada).
+ * As chaves de `medidas` são cópias próprias do texto da linha, nunca fatias da string do arquivo. */
 interface Cache {
   lidos: Map<string, Lido>;
-  medidas: Map<string, Record<string, unknown> | null>;
+  medidas: Map<string, Entrada>;
   ultima: { chave: string; ciclos: CicloDoMedidor[] } | null;
 }
 const caches = new WeakMap<Db, Cache>();
@@ -93,18 +99,20 @@ function assinatura(path: string): string {
   return `${s.dev}:${s.ino}:${s.size}:${s.mtimeNs}:${s.ctimeNs}`;
 }
 
-/** A linha lida uma vez por conteúdo, por qualquer cópia; quebrada vira null. */
-function medida(medidas: Cache["medidas"], bruta: string): Record<string, unknown> | null {
-  let linha = medidas.get(bruta);
-  if (linha === undefined) {
-    try {
-      linha = obj(JSON.parse(bruta));
-    } catch {
-      linha = null;
-    }
-    medidas.set(bruta, linha);
+/** A linha lida uma vez por conteúdo, por qualquer cópia; quebrada vira null. A chave guardada é uma cópia própria do texto (não prende a string do arquivo) e a interpretação parte dela. */
+function medida(medidas: Cache["medidas"], bruta: string): Entrada {
+  const existente = medidas.get(bruta);
+  if (existente) return existente;
+  const copia = Buffer.from(bruta, "utf8").toString("utf8");
+  let linha: Record<string, unknown> | null;
+  try {
+    linha = obj(JSON.parse(copia));
+  } catch {
+    linha = null;
   }
-  return linha;
+  const entrada: Entrada = { linha };
+  medidas.set(copia, entrada);
+  return entrada;
 }
 
 /** Cada ciclo uma vez, pela chave (projeto, folha, hora de início); a cópia sem git não repete o que um repositório trouxe.
@@ -118,13 +126,13 @@ export function ciclosDoMedidor(db: Db): CicloDoMedidor[] {
     })
     // com git primeiro: a cópia só é lida depois de se saber o que os repositórios trouxeram
     .sort((a, b) => Number(a.principal === null) - Number(b.principal === null));
-  const vistos: { path: string; sig: string; principal: string | null; projeto: string; linhas: string[] }[] = [];
+  const vistos: { path: string; sig: string; principal: string | null; projeto: string; linhas: Entrada[] }[] = [];
   for (const { path, pasta, principal } of arquivos) {
     try {
       const sig = assinatura(path); // antes da leitura: se o arquivo mudar no meio, a próxima chamada vê outra identidade
       let arquivo = cache.lidos.get(path);
       if (!arquivo || arquivo.sig !== sig) {
-        arquivo = { sig, linhas: readFileSync(path, "utf8").split("\n") };
+        arquivo = { sig, linhas: readFileSync(path, "utf8").split("\n").map((bruta) => medida(cache.medidas, bruta)) };
         cache.lidos.set(path, arquivo);
       }
       vistos.push({ path, sig, principal, projeto: nomeDoProjeto(principal ?? pasta), linhas: arquivo.linhas });
@@ -139,8 +147,7 @@ export function ciclosDoMedidor(db: Db): CicloDoMedidor[] {
   const comGit = new Set<string>();
   const ciclos = new Map<string, CicloDoMedidor>();
   for (const { principal, projeto, linhas } of vistos) {
-    for (const bruta of linhas) {
-      const linha = medida(cache.medidas, bruta);
+    for (const { linha } of linhas) {
       if (!linha) continue; // linha quebrada
       const hora = text(linha.started_at) ?? text(linha.ts) ?? text(linha.ended_at);
       const daFolha = JSON.stringify([text(linha.task_id) ?? text(linha.task), hora]);
@@ -153,8 +160,9 @@ export function ciclosDoMedidor(db: Db): CicloDoMedidor[] {
       if (!velho || novo.etapa.fim > velho.etapa.fim || (novo.etapa.fim === velho.etapa.fim && novo.campos > velho.campos)) ciclos.set(chaveCiclo, novo);
     }
   }
+  // poda: linha canônica que nenhum arquivo atual referencia sai do cache, com a sua cópia do texto
   const usadas = new Set(vistos.flatMap((v) => v.linhas));
-  for (const bruta of cache.medidas.keys()) if (!usadas.has(bruta)) cache.medidas.delete(bruta);
+  for (const [copia, entrada] of cache.medidas) if (!usadas.has(entrada)) cache.medidas.delete(copia);
   const resposta = [...ciclos.values()];
   cache.ultima = { chave, ciclos: resposta };
   return [...resposta];
