@@ -25,6 +25,8 @@ describe("Dados e intervalo: interfaces temporais de produção", () => {
     const raiz = arvore.nodes.find((n) => n.id === 1)!;
     expect(raiz.startedAt).toBe("2026-12-26T17:00:00.000Z");
     expect(arvore.total).toMatchObject({ startedAt: "2026-12-26T17:00:00.000Z", endedAt: "2026-12-26T20:00:00.000Z", durationMs: 180 * min });
+    // B-1: a árvore deve usar a amostra comparável de Desempenho; hoje a produção devolve null.
+    expect(arvore.tempo.comparacao).not.toBeNull();
     expect(arvore).toMatchObject({
       tempo: {
         inicio: "2026-12-26T18:15:00.000Z",
