@@ -404,7 +404,7 @@ function monta(tarefa: { numero: number; titulo: string; factory: string | null 
       const minutos = numero(f.minutos);
       if (causa && minutos !== null && minutos >= 0) anotadas.set(causa, minutos);
     } else if (f.fato === "licao") {
-      if (causa && typeof f.licao === "string" && typeof f.onde === "string") escrita = { frase: f.licao, onde: f.onde };
+      if (causa && typeof f.licao === "string" && typeof f.onde === "string") escrita = { frase: redact(f.licao), onde: f.onde };
     } else if (f.fato === "sem-licao") semLicao = f;
     else if (f.fato === "revisao") {
       const pontos = numero(f.pontos);
@@ -507,7 +507,8 @@ function tabelaDeLicoes(fatos: Fato[], doRecorte: Linha[], todas: Linha[], agora
       const antes = ladoDe(outras.filter((l) => Date.parse(l.inicio) < desde && !(causa === "vaga" && Date.parse(l.inicio) < VAGA_DESDE)), causa);
       const depois = ladoDe(outras.filter((l) => Date.parse(l.inicio) >= desde), causa);
       return {
-        causa, licao, onde, desde: fato.hora, tarefa: fato.tarefa,
+        // a chave de `primeiras` usa o texto cru: lições distintas que ficam iguais depois da limpeza continuam duas
+        causa, licao: redact(licao), onde, desde: fato.hora, tarefa: fato.tarefa,
         antesMin: media(comparadas.filter((l) => Date.parse(l.inicio) < desde)),
         depoisMin: media(comparadas.filter((l) => Date.parse(l.inicio) >= desde)),
         forma: formaDe(fato.forma),

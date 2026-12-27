@@ -111,10 +111,26 @@ function lerLinhas(): Linha[] {
   return linhas;
 }
 
+/**
+ * A quebra que falta antes de acrescentar: um arquivo legado pode acabar sem LF, e a linha nova colaria nela.
+ * Sem arquivo ou vazio, nenhuma. Só lê; quem escreve é `grava` (aqui e em `rituais.ts`).
+ */
+export function quebraAntes(caminho: string): string {
+  let texto: string;
+  try {
+    texto = readFileSync(caminho, "utf8");
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === "ENOENT") return "";
+    throw e;
+  }
+  return texto === "" || texto.endsWith("\n") ? "" : "\n";
+}
+
 /** Acrescenta uma linha. Só isto escreve no arquivo. */
 function grava(linha: Linha): void {
   mkdirSync(pasta(), { recursive: true, mode: 0o700 });
-  appendFileSync(arquivo(), `${JSON.stringify({ v: 1, ...linha } satisfies LinhaDeSprint)}\n`, { mode: 0o600 });
+  const caminho = arquivo();
+  appendFileSync(caminho, `${quebraAntes(caminho)}${JSON.stringify({ v: 1, ...linha } satisfies LinhaDeSprint)}\n`, { mode: 0o600 });
 }
 
 /** A factory existe no registro da Factory. */
