@@ -35,8 +35,7 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests.na
+  na: "testes preparados e somente leitura para executor; a validação eval_1 executa catálogo e planos"
 signed_off: false
 signed_off_by: (none)
 signed_off_at: (none)
@@ -46,7 +45,7 @@ Papel: worker Lia | especialista-dados-ts.
 ## Pedido do dono
 - B-1: "src/server/agile/planos.ts só para imports nomeados de node:fs sem alterar a gravação"
 - B-2: "src/server/catalogo.ts só para catalogar planos/<impressao>.jsonl e seus campos com texto simples dizendo o que guarda, quem grava e que só cresce."
-- B-3: "O teste fechado catalogo-escritores.spec.ts incluirá exatamente um escritor"; a prova verifica que o catálogo lista um único escritor para planos.
+- B-3: "O teste fechado catalogo-escritores.spec.ts incluirá exatamente um escritor e será preparado por outro WORKER, antes do bind; o A-3 da folha anterior precisa mock compatível com import nomeado, igualmente pré-comitado."
 - B-4: "Os testes são somente leitura para executor (tests.na, caminhos no Do-Not-Touch, eval_1 executa catalogo-escritores, catalogo-arquivos e planos-agile com maxWorkers=1)."
 - B-5: "Nada de mudar painel-arquivo, arvore ou a rota."
 
@@ -76,14 +75,6 @@ O contrato é folha S com `touches` exatamente `src/server/agile/planos.ts` e `s
 - tempo: [pedido: "eval_1 executa catalogo-escritores, catalogo-arquivos e planos-agile com maxWorkers=1"] (eval_1) executar apenas essa sequência focal, com um worker.
 - falha: [pedido: "A-3 da folha anterior precisa mock compatível com import nomeado, igualmente pré-comitado."] (eval_1) import nomeado funciona com o mock de falha de gravação já pré-comitado e a prova A-3 segue protegendo atomicidade.
 - real: [pedido: "Nada de mudar painel-arquivo, arvore ou a rota."] (eval_1) confirmar escopo por validação e diff limitado aos dois caminhos autorizados, sem alterações aos fluxos protegidos.
-
-## eval_1
-```bash
-eval_1() {
-  export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib"
-  npx vitest run tests/unit/catalogo-escritores.spec.ts tests/unit/catalogo-arquivos.spec.ts tests/unit/planos-agile.spec.ts --maxWorkers=1
-}
-```
 
 ## Success Criteria
 ```bash
