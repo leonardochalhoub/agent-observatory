@@ -324,3 +324,19 @@ test("LT-7 (A-12, R-12): a linha se atualiza sozinha em até 30 s, a pausa segur
   await expect(page.locator(".lt-linha[data-historia]")).toHaveCount(9);
   expect(pedidos.trabalho).toBeGreaterThan(antesDaPausa);
 });
+
+test("LT-P0: história concluída sem fim não derruba os cartões no celular", async ({ page, start }) => {
+  const app = await start();
+  const agile = structuredClone(CENA_TEMPO);
+  // EP-3 tem HOR-21 concluída, com início em 10/12 às 10h, mas a fonte antiga pode omitir o fim.
+  const historia = agile.historias.find((h) => h.numero === 21)!;
+  expect(historia.coluna).toBe("concluida");
+  expect(historia.comecouEm).not.toBeNull();
+  historia.terminadaEm = null;
+  agile.historias = agile.historias.filter((h) => h.epico !== historia.epico || h.numero === historia.numero);
+  await abre(page, app, "/agile?visao=tempo", { largura: 390, altura: 844, agile });
+  const cartao = page.locator(".lt-lista").getByRole("link", { name: /Rega por horário/ });
+  await expect(cartao).toBeVisible();
+  await expect(cartao).toContainText(/→ hoje/);
+  await expect(page.locator(".lt-lista").getByRole("link", { name: /Estoque sem pressa/ })).toBeVisible();
+});

@@ -1111,35 +1111,11 @@ function lugaresDe(caixa: HTMLElement | null): { els: Map<number, HTMLElement>; 
   return { els, lugares };
 }
 
-const MOTIVO_DA_VAGA: Record<NonNullable<NonNullable<Dados["vagas"]>["motivo"]>, Chave> = {
-  "fila-vazia": "a fila está vazia",
-  memoria: "falta memória na máquina",
-  reservada: "a vaga está guardada para outro projeto",
-  "espera-outra": "a próxima da fila espera outra tarefa",
-  abrindo: "a fila está abrindo a próxima",
-};
-
-/** Quantas vagas da fila estão ocupadas e, por vaga livre, desde quando, o motivo e o atraso. */
-function VagasDoQuadro({ vagas, agora }: { vagas: NonNullable<Dados["vagas"]>; agora: number }) {
-  const motivo = t(vagas.motivo === null ? "motivo não registrado pela fila" : MOTIVO_DA_VAGA[vagas.motivo]);
+/** Resumo de ocupação da fila. */
+function VagasDoQuadro({ vagas }: { vagas: NonNullable<Dados["vagas"]> }) {
   return (
     <div className="quadro-vagas" data-testid="quadro-vagas">
       <p data-testid="vagas-resumo">{t("{n} de {total} vagas ocupadas", { n: int(vagas.ocupadas), total: int(vagas.limite) })}</p>
-      {vagas.vazias.length > 0 && (
-        <ul>
-          {vagas.vazias.map((v, i) => (
-            <li key={i} data-testid="vaga-vazia">
-              {v.desde === null ? t("Vaga livre, sem a hora: {motivo}", { motivo }) : t("Vaga livre {quando}: {motivo}", { quando: ha(v.desde, agora), motivo })}
-              {v.atrasada && (
-                <span className="quadro-vaga-atrasada" data-testid="vaga-atrasada">
-                  {" · "}
-                  {t("passou de 1 minuto")}
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
     </div>
   );
 }
@@ -1277,7 +1253,7 @@ export function Quadro({ dados, factory, passa, semNada, pendente, falhou, tenta
           <AoVivo />
         </div>
       </div>
-      {dados?.vagas && <VagasDoQuadro vagas={dados.vagas} agora={agora} />}
+      {dados?.vagas && <VagasDoQuadro vagas={dados.vagas} />}
       {vistos && <AbasDoQuadro dados={vistos} aba={aba} setEscolhida={setEscolhida} />}
       {!dados && (
         <div className="quadro-grade" aria-hidden="true">

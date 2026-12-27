@@ -103,7 +103,7 @@ test("NL-1 (B-1, R-9, A-8): escolher a Padaria mostra só as dela enquanto o ser
   // conta: 12 da Padaria, dez à vista; todas com número entre 101 e 199 (as da Horta são 201 e 202, a sem factory é 301)
   await expect(cartoes(page)).toHaveCount(10);
   await expect(cartoes(page).first()).toHaveText(/^Tarefa sintética 1\d\d$/);
-  await expect(contador(page)).toHaveText("12 tarefas");
+  await expect(contador(page)).toHaveText("12 de 12 tarefas");
   expect(pedidos.length, "trocar de factory não pede /api/tarefas de novo").toBe(antes);
   await page.unrouteAll({ behavior: "ignoreErrors" });
 });
@@ -113,12 +113,12 @@ test("NL-2 (B-2, R-7, B): cada linha da lista diz o número dela, a soma das fac
   const app = await start({ env: { OBS_FACTORIES: fabricas() } });
   await tarefasNaRota(page);
   await page.goto(app.url("/tarefas"));
-  await expect(contador(page)).toHaveText("15 tarefas");
+  await expect(contador(page)).toHaveText("15 de 15 tarefas");
   const ids = ["todas", "padaria", "horta", "biblioteca", "sem-factory"];
   // conta: Padaria 12, Horta 2, Biblioteca 0 (nenhuma tarefa), Sem factory 1; 12 + 2 + 0 + 1 = 15
   const n = await numerosDaLista(page, ids, { todas: "15 tarefas", padaria: "12 tarefas", horta: "2 tarefas", biblioteca: "0 tarefas", "sem-factory": "1 tarefa" });
   await escolhe(page, "padaria");
-  await expect(contador(page), "o número da linha é o que a aba mostra depois da escolha").toHaveText(n.padaria!);
+  await expect(contador(page), "o número da linha é o que a aba mostra depois da escolha").toHaveText(`${n.padaria!.split(" ")[0]} de 12 tarefas`);
 });
 
 // NL-3 (B-2, B-5): com o filtro de estado ligado, cada linha conta só o que passa nele.
@@ -126,7 +126,7 @@ test("NL-3 (B-2, B-5): com o estado 'Concluída', cada linha conta só as conclu
   const app = await start({ env: { OBS_FACTORIES: fabricas() } });
   await tarefasNaRota(page);
   await page.goto(app.url("/tarefas"));
-  await expect(contador(page)).toHaveText("15 tarefas");
+  await expect(contador(page)).toHaveText("15 de 15 tarefas");
   await page.locator("#filtro-estado").selectOption("done");
   // conta: concluídas da Padaria 10 (as duas em andamento saem), Horta 2, Biblioteca 0, Sem factory 1; 10 + 2 + 0 + 1 = 13
   await numerosDaLista(page, ["todas", "padaria", "horta", "biblioteca", "sem-factory"], { todas: "13 tarefas", padaria: "10 tarefas", horta: "2 tarefas", biblioteca: "0 tarefas", "sem-factory": "1 tarefa" });
@@ -205,7 +205,7 @@ test("NL-9 (B-9, G): entrada, legado, colisão e falha da faixa", async ({ page,
 
   // entrada: 64 letras, ignorado: tudo
   await page.goto(app.url(`/tarefas?factory=${"a".repeat(64)}`));
-  await expect(contador(page)).toHaveText("15 tarefas");
+  await expect(contador(page)).toHaveText("15 de 15 tarefas");
 
   // entrada: id que não existe, a frase com o id
   await page.goto(app.url("/tarefas?factory=fabrica-que-nao-existe"));
@@ -214,7 +214,7 @@ test("NL-9 (B-9, G): entrada, legado, colisão e falha da faixa", async ({ page,
   // legado: /tarefas?factory=padaria abre filtrada, e nenhum pedido sai com factory=
   pedidos.length = 0;
   await page.goto(app.url("/tarefas?factory=padaria"));
-  await expect(contador(page)).toHaveText("12 tarefas");
+  await expect(contador(page)).toHaveText("12 de 12 tarefas");
   for (const p of pedidos) expect(new URL(p).searchParams.get("factory"), p).toBeNull();
 
   // colisão: três trocas em sequência; a tela mostra só a última (Biblioteca, sem tarefa) e não pede nada de novo
@@ -230,7 +230,7 @@ test("NL-9 (B-9, G): entrada, legado, colisão e falha da faixa", async ({ page,
   await page.goto(app.url("/tarefas"));
   await numerosDaLista(page, ["padaria"], { padaria: "12 tarefas" });
   await escolhe(page, "padaria");
-  await expect(contador(page)).toHaveText("12 tarefas");
+  await expect(contador(page)).toHaveText("12 de 12 tarefas");
   // a lista fecha ao escolher: abre de novo para ver a linha, sem anel (data-viva)
   await seta(page).click();
   await expect(opcao(page, "padaria")).not.toHaveAttribute("data-viva");

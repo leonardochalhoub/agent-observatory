@@ -26,7 +26,9 @@ test("DD-1: 1272 × 649: com o worker de custo nulo (389 chamadas), medir por Cu
   const linha = caixa.getByRole("row").filter({ hasText: "especialidade-01" });
   await expect(linha).toHaveCount(1);
   const primeiraCelula = linha.locator("td").first();
-  await expect(primeiraCelula).toHaveText("sem posição");
+  await expect(primeiraCelula.locator('[aria-hidden="true"]')).toHaveText("—");
+  await expect(primeiraCelula).toHaveAccessibleName("sem posição");
+  await expect(caixa.locator("tbody tr:not(.sem-especialidade)").last()).toContainText("especialidade-01");
   await ctx.close();
 });
 

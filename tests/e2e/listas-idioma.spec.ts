@@ -167,7 +167,8 @@ test("LI-5: a lista de Tarefas se atualiza sozinha, no máximo uma vez a cada 30
   // 60 tarefas em andamento: a página rola (10 cartões à vista, mais o rodapé de quantas) e o contador muda de 60 para 61
   let versao = 60;
   let pedidos = 0;
-  await mockTarefas(page, () => (pedidos++, Array.from({ length: versao }, (_, i) => tarefa(i + 1, AGORA - i * HORA, { estado: "in_progress" }))));
+  // 61 amostras de meia em meia hora cobrem 30 h, dentro das 39 h entre segunda 00h e terça 15h.
+  await mockTarefas(page, () => (pedidos++, Array.from({ length: versao }, (_, i) => tarefa(i + 1, AGORA - i * HORA / 2, { estado: "in_progress" }))));
   await page.goto(app.url("/tarefas"));
   // a conexão falsa abre (a mesma conexão falsa dos outros casos)
   await expect.poll(() => page.evaluate(() => (window as any).__fontes.length)).toBeGreaterThan(0);

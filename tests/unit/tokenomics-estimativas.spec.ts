@@ -16,7 +16,7 @@ const linhas = [
   // tarefa de manutenção: a classe vem marcada no registro
   JSON.stringify({ n: 103, a: [1, 1.5, 2], b: [1, 2, 3], porque: "Correção curta.", classe: "manutencao" }),
   // linha da terceira estimativa: sem número de tarefa
-  JSON.stringify({ terceira: TERCEIRA }),
+  JSON.stringify({ terceira: { ...TERCEIRA, campoInterno: "MARCADOR-PUBLICO-FICTICIO" } }),
 ];
 
 describe("tokenomics-estimativas: leitura (R-3, R-20)", () => {

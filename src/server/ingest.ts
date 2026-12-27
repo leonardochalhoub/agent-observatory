@@ -794,7 +794,7 @@ export async function ingestAll(db: Db, config: Config, adapters?: SourceAdapter
     const espera = every > 0 && ultimo ? esperaDoDerive(ultimo.ms, soSessoesAntigas() ? every : 0) : 0;
     if (ultimo && Date.now() - ultimo.at < espera) {
       // a novidade fica pendente e deriva sozinha quando a espera passa; as linhas já estão no banco
-      if (changed.size || workerProvasMudaram) ultimo.pendente = true;
+      if (changed.size || orcaChanged || workerProvasMudaram) ultimo.pendente = true;
       // enquanto o derive espera, o registro e as execuções novas valem já; roda só quando a marca desde o último derive mudou
       const marca = marcaDaDeclaracao(db, nascimentosFrom, ultimo.maxId);
       if (marca !== ultimo.marca) {

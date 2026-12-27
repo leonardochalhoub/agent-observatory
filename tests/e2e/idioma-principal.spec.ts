@@ -149,12 +149,16 @@ test("IP-5: sem resposta do servidor, a mensagem e o botão saem no idioma, e o 
   let c: Awaited<ReturnType<typeof cena>>;
   const page = await abreTelaEm(browser, app.url("/"), "es", {
     prepara: async (p) => { c = await cena(p, { dashboard: () => null, quadro: () => null }); },
-    pronta: (p) => expect(p.getByText("No se han podido cargar los datos.")).toHaveCount(2),
+    pronta: async (p) => {
+      await expect(p.getByText("No se han podido cargar los datos.")).toBeVisible();
+      await expect(p.getByTestId("quadro").getByRole("status").filter({ hasText: "Actualización del tablero: reintentando" })).toBeVisible();
+    },
   });
   c!.dashboard = (p) => dashboardFalso(p);
   c!.quadro = (p) => quadroFalso(p, colunas({ planejada: [], andamento: [], esperando: [], concluida: [] }));
-  for (const b of await page.getByRole("button", { name: "Reintentar", exact: true }).all()) await b.click({ timeout: 2_000 }).catch(() => {}); // o primeiro clique pode trazer as duas respostas
+  await page.getByRole("button", { name: "Reintentar", exact: true }).click();
   await expect(numero(page, "execucoes")).toHaveText("1.491");
+  await expect(page.getByText("Actualización del tablero: reintentando")).toHaveCount(0);
   await expect(page.locator(".quadro-vazia").first()).toBeVisible();
   expect(await page.locator(".quadro-vazia").allTextContents()).toEqual(["Nada en la cola.", "Nadie trabajando ahora.", "Nada en espera.", "Ningún error ahora.", "Ninguna tarea completada en el período."]);
 });

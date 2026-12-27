@@ -14,6 +14,65 @@ const ALTURA_FECHADA = 400;
 
 type Formato = { tipo: "texto"; corpo: string } | { tipo: "codigo"; lang: string; corpo: string } | { tipo: "json"; corpo: string };
 
+const CADEIA = /"(?:[^"\\]|\\.)*"/y;
+const TOKEN = /[^\s{}[\],:"]+/y;
+
+/**
+ * Recuo de um JSON sem tocar nos tokens: texto, número, true/false/null saem como vieram
+ * (JSON.parse + JSON.stringify perderia dígitos de inteiro grande e reescreveria expoentes).
+ * Devolve null quando não é JSON.
+ */
+function reformataJson(texto: string): string | null {
+  try {
+    JSON.parse(texto); // só confirma que é JSON; o valor não é usado
+  } catch {
+    return null;
+  }
+  const quebra = (n: number) => "\n" + "  ".repeat(n);
+  let saida = "";
+  let nivel = 0;
+  let i = 0;
+  while (i < texto.length) {
+    const c = texto[i]!;
+    if (/\s/.test(c)) {
+      i++;
+    } else if (c === '"') {
+      CADEIA.lastIndex = i;
+      const m = CADEIA.exec(texto)!;
+      saida += m[0];
+      i += m[0].length;
+    } else if (c === "{" || c === "[") {
+      const fecha = c === "{" ? "}" : "]";
+      let j = i + 1;
+      while (j < texto.length && /\s/.test(texto[j]!)) j++;
+      if (texto[j] === fecha) {
+        saida += c + fecha; // vazio fica {} ou []
+        i = j + 1;
+      } else {
+        nivel++;
+        saida += c + quebra(nivel);
+        i++;
+      }
+    } else if (c === "}" || c === "]") {
+      nivel--;
+      saida += quebra(nivel) + c;
+      i++;
+    } else if (c === ",") {
+      saida += "," + quebra(nivel);
+      i++;
+    } else if (c === ":") {
+      saida += ": ";
+      i++;
+    } else {
+      TOKEN.lastIndex = i;
+      const m = TOKEN.exec(texto)!;
+      saida += m[0];
+      i += m[0].length;
+    }
+  }
+  return saida;
+}
+
 function formato(m: IoMessage, saidaEmCodigo?: boolean): Formato {
   // a chamada sai em letra de código, com o comando e as quebras como o agente escreveu
   if (m.role === "tool_call") return { tipo: "codigo", lang: "", corpo: chamadaLegivel(m.text) };
@@ -21,12 +80,9 @@ function formato(m: IoMessage, saidaEmCodigo?: boolean): Formato {
   const cerca = /^```([^\n`]*)\n((?:(?!```)[\s\S])*?)\n?```$/.exec(limpo);
   if (cerca) return { tipo: "codigo", lang: cerca[1]!.trim(), corpo: cerca[2]! };
   if (limpo.startsWith("{") || limpo.startsWith("[")) {
-    try {
-      const v: unknown = JSON.parse(limpo);
-      if (v !== null && typeof v === "object") return { tipo: "json", corpo: JSON.stringify(v, null, 2) };
-    } catch {
-      /* não é JSON: segue como texto */
-    }
+    // não é JSON: segue como texto
+    const arrumado = reformataJson(limpo);
+    if (arrumado !== null) return { tipo: "json", corpo: arrumado };
   }
   // sem nenhuma quebra de verdade, os escapes viram quebra e aspas
   const corpo = m.text.includes("\n") ? m.text : m.text.replace(/\\n/g, "\n").replace(/\\"/g, '"');
@@ -299,12 +355,8 @@ export function PassoPainel({ run, passo, dados, abertas }: { run: string; passo
     if (raciocinio.length > 0) gavetas.push({ chave: "raciocinio", rotulo: t("Raciocínio"), caracteres: texto(raciocinio).length, conteudo: literal(raciocinio) });
     const chamada = ferramenta ? io.input.find((m) => m.role === "tool_call") : undefined;
     if (chamada) {
-      let args = chamada.text;
-      try {
-        args = JSON.stringify(JSON.parse(chamada.text), null, 2);
-      } catch {
-        /* chamada livre, sem JSON: fica como veio */
-      }
+      // chamada livre, sem JSON: fica como veio
+      const args = reformataJson(chamada.text) ?? chamada.text;
       gavetas.push({ chave: "args", rotulo: t("Argumentos · JSON"), caracteres: chamada.text.length, conteudo: () => <pre data-formato="json">{limpa(args)}</pre> });
     }
     const bruto = JSON.stringify(io, null, 2);
