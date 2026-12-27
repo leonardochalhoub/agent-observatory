@@ -572,3 +572,9 @@ Folha que move foco ou rolagem ao abrir um painel inclui no eval os testes do ca
 - **F15a, requisito esquecido na folha:** "temperatura sempre visível" só apareceu faltando na lista ao ver o screenshot final; virou folha 8. Liste cada palavra do pedido do dono como Behavior da folha onde ela aparece e confira nas capturas.
 - **295, idioma no eval:** folha que cria ou muda texto de tela põe `tests/unit/idioma.spec.ts` no eval; sem isso, chave repetida e texto solto só aparecem no fechamento e pedem folha nova.
 - 25/12, tarefa 305: folha que põe bloco acima das colunas leva no contrato a altura que sobra a 1272x649 e a 390, roda o arquivo inteiro de testes da tela, e revê o teste de altura antigo antes de assinar.
+
+## Tarefa 359 — como evitar as recusas de entrega
+
+O primeiro commit de produto tinha um pai sem contrato assinado. Uma assinatura posterior não cobriu esse commit. Em outra tentativa, o selo Tier 1 registrou o usuário da máquina e o preflight recusou a identidade. Prepare o escopo completo, assine com `--stamp-by supervisor:Teo` para o supervisor Teo e confira o signatário no commit anterior ao produto.
+
+A primeira linha inválida, a troca de sessão e um follow-up sem ID de sessão impediram atribuir o código. Prepare o despacho antes de abrir o relógio de 90 s. Use a mesma sessão para abrir a folha e fazer o despacho inicial. Confira a primeira linha `Papel: worker interface | agentspec:python:code-reviewer`, as duas sessões, o modelo e o esforço admitidos e o SHA completo no resultado oficial.
