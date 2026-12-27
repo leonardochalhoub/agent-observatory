@@ -59,6 +59,8 @@ Fazer listas de horas e seus links no cartão refletirem exatamente horas inteir
 ## Context
 A conta e o rateio por origem/factory foram aprovados no servidor na tarefa 380. Preservar a fonte geral atual de horas do cartão; mudar os links das parcelas para abrir suas listas correspondentes não implica trocar essa fonte por fontes independentes. A prova A-5 inicial está em `~/.local/state/obs-f18a/380/listas-A5.patch`. Na base com #684, LT-2/4/5 passaram; LT-3 e LT-15 reproduziram os endereços antigos dos links. A lista legada `bots` continua compatível com `conversas`, e `todas` com `total`. O detalhe sem vínculo tem lista global, sem filtro de factory. Tempo aberto continua sem link.
 
+No código reaproveitado, LT-3 expôs a condição antiga em TempoDosAgentes.tsx que suprime o link de conversas quando há factory, mesmo com zero real. B-1/B-4 exigem o link quando o cartão tem número. A prova A-5 distingue o texto singular “sem dado” de zero e continua a conferir os valores e filtros quando há número.
+
 ## Behavior
 - **B-1** [pedido: "As listas que abrem de cada parte."] Cada parcela com lista tem link próprio: agentes, conversas, total e semVinculo; destino mantém período e demais filtros aplicáveis. O link do detalhe sem vínculo deve ser acionável de forma independente quando ele está dentro de conversas.
 - **B-2** [pedido: "As listas que abrem de cada parte."] Os aliases legados `bots` e `todas` continuam aceitos e equivalem a `conversas` e `total`.

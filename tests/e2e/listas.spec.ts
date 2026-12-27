@@ -16,7 +16,7 @@ const rodape = (page: Page) => page.getByTestId("total-lista");
 const textoDoNumero = (page: Page, id: "custo" | "tarefas" | "execucoes" | "aceite") =>
   numero(page, id).evaluate((el) => [...el.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE || (n as HTMLElement).tagName === "A").map((n) => n.textContent).join("").trim());
 const semRolagemDeLado = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
-const horasCartaoSemDados = (valor: string) => valor.trim() === "–" || /sem dados/i.test(valor);
+const horasCartaoSemDados = (valor: string) => valor.trim() === "–" || /^sem dados?$/i.test(valor.trim());
 
 /** Factories inventadas (Aurora e Brisa) nos repositórios das fixtures, como em factory-no-painel.spec.ts. */
 function comFactories(start: (o?: StartOpts) => Promise<App>): Promise<App> {
