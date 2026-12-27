@@ -99,14 +99,17 @@ test("FD-2 (B-2, R-2): o nome e a setinha são dois botões; o Tab passa pelo no
   await expect(nome(page)).toBeFocused();
 });
 
-test("FD-3 (B-3, R-5): em Ingestão a faixa diz que a leitura vale para todas as factories, sem setinha e sem foco", async ({ page, start }) => {
+test("FD-3 (B-3, R-5): Ingestão mantém a faixa sem seletor de factory/período e conserva o AoVivo", async ({ page, start }) => {
   const app = await comFactories(start);
   await page.goto(app.url("/ingestao"));
-  await expect(faixa(page)).toContainText("Todas as factories");
-  await expect(faixa(page)).toContainText("A leitura vale para todas as factories.");
-  await expect(seta(page)).toHaveCount(0);
-  // nenhum alvo de foco dentro da faixa: o texto não é botão nem link
-  await expect(faixa(page).locator("a, button, [tabindex]")).toHaveCount(0);
+  await expect(nome(page)).toHaveText("Todas as factories");
+  await expect(faixa(page).locator(".faixa-nota")).toHaveText("A leitura vale para todas as factories.");
+  // B-3: a faixa de leitura não monta controles da factory nem o grupo Período.
+  await expect(faixa(page).locator('.faixa-pilula, [data-testid="faixa-seta"], .periodo, [role="group"][aria-label="Período"], [data-testid^="periodo-"]')).toHaveCount(0);
+  // A frase e o nome seguem texto sem interação; os controles do AoVivo ficam em outro invólucro.
+  await expect(faixa(page).locator(".faixa-nome, .faixa-nota").locator("a, button, [tabindex]")).toHaveCount(0);
+  await expect(faixa(page).locator(".ao-vivo > button")).toBeVisible();
+  await expect(faixa(page).locator(".ao-vivo > button .ao-pilula")).toBeVisible();
 });
 
 test("FD-4 (B-4, R-6): a lista tem Todas no alto, as factories da aba Factories, Sem factory no fim; a escolhida está marcada e quem trabalha tem o anel", async ({ page, start }) => {
