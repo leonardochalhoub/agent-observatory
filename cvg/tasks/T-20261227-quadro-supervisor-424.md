@@ -37,7 +37,7 @@ tracker_ref: (none)
 execution_backend: any
 signed_off: true
 signed_off_by: supervisor:Gael
-signed_off_at: 2026-12-27T18:12:22Z
+signed_off_at: 2026-12-27T18:12:39Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
@@ -48,7 +48,7 @@ tests:
   paths:
     - tests/unit/fluxo-supervisor.spec.ts
     - tests/unit/fluxo.spec.ts
-signed_off_sig: hmac-sha256-v3:705d1b9b:211b6ba7a3bdebf254e5a7f3629a66e008cc29e243f04733fc6137daccb5a210
+signed_off_sig: hmac-sha256-v3:705d1b9b:fe3ae4723d1518e34a73fa86f14ee7dd1be322f01f3123d58cb7b13c2d865ff5
 ---
 Papel: worker Nina | especialista-telas.
 
@@ -125,6 +125,7 @@ Reverter o commit.
 ## Papéis
 - supervisor: Gael | agentspec:architect:genai-architect
 - worker: Nina | especialista-telas
+- juiz: Vera | agentspec:python:code-reviewer
 
 ## Observability Hooks
 (none)
