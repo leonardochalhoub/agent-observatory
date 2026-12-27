@@ -1,8 +1,7 @@
 /* o ícone e o nome no alto (F50, F59): ícone de 24 px na cor do texto, com a estrela dourada, a 8 px do nome. O mouse em cima acende o logo (`data-acesa`, em Marca.tsx) e ele fica aceso até o clique: a luneta sobe um pouco, a estrela brilha e a Cassiopeia (o "W") aparece acima do nome, uma estrela por vez; ao apagar, tudo volta em 200 ms. Com o foco do teclado fica só a estrela: a constelação cruzaria o anel. Só transições: quem apaga no meio volta do ponto em que está */
 header.top .marca { position: relative; gap: 4px; vertical-align: top; }
-header.top .marca-botao { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 32px; min-width: 32px; height: 32px; margin: 0; padding: 4px; border: 0; border-radius: var(--radius-sm); background: transparent; color: inherit; cursor: pointer; }
-.marca-botao { box-shadow: none; }
-.marca-botao:focus-visible { outline: 2px solid var(--color-strong); outline-offset: 2px; box-shadow: none; }
+header.top .marca-botao { box-shadow: none; display: inline-flex; flex: none; align-items: center; justify-content: center; width: 32px; min-width: 32px; height: 32px; margin: 0; padding: 4px; border: 0; border-radius: var(--radius-sm); background: transparent; color: inherit; cursor: pointer; }
+.marca-botao:focus-visible { outline: 2px solid var(--color-strong); outline-offset: 2px; }
 .marca-nome { font-weight: 600; }
 .marca-icone { display: block; flex: none; width: 24px; height: 24px; overflow: visible; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 .marca .luneta { transform: rotate(-30deg); transform-origin: 14px 15px; }
