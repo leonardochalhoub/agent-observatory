@@ -98,19 +98,39 @@ test("B-4 /api/lista?tipo=aceite: uma linha por folha; total = o cartão, com a 
   db.close();
 });
 
-// B-5 (horas): horas de agente por factory; a parte "bots" é só Sem factory e, com uma factory escolhida, não tem número
-test("B-5 /api/lista?tipo=horas: total = a faixa Tempo dos agentes; parte=bots só Sem factory, e null com factory escolhida", async () => {
+// B-5 (horas): as listas usam as horas rateadas e os centavos exibidos no cartão.
+test("B-5 A-5 /api/lista?tipo=horas: bots e conversas têm as mesmas linhas e somas do cartão, com e sem factory", async () => {
   const db = prepara();
   cenaBase(db);
   const painel = dashboard(db, "dia", AGORA);
-  const todas = await pede("tipo=horas&periodo=dia");
-  expect(todas.total.ms).toBe(painel.trabalho.ms);
-  expect(todas.linhas.reduce((s: number, l: any) => s + l.ms, 0)).toBe(todas.total.ms);
-  const bots = await pede("tipo=horas&periodo=dia&parte=bots");
-  expect(bots.linhas.map((l: any) => l.factoryId)).toEqual([SEM]);
-  expect(bots.total.ms).toBe(painel.porFactory[SEM].trabalho.ms);
-  const comFactory = await pede("tipo=horas&periodo=dia&parte=bots&factory=aurora");
-  expect(comFactory.total.ms).toBeNull(); // só no total: nunca zero
+  const query = "tipo=horas&periodo=dia";
+  const msPorHora = 3_600_000;
+  const total = { ms: painel.origens.total.horas * msPorHora, centavos: painel.origens.total.custoCentavos };
+  const todas = await pede(`${query}&parte=todas`);
+  expect(todas).toEqual(await pede(`${query}&parte=total`));
+  expect(todas.total).toEqual(total);
+  expect(todas.linhas.reduce((soma: number, linha: { ms: number }) => soma + linha.ms, 0)).toBe(total.ms);
+
+  const { conversasVinculadas: ligadas, semVinculo } = painel.origens;
+  const global = await pede(`${query}&parte=conversas`);
+  expect(await pede(`${query}&parte=bots`)).toEqual(global);
+  expect(global.total).toEqual({
+    ms: (ligadas.horas + semVinculo.horas) * msPorHora,
+    centavos: ligadas.custoCentavos === null || semVinculo.custoCentavos === null
+      ? null
+      : ligadas.custoCentavos + semVinculo.custoCentavos,
+  });
+  expect(global.linhas.filter((linha: { factoryId: string }) => linha.factoryId === SEM))
+    .toEqual([{ factoryId: SEM, ms: semVinculo.horas * msPorHora }]);
+  expect((await pede(`${query}&parte=semVinculo&factory=aurora`)).total)
+    .toEqual({ ms: semVinculo.horas * msPorHora, centavos: semVinculo.custoCentavos });
+
+  const naAurora = painel.porFactory.aurora.origens.conversasVinculadas;
+  expect(naAurora.horas).toBe(0);
+  const filtradas = await pede(`${query}&parte=conversas&factory=aurora`);
+  expect(await pede(`${query}&parte=bots&factory=aurora`)).toEqual(filtradas);
+  expect(filtradas.total).toEqual({ ms: 0, centavos: naAurora.custoCentavos });
+  expect(filtradas.linhas.every((linha: { factoryId: string }) => linha.factoryId === "aurora")).toBe(true);
   db.close();
 });
 

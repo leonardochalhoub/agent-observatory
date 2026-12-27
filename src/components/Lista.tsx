@@ -27,12 +27,13 @@ const TITULO = { custo: "Equivalente em API", agentes: "Agentes", tarefas: "Tare
 const CAMPO = { custo: "usd", agentes: "agents", tarefas: "tarefas", aceite: "aceite", horas: "trabalho" } satisfies Record<Tipo, string>;
 
 /** A lista pedida pelo endereço. `horas` precisa de `parte` (agentes ou bots); o resto ignora `parte`. */
-export type ListaDoEndereco = { tipo: Tipo; parte: "agentes" | "bots" | null };
+export type ListaDoEndereco = { tipo: Tipo; parte: "agentes" | "conversas" | "total" | "semVinculo" | null };
 export function listaDoEndereco(tipo: string, parte: string | null): ListaDoEndereco | null {
   if (!(TIPOS as readonly string[]).includes(tipo)) return null;
   const doTipo = tipo as Tipo;
   if (doTipo !== "horas") return { tipo: doTipo, parte: null };
-  return parte === "agentes" || parte === "bots" ? { tipo: doTipo, parte } : null;
+  const canonica = parte === "bots" ? "conversas" : parte === "todas" ? "total" : parte;
+  return canonica === "agentes" || canonica === "conversas" || canonica === "total" || canonica === "semVinculo" ? { tipo: doTipo, parte: canonica } : null;
 }
 
 /** O período e a factory do endereço, como o Dashboard os põe nos links. Semana vai junto, para a volta ser explícita. */
@@ -146,14 +147,15 @@ function conteudoDa(lista: ListaDoEndereco, dados: Resposta, nomeDe: (id: string
       const r = dados as Extract<Resposta, { linhas: LinhaHoras[] }>;
       // "agentes trabalhando" é o trabalho sem os bots: a linha "Sem factory" não entra aqui
       const linhas = lista.parte === "agentes" ? r.linhas.filter((l) => l.factoryId !== SEM) : r.linhas;
-      const ms = lista.parte === "agentes" ? linhas.reduce((s, l) => s + l.ms, 0) : r.total.ms;
+      const ms = r.total.ms;
+      const centavos = (r.total as typeof r.total & { centavos?: number | null }).centavos;
       const h = ms === null ? null : ms / 3_600_000;
       // menos de uma hora não vira zero: a frase diz "< 1"
       const hTexto = h === null ? t(NO_DATA) : h > 0 && h < 1 ? "< 1" : int(Math.round(h));
       return {
         cabecalho: [t("Factory"), t("Horas de agente")],
         linhas: linhas.map((l) => [nomeDe(l.factoryId), horasDePessoa(l.ms / 3_600_000)]),
-        total: t("Total: {h} h", { h: hTexto }),
+        total: `${t("Total: {h} h", { h: hTexto })}${centavos === undefined || centavos === null ? " · " + t("custo não calculado") : ` · ${usd(centavos * 10_000_000)}`}`,
         card: lista.parte === "agentes" ? t("agentes trabalhando") : t("fora das factories"),
         valor: horasDePessoa(h),
       };
@@ -169,7 +171,8 @@ export function Lista({ tipo, parte }: { tipo: string; parte: string | null }) {
   const factory = useFactory();
   const aviso = useLiveCalmo(15_000);
   const pedido = pedidoDoPeriodo(escolha);
-  const url = lista ? `/api/lista?tipo=${lista.tipo}${lista.parte === "bots" ? "&parte=bots" : ""}&${pedido}${factory ? `&factory=${factory}` : ""}` : null;
+  const aplicaFactory = factory && lista?.parte !== "semVinculo" ? factory : null;
+  const url = lista ? `/api/lista?tipo=${lista.tipo}${lista.parte ? `&parte=${lista.parte}` : ""}&${pedido}${aplicaFactory ? `&factory=${aplicaFactory}` : ""}` : null;
   const busca = useBusca<Resposta>(url, aviso);
   const siglas = useSiglas(lista?.tipo === "tarefas");
   // o nome de cada factory (o endereço só traz o id); "Sem factory" tem nome próprio
@@ -193,8 +196,8 @@ export function Lista({ tipo, parte }: { tipo: string; parte: string | null }) {
   }
 
   const conteudo = busca.data ? conteudoDa(lista, busca.data, nomeDe, siglas) : null;
-  // a fonte é a da janela que já existe; as horas do "agentes" e as dos bots olham cada uma o seu recorte
-  const fonte: Source = { field: CAMPO[lista.tipo], factory: (lista.parte === "bots" ? SEM : factory) ?? undefined, period: escolha.p, from: escolha.de ?? undefined, to: escolha.ate ?? undefined };
+  // a fonte é a janela existente; semVinculo é sempre global.
+  const fonte: Source = { field: CAMPO[lista.tipo], factory: (lista.parte === "semVinculo" ? undefined : factory) ?? undefined, period: escolha.p, from: escolha.de ?? undefined, to: escolha.ate ?? undefined };
   const colunas = conteudo?.cabecalho.length ?? 1;
 
   return (
