@@ -3,7 +3,7 @@
 import { periodRange } from "../lib/period";
 import { botDaPasta, identidade, emOrdemDeUso, indiceDeNascimentos, leRegistros, tipoDaSessao, type NascimentoDaSessao, type OrigemNome, type TipoDeSessao } from "./agentes";
 import { loadConfig } from "./config";
-import { contaDe, PERIODOS, primeiraTentativa, type Folha, type Periodo } from "./dashboard";
+import { contaDe, dashboard, PERIODOS, primeiraTentativa, type Folha, type Periodo } from "./dashboard";
 import type { Db } from "./db";
 import { lerNascimentos } from "./derive";
 import { donasDe, intervaloDoPedido, SEM_FACTORY, type DeclaradaFactory } from "./factories";
@@ -14,12 +14,12 @@ import { trabalhoDeAgente } from "./tokenomics";
 
 export const TIPOS = ["custo", "agentes", "tarefas", "aceite", "horas"] as const;
 export type Tipo = (typeof TIPOS)[number];
-const PARTES = ["todas", "bots"] as const;
+const PARTES = ["agentes", "conversas", "total", "semVinculo"] as const;
 export type Parte = (typeof PARTES)[number];
 
 export interface Pedido {
   tipo: Tipo;
-  /** `bots` (a parte Sem factory) só existe em `horas` */
+  /** Parcela de horas; os aliases `bots` e `todas` são normalizados na leitura. */
   parte: Parte;
   periodo: Periodo | "intervalo";
   /** os dois dias incluídos (aaaa-mm-dd) quando o período é `intervalo`; senão `null` */
@@ -100,8 +100,9 @@ type Trecho = { from: Date; to: Date };
 export function lePedido(q: URLSearchParams, declaradas: readonly string[]): Pedido | null {
   const tipo = TIPOS.find((t) => t === q.get("tipo"));
   if (tipo === undefined) return null;
-  const parte = PARTES.find((p) => p === (q.get("parte") ?? "todas"));
-  if (parte === undefined || (parte === "bots" && tipo !== "horas")) return null;
+  const recebida = q.get("parte") ?? "total";
+  const parte = recebida === "bots" ? "conversas" : recebida === "todas" ? "total" : PARTES.find((p) => p === recebida);
+  if (parte === undefined || (q.has("parte") && tipo !== "horas")) return null;
   const raw = q.get("periodo") ?? "semana";
   const custom = raw === "intervalo" ? intervaloDoPedido(q) : null;
   if (raw === "intervalo" && custom === null) return null;
@@ -126,7 +127,7 @@ export function lista(db: Db, pedido: Pedido, agora: Date): Resposta {
     case "aceite":
       return aceites(db, pedido, atual, dona);
     case "horas":
-      return horas(db, pedido, atual, dona, declaradas);
+      return horas(db, pedido, atual, dona, declaradas, agora);
   }
 }
 
@@ -270,13 +271,29 @@ function aceites(db: Db, pedido: Pedido, atual: Trecho, dona: Map<number, string
   return { linhas, total: { aceitas: total.aceitas, n: total.total } };
 }
 
-function horas(db: Db, pedido: Pedido, atual: Trecho, dona: Map<number, string>, declaradas: DeclaradaFactory[]): Resposta {
+function horas(db: Db, pedido: Pedido, atual: Trecho, dona: Map<number, string>, declaradas: DeclaradaFactory[], agora: Date): Resposta {
   // as horas de agente de cada factory: o mesmo mapa que o cartão Tempo dos agentes soma
   const trabalho = trabalhoDeAgente(db, atual, dona);
   const ids = [...new Set([...declaradas.map((d) => d.id), SEM_FACTORY, ...Object.keys(trabalho)])];
-  const escolhidas = pedido.parte === "bots" ? [SEM_FACTORY] : ids;
-  const linhas = escolhidas.filter((id) => daFactory(pedido, id)).map((id): LinhaHoras => ({ factoryId: id, ms: trabalho[id] ?? 0 }));
-  // a parte bots com uma factory escolhida não tem número: `null`, nunca zero
-  const semNumero = pedido.parte === "bots" && pedido.factory !== null && pedido.factory !== SEM_FACTORY;
-  return { linhas, total: { ms: semNumero ? null : linhas.reduce((s, l) => s + l.ms, 0) } };
+  // O cartão já fecha horas e centavos por origem num rateio global. Reusar esse resultado mantém os arredondamentos iguais.
+  const painel = dashboard(db, pedido.periodo, agora, undefined, dona, pedido.custom ?? undefined);
+  const recorte = pedido.factory === null || pedido.parte === "semVinculo" ? painel : painel.porFactory[pedido.factory];
+  const origens = recorte?.origens;
+  if (!origens) return { linhas: [], total: { ms: null, centavos: null } } as Resposta;
+  const escolhidas = pedido.parte === "semVinculo" ? [SEM_FACTORY] : ids.filter((id) => daFactory(pedido, id));
+  const soma = (a: { horas: number; custoCentavos: number | null }, b: { horas: number; custoCentavos: number | null }) => ({
+    ms: (a.horas + b.horas) * 3_600_000,
+    centavos: a.custoCentavos === null || b.custoCentavos === null ? null : a.custoCentavos + b.custoCentavos,
+  });
+  const selecionada = pedido.parte === "agentes" ? { ms: origens.agentes.horas * 3_600_000, centavos: origens.agentes.custoCentavos }
+    : pedido.parte === "semVinculo" ? { ms: origens.semVinculo.horas * 3_600_000, centavos: origens.semVinculo.custoCentavos }
+    : pedido.parte === "conversas" ? (pedido.factory === null ? soma(origens.conversasVinculadas, origens.semVinculo) : { ms: origens.conversasVinculadas.horas * 3_600_000, centavos: origens.conversasVinculadas.custoCentavos })
+    : { ms: origens.total.horas * 3_600_000, centavos: origens.total.custoCentavos };
+  const linhas = escolhidas.map((id): LinhaHoras => {
+    if (id === SEM_FACTORY && (pedido.parte === "total" || pedido.parte === "conversas" || pedido.parte === "semVinculo")) return { factoryId: id, ms: painel.origens.semVinculo.horas * 3_600_000 };
+    const porFactory = painel.porFactory[id]?.origens;
+    const bloco = pedido.parte === "agentes" ? porFactory?.agentes : pedido.parte === "conversas" ? porFactory?.conversasVinculadas : porFactory?.total;
+    return { factoryId: id, ms: bloco ? bloco.horas * 3_600_000 : trabalho[id] ?? 0 };
+  });
+  return { linhas, total: { ms: selecionada.ms, centavos: selecionada.centavos } } as Resposta;
 }
