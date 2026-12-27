@@ -77,10 +77,22 @@ const intervalo = (page: Page) => {
   const q = new URL(page.url()).searchParams;
   return { de: q.get("de"), ate: q.get("ate") };
 };
+async function selecionaDia(page: Page, date: string, acao: () => Promise<void>) {
+  const atual = intervalo(page);
+  const resposta = atual.de === date && atual.ate === date ? null : page.waitForResponse((r) => {
+    const { pathname, searchParams } = new URL(r.url());
+    return pathname === "/api/finops" && !searchParams.has("more")
+      && searchParams.get("from") === date && searchParams.get("to") === date;
+  });
+  await acao();
+  await expect.poll(() => intervalo(page)).toEqual({ de: date, ate: date });
+  await (await resposta)?.finished();
+  await expect(page.locator(".finops-dados")).toHaveAttribute("aria-busy", "false");
+}
+
 const clica = async (page: Page, p: Painel, i: number, date: string) => {
   const at = await faixa(page, p, i);
-  await page.mouse.click(at.x, at.y);
-  await expect.poll(() => intervalo(page)).toEqual({ de: date, ate: date });
+  await selecionaDia(page, date, () => page.mouse.click(at.x, at.y));
 };
 const legenda = (page: Page) => painel(page, "tokens").getByRole("group", { name: "Séries" });
 
@@ -170,7 +182,14 @@ test("GI-6 dia sem execução, dia sem dado e dia zerado continuam na faixa, no 
   await clica(page, "chamadas", 2, "2026-12-10");
   parado = true;
   await page.reload();
+  await expect(page.locator(".finops-dados")).toHaveAttribute("aria-busy", "false");
+  const semana = page.waitForResponse((r) => {
+    const { pathname, searchParams } = new URL(r.url());
+    return pathname === "/api/finops" && !searchParams.has("more") && searchParams.get("period") === "semana";
+  });
   await page.getByTestId("periodo-semana").click();
+  await (await semana).finished();
+  await expect(page.locator(".finops-dados")).toHaveAttribute("aria-busy", "false");
   await hoverNosTres(page, 0, [`08/12 · ${PARADO}`]);
   await clica(page, "usd", 0, "2026-12-08");
 });
@@ -196,17 +215,19 @@ test("GI-2 na divisa entre dois dias e nas bordas do gráfico, o clique filtra o
   }
   const errados: string[] = [];
   for (const [nome, ponto] of pontos) {
-    const longe = await faixa(page, "usd", 5); // filtra outro dia antes: um clique ignorado não passa por acerto
-    await page.mouse.click(longe.x, longe.y);
-    await expect.poll(() => intervalo(page).de).toBe("2026-12-11");
-    await page.waitForTimeout(150);
+    // Filtra outro dia antes: um clique ignorado não passa por acerto.
+    await clica(page, "usd", 5, "2026-12-11");
     const p = ponto(await area());
     await page.mouse.move(0, 0);
     await page.mouse.move(p.x, p.y);
     await page.waitForTimeout(150); // o balão segue o ponteiro no quadro seguinte
     const mostrado = (await tip(page).count()) === 1 ? (await tip(page).locator("strong").innerText()).slice(0, 2) : null;
-    await page.mouse.click(p.x, p.y);
-    await page.waitForTimeout(150);
+    if (mostrado) {
+      await selecionaDia(page, `2026-12-${mostrado}`, () => page.mouse.click(p.x, p.y));
+    } else {
+      await page.mouse.click(p.x, p.y);
+      await page.waitForTimeout(150);
+    }
     const filtrado = (intervalo(page).de ?? "").slice(8);
     if (filtrado !== (mostrado ?? "11")) errados.push(`${nome}: balão ${mostrado ?? "fechado"}, filtrou ${filtrado}`);
   }
@@ -221,9 +242,7 @@ test.describe("toque", () => {
     await comBaldes(page, app, dias.map((d) => dia(`2026-12-${d}`, toks(100, 100, 50, 100), 1_000_000_000, 0, 1)));
     for (const [p, i] of [["usd", 1], ["chamadas", 4], ["tokens", 2]] as const) {
       const at = await faixa(page, p, i);
-      await page.touchscreen.tap(at.x, at.y);
-      await expect.poll(() => intervalo(page).de, p).toBe(`2026-12-${dias[i]}`);
-      await page.waitForTimeout(150);
+      await selecionaDia(page, `2026-12-${dias[i]}`, () => page.touchscreen.tap(at.x, at.y));
     }
   });
 });

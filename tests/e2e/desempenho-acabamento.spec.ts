@@ -26,8 +26,17 @@ test("DA-1: a 1248, cabeçalho, cartões, tabela, selo, barra e linha aberta com
   const ink = await css(page, `${linha(312)} .titulo`, "color");
 
   // topo
-  // o título saiu da linha dos períodos e mora na faixa (folha 3, B-4): a comparação de centro deixa de valer
-  expect((await caixa(page, ".desempenho .periodos")).x).toBeGreaterThan(600);
+  // Pela barra única, factory, período e Ao vivo dividem a faixa a partir de 1200 px.
+  const faixa = page.getByTestId("faixa");
+  const periodo = faixa.getByRole("group", { name: "Período", exact: true });
+  const controles = [faixa.getByTestId("faixa-nome"), periodo, faixa.locator(".ao-vivo")];
+  for (const controle of controles) await expect(controle).toBeVisible();
+  const [factory, grupo, vivo] = await Promise.all(controles.map(async (c) => (await c.boundingBox())!));
+  expect(factory!.x + factory!.width).toBeLessThanOrEqual(grupo!.x);
+  expect(grupo!.x + grupo!.width).toBeLessThanOrEqual(vivo!.x);
+  expect(grupo!.height).toBeLessThanOrEqual(40);
+  const centros = [factory!, grupo!, vivo!].map((c) => c.y + c.height / 2);
+  expect(Math.max(...centros) - Math.min(...centros)).toBeLessThanOrEqual(12);
   expect(await css(page, "[data-testid=desempenho-avisos]", "list-style-type")).toBe("none");
   expect(await css(page, "[data-testid=desempenho-avisos]", "font-size")).toBe("12px");
   expect(await css(page, "[data-testid=desempenho-avisos]", "color")).toBe(muted);

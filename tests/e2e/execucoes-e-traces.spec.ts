@@ -115,7 +115,7 @@ test("AS-4 (G colisão): três trocas seguidas em Execuções mostram só a últ
   await escolhe(page, "sem-factory");
   expect(Date.now() - inicio, "as três trocas cabem na janela de colisão").toBeLessThan(COLISAO_MS);
   await expect(page).toHaveURL(/factory=sem-factory/, { timeout: 5_000 });
-  const esperado = (await app.json("/api/runs?factory=sem-factory&limit=1")).count;
+  const esperado = (await app.json("/api/runs?factory=sem-factory&periodo=semana&limit=1")).count;
   await expect(page.getByTestId("run-count")).toContainText(String(esperado), { timeout: 5_000 });
 });
 
@@ -200,7 +200,8 @@ test("AS-8 (B-4, R-3): Execuções e Traces têm um h1 só, o nome da aba, dentr
 // AS-10 (B-7, R-10, A-4): em Execuções e em Traces, o número de cada linha é o porFactory do servidor, e Todas é o total.
 test("AS-10 (B-7, R-10, A-4): o número de cada linha é o porFactory do servidor, e Todas é o total", async ({ page, start }) => {
   const app = await start({ env: { OBS_FACTORIES: fabricas() } });
-  const runs = await app.json("/api/runs?limit=1");
+  // As abas abrem no recorte Semana; o servidor de execuções, sem período, devolve a lista inteira.
+  const runs = await app.json("/api/runs?periodo=semana&limit=1");
   await page.goto(app.url("/execucoes"));
   await expect(page.getByTestId("run-count")).toBeVisible();
   expect(await numeroDe(page, "todas")).toBe(runs.count); // conta: `count`, as execuções sem factory escolhida
@@ -211,7 +212,7 @@ test("AS-10 (B-7, R-10, A-4): o número de cada linha é o porFactory do servido
   soma += await numeroDe(page, "sem-factory");
   expect(soma).toBeGreaterThanOrEqual(runs.count);
 
-  const traces = await app.json("/api/traces");
+  const traces = await app.json("/api/traces?periodo=semana");
   await page.goto(app.url("/traces"));
   await expect(page.getByTestId("traces-contador")).toBeVisible();
   expect(await numeroDe(page, "todas")).toBe(traces.count);
