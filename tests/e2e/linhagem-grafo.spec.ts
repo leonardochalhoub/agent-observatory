@@ -43,6 +43,7 @@ test("A-2: escolhe coluna, troca o foco e reinicia por clique e teclado", async 
   const app = await start();
   await abrir(page, app.url("/linhagem"));
   await page.getByRole("button", { name: "Lista", exact: true }).click();
+  const focoInicial = await page.getByTestId("lineage-focus").innerText();
   const coluna = page.locator("table.colunas .botao-col").first();
   await coluna.click();
   await expect(page.locator(".escolha-txt")).not.toBeEmpty();
@@ -60,7 +61,7 @@ test("A-2: escolhe coluna, troca o foco e reinicia por clique e teclado", async 
   const inicio = page.getByTestId("lineage-home");
   await inicio.press("Enter");
   await expect(inicio).toBeFocused();
-  await expect(page.getByTestId("lineage-focus")).toContainText("run");
+  await expect(page.getByTestId("lineage-focus")).toContainText(focoInicial);
 });
 
 test("A-3: lista e nó central preservam nome e contagem de colunas", async ({ page, start }) => {
@@ -91,8 +92,11 @@ test("A-6: seletor de foco 36/40 px e modos próximos ao título e ao início da
     const lig = document.querySelector('[data-testid="lineage-graph"]')!.getBoundingClientRect();
     return { titleGap: Math.abs(h.top - f.top), modeGap: Math.abs(f.right - m.left), graphGap: lig.top - Math.max(f.bottom, m.bottom) };
   });
+  // A amostra põe título e controles na mesma faixa; toleramos até 28 px (gap do heading + margem).
   expect(proximidade.titleGap).toBeLessThanOrEqual(28);
+  // A amostra reserva gap de 16 px entre controles; 24 px inclui bordas e arredondamento.
   expect(proximidade.modeGap).toBeLessThanOrEqual(24);
+  // Na amostra, toolbar fica imediatamente antes do grafo; o limite 28 px cobre seu padding.
   expect(proximidade.graphGap).toBeGreaterThanOrEqual(0);
   expect(proximidade.graphGap).toBeLessThanOrEqual(28);
   for (const [width, height, alvo] of [[1272, 649, 36], [390, 844, 40]] as const) {
@@ -114,18 +118,25 @@ test("A-7: escolhe o primeiro caminho declarado com dois lados e não desenha se
   const foco = caminho!.tabela;
   await expect(page.getByTestId("lineage-focus-table")).toHaveText(foco);
   await expect(page.getByTestId("lineage-graph")).toBeVisible();
+  // O foco inicial deve chegar com a coluna de caminho selecionada e suas duas setas já visíveis.
+  await expect(page.locator(".escolha-txt")).toContainText(caminho!.coluna);
+  const setasIniciais = page.locator('[data-testid="lineage-edge"]');
+  await expect(setasIniciais).toHaveCount(2);
+  await expect(page.locator(`[data-testid="lineage-edge"][data-from-table="${caminho!.origem}"][data-to-table="${foco}"]`)).toHaveCount(1);
+  await expect(page.locator(`[data-testid="lineage-edge"][data-from-table="${foco}"][data-to-table="${caminho!.destino}"]`)).toHaveCount(1);
   await page.getByRole("button", { name: "Lista", exact: true }).click();
   await page.locator("table.colunas .botao-col", { hasText: caminho!.coluna }).click();
   await page.getByRole("button", { name: "Grafo", exact: true }).click();
   await expect(page.locator(".escolha-txt")).toContainText(caminho!.coluna);
   const arestasColuna = page.locator('[data-testid="lineage-edge"]');
   await expect(arestasColuna).toHaveCount(2);
-  await expect(arestasColuna.filter({ has: page.locator(`[data-from-table="${caminho!.origem}"][data-to-table="${foco}"]`) })).toHaveCount(1);
-  await expect(arestasColuna.filter({ has: page.locator(`[data-from-table="${foco}"][data-to-table="${caminho!.destino}"]`) })).toHaveCount(1);
-  const semProva = MAPA.tabelas.find((t) => t.nome === foco)!.colunas.find((c) => c.nome !== caminho!.coluna && !c.origem);
-  expect(semProva, `${foco} tem coluna sem prova`).toBeTruthy();
+  await expect(page.locator(`[data-testid="lineage-edge"][data-from-table="${caminho!.origem}"][data-to-table="${foco}"]`)).toHaveCount(1);
+  await expect(page.locator(`[data-testid="lineage-edge"][data-from-table="${foco}"][data-to-table="${caminho!.destino}"]`)).toHaveCount(1);
+  const semProva = MAPA.tabelas.flatMap((t) => t.colunas.filter((c) => !c.origem && !MAPA.relacoes.some((r) => r.de !== r.para && r.para === t.nome && r.coluna === c.nome)).map((c) => ({ tabela: t.nome, coluna: c.nome })))[0];
+  expect(semProva, "o mapa tem coluna sem origem nem consumo comprovados").toBeTruthy();
+  await page.locator('[data-testid="lineage-focus-select"]').selectOption(semProva!.tabela);
   await page.getByRole("button", { name: "Lista", exact: true }).click();
-  await page.locator("table.colunas .botao-col", { hasText: semProva!.nome }).click();
+  await page.locator("table.colunas .botao-col", { hasText: semProva!.coluna }).click();
   await page.getByRole("button", { name: "Grafo", exact: true }).click();
   await expect(arestasColuna).toHaveCount(0);
   await expect(page.getByText(/nenhuma origem comprovada para esta coluna/i)).toBeVisible();
