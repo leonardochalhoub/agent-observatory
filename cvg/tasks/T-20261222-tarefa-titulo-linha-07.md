@@ -1,0 +1,101 @@
+---
+id: T-20261222-tarefa-titulo-linha-07
+title: "Título da tarefa cabe com acesso ao Quadro"
+titulo: "título da tarefa em uma linha na janela compacta"
+status: ready
+format_version: 3
+profile: standard
+effort: S
+budget_iterations: 5
+agent: any
+parent: (none)
+depends_on: []
+supersedes: (none)
+
+touches_paths:
+  - src/app/tarefas/[numero]/page.tsx
+  - src/app/tarefas/[numero]/tarefa.css
+creates_paths: []
+source_note: "F18a tarefa-titulo-linha-07"
+created: 2026-12-27T08:35:36Z
+tags: []
+owner: (none)
+priority: P1
+severity: feature
+due_date: (none)
+precondition: (none)
+blocked_reason: (none)
+security_class: (none)
+source_action_item: (none)
+tracker_ref: (none)
+execution_backend: any
+accepted: false
+accepted_by: (none)
+accepted_at: (none)
+evidence_refs: []
+
+tests:
+  paths:
+    - tests/e2e/um-supervisor.spec.ts
+    - tests/e2e/agile-quadro-sprint.spec.ts
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
+---
+Papel: worker Luana | especialista-telas.
+
+## Pedido
+Preservar o título de 18 px em uma linha no recorte 984 × 662 e manter o caminho de volta ao Quadro.
+
+## Contexto
+US-15 verde a 1272 × 649, vermelho a 984 × 662. Nessa largura o título precisa de aproximadamente 577 px, mas recebe 470,65625 px quando Ver no quadro ocupa 100 px, além do vão, ao lado da situação e do trilho. O título chega a 56 px de altura. O link deve continuar visível conforme quadro-por-papel B-8. Não faça servidor de prova na porta 4400.
+
+## Behavior
+- **B-1** — A 984 × 662, o título da cena US-15 fica íntegro, com 18 px numa linha de 28 px, e a página cabe com o rodapé. Referência literal em seletor-sem-corte B-5: “o título da tarefa tem 18 px, na mesma linha de 28”.
+- **B-2** — O link Ver no quadro continua visível junto do topo, com o mesmo destino e foco no cartão ao voltar. Referência literal em quadro-por-papel B-8: “tem o link ‘Ver no quadro ›’ para /agile?visao=quadro&historia=<número>”.
+- **B-3** — A 1272 × 649, o título da mesma cena continua numa linha de 28 px com letra de 22 px. Na janela estreita, manter todos os controles disponíveis e o título completo, sem rolagem lateral.
+- **B-4** — A solução não reduz a fonte nem oculta controles, e preserva a linha dos números e seu seletor, as abas e a altura útil da arquitetura.
+
+## Bordas
+1. Entrada — US-15 a 984 × 662 com o título sintético comprido.
+2. Legado — US-15 a 1272 × 649 com o mesmo título e sua fonte desktop.
+3. Colisão — US-16 com números largos, seletor inteiro e a página sem rolagem.
+4. Tempo — sem mudança de dados, período ou carregamento.
+5. Falha — o link permanece disponível enquanto a tarefa carrega e quando a consulta falha, conforme quadro-por-papel.
+6. Real — SQ-8 usa a rota da tarefa e confirma o foco no cartão do Quadro.
+
+## Exit Check
+```bash
+eval_1() {
+  cd "$(git rev-parse --show-toplevel)" &&
+    npm run typecheck
+}
+eval_2() {
+  cd "$(git rev-parse --show-toplevel)" &&
+    export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib" &&
+    npm run build &&
+    npx playwright test tests/e2e/um-supervisor.spec.ts tests/e2e/agile-quadro-sprint.spec.ts -g 'US-(15|16):|SQ-8 ' --workers=1
+}
+```
+
+## Papéis
+- supervisor: Amélia | agentspec:architect:genai-architect
+- worker: Luana | especialista-telas
+- juiz: Bruno | agentspec:python:code-reviewer
+
+## Rollback Plan
+
+Reverter os arquivos da folha; estacionar com contexto.
+
+## Observability Hooks
+(none)
+
+## Anti-Patterns
+- editar qualquer teste existente ou os dois testes da folha
+- mexer em tela, dado ou estilo que o contrato não cita; cor fixa nova
+
+## Do-Not-Touch
+- `src/lib/*`, `src/server/label.ts`, `src/server/derive.ts`, os testes
+
+## Open Questions
+(none)
