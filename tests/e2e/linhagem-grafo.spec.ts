@@ -43,7 +43,7 @@ test("A-2: escolhe coluna, troca o foco e reinicia por clique e teclado", async 
   const app = await start();
   await abrir(page, app.url("/linhagem"));
   await page.getByRole("button", { name: "Lista", exact: true }).click();
-  const focoInicial = await page.getByTestId("lineage-focus").innerText();
+  const focoInicial = await page.getByTestId("lineage-focus-table").getAttribute("data-table-id");
   const coluna = page.locator("table.colunas .botao-col").first();
   await coluna.click();
   await expect(page.locator(".escolha-txt")).not.toBeEmpty();
@@ -61,7 +61,7 @@ test("A-2: escolhe coluna, troca o foco e reinicia por clique e teclado", async 
   const inicio = page.getByTestId("lineage-home");
   await inicio.press("Enter");
   await expect(inicio).toBeFocused();
-  await expect(page.getByTestId("lineage-focus")).toContainText(focoInicial);
+  await expect(page.getByTestId("lineage-focus-table")).toHaveAttribute("data-table-id", focoInicial!);
 });
 
 test("A-3: lista e nó central preservam nome e contagem de colunas", async ({ page, start }) => {
@@ -124,25 +124,8 @@ test("A-7: escolhe o primeiro caminho declarado com dois lados e não desenha se
   await expect(setasIniciais).toHaveCount(2);
   await expect(page.locator(`[data-testid="lineage-edge"][data-from-table="${caminho!.origem}"][data-to-table="${foco}"]`)).toHaveCount(1);
   await expect(page.locator(`[data-testid="lineage-edge"][data-from-table="${foco}"][data-to-table="${caminho!.destino}"]`)).toHaveCount(1);
-  await page.getByRole("button", { name: "Lista", exact: true }).click();
-  await page.locator("table.colunas .botao-col", { hasText: caminho!.coluna }).click();
-  await page.getByRole("button", { name: "Grafo", exact: true }).click();
-  await expect(page.locator(".escolha-txt")).toContainText(caminho!.coluna);
-  const arestasColuna = page.locator('[data-testid="lineage-edge"]');
-  await expect(arestasColuna).toHaveCount(2);
-  await expect(page.locator(`[data-testid="lineage-edge"][data-from-table="${caminho!.origem}"][data-to-table="${foco}"]`)).toHaveCount(1);
-  await expect(page.locator(`[data-testid="lineage-edge"][data-from-table="${foco}"][data-to-table="${caminho!.destino}"]`)).toHaveCount(1);
-  const semProva = MAPA.tabelas.flatMap((t) => t.colunas.filter((c) => !c.origem && !MAPA.relacoes.some((r) => r.de !== r.para && r.para === t.nome && r.coluna === c.nome)).map((c) => ({ tabela: t.nome, coluna: c.nome })))[0];
-  expect(semProva, "o mapa tem coluna sem origem nem consumo comprovados").toBeTruthy();
-  await page.locator('[data-testid="lineage-focus-select"]').selectOption(semProva!.tabela);
-  await page.getByRole("button", { name: "Lista", exact: true }).click();
-  await page.locator("table.colunas .botao-col", { hasText: semProva!.coluna }).click();
-  await page.getByRole("button", { name: "Grafo", exact: true }).click();
-  await expect(arestasColuna).toHaveCount(0);
-  await expect(page.getByText(/nenhuma origem comprovada para esta coluna/i)).toBeVisible();
-  await page.getByRole("button", { name: "Lista", exact: true }).click();
-  await page.locator("table.colunas .botao-col", { hasText: caminho!.coluna }).click();
-  await page.getByRole("button", { name: "Grafo", exact: true }).click();
+  // Verifica a geometria ainda no estado inicial; desktop segue as três faixas, mobile as empilha.
+  await page.setViewportSize({ width: 1272, height: 649 });
   const colunas = page.locator('[data-testid="lineage-graph-column"]');
   const pos = await colunas.evaluateAll((els) => els.map((e) => { const r=e.getBoundingClientRect(); return {left:r.left,right:r.right,top:r.top}; }));
   expect(pos).toHaveLength(3);
@@ -153,6 +136,28 @@ test("A-7: escolhe o primeiro caminho declarado com dois lados e não desenha se
   expect(mobile).toHaveLength(3);
   expect(mobile[0]).toBeLessThan(mobile[1]!);
   expect(mobile[1]).toBeLessThan(mobile[2]!);
+  await page.setViewportSize({ width: 1272, height: 649 });
+  await page.getByRole("button", { name: "Lista", exact: true }).click();
+  await page.getByRole("button", { name: caminho!.coluna, exact: true }).click();
+  await page.getByRole("button", { name: "Grafo", exact: true }).click();
+  await expect(page.locator(".escolha-txt")).toContainText(caminho!.coluna);
+  const arestasColuna = page.locator('[data-testid="lineage-edge"]');
+  await expect(arestasColuna).toHaveCount(2);
+  await expect(page.locator(`[data-testid="lineage-edge"][data-from-table="${caminho!.origem}"][data-to-table="${foco}"]`)).toHaveCount(1);
+  await expect(page.locator(`[data-testid="lineage-edge"][data-from-table="${foco}"][data-to-table="${caminho!.destino}"]`)).toHaveCount(1);
+  const semProva = MAPA.tabelas.flatMap((t) => t.colunas.filter((c) => !c.origem && !MAPA.relacoes.some((r) => r.de !== r.para && r.para === t.nome && r.coluna === c.nome)).map((c) => ({ tabela: t.nome, coluna: c.nome })))[0];
+  expect(semProva, "o mapa tem coluna sem origem nem consumo comprovados").toBeTruthy();
+  await page.locator('[data-testid="lineage-focus-select"]').selectOption(semProva!.tabela);
+  await page.getByRole("button", { name: "Lista", exact: true }).click();
+  await page.getByRole("button", { name: semProva!.coluna, exact: true }).click();
+  await page.getByRole("button", { name: "Grafo", exact: true }).click();
+  await expect(arestasColuna).toHaveCount(0);
+  await expect(page.getByText(/nenhuma origem comprovada para esta coluna/i)).toBeVisible();
+  await page.getByRole("button", { name: "Lista", exact: true }).click();
+  await page.locator('[data-testid="lineage-focus-select"]').selectOption(foco);
+  await page.getByRole("button", { name: "Lista", exact: true }).click();
+  await page.getByRole("button", { name: caminho!.coluna, exact: true }).click();
+  await page.getByRole("button", { name: "Grafo", exact: true }).click();
 });
 
 test("A-8: catálogo fica disponível apenas na visualização Lista", async ({ page, start }) => {
