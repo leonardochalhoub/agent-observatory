@@ -29,11 +29,14 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: false
+signed_off: true
 evidence_refs: []
 tests:
   paths:
     - tests/unit/teste-simples-percurso.spec.ts
+signed_off_by: supervisor:Teo
+signed_off_at: 2026-12-27T15:17:08Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:7a75be37d74306cd7fdfc2427d4b8dc38255a6158ff34799e34035a1511f8624
 ---
 Papel: worker Lia | especialista-dados-ts.
 
@@ -41,12 +44,12 @@ Papel: worker Lia | especialista-dados-ts.
 "Teste Simples DEVE mostrar o mapa da Factory com a pergunta andando etapa por etapa, pelos registros reais"
 
 ## Behavior
-- **B-1** — GIVEN uma pergunta em andamento WHEN o Dispatch do SUPERVISOR fica conhecido e a cada mudança seguinte do registro dentro do laço de espera THEN `executaPergunta` chama `p.aoAndar?.(cópia independente do registro)`, sem repetir cópia igual à anterior; um erro lançado por `aoAndar` é ignorado e o fluxo segue. [pedido: "pergunta andando etapa por etapa"]
+- **B-1** — GIVEN uma pergunta em andamento WHEN o Dispatch do SUPERVISOR fica conhecido, e logo depois de cada mudança seguinte no laço (`supervisorMs` marcado, Dispatch do WORKER identificado, `primeiroWorkerMs` marcado, resposta lida), THEN `executaPergunta` chama `p.aoAndar?.(cópia independente do registro)`, sem repetir cópia igual à anterior; um erro lançado por `aoAndar` é ignorado e o fluxo segue. [pedido: "pergunta andando etapa por etapa"]
 - **B-2** — GIVEN a rota POST WHEN ela chama `executaPergunta` THEN passa `aoAndar` que grava a cópia no histórico com a mesma `grava`, de modo que o GET em andamento já devolve o marco provado. [pedido: "pelos registros reais"]
 - **B-3** — GIVEN uma falha no meio WHEN o fluxo termina THEN os marcos já provados continuam no registro e o que não foi provado segue `null`. [pedido: "pelos registros reais"]
 
 ## Context
-`src/server/teste-simples.ts` monta o registro em memória e a rota só o grava no começo e no fim. A mudança é pequena: um campo opcional `aoAndar` no parâmetro de `executaPergunta`, uma função local que compara o JSON do registro com o último enviado, chamada depois de gravar `registro.supervisor.dispatch` e antes da espera no fim de cada volta do laço, e `aoAndar: grava` na rota. Não muda o formato do registro, o pedido enviado ao SUPERVISOR nem os marcadores. Não acrescente campo novo.
+`src/server/teste-simples.ts` monta o registro em memória e a rota só o grava no começo e no fim. A mudança é pequena: um campo opcional `aoAndar` no parâmetro de `executaPergunta`, uma função local que compara o JSON do registro com o último enviado, chamada depois de gravar `registro.supervisor.dispatch` e logo depois de cada um dos outros quatro pontos de B-1, e `aoAndar: grava` na rota. Não muda o formato do registro, o pedido enviado ao SUPERVISOR nem os marcadores. Não acrescente campo novo.
 
 ## Goal
 O histórico local ganha uma linha a cada marco provado, enquanto a pergunta anda.
@@ -58,6 +61,9 @@ O histórico local ganha uma linha a cada marco provado, enquanto a pergunta and
 - tempo: eval_1 — hora só sai de `em` mais o tempo medido
 - falha: tests/unit/teste-simples-percurso.spec.ts — erro em `aoAndar` e worker que falha
 - real: n/a — Orca de mentira; a pergunta real é conferida na tela
+
+## Vermelho na base
+`tests/unit/teste-simples-percurso.spec.ts`: os quatro casos falham porque a base não tem `aoAndar`; é o que a folha conserta.
 
 ## Success Criteria
 
@@ -110,6 +116,7 @@ Reverter o commit: o histórico volta a ter só a linha do começo e a do fim.
 - supervisor: Teo | agentspec:architect:genai-architect
 - worker: Caio | agentspec:test:test-generator
 - worker: Lia | especialista-dados-ts
+- juiz: Vera | agentspec:python:code-reviewer
 
 ## Observability Hooks
 (none)
