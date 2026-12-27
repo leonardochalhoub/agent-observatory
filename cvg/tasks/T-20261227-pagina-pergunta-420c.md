@@ -32,9 +32,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Teo
+signed_off_at: 2026-12-27T17:57:21Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
@@ -44,6 +44,7 @@ titulo: "Ir do mapa direto para a resposta e clarear o texto de exemplo"
 tests:
   paths:
     - tests/unit/teste-simples-link.spec.ts
+signed_off_sig: hmac-sha256-v3:705d1b9b:6a9e2a642d42398b447f22841d4b9f3c5c41d77daf030acd7cb51ad19d61adcf
 ---
 Papel: worker Lia | frontend-developer.
 
