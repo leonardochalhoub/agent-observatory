@@ -29,9 +29,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-27T21:23:55Z
 evidence_refs: []
 
 tests:
@@ -41,6 +41,10 @@ signed_off: true
 signed_off_by: supervisor:Davi
 signed_off_at: 2026-12-27T21:15:43Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:08d2686d873aa8b617d4afb6ae4aa037524372e8242ff7af2d9ce18239f745e3
+accepted_tier: 1
+accepted_attempt_id: ad0295db-f554-4f64-9e79-8ac22458866a
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:08d2686d873aa8b617d4afb6ae4aa037524372e8242ff7af2d9ce18239f745e3
+acceptance_record_digest: sha256:2f8fd9038db907df4925f3c92e16a099f3bf0c9250e2c57da91d0a3da581427b
 ---
 Papel: worker ciclos | especialista-dados-ts.
 
