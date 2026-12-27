@@ -67,7 +67,7 @@ test("AR-2 C.5 concluída: o medido do registro vale antes das etapas; sem ele, 
 });
 
 test("AR-20 (D8) sem o valor do dono, a árvore do Agile mantém o nosso: aberta, concluída e cancelada (quadro, aba e totais não mudam)", () => {
-  const baseEntrada = entrada({
+  const r = montaArvore(entrada({
     tarefas: [tarefa(351, { estado: "done" }), tarefa(352, { estado: "in_progress", despachos: TRABALHANDO }), tarefa(353, { estado: "canceled" })],
     etapas: new Map([[352, [etapa("S")]]]),
     fatos: [fato(352, "estimativa", "2026-12-10T10:00:00Z", { pontos: 8, razao: "parecida", previsto_min: 60 })],
@@ -373,7 +373,7 @@ test("AR-23 (E, A-5, R-5) comparação com o dono: seu 1 de 1 a 5 e nosso 3, com
   const base = tresConcluidas();
   const escolhaAntesDoFecho = donos([371, 1, "cinco"]);
   escolhaAntesDoFecho.pontos.set(371, { valor: 1, escala: "cinco", em: "2026-12-22T11:29:00Z" });
-  const r = montaArvore(entrada({
+  const baseEntrada = entrada({
     tarefas: [...base.tarefas, tarefa(371, { estado: "done", terminadaEm: "2026-12-22T11:30:00Z", despachos: [{ ref }] })],
     eventos: [...base.eventos, comeca(371, "2026-12-22T10:00:00Z"), { numero: 371, tipo: "linked", em: "2026-12-22T10:01:00Z", dados: { links: [`dispatch:${ref}`] } }],
     registro: reg({ historias: new Map([...base.registro.historias, [371, historia(371, null, medido(3))]]) }),
