@@ -4,6 +4,22 @@ import os from "node:os";
 import path from "node:path";
 
 const fake = vi.hoisted(() => ({ guardadas: [] as { url: string; status: number; corpo: string; em: number }[], pedeCalls: 0 }));
+const fsMock = vi.hoisted(() => ({ failLinkOnce: false }));
+vi.mock("node:fs", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("node:fs")>();
+  const linkSync: typeof actual.linkSync = (...args) => {
+    if (fsMock.failLinkOnce) {
+      fsMock.failLinkOnce = false;
+      throw Object.assign(new Error("falha sintética de publicação"), { code: "EIO" });
+    }
+    return actual.linkSync(...args);
+  };
+  return {
+    ...actual,
+    default: { ...actual.default, linkSync },
+    linkSync,
+  };
+});
 vi.mock("../../src/server/agile/proposta", async (importOriginal) => {
   const original = await importOriginal<typeof import("../../src/server/agile/proposta")>();
   return { ...original, executarProposta: vi.fn(async () => ({ resposta: { itens }, duracaoMs: 1, custoUsd: 0 })) };
@@ -96,14 +112,14 @@ test("A-2 revalida proposta adulterada, ciclo, épico inexistente e história qu
 test("A-3 falha injetada na publicação não aparece no GET e o aceite seguinte funciona", async () => {
   const route = await planos();
   expect(typeof route.POST, "POST de aceite explícito").toBe("function");
-  const erroFs = Object.assign(new Error("falha sintética de publicação"), { code: "EIO" });
-  const escrita = vi.spyOn(fs, "linkSync").mockImplementationOnce(() => { throw erroFs; });
-  try {
-    expect((await route.POST!(request("planos", { spec, proposta }))).status).toBe(500);
-    expect(await arquivos()).toEqual([]);
-    expect((await route.GET!(request("planos"))).status).toBe(200);
-    await expect((await route.GET!(request("planos"))).json()).resolves.toMatchObject({ ok: true, planos: [] });
-  } finally { escrita.mockRestore(); }
+  const namedFs = await import("node:fs");
+  fsMock.failLinkOnce = true;
+  expect(() => namedFs.linkSync("unused-source", "unused-destination")).toThrow(expect.objectContaining({ code: "EIO" }));
+  fsMock.failLinkOnce = true;
+  expect((await route.POST!(request("planos", { spec, proposta }))).status).toBe(500);
+  expect(await arquivos()).toEqual([]);
+  expect((await route.GET!(request("planos"))).status).toBe(200);
+  await expect((await route.GET!(request("planos"))).json()).resolves.toMatchObject({ ok: true, planos: [] });
   expect((await route.POST!(request("planos", { spec, proposta }))).status).toBe(201);
 });
 
