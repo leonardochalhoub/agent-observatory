@@ -8,7 +8,7 @@ import { repositorios } from "../../src/server/metrics";
 import * as metrics from "../../src/server/metrics";
 import { donasDe } from "../../src/server/factories";
 import { papeisDoGrafo } from "../../src/server/papeis";
-import { linhaPapel } from "../../src/server/agentes";
+import { identidade, linhaPapel } from "../../src/server/agentes";
 import { config, ingest, tmp, writeLines, userRow, asstRow } from "./helpers";
 
 const AGORA = new Date("2026-12-28T12:00:00.000Z");
@@ -37,15 +37,20 @@ test.each([
   ["ponto final", "Papel: worker Eva | agentspec:test:test-generator."],
   ["ponto e vírgula", "Papel: worker Eva | agentspec:test:test-generator; comentário"],
 ])("linhaPapel preserva nome Eva com %s", (_caso, mensagem) => {
-  expect(linhaPapel(mensagem)).toMatchObject({ nome: "Eva" });
+  expect(linhaPapel(mensagem)).toEqual({ nome: "Eva", especialidade: "agentspec:test:test-generator" });
 });
 
-test.each(["especialista genérico", "agentspec:test:test-generator"])("linhaPapel deixa especialidade inválida ausente: %s", (especialidade) => {
-  expect(linhaPapel(`Papel: worker Eva | ${especialidade}`)).toBeNull();
+test.each(["especialista", "agentspec"])("identidade registra especialidade inválida ausente: %s", (especialidade) => {
+  expect(identidade("fixture", null, `Papel: worker Eva | ${especialidade}`, new Map())).toMatchObject({ nome: "Eva", especialidade: null, motivoEspecialidade: expect.any(String) });
 });
 
 test.each(["de parte", "para parte"])("linhaPapel rejeita nome com preposição: %s", (nome) => {
-  expect(linhaPapel(`Papel: supervisor ${nome} | agentspec:test:test-generator`)).toBeNull();
+  expect(identidade("fixture", null, `Papel: supervisor ${nome} | agentspec:test:test-generator`, new Map())).toMatchObject({ nome: null, motivoNome: expect.any(String), especialidade: "agentspec:test:test-generator" });
+});
+
+test("identidade usa o vínculo da Factory para nome e especialidade", () => {
+  const vinculos = new Map([["fixture", { nome: "Eva", especialista: "task-architect" }]]);
+  expect(identidade("fixture", null, "Faça a prova.", vinculos)).toMatchObject({ nome: "Eva", especialidade: "task-architect" });
 });
 
 test("linhaPapel preserva o nome completo Provas E2", () => {
