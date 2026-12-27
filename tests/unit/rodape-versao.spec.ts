@@ -11,9 +11,9 @@ const render = (versao: string) => renderToStaticMarkup(createElement(Rodape, {
   atualizadoEm: "2026-12-24T15:00:00.000Z", // 15:00Z = 12h em São Paulo.
 }));
 
-test("RV-1: 0.7.1 mantém o nome da edição e a data de São Paulo", () => {
+test.each(["0.7.1", "0.7.2"])("RV-1: %s mantém o nome da edição e a data de São Paulo", (versao) => {
   define("pt");
-  const html = render("0.7.1");
+  const html = render(versao);
   expect(html.replace(/<[^>]*>/g, "")).toContain("0.7 - Revisão dos Mestres");
   expect(html).not.toContain("em construção");
   expect(html).toContain("atualizado em 24/12/2026 12:00");
