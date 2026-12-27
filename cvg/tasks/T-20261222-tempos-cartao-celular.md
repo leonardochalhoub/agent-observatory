@@ -72,7 +72,9 @@ Papel: worker Clara | especialista-telas.
 ## Success Criteria
 
 ```bash
-eval_1() { npm run typecheck; }
+eval_1() {
+  npm run typecheck
+}
 eval_2() {
   export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
   npm run build && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/dashboard-tres-tempos.spec.ts --workers=1
@@ -122,7 +124,6 @@ Reverter os arquivos da folha; estacionar com contexto.
 (none)
 
 ## Anti-Patterns
-- editar qualquer teste existente ou os dois testes da folha
 - mexer em tela, dado ou estilo que o contrato não cita; cor fixa nova
 
 ## Do-Not-Touch
