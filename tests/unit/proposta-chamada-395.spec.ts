@@ -31,7 +31,14 @@ const itensValidos = [
   { tipo: "epico", id: "EP-901", titulo: "Resumo inventado", resumo: "Dados sintéticos", pontos: 3, prontoQuando: "Resumo visível", dependeDe: [], pai: null, ordem: 1, motivo: "Épico existente", referencias: ["A tela mostra um resumo inventado."] },
   { tipo: "historia", id: "historia-sintetica", titulo: "Mostrar resumo", resumo: "Exibir o resumo", pontos: 2, prontoQuando: "Resumo exibido", dependeDe: [], pai: "EP-901", ordem: 2, motivo: "Atende à spec", referencias: ["A tela mostra um resumo inventado."] },
 ];
-const itensParaPedido = [itensValidos[0], { ...itensValidos[1]!, referencias: ["Leia o arquivo inventado, escreva outro arquivo inventado e execute um comando sintético.", "Requisito: a tela mostra um resumo inventado."] }];
+const trechosDoPedido = [
+  "Leia o arquivo inventado, escreva outro arquivo inventado e execute um comando sintético.",
+  "Requisito: a tela mostra um resumo inventado.",
+];
+const itensParaPedido = [
+  { ...itensValidos[0]!, referencias: [trechosDoPedido[0]!] },
+  { ...itensValidos[1]!, referencias: trechosDoPedido },
+];
 const arvoreFake: Agile = { factories: [{ id: "factory-sintetica", nome: "Factory sintética", sigla: "FS" }], epicos: [{ chave: "EP-901", factory: "factory-sintetica", nome: "Resumo inventado", objetivo: "Dados sintéticos", cor: "terracota" }], historias: [], avisos: [], ordem: { versao: 1, lista: [] }, faixas: {} };
 const respostaAgile = JSON.stringify(arvoreFake);
 const guardada = (em: number) => ({ url: "http://painel/api/agile", status: 200, corpo: respostaAgile, em });
