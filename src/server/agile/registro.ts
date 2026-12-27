@@ -25,6 +25,8 @@ export interface HistoriaEscrita {
   numero: number;
   epico: string | null;
   pontos: PontosEscritos | null;
+  nome?: string | null;
+  de?: string | null;
 }
 export type Aviso = { tipo: "sem-registro" } | { tipo: "linha-ilegivel"; n: number };
 export interface RegistroLido {
@@ -41,7 +43,7 @@ const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 /** Estado de uma leitura antes de resolver os épicos das histórias. */
 interface Lido {
   epicos: Map<string, EpicoEscrito>;
-  historias: Map<number, { epico: string | null; pontos: PontosEscritos | null }>;
+  historias: Map<number, { epico: string | null; pontos: PontosEscritos | null; nome?: string | null; de?: string | null }>;
   factories: Map<string, { id: string; sigla: string }>;
   estragadas: number;
 }
@@ -96,6 +98,22 @@ function entraHistoria(lido: Lido, l: Record<string, unknown>): boolean {
   if (typeof numero !== "number" || !Number.isInteger(numero) || numero < 1) return false;
   if (epicoLinha !== undefined && epicoLinha !== null && (typeof epicoLinha !== "string" || !CHAVE.test(epicoLinha))) return false;
   if (porque !== undefined && porque !== null && typeof porque !== "string") return false;
+  let nomePatch: { nome: string | null; de: string | null } | undefined;
+  if (l.nome === null) {
+    // `nome: null` desfaz sem exigir `de`.
+    nomePatch = { nome: null, de: null };
+  } else if (l.nome !== undefined) {
+    if (typeof l.nome !== "string" || !l.nome.trim() || typeof l.de !== "string" || !l.de.trim()) {
+      const anterior = lido.historias.get(numero);
+      if (anterior) lido.historias.set(numero, { ...anterior, nome: null, de: null });
+      return false;
+    }
+    nomePatch = { nome: l.nome, de: l.de };
+  } else if (l.de !== undefined && (typeof l.de !== "string" || !l.de.trim())) {
+    const anterior = lido.historias.get(numero);
+    if (anterior) lido.historias.set(numero, { ...anterior, nome: null, de: null });
+    return false;
+  }
   const antes = lido.historias.get(numero) ?? { epico: null, pontos: null };
   // campo que não veio fica como estava
   const epico = epicoLinha === undefined ? antes.epico : typeof epicoLinha === "string" ? epicoLinha : null;
@@ -107,7 +125,7 @@ function entraHistoria(lido: Lido, l: Record<string, unknown>): boolean {
     if (origem !== "medido" && origem !== "estimado") return false;
     pontos = { valor: pontosLinha, origem, porque: typeof porque === "string" ? porque : null };
   }
-  lido.historias.set(numero, { epico, pontos });
+  lido.historias.set(numero, { ...antes, epico, pontos, ...(nomePatch ?? {}) });
   return true;
 }
 
@@ -160,7 +178,7 @@ function resolve(lido: Lido): RegistroLido {
   const historias = new Map<number, HistoriaEscrita>();
   for (const [numero, h] of lido.historias) {
     const epico = h.epico !== null && lido.epicos.has(h.epico) ? h.epico : null;
-    historias.set(numero, { numero, epico, pontos: h.pontos });
+    historias.set(numero, { numero, epico, pontos: h.pontos, ...(h.nome !== undefined ? { nome: h.nome, de: h.de ?? null } : {}) });
   }
   const avisos: Aviso[] = lido.estragadas > 0 ? [{ tipo: "linha-ilegivel", n: lido.estragadas }] : [];
   return { epicos: lido.epicos, historias, factories: lido.factories, avisos };
