@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-27T11:35:25Z
-graph_revision_digest: sha256:1007f921a073048fa38549d147e833c3d477e3d29b2dafc52d20efa33746e60d
+graph_revision_digest: sha256:e123e3cb19a6ed47826341428772f43ff2194a22243371949bb8f6e3a9980b69
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -2729,6 +2729,12 @@ tasks:
   effort: S
   last_validated: 2026-12-27T11:35:25Z
   validator_version: 2
+- id: T-20261222-proposta-reparo
+  path: cvg/tasks/T-20261222-proposta-reparo.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-27T11:35:25Z
+  validator_version: 2
 - id: T-20261222-quadro-acabamento-f
   path: cvg/tasks/T-20261222-quadro-acabamento-f.md
   status: ready
@@ -4294,6 +4300,7 @@ ready_queue:
   - T-20261222-precos-5-6
   - T-20261222-proposta-chamada-static
   - T-20261222-proposta-regra-c2
+  - T-20261222-proposta-reparo
   - T-20261222-quadro-acabamento-f
   - T-20261222-quadro-acabamento-fim-c2
   - T-20261222-quadro-ajustes-pe
@@ -4457,8 +4464,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 639
-  ready: 610
+  total: 640
+  ready: 611
   in_progress: 0
   blocked: 0
   done: 0
