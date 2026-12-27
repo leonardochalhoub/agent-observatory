@@ -39,9 +39,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/tokenomics-medidas.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Amélia
+signed_off_at: 2026-12-27T10:03:22Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:df0ec342332af50ed59373eda5b95551a67ee49954d36ba74fef50958b90ccf1
 ---
 Papel: worker Rui | especialista-telas.
 
