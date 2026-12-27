@@ -110,9 +110,9 @@ test("A-4: extremos de colunas e ligações cabem em 390x844 e 1272x649 nos trê
     }
   };
   for (const idioma of idiomas) {
+    // Repete o fluxo coberto em LN-6: desktop e rádio visível direto, sem botão intermediário.
+    await page.setViewportSize({ width: 1272, height: 649 });
     if (idioma.heading !== "Linhagem") {
-      await page.setViewportSize({ width: 1272, height: 649 });
-      await page.getByRole("button", { name: /Português|Español|English/ }).click();
       await page.getByRole("radio", { name: idioma.label, exact: true }).click();
     }
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(idioma.heading);
