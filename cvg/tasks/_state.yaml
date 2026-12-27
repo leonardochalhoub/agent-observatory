@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-27T03:19:22Z
-graph_revision_digest: sha256:c5faf0ad323305f6065880f07ad60b3282309df518f514f0c5d5c0a8514cf035
+graph_revision_digest: sha256:1fc6454740d8d42fde03a02506e5332643ea7313c2d1bbeea59dacb858867a61
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -3155,6 +3155,12 @@ tasks:
   effort: XS
   last_validated: 2026-12-27T03:19:22Z
   validator_version: 2
+- id: T-20261222-teste-simples-orca-361
+  path: cvg/tasks/T-20261222-teste-simples-orca-361.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-27T03:19:22Z
+  validator_version: 2
 - id: T-20261222-teste-simples-pergunta-361-c2
   path: cvg/tasks/T-20261222-teste-simples-pergunta-361-c2.md
   status: ready
@@ -4305,6 +4311,7 @@ ready_queue:
   - T-20261222-tentativas-juntas
   - T-20261222-teste-simples-fecho-361
   - T-20261222-teste-simples-integracao-361
+  - T-20261222-teste-simples-orca-361
   - T-20261222-teste-simples-pergunta-361-c2
   - T-20261222-tipos-cabe
   - T-20261222-tipos-detalhe-c2
@@ -4387,8 +4394,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 629
-  ready: 600
+  total: 630
+  ready: 601
   in_progress: 0
   blocked: 0
   done: 0
