@@ -1,76 +1,102 @@
-// F18a tempos-origem (A-1 a A-5): fixture sintética e isolada; cada duração está em ms (min × 60.000).
-// O custo é mantido em centavos para que a reconciliação não dependa de formatação monetária.
-import { expect, test } from "vitest";
+// F18a tempos-origem (A-1 a A-5): sessões, itens e despachos inteiramente sintéticos.
+// Minutos vêm da janela tool_use → tool_result; H = 60.000 ms. Custo é calculado pelo uso tokenizado no fixture.
+import { join } from "node:path";
+import { afterEach, expect, test, vi } from "vitest";
 import { dashboard } from "../../src/server/dashboard";
-import { lista } from "../../src/server/lista";
+import { lePedido, lista } from "../../src/server/lista";
 import { donasDe, SEM_FACTORY, type Declaracao } from "../../src/server/factories";
-import { execucao, prepara, AGORA } from "./factory-nas-contas-cena";
+import { asstRow, config, ingest, tmp, userRow, writeLines } from "./helpers";
 
-const DECLARACAO = {
-  declaradas: [{ id: "aurora", nome: "Aurora", resumo: "fixture", repos: ["aurora-app"] }],
-  avisos: [],
-} as unknown as Declaracao;
+const MIN = 60_000;
+const MODEL = "claude-sonnet-5-5";
+const AGORA = new Date("2026-12-22T22:00:00.000Z");
+const DECLARACAO = { declaradas: [{ id: "aurora", nome: "Aurora", resumo: "fixture", repos: ["aurora-app"] }], avisos: [] } as unknown as Declaracao;
+const T = (min: number) => new Date(AGORA.getTime() - min * MIN).toISOString();
 
-/** Atribui uma sessão sintética a uma tarefa pelo vínculo persistido, sem usar semelhança de título. */
-function vincula(db: any, runId: number, tarefa: string): void {
-  db.raw.prepare("UPDATE run SET task_id = ? WHERE id = ?").run(tarefa, runId);
+/** tool_use mantém a sessão ativa; a duração medida termina somente no tool_result correspondente. */
+const chamada = (sid: string, ref: string, ts: string): any => ({
+  ...asstRow(sid, ts, `${ref}-msg`, MODEL, 1000, 100),
+  message: { id: `${ref}-msg`, type: "message", role: "assistant", model: MODEL, content: [{ type: "tool_use", id: ref, name: "Bash", input: { command: "fixture" } }], usage: { input_tokens: 1000, output_tokens: 100, cache_creation_input_tokens: 0, cache_creation: { ephemeral_5m_input_tokens: 0, ephemeral_1h_input_tokens: 0 }, cache_read_input_tokens: 0 } },
+});
+const resultado = (sid: string, ref: string, ts: string): any => ({ type: "user", uuid: `${sid}-${ref}-result`, sessionId: sid, cwd: "/home/fake/p", gitBranch: "main", timestamp: ts, message: { role: "user", content: [{ type: "tool_result", tool_use_id: ref, content: "ok" }] } });
+function sessao(sid: string, mins: number, cwd: string) {
+  return [userRow(sid, T(mins + 1), "pedido sintético"), chamada(sid, `${sid}-tool`, T(mins + 1)), resultado(sid, `${sid}-tool`, T(1))].map((r) => ({ ...r, cwd }));
 }
 
-function cena() {
-  const db = prepara("- { id: aurora, nome: Aurora, resumo: fixture, repos: [aurora-app] }\n");
-  // 20 min agente na Aurora e 10 min de conversa vinculada: custo de 30 min total é inventado para checar parcelas.
-  execucao(db, 1, "/home/fake/orca/workspaces/aurora-app", 30, 10);
-  vincula(db, 1, "T-A");
-  // 15 min conversa sem vínculo; apesar do cwd/título semelhante, não deve ser atribuída à Aurora.
-  execucao(db, 2, "/home/fake/orca/workspaces/aurora-app", 25, 10);
-  // A janela da semana inclui os três registros; session duration dos runs é a fixture de tempo.
-  return db;
+// tarefa 11: despacho comprovado liga sessão 1; sessão 2 tem cwd igual mas nenhum despacho. Sessão 3 é agente da Aurora.
+const tarefas = vi.hoisted(() => ({ itens: [] as any[] }));
+vi.mock("../../src/server/tarefas", async (importOriginal) => ({ ...(await importOriginal<any>()), tarefasDoOrca: () => tarefas.itens }));
+afterEach(() => { tarefas.itens = []; vi.unstubAllEnvs(); });
+
+async function cena(opcoes: { ligado?: boolean; semDados?: boolean; parada?: boolean } = {}) {
+  const dir = tmp();
+  if (!opcoes.semDados) {
+    writeLines(join(dir, "claude", "p", "conversa-vinculada.jsonl"), sessao("vinculada", 10, "/home/fake/avulsa"));
+    writeLines(join(dir, "claude", "p", "conversa-solta.jsonl"), sessao("solta", 15, "/home/fake/avulsa"));
+    writeLines(join(dir, "claude", "p", "agente.jsonl"), sessao("agente", 20, "/home/fake/orca/workspaces/aurora-app"));
+    if (opcoes.parada) writeLines(join(dir, "claude", "p", "espera.jsonl"), [userRow("espera", T(180), "esperando pessoa"), asstRow("espera", T(180), "espera-a", MODEL, 1, 1)]);
+  }
+  const { db } = await ingest(config(dir));
+  const runs = db.raw.prepare("SELECT id, external_id FROM run ORDER BY id").all() as { id: number; external_id: string }[];
+  const id = (prefix: string) => runs.find((r) => r.external_id.includes(prefix))?.id;
+  const ligado = id("vinculada");
+  // Tarefa Orca sintética com prova explícita: despacho ctx-fixture contém a execução da conversa ligada.
+  tarefas.itens = opcoes.ligado === false || ligado === undefined ? [] : [{ numero: 11, titulo: "Tarefa sintética", estado: "done", bot: "bot-a", criadaEm: T(30), atualizadaEm: T(1), terminadaEm: T(1), pergunta: null, espera: null, despachos: [{ ref: "ctx-fixture", latest: null, titulo: "Despacho sintético", estado: "done", inicio: T(30), fim: T(1), motivo: null, execucoes: [ligado] }], execucoes: [ligado] }];
+  return { db, dona: donasDe(db).dona };
 }
 
-test("A-1: o dashboard separa horas e custos de agentes, conversas vinculadas e sem vínculo", () => {
-  const db = cena();
-  const d: any = dashboard(db, "semana", AGORA, DECLARACAO, donasDe(db).dona);
-  expect(d.origens.agentes.ms).toBe(20 * 60_000);
-  expect(d.origens.conversasVinculadas.ms).toBe(10 * 60_000);
-  expect(d.origens.semVinculo.ms).toBe(15 * 60_000);
-  expect(d.origens.total.ms).toBe(45 * 60_000); // 20 + 10 + 15 min; cada origem entra uma vez
+const pedido = (parte: string = "todas", periodo: any = "semana", factory: string | null = null) => ({ tipo: "horas" as const, parte: parte as any, periodo, custom: null, factory });
+
+test("A-1: três origens somam globalmente factories e sem vínculo sem sobreposição", async () => {
+  const { db, dona } = await cena();
+  const d: any = dashboard(db, "semana", AGORA, DECLARACAO, dona);
+  expect(d.origens).toMatchObject({ agentes: { ms: 20 * MIN }, conversasVinculadas: { ms: 10 * MIN }, semVinculo: { ms: 15 * MIN }, total: { ms: 45 * MIN } });
+  expect(d.origens.total.ms).toBe(Object.values(d.porFactory).reduce((s: number, f: any) => s + f.origens.total.ms, 0) + d.origens.semVinculo.ms);
   db.close();
 });
 
-test("A-2: factory inclui conversa somente com vínculo comprovado à tarefa dela", () => {
-  const db = cena();
-  const d: any = dashboard(db, "semana", AGORA, DECLARACAO, donasDe(db).dona);
-  expect(d.porFactory.aurora.origens.conversasVinculadas.ms).toBe(10 * 60_000);
+test("A-2: só despacho registrado vincula conversa à factory; título/cwd parecidos não provam vínculo", async () => {
+  const { db, dona } = await cena();
+  const d: any = dashboard(db, "semana", AGORA, DECLARACAO, dona);
+  expect(d.porFactory.aurora.origens.conversasVinculadas.ms).toBe(10 * MIN);
   expect(d.porFactory.aurora.origens.semVinculo.ms).toBe(0);
-  expect(d.porFactory[SEM_FACTORY].origens.semVinculo.ms).toBe(15 * 60_000);
+  expect(d.origens.semVinculo.ms).toBe(15 * MIN);
   db.close();
 });
 
-test("A-3: cobertura separa zero, ausência de dado e atividade sem vínculo", () => {
-  const db = cena();
-  const d: any = dashboard(db, "semana", AGORA, DECLARACAO, donasDe(db).dona);
-  expect(d.origens.semVinculo.cobertura).toMatchObject({ sessoes: 1, ms: 15 * 60_000 });
-  expect(d.origens.conversasVinculadas.cobertura.sessoes).toBe(1);
-  expect(d.porFactory.aurora.origens.semVinculo.ms).toBe(0); // zero real, a fixture tem agente mas nenhum sem vínculo na factory
-  db.close();
+test("A-3: zero real, ausência de dados e falta de vínculo têm estados distintos", async () => {
+  const comDados = await cena();
+  const vazio = await cena({ semDados: true });
+  const semDespacho = await cena({ ligado: false });
+  const a: any = dashboard(comDados.db, "semana", AGORA, DECLARACAO, comDados.dona);
+  const b: any = dashboard(vazio.db, "semana", AGORA, DECLARACAO, vazio.dona);
+  const c: any = dashboard(semDespacho.db, "semana", AGORA, DECLARACAO, semDespacho.dona);
+  expect(a.porFactory.aurora.origens.semVinculo.ms).toBe(0); // zero medido: há atividade, mas não nessa parcela/factory
+  expect(b.origens.semVinculo.cobertura.estado).toBe("sem-dados"); // banco sem sessão no recorte
+  expect(c.origens.semVinculo.cobertura.estado).toBe("sem-vinculo"); // existe conversa, não existe despacho comprovando tarefa
+  for (const x of [comDados, vazio, semDespacho]) x.db.close();
 });
 
-test("A-4: períodos e centavos reconciliam e tempo aberto não entra no total", () => {
-  const db = cena();
+test("A-4: períodos fecham horas e centavos; espera sem tool_result não soma", async () => {
+  const { db, dona } = await cena({ parada: true });
   for (const periodo of ["dia", "semana", "mes", "intervalo"] as const) {
-    const d: any = dashboard(db, periodo, AGORA, DECLARACAO, donasDe(db).dona, periodo === "intervalo" ? { from: "2026-12-22", to: "2026-12-22" } : undefined);
+    const d: any = dashboard(db, periodo, AGORA, DECLARACAO, dona, periodo === "intervalo" ? { from: "2026-12-22", to: "2026-12-22" } : undefined);
     expect(d.origens.total.ms).toBe(d.origens.agentes.ms + d.origens.conversasVinculadas.ms + d.origens.semVinculo.ms);
     expect(d.origens.total.custoCentavos).toBe(d.origens.agentes.custoCentavos + d.origens.conversasVinculadas.custoCentavos + d.origens.semVinculo.custoCentavos);
+    expect(d.origens.total.ms).toBe(45 * MIN); // tool_result delimita 20 + 10 + 15 min; espera aberta de 180 min não entra
   }
   db.close();
 });
 
-test("A-5: a lista normal de horas reconcilia suas parcelas com o dashboard", () => {
-  const db = cena();
-  const d: any = dashboard(db, "semana", AGORA, DECLARACAO, donasDe(db).dona);
-  const todas: any = lista(db, { tipo: "horas", parte: "todas", periodo: "semana", custom: null, factory: null }, AGORA);
-  const semVinculo: any = lista(db, { tipo: "horas", parte: "semVinculo", periodo: "semana", custom: null, factory: null } as any, AGORA);
-  expect(todas.total.ms).toBe(d.origens.total.ms);
-  expect(semVinculo.total.ms).toBe(d.origens.semVinculo.ms);
+test("A-5: parser e listas normais reconciliam horas e custo de cada parte", async () => {
+  const { db, dona } = await cena();
+  expect(lePedido(new URLSearchParams("tipo=horas&parte=semVinculo&periodo=semana"), ["aurora"])).toMatchObject({ tipo: "horas", parte: "semVinculo", periodo: "semana" });
+  const d: any = dashboard(db, "semana", AGORA, DECLARACAO, dona);
+  const horas: any = lista(db, pedido(), AGORA);
+  const sem: any = lista(db, pedido("semVinculo"), AGORA);
+  const custos: any = lista(db, { tipo: "custo", parte: "todas", periodo: "semana", custom: null, factory: null }, AGORA);
+  expect(horas.total.ms).toBe(d.origens.total.ms);
+  expect(sem.total.ms).toBe(d.origens.semVinculo.ms);
+  expect(custos.total.nanoUsd).toBe(d.origens.total.custoNanoUsd);
   db.close();
 });
