@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useIdioma } from "./Idioma";
 import { t, type Chave } from "@/lib/idioma";
 import type { RegistroTesteSimples } from "@/server/teste-simples";
+import { PercursoPergunta } from "./PercursoPergunta";
 
 const frase = (chave: Chave) => t(chave);
 
@@ -35,6 +36,23 @@ export function TesteSimples() {
       });
     return () => controller.abort();
   }, [idioma]);
+
+  // a pergunta mais recente do histórico (ou a que acabou de sair) é a do percurso
+  const percursoRegistro = historico[0] ?? atual ?? null;
+  const emCurso = aguardando || percursoRegistro?.estado === "em andamento";
+  // enquanto há pergunta em andamento, relê o histórico a cada 2 s, e para quando ela termina. Sem prazo: uma linha presa em "em andamento" relê até outra pergunta terminar.
+  useEffect(() => {
+    if (!emCurso) return;
+    const intervalo = window.setInterval(() => {
+      fetch("/api/teste-simples", { cache: "no-store" })
+        .then((response) => (response.ok ? response.json() : null))
+        .then((body) => {
+          if (body && Array.isArray(body.registros)) setHistorico(body.registros);
+        })
+        .catch(() => {});
+    }, 2000);
+    return () => window.clearInterval(intervalo);
+  }, [emCurso]);
 
   const enviar = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -117,6 +135,7 @@ export function TesteSimples() {
         <button type="submit" disabled={aguardando || !pergunta.trim()}>{frase("Enviar")}</button>
         {aguardando && <button type="button" onClick={() => cancelador.current?.abort()}>{frase("Cancelar espera")}</button>}
       </form>
+      <PercursoPergunta registro={percursoRegistro} />
       {erro && <p role="alert">{erro}</p>}
       {atual && exibe(atual)}
       <section aria-labelledby="teste-simples-historico">

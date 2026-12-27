@@ -1,4 +1,4 @@
-/* fluxo da Factory (tarefa 329): desenho aprovado pelo Designer. Cor só por token; nada anima; sem vermelho. */
+/* fluxo da Factory (tarefa 329): desenho aprovado pelo Designer. Cor só por token; só o balão do percurso anima; sem vermelho. */
 :root { --fluxo-humano:#a3218e; --fluxo-agente:#4c3fc4; --fluxo-gate:#17723c; --fluxo-harness:#8a5a00; --fluxo-sobre:#ffffff; --fluxo-faixa:#f4f4f6; --fluxo-caixa:#ffffff; --fluxo-linha:#5b5b66; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --fluxo-humano:#e879d9; --fluxo-agente:#a493ff; --fluxo-gate:#4ade80; --fluxo-harness:#f0b429; --fluxo-sobre:#14060f; --fluxo-faixa:#141418; --fluxo-caixa:#1c1c22; --fluxo-linha:#8b8b96; } }
 :root[data-theme="dark"] { --fluxo-humano:#e879d9; --fluxo-agente:#a493ff; --fluxo-gate:#4ade80; --fluxo-harness:#f0b429; --fluxo-sobre:#14060f; --fluxo-faixa:#141418; --fluxo-caixa:#1c1c22; --fluxo-linha:#8b8b96; }
@@ -58,3 +58,24 @@
 /* tela estreita: o desenho rola dentro do bloco, a página não */
 @media (max-width:899px){.fluxo .fluxo-rola{overflow-x:auto}.fluxo .fluxo-palco{min-width:860px}.fluxo .fluxo-pe .fluxo-frase{max-width:100%;flex:1 1 100%}.fluxo .fluxo-volta{min-height:44px}}
 .fluxo small{font-size:12px}
+/* o percurso da pergunta (Teste Simples): o balão anda até a etapa de agora; sem movimento se pedido ou se falta marco (data-anda="nao") */
+.fluxo .fluxo-balao{position:absolute;transform:translate(-50%,calc(-100% - 6px));width:22px;height:22px;border-radius:99px;background:var(--fluxo-humano);color:var(--fluxo-sobre);font-size:13px;font-weight:700;line-height:22px;text-align:center;transition:left .8s,top .8s;pointer-events:none;z-index:1}
+.fluxo .fluxo-balao[data-anda="nao"]{transition:none}
+@media (prefers-reduced-motion:reduce){.fluxo .fluxo-balao{transition:none}}
+.fluxo .fluxo-no[data-percurso]{border-width:2.5px}
+.fluxo .fluxo-no[data-percurso="aqui"]{border-width:3px}
+.fluxo .fluxo-percurso-marca{display:block;font-size:12px;font-weight:700;line-height:1.1}
+.fluxo .fluxo-percurso-marca.fluxo-sem{font-weight:400;font-style:italic;color:var(--color-muted)}
+/* em celular o percurso fica em pé: uma etapa embaixo da outra, sem as linhas, as raias nem o balão */
+@media (max-width:599px){
+  .fluxo.fluxo-percurso .fluxo-rola{overflow:visible}
+  .fluxo.fluxo-percurso .fluxo-palco{min-width:0;height:auto;display:flex;flex-direction:column;gap:8px}
+  .fluxo.fluxo-percurso .fluxo-faixa,.fluxo.fluxo-percurso .fluxo-linhas,.fluxo.fluxo-percurso .fluxo-portao,.fluxo.fluxo-percurso .fluxo-selo,.fluxo.fluxo-percurso .fluxo-roda,.fluxo.fluxo-percurso .fluxo-balao{display:none}
+  .fluxo.fluxo-percurso .fluxo-no,.fluxo.fluxo-percurso .fluxo-volta{position:static!important;left:auto!important;top:auto!important;width:100%!important;transform:none!important;height:auto;min-height:56px;white-space:normal}
+}
+.percurso-pergunta{margin:12px 0}
+.percurso-pergunta h2{margin:0 0 6px;font-size:18px}
+.percurso-pergunta .percurso-modos{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.percurso-pergunta .percurso-modos button{min-height:32px;padding:0 10px;border:1px solid var(--color-border);border-radius:99px;background:var(--color-subtle);color:inherit;cursor:pointer}
+.percurso-pergunta .percurso-modos button[aria-pressed="true"]{border-color:var(--fluxo-humano);color:var(--fluxo-humano);font-weight:700}
+.percurso-pergunta p{overflow-wrap:anywhere}

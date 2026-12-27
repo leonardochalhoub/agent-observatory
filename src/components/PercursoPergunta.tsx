@@ -1,0 +1,34 @@
+"use client";
+import { useState } from "react";
+import { t, type Chave } from "@/lib/idioma";
+import { horaDeSaoPaulo, percursoDe, type EtapaDoPercurso } from "@/lib/percurso";
+import type { RegistroTesteSimples } from "@/server/teste-simples";
+import { Fluxo } from "./Fluxo";
+
+// o nome de cada etapa no mapa: as mesmas chaves das fichas do Fluxo
+const NOME: Record<EtapaDoPercurso, Chave> = { pedido: "Pedido", plano: "Plano", implementa: "Implementa", release: "Release" };
+
+/** Por onde a pergunta passou no mapa da Factory: a escolha entre ver tudo ou só este teste, a pergunta, o último registro e o mapa. */
+export function PercursoPergunta({ registro }: { registro: RegistroTesteSimples | null }) {
+  const [soTeste, setSoTeste] = useState(true);
+  const passos = registro ? percursoDe(registro) : [];
+  const ultimo = passos.at(-1);
+  return (
+    <section data-testid="percurso" className="percurso-pergunta" aria-labelledby="percurso-titulo">
+      <h2 id="percurso-titulo">{t("Percurso da pergunta")}</h2>
+      <div className="percurso-modos">
+        <button type="button" data-testid="percurso-modo-teste" aria-pressed={soTeste} onClick={() => setSoTeste(true)}>
+          {t("Só este teste")}
+        </button>
+        <button type="button" data-testid="percurso-modo-tudo" aria-pressed={!soTeste} onClick={() => setSoTeste(false)}>
+          {t("Tudo")}
+        </button>
+      </div>
+      {registro && <p>{t("Pergunta: {pergunta}", { pergunta: registro.pergunta })}</p>}
+      <p data-testid="percurso-ultimo">
+        {ultimo ? t("Último registro · {etapa} · {hora}", { etapa: t(NOME[ultimo.etapa]), hora: horaDeSaoPaulo(ultimo.hora) }) : t("Aguardando registro")}
+      </p>
+      <Fluxo percurso={{ passos, soTeste }} />
+    </section>
+  );
+}

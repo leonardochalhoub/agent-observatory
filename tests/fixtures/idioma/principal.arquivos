@@ -11,3 +11,4 @@ src/lib/indicadores.ts
 src/components/Tentativas.tsx
 src/components/TempoDosAgentes.tsx
 src/components/Sigla.tsx
+src/components/PercursoPergunta.tsx
