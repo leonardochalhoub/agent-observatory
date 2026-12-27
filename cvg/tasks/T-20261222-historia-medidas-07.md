@@ -40,9 +40,10 @@ tests:
   paths:
     - tests/unit/historia-medidas.spec.ts
     - tests/unit/agile-arvore.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Amélia
+signed_off_at: 2026-12-27T09:53:16Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:ade2c942ff1b64bf2068dad57d72591a7d3c75c10f4e0706a7636ccfac964bc5
 ---
 Papel: worker Rui | especialista-telas.
 
