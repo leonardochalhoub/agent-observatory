@@ -172,7 +172,40 @@ test("V9: alvos de toque dos blocos cobertos têm 44 x 44 px a 390 e 24 x 24 px 
     for (const bloco of blocos(tela)) {
       await expect(page.locator(bloco).first()).toBeVisible();
       const piso = w === 390 ? 44 : 24;
-      const pequenos = await page.evaluate(([b, sel, min]) => [...document.querySelectorAll(`${b} :is(${sel})`)].filter((e) => (e as HTMLElement).checkVisibility()).map((e) => ({ id: e.outerHTML.slice(0, 60), r: e.getBoundingClientRect() })).filter((x) => x.r.width < (min as number) - 0.5 || x.r.height < (min as number) - 0.5).map((x) => `${x.id} ${Math.round(x.r.width)}x${Math.round(x.r.height)}`), [bloco, CONTROLES, piso] as const);
+      const pequenos = await page.evaluate(([bloco, seletor, piso]) => {
+        return [...document.querySelectorAll<HTMLElement>(`${bloco} :is(${seletor})`)]
+          .filter((elemento) => elemento.checkVisibility())
+          .flatMap((elemento) => {
+            const { top, bottom, left, width, height } = elemento.getBoundingClientRect();
+            let alturaDoAlvo = height;
+            if (piso === 44 && elemento.matches(".ao-vivo > button")) {
+              // A pílula visível tem 32 px. O pseudo-elemento acrescenta 6 px acima e 6 px abaixo.
+              const extensao = getComputedStyle(elemento, "::before");
+              const acima = -parseFloat(extensao.top);
+              const abaixo = -parseFloat(extensao.bottom);
+              const x = left + width / 2;
+              if (extensao.content !== "none" && acima > 0 && abaixo > 0 &&
+                  [top - acima + 0.5, bottom + abaixo - 0.5].every((y) => document.elementFromPoint(x, y)?.closest(".ao-vivo > button") === elemento)) {
+                alturaDoAlvo += acima + abaixo;
+              }
+            }
+            if (elemento.matches('.indicador a.abre')) {
+              // O pseudo-elemento do link cobre o cartão; o controle de procedência tem sua própria área.
+              const antes = getComputedStyle(elemento, "::after");
+              const cartao = elemento.closest(".indicador");
+              const caixa = cartao?.getBoundingClientRect();
+              if (antes.content !== "none" && caixa && caixa.width >= piso && caixa.height >= piso) {
+                const pontos = [-1, 1].flatMap(dx => [-1, 1].map(dy => [
+                  caixa.left + caixa.width / 2 + dx * (piso / 2 - 0.5),
+                  caixa.top + caixa.height / 2 + dy * (piso / 2 - 0.5),
+                ]));
+                if (pontos.every(([x, y]) => document.elementFromPoint(x!, y!)?.closest("a.abre") === elemento)) return [];
+              }
+            }
+            if (width >= piso - 0.5 && alturaDoAlvo >= piso - 0.5) return [];
+            return [`${elemento.outerHTML.slice(0, 60)} ${Math.round(width)}x${Math.round(alturaDoAlvo)}`];
+          });
+      }, [bloco, CONTROLES, piso] as const);
       expect(pequenos, `${r} ${bloco}`).toEqual([]);
     }
   });

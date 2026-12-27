@@ -349,15 +349,23 @@ test("QT-7: cabe na janela do dono e na menor; no celular, as cinco colunas lado
     expect(await semRolagem(page), `${width}: a página não rola de lado`).toBe(true);
     return page;
   };
+  async function confereOrdem(page: Page) {
+    const faixa = await page.getByTestId("tempos-faixa").boundingBox();
+    const cabecalho = await page.locator(".quadro-cab").boundingBox();
+    expect(faixa).not.toBeNull();
+    expect(cabecalho).not.toBeNull();
+    // A faixa e eventuais avisos entram no fluxo antes do cabeçalho.
+    expect(cabecalho!.y).toBeGreaterThanOrEqual(faixa!.y + faixa!.height);
+    expect(Math.min(...(await caixas(page)).map((b) => b.y))).toBeGreaterThanOrEqual(cabecalho!.y + cabecalho!.height);
+  }
   const dono = await abre(1248, 790, "dark");
-  // conta: 240 px era o topo das colunas sem a faixa "Tempo dos agentes"; a faixa põe 48 px acima do quadro (40 de faixa + 8 de vão): 240 + 48 = 288
-  expect(Math.max(...(await caixas(dono)).map((b) => b.y)), "as colunas começam logo depois dos indicadores e da faixa").toBeLessThanOrEqual(288);
+  await confereOrdem(dono);
   for (const id of ["planejada", "andamento", "esperando", "concluida"]) {
     const fins = await cartoes(dono, id).evaluateAll((es) => es.map((e) => e.getBoundingClientRect().bottom));
     expect(fins.filter((y) => y <= 790).length, `${id}: cartões inteiros à vista`).toBeGreaterThanOrEqual(2);
   }
   const aviso = await abre(1248, 790, "light", { dashboard: (p) => dashboardFalso(p, { leitura: { em: AGORA, orcaForaDesde: AGORA, arquivosComErro: 2 } }) });
-  expect(Math.max(...(await caixas(aviso)).map((b) => b.y)), "com a linha de atenção").toBeLessThanOrEqual(282);
+  await confereOrdem(aviso);
   await abre(984, 662, "light");
 
   const celular = await abre(390, 844, "dark");

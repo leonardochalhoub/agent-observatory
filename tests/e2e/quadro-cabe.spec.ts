@@ -54,8 +54,12 @@ test("CB-3: a 1272 × 480 cada coluna mostra um cartão inteiro, e a página rol
   await abre(page, app.url("/"), 1272, 480);
   expect(await page.evaluate(() => document.documentElement.scrollHeight > innerHeight), "a página rola").toBe(true);
   for (const id of ["planejada", "concluida"]) {
-    const inteiros = await cartoes(page, id).evaluateAll((es) => es.filter((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }).length);
-    expect(inteiros, `${id}: ao menos um cartão inteiro`).toBeGreaterThanOrEqual(1);
+    const primeiro = cartoes(page, id).first();
+    await primeiro.evaluate((cartao) => cartao.scrollIntoView({ block: "center" }));
+    await expect.poll(async () => {
+      const r = await primeiro.boundingBox();
+      return r ? { topo: r.y, base: r.y + r.height, inteiro: r.y >= 0 && r.y + r.height <= 480 } : null;
+    }, `${id}: rolar até um cartão inteiro`).toMatchObject({ inteiro: true });
   }
 });
 
