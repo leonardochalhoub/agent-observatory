@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-27T01:40:44Z
-graph_revision_digest: sha256:d8e8495c0d559b824c4dc688ca999a5b11e74f6af165ede588caf1d34b96cf43
+graph_revision_digest: sha256:777420840e93babe88fac94c0e2f21173a461c65541592605a7fd20a207b19c7
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1863,6 +1863,12 @@ tasks:
   path: cvg/tasks/T-20261222-datas-em-colunas.md
   status: ready
   effort: S
+  last_validated: 2026-12-27T01:40:44Z
+  validator_version: 2
+- id: T-20261222-demo-pessoas-isoladas
+  path: cvg/tasks/T-20261222-demo-pessoas-isoladas.md
+  status: ready
+  effort: XS
   last_validated: 2026-12-27T01:40:44Z
   validator_version: 2
 - id: T-20261222-derive-leve
@@ -4006,6 +4012,7 @@ ready_queue:
   - T-20261222-dashboard-tres-tempos-c2
   - T-20261222-datas-dos-passos
   - T-20261222-datas-em-colunas
+  - T-20261222-demo-pessoas-isoladas
   - T-20261222-derive-leve
   - T-20261222-desempenho-acertos
   - T-20261222-desempenho-causas
@@ -4289,8 +4296,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 615
-  ready: 586
+  total: 616
+  ready: 587
   in_progress: 0
   blocked: 0
   done: 0
