@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useId, useMemo, useState, type Di
 import { usePathname, useSearchParams } from "next/navigation";
 import { useBusca, useLiveCalmo } from "./data";
 import { useIdioma } from "./Idioma";
+import { paramsDoPeriodo, periodoDoEndereco } from "./Periodo";
 import { datas, localAtual, t, traduz, type Chave, type Idioma } from "@/lib/idioma";
 import { nomeDaExecucao } from "@/lib/nome-da-execucao";
 import { canonico } from "@/lib/endereco";
@@ -114,13 +115,15 @@ export function CaminhoProvider({ children }: { children: ReactNode }) {
   const rota = canonico(usePathname());
   const params = useSearchParams();
   const { alvo, lista } = alvoDoEndereco(rota, params);
+  // o período que a lista usa (Semana sem ele): a aba de Execuções conta no mesmo recorte que a lista mostra
+  const { escolhido, intervalo } = periodoDoEndereco(params.toString());
   const [versao, setVersao] = useState(0);
   const [span, setSpan] = useState<SpanDoTrace | null>(null);
   const [quando, setQuando] = useState<string | null>(null);
   const [titulo, setTitulo] = useState<Chave | null>(null);
   const [numeros, setNumeros] = useState<Numeros>(null);
   const [fabricas, setFabricas] = useState<Fabrica[] | null>(null);
-  const { data, falhou } = useBusca<Resposta>(alvo === null ? null : `/api/caminho?${alvo}`, versao);
+  const { data, falhou } = useBusca<Resposta>(alvo === null ? null : `/api/caminho?${alvo}&${paramsDoPeriodo(escolhido, intervalo)}`, versao);
   // o span só vale no trace dele: em outra página, ele não entra no caminho
   const spanDeAgora = span !== null && alvo === `trace=${span.trace}` ? span : null;
   const valor = useMemo<Valor>(

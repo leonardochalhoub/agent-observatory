@@ -1,7 +1,7 @@
 // F38 respostas-prontas, parte 2a: as respostas prontas guardadas num arquivo ao lado do banco, com a versão do build e a hora.
 // Lê só o que é da mesma versão, tem status 200 e hora de até VALE_ARQUIVO_MS atrás; o resto sai sem erro e sem log.
 import { chmodSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 
 export const ARQUIVO = "respostas-prontas.json";
 /** Uma resposta lida do arquivo vale até 30 min depois de gerada. */
@@ -15,9 +15,10 @@ export interface Guardada {
   em: number;
 }
 
-/** A pasta do banco mais o nome fixo do arquivo. */
+/** A pasta do banco mais o nome do arquivo: o `obs.db` mantém o nome histórico; outra base ganha o seu, estável, para não dividir respostas com a outra. */
 export function caminhoDoArquivo(dbPath: string): string {
-  return join(dirname(dbPath), ARQUIVO);
+  const nome = basename(dbPath);
+  return join(dirname(dbPath), nome === "obs.db" ? ARQUIVO : `respostas-prontas-${nome}.json`);
 }
 
 /** A versão do build é o conteúdo de `.next/BUILD_ID`; sem o arquivo, vazia. */

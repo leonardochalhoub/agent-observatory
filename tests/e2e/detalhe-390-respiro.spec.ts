@@ -37,7 +37,7 @@ async function abrirJuiz(page: Page, app: any, w: number) {
   await page.goto(app.url(`/?run=${app.runId("tree-main")}`));
   if (w < 900) await page.getByRole("button", { name: "Abrir o grafo", exact: true }).click();
   await expect(node(page, "tree-main")).toBeVisible();
-  await page.getByTestId("node-group").filter({ hasText: /juízes/ }).click();
+  await page.getByTestId("node-group").filter({ hasText: /JUÍZES/ }).click();
   const linha = page.getByTestId("grupo-linha").nth(3).locator("button");
   await linha.focus();
   await page.keyboard.press("Enter");
@@ -92,6 +92,8 @@ for (const [quem, abrir] of Object.entries(ABRIR)) {
     test(`DR-3: ${quem} a ${w} px: o tablist tem fundo opaco e, com a folha rolada, nada do conteúdo aparece por cima dele (guarda)`, async ({ page, start }) => {
       const app = await start();
       await abrir(page, app, w);
+      // O juiz sintético tem menos conteúdo que o worker. Com 640 px, a folha de 70vh tem 448 px e o resumo pode rolar.
+      if (quem === "juiz" && w === 390) await page.setViewportSize({ width: w, height: 640 });
       const m = await page.getByTestId("detail").evaluate(async (d) => {
         const lista = d.querySelector('[role="tablist"]') as HTMLElement;
         const cor = getComputedStyle(lista).backgroundColor.match(/[\d.]+/g)!.map(Number);
