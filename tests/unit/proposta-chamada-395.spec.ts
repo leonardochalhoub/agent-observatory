@@ -122,6 +122,7 @@ test("concorrente recebe 409 ocupado; cancelamento passa AbortSignal e falha lib
   } finally {
     if (!controller.signal.aborted) controller.abort();
   }
+  expect(fake.chamadas).toHaveLength(1);
   fake.respostas.push({ structured_output: { itens: itensParaPedido }, total_cost_usd: 0.01 });
   await expect(executarProposta(pedido)).resolves.toMatchObject({ resposta: { itens: itensParaPedido } });
 });
@@ -179,7 +180,7 @@ test("B-1 prompt explicita todas as regras do validador e demonstra reuso com ex
     /pontos.{0,120}(escala|1,)/i,
     /ciclo/i,
     /ordem.{0,150}(inteir|únic)/i,
-    /referências?.{0,150}literal|literal.{0,150}referências?/i,
+    /refer[eê]ncias?.{0,150}literal|literal.{0,150}refer[eê]ncias?/i,
     /pontuação/i,
     /cada trecho|todo trecho/i,
     /irmãos/i,
