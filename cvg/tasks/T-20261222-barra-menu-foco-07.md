@@ -39,9 +39,10 @@ tests:
   paths:
     - tests/e2e/bots-tela.spec.ts
     - tests/e2e/barra-e-menu.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Amélia
+signed_off_at: 2026-12-27T09:20:56Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:85292820646aaeb8283f0ab92181931e7c026de69b8096835534ec9dbe8498f0
 ---
 Papel: worker Nina | especialista-telas.
 
