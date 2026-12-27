@@ -42,8 +42,8 @@ tests:
     - tests/e2e/agile-quadro-sprint.spec.ts
 signed_off: true
 signed_off_by: supervisor:Amélia
-signed_off_at: 2026-12-27T08:50:43Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:ee932552f578679d70dc945f5b34c7a1024d3d73d5b15bf0c4c6c210a04c3bf5
+signed_off_at: 2026-12-27T08:58:23Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:dfb98c6c7be3d37f155e68a533b7a74378b2f6a5ef9c591a1f7892fe06891d89
 ---
 Papel: worker Luana | especialista-telas.
 
