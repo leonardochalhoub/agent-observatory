@@ -7,6 +7,7 @@ import "./rodape.css";
 export const AUTOR = "Leonardo Chalhoub";
 const LINKEDIN = "https://www.linkedin.com/in/leonardochalhoub";
 const CODIGO = "https://github.com/leonardochalhoub/agent-observatory";
+const EDICOES = { "0.7": "Revisão dos Mestres" } as const;
 
 /** Dia e hora de São Paulo, na forma do idioma escolhido: "23/12/2026 11:02". */
 function quando(iso: string): string {
@@ -19,6 +20,8 @@ function quando(iso: string): string {
 export function Rodape({ versao, atualizadoEm }: { versao: string; atualizadoEm: string }) {
   useIdioma();
   const hora = quando(atualizadoEm);
+  const chaveEdicao = versao.split(".").slice(0, 2).join(".");
+  const nomeEdicao = EDICOES[chaveEdicao as keyof typeof EDICOES];
   return (
     <footer className="rodape" data-testid="rodape">
       <div className="rodape-linha">
@@ -43,9 +46,11 @@ export function Rodape({ versao, atualizadoEm }: { versao: string; atualizadoEm:
           <a href="/ingestao">{t("De onde vêm os dados")}</a>
         </div>
         <div className="rodape-lado rodape-versao">
-          <span>
-            v{versao} · <span className="rodape-forte">{t("em construção")}</span>
-          </span>
+          {nomeEdicao ? (
+            <span lang="pt-BR">{chaveEdicao} - <span className="rodape-forte">{t(nomeEdicao)}</span></span>
+          ) : (
+            <span>v{versao} · <span className="rodape-forte">{t("em construção")}</span></span>
+          )}
           <span aria-hidden="true">·</span>
           <time dateTime={atualizadoEm} title={t("Quando esta versão entrou no ar, no horário de Brasília")}>
             {t("atualizado em {quando}", { quando: hora })}
