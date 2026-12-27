@@ -5,7 +5,7 @@ titulo: "quadro móvel"
 status: ready
 format_version: 3
 profile: standard
-effort: XS
+effort: S
 budget_iterations: 5
 agent: any
 parent: (none)
@@ -14,9 +14,11 @@ supersedes: (none)
 
 touches_paths:
   - src/components/factory-no-topo.css
+  - tests/e2e/agile-quadro.spec.ts
+  - tests/e2e/filtro-barra.spec.ts
 creates_paths: []
 source_note: "F18a quadro-faixa-07"
-created: 2026-12-27T07:45:24Z
+created: 2026-12-27T07:52:48Z
 tags: []
 owner: (none)
 priority: P1
