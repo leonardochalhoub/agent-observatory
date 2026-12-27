@@ -1,6 +1,7 @@
 import { execFile } from "node:child_process";
 import { statSync } from "node:fs";
 import { join } from "node:path";
+import { lerRegistro, type HistoriaEscrita } from "../agile/registro";
 import { instant, obj, text } from "./types";
 
 export interface OrcaDispatch {
@@ -171,15 +172,20 @@ export function ordemDoEvento(id: unknown): number | undefined {
 }
 
 /** Item do Orca; sem uid ou número inteiro não é item. Só os links `kind: "dispatch"` viram despacho; os `kind: "pr"`, pull request. */
-function itemDoOrca(i: Record<string, any>, bot: string): OrcaItem | undefined {
+const normalizaTitulo = (s: string): string => s.trim().replace(/\s+/g, " ");
+
+function itemDoOrca(i: Record<string, any>, bot: string, historias: Map<number, HistoriaEscrita>): OrcaItem | undefined {
   const uid = text(i.uid);
   const numero = i.number;
   if (!uid || typeof numero !== "number" || !Number.isInteger(numero)) return undefined;
   const links = list(i.links);
+  const tituloOrca = text(i.title) ?? "";
+  const formal = historias.get(numero);
+  const nomeFormal = formal?.nome && formal.de && normalizaTitulo(tituloOrca) === normalizaTitulo(formal.de) ? formal.nome : null;
   return {
     uid,
     number: numero,
-    title: text(i.title) ?? "",
+    title: nomeFormal ?? tituloOrca,
     description: text(i.description) ?? null,
     status: text(i.status) ?? null,
     bot,
@@ -198,7 +204,7 @@ function itemDoOrca(i: Record<string, any>, bot: string): OrcaItem | undefined {
     dispatches: links.flatMap((l) => {
       const ref = text(l.ref);
       return l.kind === "dispatch" && ref
-        ? [{ ref, latest: text(l.latest) ?? null, title: text(l.title) ?? "", state: text(l.state) ?? null, startedAt: instante(l.startedAt), settledAt: instante(l.settledAt), motivo: text(l.reason) ?? null, pr: l.pr ?? null }]
+        ? [{ ref, latest: text(l.latest) ?? null, title: (() => { const title = text(l.title) ?? ""; return formal?.nome && formal.de && normalizaTitulo(title) === normalizaTitulo(formal.de) ? formal.nome : title; })(), state: text(l.state) ?? null, startedAt: instante(l.startedAt), settledAt: instante(l.settledAt), motivo: text(l.reason) ?? null, pr: l.pr ?? null }]
         : [];
     }),
   };
@@ -207,8 +213,9 @@ function itemDoOrca(i: Record<string, any>, bot: string): OrcaItem | undefined {
 /** Uma página das tarefas de um bot, e o cursor da próxima (ausente na última). */
 async function paginaDoBot(bin: string, bot: string, cursor?: string): Promise<{ itens: OrcaItem[]; proximo: string | undefined }> {
   const reply = await run(bin, ["bot", "item", "list", "--bot", bot, "--all", "--json", "--limit", "100", ...(cursor ? ["--cursor", cursor] : [])]);
+  const historias = lerRegistro().historias;
   const itens = list(reply.items).flatMap((i) => {
-    const item = itemDoOrca(i, bot);
+    const item = itemDoOrca(i, bot, historias);
     return item ? [item] : [];
   });
   return { itens, proximo: text(reply.nextCursor) };
