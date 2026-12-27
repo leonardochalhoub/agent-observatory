@@ -35,8 +35,8 @@ tests:
   paths:
     - tests/unit/teste-simples-percurso.spec.ts
 signed_off_by: supervisor:Teo
-signed_off_at: 2026-12-27T15:17:08Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:7a75be37d74306cd7fdfc2427d4b8dc38255a6158ff34799e34035a1511f8624
+signed_off_at: 2026-12-27T15:19:59Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:e8cc1178ff944738aed6333801f376c183249209bae2a38a74d964b8e6e84045
 ---
 Papel: worker Lia | especialista-dados-ts.
 
@@ -127,7 +127,6 @@ Reverter o commit: o histórico volta a ter só a linha do começo e a do fim.
 
 ## Do-Not-Touch
 - `cvg/`
-- `tests/`
 
 ## Open Questions
 (none)
