@@ -5,7 +5,7 @@ titulo: "uma conta por origem"
 status: ready
 format_version: 3
 profile: standard
-effort: M
+effort: S
 budget_iterations: 5
 agent: any
 parent: (none)
@@ -45,8 +45,8 @@ signed_off_at: (none)
 ---
 Papel: worker Helena | task-architect.
 
-## Pedido
-- **P1** · Leo, 27/12/2026: "[Image #5] eu pedi modificação aqui, precisa constar quantidade de horas e custos dos agentes separados dos bots e conversas."
+## Pedido do dono
+- **P1** · Leo, 27/12/2026: "[Image #5] eu pedi modificação aqui, precisa constar quantidade de horas e custos dos agentes separados dos bots e conversas. Antes estava só o total com as outras conversas, agora o total está apenas nos agentes, e zerado nos outros. conserte."
 - **P2** · Revisão 2, decisão D8: "Para horas e custos, uma conversa só ganha Factory com vínculo comprovado. Atividade sem vínculo pode ser apresentada separadamente, com seu próprio recorte explícito."
 
 ## Goal
@@ -66,13 +66,12 @@ Medição validada da prévia, 21–27/12 no fuso São Paulo, em modo somente le
 - **B-6** [pedido: "vínculo comprovado"] Títulos parecidos não estabelecem vínculo; usar somente associação registrada conversa/tarefa e factory da tarefa.
 
 ## Bordas
-- cobertura: [pedido: "uma conversa só ganha Factory com vínculo comprovado"] (D8) expor quantidade/horas/custo agregados sem vínculo, sem vazar dados por linha.
-- factory: [pedido: "Com factory escolhida"] (R-2) incluir só conversa comprovadamente ligada a tarefa da factory; deixar sem vínculo fora.
-- total: [pedido: "as parcelas exibidas fecham com o total"] (R-4) ratear centavos e arredondamentos uma vez para impedir divergência.
-- zero: [pedido: "distinguir zero real, sem dado e sem vínculo"] (R-3) textos distintos nos três idiomas.
-- aberto: [pedido: "tempo aberto e parado"] (D2) fora da duração/custo computados.
-- listas: [pedido: "A lista aberta por cada parte"] (A-5) parâmetros idênticos e soma reconciliada; não tomar posse de `sessoes`, tipos das linhas ou testes de agentes de 388.
-- sem-vínculo: [pedido: "título parecido não prova vínculo"] (D1) não inferir da semelhança de título.
+- entrada: [pedido: "precisa constar quantidade de horas e custos dos agentes separados dos bots e conversas"] (eval_1) conferir origens agregadas e seu custo; sem expor registros pessoais.
+- legado: [pedido: "Antes estava só o total com as outras conversas"] (eval_1) preservar totais e filtros existentes, reconciliando os valores novos.
+- colisao: [pedido: "o total está apenas nos agentes, e zerado nos outros"] (eval_1) parcelas não duplicam o mesmo tempo/custo e fecham o total.
+- tempo: [pedido: "quantidade de horas"] (n/a — não usar duração de parede como critério; conferir valores de tempo computado pelo domínio).
+- falha: [pedido: "uma conversa só ganha Factory com vínculo comprovado"] (eval_1) sem vínculo comprovado a conversa não entra em nenhuma factory.
+- real: [pedido: "Atividade sem vínculo pode ser apresentada separadamente"] (eval_1) validar cenários reais de resumo e lista agregados sem dados pessoais na saída.
 
 ## Success Criteria
 ```bash
