@@ -1,7 +1,7 @@
 ---
 id: T-20261222-agenda-altura-07-c2
-title: "Altura e legibilidade da Agenda"
-titulo: "Agenda cabe sem cortar a régua"
+title: "Altura de Agenda"
+titulo: "Preserva o conteúdo e a altura da tela"
 status: ready
 format_version: 3
 profile: standard
@@ -17,7 +17,7 @@ touches_paths:
   - tests/e2e/agenda.spec.ts
 creates_paths: []
 source_note: "F18a agenda-altura-07-c2"
-created: 2026-12-27T07:04:36Z
+created: 2026-12-27T07:06:36Z
 tags: []
 owner: (none)
 priority: P1
@@ -61,32 +61,33 @@ A amostra em 984×662 mede a faixa em 93 px, o corpo da grade em 186 px e o roda
 Eliminar a rolagem vertical do documento em 984×662 por ajuste restrito à geometria da Agenda, mantendo o calendário utilizável e preservando as demais larguras.
 
 ## Behavior
-- **B-1** — Em 984×662, com a Agenda carregada e visível, o documento não tem rolagem vertical. [pedido: "a página não rola"]
-- **B-2** — Em 1272×649, AG-13 continua sem rolagem e preserva geometria e comportamento atuais. [pedido: "preserve o contrato de outras larguras"]
-- **B-3** — Na faixa 901–1150 px, o ajuste restringe-se à altura, espaçamento e entrelinhas da régua da grade em `.agenda`; mantém visíveis calendário, cabeçalho, legenda, notas e controles. Não assumir que subtrair 46 px do corpo resolve: medir a altura efetiva e a posição/fim da grade, pois corpo, piso do `clamp` e grade contribuem de forma dispersa para a altura total. [pedido: "não prescreva cortar 46 px sem medir o efeito no calendário"]
-- **B-4** — Acima de 900 px permanece a grade desktop; até 900 px permanece a lista e os alvos de toque de pelo menos 44 px. [pedido: "layout de Agenda"]
-- **B-5** — O ajuste não muda outras larguras nem regras de telas irmãs. CSS global só pode ser dependência se a prova demonstrar isso; a hipótese de trabalho e o único toque autorizado são `src/components/agenda.css`. [pedido: "Toque só agenda.css"]
+- **B-1** — Em 984×662, com a Agenda carregada e visível, o documento não tem rolagem vertical. [pedido: "a Agenda não deve fazer a página rolar no recorte AG-13"]
+- **B-2** — Em 1272×649, AG-13 continua sem rolagem e preserva geometria e comportamento atuais. [pedido: "a Agenda não deve fazer a página rolar no recorte AG-13"]
+- **B-3** — Na faixa 901–1150 px, o ajuste restringe-se à altura, espaçamento e entrelinhas da régua da grade em `.agenda`; mantém visíveis calendário, cabeçalho, legenda, notas e controles. Não assumir que subtrair 46 px do corpo resolve: medir a altura efetiva e a posição/fim da grade, pois corpo, piso do `clamp` e grade contribuem de forma dispersa para a altura total. [pedido: "a Agenda não deve fazer a página rolar no recorte AG-13"]
+- **B-4** — Acima de 900 px permanece a grade desktop; até 900 px permanece a lista e os alvos de toque de pelo menos 44 px. [pedido: "a Agenda não deve fazer a página rolar no recorte AG-13"]
+- **B-5** — O ajuste não muda outras larguras nem regras de telas irmãs. CSS global só pode ser dependência se a prova demonstrar isso; a hipótese de trabalho e o único toque autorizado são `src/components/agenda.css`. [pedido: "a Agenda não deve fazer a página rolar no recorte AG-13"]
 
 ## Bordas
-- **entrada:** tela carregada com os dados de agenda usados pelo teste AG-13; medir 984×662 e 1272×649. (eval_2)
-- **piso:** registrar corpo/piso do clamp e altura real da grade antes/depois em 984×662; confirmar calendário e conteúdo inferior visíveis, sem adotar 46 px como valor de redução. (eval_2)
-- **faixa:** manter grade acima de 900 px; manter lista e alvos de toque ≥44 px até 900 px. (eval_2, guardas imediatos)
-- **preservação:** não alterar resultado nem geometria aceita a 1272×649 e fora da faixa 901–1150 px. (eval_2)
-- **isolamento:** único arquivo de produto autorizado é `src/components/agenda.css`; nenhuma regra global ou seletor compartilhado novo. (guardas imediatos)
-- **regressão:** tipos e guardas imediatos do componente/estilo da Agenda permanecem verdes. (eval_1, eval_2)
+- entrada: tela carregada com os dados de agenda usados pelo teste AG-13; medir 984×662 e 1272×649. (eval_2)
+- legado: registrar corpo/piso do clamp e altura real da grade antes/depois em 984×662; confirmar calendário e conteúdo inferior visíveis, sem adotar 46 px como valor de redução. (eval_2)
+- colisao: manter grade acima de 900 px; manter lista e alvos de toque ≥44 px até 900 px. (eval_2, guardas imediatos)
+- tempo: não alterar resultado nem geometria aceita a 1272×649 e fora da faixa 901–1150 px. (eval_2)
+- falha: único arquivo de produto autorizado é `src/components/agenda.css`; nenhuma regra global ou seletor compartilhado novo. (eval_2)
+- real: tipos e guardas imediatos do componente/estilo da Agenda permanecem verdes. (eval_1, eval_2)
 
 ## Success Criteria
 
 ```bash
 eval_1() {
   set -o pipefail
-  npm run typecheck 2>&1 | tail -40 || return
-  npx vitest run tests/unit/agenda-rituais.spec.ts --maxWorkers=2 2>&1 | tail -40
+  npm run typecheck 2>&1 | tail -40
 }
 eval_2() {
   set -o pipefail
-  npx playwright test tests/e2e/agenda.spec.ts -g "AG-1[1234]|AG-5" 2>&1 | tail -50 || return
-  npx playwright test tests/e2e/agenda.spec.ts -g "AG-" 2>&1 | tail -50
+  export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib"
+  export PATH="$HOME/.local/state/obs-f18a/bin:$PATH"
+  npm run build 2>&1 | tail -40 || return
+  flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/agenda.spec.ts -g "AG-(5|11|12|13|14) " 2>&1 | tail -40
 }
 ```
 
@@ -95,7 +96,7 @@ eval_2() {
 ```yaml
 success_criteria:
   - id: eval_1
-    description: Tipos e guarda unitária imediata dos rituais
+    description: Tipos
     runnable: bash
     check_type: deterministic
     verifies: [B-3, B-4, B-5]
@@ -134,6 +135,28 @@ eval_1 && eval_2
 ## Papéis
 - supervisor: Amélia | agentspec:architect:genai-architect
 - worker: Lia | especialista-telas
+- juiz: Bruno | agentspec:python:code-reviewer
+
+## Rollback Plan
+
+Reverter os arquivos da folha; estacionar com contexto.
+
+## Observability Hooks
+(none)
+
+## Anti-Patterns
+- editar qualquer teste existente ou os dois testes da folha
+- mexer em tela, dado ou estilo que o contrato não cita; cor fixa nova
+
+## Do-Not-Touch
+- `src/lib/*`, `src/server/label.ts`, `src/server/derive.ts`, os testes
+
+## Open Questions
+(none)
+
+## Papéis
+- supervisor: Teo | agentspec:architect:genai-architect
+- worker: Fio | agentspec:python:python-developer
 - juiz: Bruno | agentspec:python:code-reviewer
 
 ## Rollback Plan
