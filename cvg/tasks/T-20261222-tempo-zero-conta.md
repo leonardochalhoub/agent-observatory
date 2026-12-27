@@ -32,9 +32,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-27T14:04:39Z
 evidence_refs: []
 
 tests:
@@ -46,6 +46,10 @@ signed_off: true
 signed_off_by: supervisor:Otávio
 signed_off_at: 2026-12-27T12:50:08Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:f7a10f4c3ecbb871518f1a810f4f24aec98d806c2b45f261707b7fba78324e10
+accepted_tier: 1
+accepted_attempt_id: 60e7e112-11b6-4a90-a79a-601e58d5b0c4
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:f7a10f4c3ecbb871518f1a810f4f24aec98d806c2b45f261707b7fba78324e10
+acceptance_record_digest: sha256:1faba8a92572f0c50f2d693dbec1fae253c9af3a46fc9672681e71d11d362d08
 ---
 Papel: worker Conta | especialista-dados-ts.
 
