@@ -9,6 +9,7 @@ import spec from "../i18n/spec.json";
 import agile from "../i18n/agile.json";
 import conversa from "../i18n/conversa.json";
 import traces from "../i18n/traces.json";
+import testeSimples from "../i18n/teste-simples.json";
 import listas from "../i18n/listas.json";
 import finops from "../i18n/finops.json";
 import como from "../i18n/como.json";
@@ -35,7 +36,7 @@ import relatorios from "../i18n/relatorios.json";
 export type Idioma = "pt" | "es" | "en";
 
 /** Todas as tabelas de `src/i18n` somadas: texto em português → [espanhol, inglês]. */
-export const TEXTOS = { ...casca, ...principal, ...fonte, ...foto, ...desempenho, ...aoVivo, ...agile, ...spec, ...traces, ...listas, ...finops, ...conversa, ...como, ...arquitetura, ...detalhe, ...factoryNaAba, ...agileMuda, ...agileEpico, ...agentes, ...quadroAgile, ...backlog, ...agentesRankings, ...agileTempo, ...agileRelatorios, ...sprintQuadro, ...agentesDesenho, ...periodo, ...fluxo, ...lista, ...comentario, ...relatorios, ...pessoas };
+export const TEXTOS = { ...casca, ...principal, ...fonte, ...foto, ...desempenho, ...aoVivo, ...agile, ...spec, ...traces, ...listas, ...finops, ...conversa, ...como, ...arquitetura, ...detalhe, ...factoryNaAba, ...agileMuda, ...agileEpico, ...agentes, ...quadroAgile, ...backlog, ...agentesRankings, ...agileTempo, ...agileRelatorios, ...sprintQuadro, ...agentesDesenho, ...periodo, ...fluxo, ...lista, ...comentario, ...relatorios, ...pessoas, ...testeSimples };
 /** Chave de tela: só texto que está na tabela compila. */
 export type Chave = keyof typeof TEXTOS;
 
