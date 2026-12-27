@@ -34,9 +34,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-27T11:03:14Z
 evidence_refs: []
 
 tests:
@@ -45,6 +45,10 @@ signed_off: true
 signed_off_by: supervisor:Marina
 signed_off_at: 2026-12-27T10:29:14Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:e9ac097730185c4d64d39e6b668cdbd8acc23be56c9eeb743750407e7617e593
+accepted_tier: 1
+accepted_attempt_id: c8904985-3831-42ce-a46b-615b8fb6d596
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:e9ac097730185c4d64d39e6b668cdbd8acc23be56c9eeb743750407e7617e593
+acceptance_record_digest: sha256:c5d332d5028aeb5f53d539d3b20a239594b6ac6ba41f053210c0ffd6eac02f77
 ---
 Papel: worker Paula | task-architect.
 
