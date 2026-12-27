@@ -102,6 +102,36 @@ test("TP-2: em Ver todos os grupos começam abertos, o que está rodando vem pri
   await semProibidos(page, "três despachos");
 });
 
+test("TP-2a: janela e resumo temporal acompanham grupo único, seleção e Ver todos", async ({ page, start }) => {
+  const tempo1 = { inicio: "2026-12-26T17:18:47.000Z", fim: "2026-12-26T17:30:20.000Z", decorridoMs: 693000, trabalhoMs: 420000, esperaMs: 273000, agenteHorasMs: 800000, pausas: [], reinicios: [] };
+  const tempo2 = { ...tempo1, inicio: "2026-12-26T03:35:24.000Z", decorridoMs: 50096178, trabalhoMs: 24447814, esperaMs: 25648364 };
+  await abre(page, start, (run) => corpo([
+    despacho(1, { ...comSessao(run, "tree-main"), tempo: tempo1 }),
+    despacho(2, { ...comSessao(run, "sup-main"), tempo: tempo2 }),
+  ]));
+  const linhas = page.getByTestId("tarefa-tempo-grupo");
+  await expect(linhas).toHaveCount(1);
+  await expect(linhas.first()).toContainText("Início real");
+  await expect(linhas.first()).toContainText(/26\/12\/2026 (00:35:24|14:18:47)/);
+  const inicioAntes = await linhas.first().innerText();
+  const seletor = page.getByRole("button", { name: /Trocar de SUPERVISOR/ });
+  await seletor.click();
+  await page.locator('[data-testid="supervisor-item"]:not([aria-current="true"])').click();
+  await expect(linhas).toHaveCount(1);
+  await expect(linhas.first()).not.toContainText(inicioAntes.includes("00:35:24") ? "00:35:24" : "14:18:47");
+  await expect(linhas.first()).toContainText(inicioAntes.includes("00:35:24") ? "14:18:47" : "00:35:24");
+  await page.getByTestId("seletor-supervisor").click();
+  await page.getByTestId("ver-todos").click();
+  await expect(linhas).toHaveCount(2);
+  await expect(linhas.filter({ hasText: "grupo 1 de 2" })).toHaveCount(1);
+  await expect(linhas.filter({ hasText: "grupo 2 de 2" })).toHaveCount(1);
+  for (const linha of await linhas.all()) await expect(linha).toContainText("Início real");
+
+  await abre(page, start, (run) => corpo([despacho(1, { ...comSessao(run, "tree-main"), tempo: tempo1 })]));
+  await expect(page.getByTestId("tarefa-tempo-grupo")).toHaveCount(1);
+  await expect(page.getByTestId("tarefa-tempo-grupo")).toContainText("26/12/2026 14:18:47");
+});
+
 test("TP-3: a tarefa planejada que ainda não chamou supervisor abre na Spec: diz desde quando está na fila e já mostra o resumo, sem barra de arquitetura vazia", async ({ page, start }) => {
   await abre(page, start, () => corpo([], { estado: "planned", criadaEm: iso(agora) }));
   await expect(page.getByRole("tab", { name: "Spec" })).toHaveAttribute("aria-selected", "true");

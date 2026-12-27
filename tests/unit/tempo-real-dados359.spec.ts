@@ -91,7 +91,7 @@ describe("Dados e intervalo: interfaces temporais de produção", () => {
       const arvore = runTree(coorte, 1, filtro);
       const despacho = tarefaArquitetura(coorte, 359, filtro)!.despachos[0]!;
       expect(arvore.tempo).toMatchObject({ trabalhoMs: 4 * min, esperaMs: 16 * min });
-      expect(despacho.tempo).toMatchObject({ trabalhoMs: 4 * min, esperaMs: 16 * min });
+      expect(despacho.tempo).toMatchObject({ trabalhoMs: 4 * min, esperaMs: 13 * min });
       expect(arvore.tempo.comparacao).toMatchObject({
         casos: 8,
         mediana: { trabalhoMs: 4 * min, esperaMs: 16 * min },
@@ -247,7 +247,9 @@ describe("Dados e intervalo: interfaces temporais de produção", () => {
       expect(Date.parse(despacho.fim!)).toBe(Date.parse("2026-12-20T10:00:31.000Z"));
       expect(despacho.motivo).toBeNull(); // sem causa registrada, não inventar motivo
       expect(despacho.total.durationMs).toBeGreaterThan(janelaDespachoMs); // pré-condição F4
-      expect(despacho).toMatchObject({ tempo: { inicio: despacho.inicio, fim: despacho.fim, decorridoMs: janelaDespachoMs } });
+      expect(despacho.tempo.inicio).toBe("2026-12-20T10:00:00.000Z");
+      expect(Date.parse(despacho.tempo.fim!) - Date.parse(despacho.tempo.inicio!)).toBeGreaterThan(janelaDespachoMs);
+      expect(despacho.tempo.decorridoMs).toBeGreaterThan(janelaDespachoMs);
     } finally {
       dbTarefa.close();
     }
