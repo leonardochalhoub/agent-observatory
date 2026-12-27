@@ -1,6 +1,6 @@
 ---
-id: T-20261222-proposta-chamada-d
-title: "Catálogo pronto na proposta Agile"
+id: T-20261222-proposta-chamada-static
+title: "Proposta Agile com catálogo pronto"
 titulo: "proposta Agile"
 status: ready
 format_version: 3
@@ -14,11 +14,11 @@ supersedes: (none)
 
 touches_paths:
   - src/server/agile/proposta.ts
-  - tests/unit/proposta-chamada-395.spec.ts
-creates_paths:
   - src/app/api/agile/proposta/route.ts
-source_note: "F18a proposta-chamada-d"
-created: 2026-12-27T10:21:31Z
+  - tests/unit/proposta-chamada-395.spec.ts
+creates_paths: []
+source_note: "F18a proposta-chamada-static"
+created: 2026-12-27T10:38:54Z
 tags: []
 owner: (none)
 priority: P1
@@ -30,22 +30,17 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: true
-accepted_by: leochalhoub
-accepted_at: 2026-12-27T10:35:58Z
+accepted: false
+accepted_by: (none)
+accepted_at: (none)
 evidence_refs: []
 
 tests:
   paths:
     - tests/unit/proposta-chamada-395.spec.ts
-signed_off: true
-signed_off_by: supervisor:Beatriz
-signed_off_at: 2026-12-27T10:24:19Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:f2570ee74d66b386f1f4de576bb05d9c5acd6e1401d1436626f3782031190dd8
-accepted_tier: 1
-accepted_attempt_id: fa3ead82-e502-48ab-aac2-9c9f116d93f4
-accepted_authorization_ref: hmac-sha256-v3:705d1b9b:f2570ee74d66b386f1f4de576bb05d9c5acd6e1401d1436626f3782031190dd8
-acceptance_record_digest: sha256:f7aaead8dc48a98ad55ab65b4175f37423fd82426ce5c174a94311ce95efde8b
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker chamada | especialista-dados-ts.
 
@@ -53,8 +48,8 @@ Papel: worker chamada | especialista-dados-ts.
 P1 · Leo, 27/12/2026, chat do Professor: "vai trazer Specs, e se uma spec tiver tarefas grande demais para serem apenas Histórias ou Sub-Histórias, a AI ajuda a decidir Quais Épicos podem ser criados, em que ordem, para executar as tarefas de forma ótima." R-6, literalmente: "A chamada **DEVE** ir ao modelo sem nenhuma ferramenta, sem servidor MCP, sem configuração do projeto e em pasta vazia, com limite de tempo, cancelamento, um pedido por vez e o custo registrado; **NÃO DEVE** abrir agente do Orca nem pedir chave paga nova." D-4: "texto pedindo para o modelo ignorar ordens não é proteção; a proteção é ele não ter ferramenta."
 
 ## Ciclo anterior
-- causa: spec não previa a conta na linha principal
-- correcao: usar resposta guardada
+- causa do novo ciclo: a prova estática E-NOHTML em `tests/unit/static.spec.ts` proíbe a propriedade `shell` no produto, mas o executor passou `shell: false` explicitamente. A intenção de não usar shell continua correta; a forma viola o contrato estático.
+- correcao: remover completamente a propriedade `shell` da chamada e usar o padrão seguro de `execFile`, que executa o binário diretamente sem shell. Não disfarçar/renomear a chave nem mudar ou enfraquecer o teste estático.
 - skill: task-architect
 
 ## Goal
@@ -63,12 +58,12 @@ Ligar a rota POST à execução sem ferramentas da proposta, com limites explíc
 ## Context
 P1 assentou `proporDecomposicao(input, executar)` em `src/server/agile/proposta.ts`: recebe `PedidoSimulado` com spec e catálogo e um `Executar`, confere `RespostaSimulada`, e produz `ResultadoProposta`, inclusive erros tipados sem expor mensagem da execução. O executor concreto precisa adaptar a resposta estruturada da CLI à forma `{ itens }` e encaminhá-la a essa validação. Catálogo é exclusivamente servidor; não enviar conteúdo do catálogo em logs, erros ou diagnóstico.
 
-A chamada permitida é `execFile` (sem shell e sem Orca), Claude Code 2.1.358, cwd temporário vazio, ambiente explícito mínimo de login (HOME, PATH, USER, LOGNAME, LANG), spec apenas em stdin, configuração de projeto e despachos desabilitados. Corrigir TS2769 na chamada `execFile` em `src/server/agile/proposta.ts`: Next/Node exige o tipo `NodeJS.ProcessEnv` para a opção `env`; fazer `ambiente(): NodeJS.ProcessEnv` e montar `const env: NodeJS.ProcessEnv = {}` somente copiando os cinco nomes permitidos, sem espalhar `process.env` nem adicionar chaves. O ambiente transmitido continua contendo somente HOME, PATH, USER, LOGNAME e LANG quando definidos. Argumentos: `-p`, `--safe-mode`, `--tools` vazio, `--strict-mcp-config` sem servidores, `--setting-sources` vazio, `--system-prompt` de gestão de projetos, `--json-schema` explícito da proposta, `--model haiku`, `--effort high`, `--output-format json`, `--no-session-persistence`. Versão ensaiada retornou `claude-haiku-5-5`. Não tentar modo menos isolado quando falhar.
+A chamada permitida é `execFile` (sem propriedade `shell` e sem Orca); usar o padrão seguro de execução direta do binário, Claude Code 2.1.358, cwd temporário vazio, ambiente explícito mínimo de login (HOME, PATH, USER, LOGNAME, LANG), spec apenas em stdin, configuração de projeto e despachos desabilitados. Corrigir TS2769 na chamada `execFile` em `src/server/agile/proposta.ts`: Next/Node exige o tipo `NodeJS.ProcessEnv` para a opção `env`; fazer `ambiente(): NodeJS.ProcessEnv` e montar `const env: NodeJS.ProcessEnv = {}` somente copiando os cinco nomes permitidos, sem espalhar `process.env` nem adicionar chaves. O ambiente transmitido continua contendo somente HOME, PATH, USER, LOGNAME e LANG quando definidos. Argumentos: `-p`, `--safe-mode`, `--tools` vazio, `--strict-mcp-config` sem servidores, `--setting-sources` vazio, `--system-prompt` de gestão de projetos, `--json-schema` explícito da proposta, `--model haiku`, `--effort high`, `--output-format json`, `--no-session-persistence`. Versão ensaiada retornou `claude-haiku-5-5`. Não tentar modo menos isolado quando falhar.
 
 ## Behavior
 - **R-6** [pedido: "A chamada **DEVE** ir ao modelo sem nenhuma ferramenta, sem servidor MCP, sem configuração do projeto e em pasta vazia, com limite de tempo, cancelamento, um pedido por vez e o custo registrado"] A chamada satisfaz essas condições e não abre agente do Orca nem pede chave paga nova. (eval_1)
 - **D-4** [pedido: "A chamada **DEVE** ir ao modelo sem nenhuma ferramenta, sem servidor MCP, sem configuração do projeto e em pasta vazia, com limite de tempo, cancelamento, um pedido por vez e o custo registrado"] Texto de spec hostil permanece entrada não confiável; isolamento por ausência de ferramentas é a proteção. (eval_1)
-- **B-1** [pedido: "A chamada **DEVE** ir ao modelo sem nenhuma ferramenta, sem servidor MCP, sem configuração do projeto e em pasta vazia, com limite de tempo, cancelamento, um pedido por vez e o custo registrado"] A execução usa `execFile` sem shell, com os argumentos de isolamento acima, cwd temporário vazio, config sources vazios e spec somente no stdin; falha de opção/isolamento resulta em erro, nunca fallback. (eval_1)
+- **B-1** [pedido: "A chamada **DEVE** ir ao modelo sem nenhuma ferramenta, sem servidor MCP, sem configuração do projeto e em pasta vazia, com limite de tempo, cancelamento, um pedido por vez e o custo registrado"] A execução usa `execFile` sem passar a propriedade `shell`, com os argumentos de isolamento acima, cwd temporário vazio, config sources vazios e spec somente no stdin; falha de opção/isolamento resulta em erro, nunca fallback. (eval_1)
 - **B-2** [pedido: "A chamada **DEVE** ir ao modelo sem nenhuma ferramenta, sem servidor MCP, sem configuração do projeto e em pasta vazia, com limite de tempo, cancelamento, um pedido por vez e o custo registrado"] Executor exporta `executarProposta(pedido, signal?)`, com `signal: AbortSignal` opcional e timeout fixo de 120000 ms. Se outra execução estiver ativa, responde imediatamente HTTP 409/código `ocupado`, sem fila e sem iniciar child process concorrente. Cancelamento aborta o child process. Preservar o código do laço atual em `executarProposta` (`ativa`, marcação antes do try e liberação no finally), corrigindo-o para a adaptação de tipos de `execFile`; limpeza da pasta temporária deve estar protegida por `try/finally` aninhado para que erro em `rmSync` nunca impeça `ativa = false`. Medir duração desde o início para todos os resultados, inclusive erro de spawn, timeout e cancelamento, e disponibilizá-la em sucesso e falha usando um erro tipado com `duracaoMs`, sem vazar mensagem do processo. A escrita de JSON em stdin trata erro do stream e converte em erro seguro, sem eco de spec, erro ou stderr. (eval_1)
 - **B-3** [pedido: "A chamada **DEVE** ir ao modelo sem nenhuma ferramenta, sem servidor MCP, sem configuração do projeto e em pasta vazia, com limite de tempo, cancelamento, um pedido por vez e o custo registrado"] Ler `structured_output` JSON da CLI e passar `{ itens }` ao validador P1. Tipo exato: `ExecucaoProposta = { resposta: RespostaSimulada; duracaoMs: number; custoUsd?: number }`; rota retorna `{ ok: true, proposta, duracaoMs, custoUsd? }` ou `{ ok: false, erro: { codigo, motivo }, duracaoMs, custoUsd? }`. `custoUsd` deriva somente de `total_cost_usd` numérico; se ausente, a chave é omitida. (eval_1)
 - **B-4** [pedido: "A chamada **DEVE** ir ao modelo sem nenhuma ferramenta, sem servidor MCP, sem configuração do projeto e em pasta vazia, com limite de tempo, cancelamento, um pedido por vez e o custo registrado"] Rota aceita POST apenas da origem local configurada e content-type JSON, rejeita corpo acima do limite definido e qualquer chave além de `spec`, valida texto não vazio e responde com status/JSON previsíveis. (eval_1)
@@ -91,16 +86,16 @@ A chamada permitida é `execFile` (sem shell e sem Orca), Claude Code 2.1.358, c
 ```bash
 eval_1() {
   export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib"
-  npm run typecheck && npx vitest run tests/unit/proposta-chamada-395.spec.ts tests/unit/proposta-regra-395.spec.ts tests/unit/catalogo-escritores.spec.ts tests/unit/endereco.spec.ts tests/unit/periodo-endereco.spec.ts --maxWorkers=1
+  npm run typecheck && npx vitest run tests/unit/proposta-chamada-395.spec.ts tests/unit/proposta-regra-395.spec.ts tests/unit/catalogo-escritores.spec.ts tests/unit/endereco.spec.ts tests/unit/periodo-endereco.spec.ts tests/unit/static.spec.ts --maxWorkers=1
 }
 ```
-O teste de chamada usa mocks para provar argumentos isolados, stdin exclusivo, cwd vazio, ambiente mínimo, serialização, timeout/cancelamento, limpeza, limites da rota, cache quente/velho/ausente, nenhuma chamada direta a `arvore`, nenhuma chamada ao modelo sem catálogo e adaptação ao validador P1; não chama modelo real. Inclui testes aplicáveis de catálogo/escritores e endereço. A-5 e A-6 reais ficam para execução externa pela supervisora. No aceite externo, em cópia do banco e com CLI simulada, verificar cache quente, velho e ausente. Em cada cenário, medir no máximo 200 ms de parada atribuível ao POST; medir separadamente uma sonda sem POST como controle. Isso não entra no eval nem adiciona linha de execução.
+Inclui `tests/unit/static.spec.ts` para manter a prova E-NOHTML ativa e confirmar que o produto não contém a propriedade `shell`; a chamada permanece em `execFile` com execução direta segura. O teste de chamada usa mocks para provar argumentos isolados, stdin exclusivo, cwd vazio, ambiente mínimo, serialização, timeout/cancelamento, limpeza, limites da rota, cache quente/velho/ausente, nenhuma chamada direta a `arvore`, nenhuma chamada ao modelo sem catálogo e adaptação ao validador P1; não chama modelo real. Inclui testes aplicáveis de catálogo/escritores e endereço. A-5 e A-6 reais ficam para execução externa pela supervisora. No aceite externo, em cópia do banco e com CLI simulada, verificar cache quente, velho e ausente. Em cada cenário, medir no máximo 200 ms de parada atribuível ao POST; medir separadamente uma sonda sem POST como controle. Isso não entra no eval nem adiciona linha de execução.
 
 ## Success Criteria
 ```bash
 eval_1() {
   export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib"
-  npm run typecheck && npx vitest run tests/unit/proposta-chamada-395.spec.ts tests/unit/proposta-regra-395.spec.ts tests/unit/catalogo-escritores.spec.ts tests/unit/endereco.spec.ts tests/unit/periodo-endereco.spec.ts --maxWorkers=1
+  npm run typecheck && npx vitest run tests/unit/proposta-chamada-395.spec.ts tests/unit/proposta-regra-395.spec.ts tests/unit/catalogo-escritores.spec.ts tests/unit/endereco.spec.ts tests/unit/periodo-endereco.spec.ts tests/unit/static.spec.ts --maxWorkers=1
 }
 ```
 
