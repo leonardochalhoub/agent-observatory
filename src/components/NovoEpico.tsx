@@ -119,6 +119,7 @@ function Dialogo({ factory, tarefa, aoFechar }: Props) {
           maxLength={70}
           placeholder={t("O que muda para quem usa")}
           autoComplete="off"
+          readOnly={gravando}
           value={nome}
           aria-invalid={erro ? true : undefined}
           aria-describedby={erro ? "ne-erro" : undefined}
@@ -133,7 +134,7 @@ function Dialogo({ factory, tarefa, aoFechar }: Props) {
           </div>
         )}
         <label className="rotulo" htmlFor="ne-obj">{t("Objetivo")}</label>
-        <textarea id="ne-obj" rows={2} maxLength={300} placeholder={t("Por que isso existe")} value={objetivo} onChange={(e) => setObjetivo(e.target.value)} />
+        <textarea id="ne-obj" rows={2} maxLength={300} placeholder={t("Por que isso existe")} readOnly={gravando} value={objetivo} onChange={(e) => setObjetivo(e.target.value)} />
         <span className="rotulo" id="ne-cor">{t("Cor")}</span>
         <div className="agile-cores" role="radiogroup" aria-labelledby="ne-cor">
           {CORES.map(([valor, chave]) => (
