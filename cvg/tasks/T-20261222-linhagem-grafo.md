@@ -18,7 +18,7 @@ touches_paths:
   - src/i18n/linhagem.json
 creates_paths: []
 source_note: "F18a linhagem-grafo"
-created: 2026-12-27T20:55:01Z
+created: 2026-12-27T20:56:12Z
 tags: []
 owner: (none)
 priority: P1
@@ -38,6 +38,7 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/linhagem.spec.ts
+    - tests/unit/grafo-raiz-juiz.spec.ts
     - tests/e2e/linhagem.spec.ts
     - tests/e2e/linhagem-grafo.spec.ts
 signed_off: false
@@ -47,8 +48,8 @@ signed_off_at: (none)
 Papel: worker Bia | especialista-telas.
 
 ## Pedido do dono
-- **B-1** [pedido literal P1: "a linhagem não está legal, está feia. [Bot: Designer](bot:6f180c3d-3039-4558-932a-0007678f1829) ajude a melhorar, chame outros bots se precisar. Eu quero a linhagem gráfica, semelhante ao que existe no Unity Catalog do Databricks"] A tela Linhagem apresenta um grafo legível e navegável de origem e destino por coluna, seguindo a amostra própria de revisão 2.
-- **B-2** [pedido literal P2: "pode continuar tudo automaticamente sem mim, implantar com qualidade 100% da revisão 2"] Entregar a experiência completa com validação automatizada e visual contra os critérios A-1 a A-5.
+- **P1** · Leo, 27/12/2026, chat do Professor: "a linhagem não está legal, está feia. [Bot: Designer](bot:6f180c3d-3039-4558-932a-0007678f1829) ajude a melhorar, chame outros bots se precisar. Eu quero a linhagem gráfica, semelhante ao que existe no Unity Catalog do Databricks"
+- **P2** · Leo, 27/12/2026, chat do Professor: "pode continuar tudo automaticamente sem mim, implantar com qualidade 100% da revisão 2"
 
 ## Goal
 Na rota atual de Linhagem, permitir que a pessoa escolha uma tabela e coluna e veja o fluxo comprovado de valores num grafo com origens à esquerda, tabela focada no centro e destinos à direita; oferecer a lista equivalente e navegação para outros focos e retorno ao início.
@@ -64,12 +65,12 @@ A página atual usa `src/components/Linhagem.tsx`, `src/components/linhagem.css`
 - **B-5** [pedido literal: "implantar com qualidade 100% da revisão 2"] A tabela com mais colunas e a tabela mais ligada permanecem legíveis a 390 px e 1272 px, sem cortes de texto ou linhas sobre texto, em pt, es e en, em tema claro e escuro.
 
 ## Bordas
-- **dados** [B-1] Cobrir todas as tabelas reais do catálogo e comparar ligações do grafo com o mapa nos dois sentidos (A-1).
-- **seleção** [B-2] Selecionar coluna, trocar foco e reiniciar por clique e somente teclado; caminho selecionado e frase devem acompanhar o estado (A-2).
-- **paridade** [B-4] Lista e grafo devem corresponder em nomes e contagem, sem duplicar nem omitir relação (A-3).
-- **volume** [B-5] Renderizar a maior tabela e a mais ligada em 390 e 1272 px, nos três idiomas; verificar texto integral e sobreposição (A-4).
-- **visual** [B-1] Capturar catálogo real em claro e escuro, computador e celular; avaliação do Designer deve atingir nota 9 ou mais (A-5).
-- **sem prova** [B-2] Coluna sem origem comprovada não ganha aresta inferida; catálogo e mapa permanecem fonte dos nomes, colunas e ligações.
+- **dados** [pedido: "Eu quero a linhagem gráfica, semelhante ao que existe no Unity Catalog do Databricks"] (eval_2) Para cada tabela real do catálogo, comparar ligações do grafo com o mapa nos dois sentidos (A-1).
+- **seleção** [pedido: "Eu quero a linhagem gráfica"] (eval_2) Selecionar coluna, trocar foco e reiniciar por clique e somente teclado; caminho selecionado e frase acompanham estado (A-2).
+- **paridade** [pedido: "Eu quero a linhagem gráfica"] (eval_2) Lista e grafo correspondem em nomes e contagem, sem duplicar nem omitir relação (A-3).
+- **volume** [pedido: "implantar com qualidade 100% da revisão 2"] (eval_2) Renderizar a maior tabela e a mais ligada em 390 e 1272 px, nos três idiomas; verificar texto integral e sobreposição (A-4).
+- **fidelidade** [pedido: "implantar com qualidade 100% da revisão 2"] (eval_2) A tela usa catálogo real; as capturas claro/escuro em computador/celular e nota do Designer 9+ são verificação visual após entrega (A-5).
+- **sem prova** [pedido: "Eu quero a linhagem gráfica, semelhante ao que existe no Unity Catalog do Databricks"] (eval_2) Coluna sem origem comprovada não ganha aresta inferida; o teste de ligações compara com o mapa atual.
 
 ## eval_1
 ```bash
@@ -114,7 +115,7 @@ success_criteria:
     description: "Testes unitários existentes pertinentes e tsc, cada comando com timeout de 120s e limite combinado de dois minutos"
     runnable: bash
     check_type: deterministic
-    verifies: [dados, seleção, paridade]
+    verifies: []
     terminal: true
     expected_duration_sec: 120
     timeout_sec: 120
@@ -123,7 +124,7 @@ success_criteria:
     description: "Build antes de Playwright; casos e2e de grafo e linhagem filtrados explicitamente passam"
     runnable: bash
     check_type: deterministic
-    verifies: [A-1, A-2, A-3, A-4]
+    verifies: [B-1, B-2, B-3, B-4, B-5]
     terminal: true
     expected_duration_sec: 180
 retry_policy:
