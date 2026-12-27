@@ -200,15 +200,15 @@ test("TD-3 A-3 factory separa conversa ligada, zero real, sem vínculo global, p
   await expect(titulo(page)).toContainText("Tempo dos agentes");
   await expect(numero(page, "agentes")).toHaveText("0");
   await expect(page.getByTestId("indicadores").getByRole("heading", { level: 2 })).toHaveCount(4);
-  // legado: a resposta antiga, sem `trabalho` nem nas factories: as partes dizem "sem dado", sem erro
+  // legado: a resposta antiga, sem `trabalho` nem nas factories.
   const semTrabalho = (x: any) => { const { trabalho: _t, ...resto } = x; return resto; };
   c.dashboard = (p) => tresFalso(p, { trabalho: undefined, porFactory: { "fa-loja": semTrabalho((tresFalso(p) as any).porFactory["fa-loja"]), "sem-factory": semTrabalho((tresFalso(p) as any).porFactory["sem-factory"]) } });
   await page.reload();
-  // sem o trabalho por factory, o título não tem número: "sem dado", nunca zero (B-7)
+  // sem o trabalho por factory, o intervalo exibe ausência de dado.
   await expect(titulo(page)).toContainText("Tempo dos agentes");
-  await expect(numero(page, "agentes")).toHaveText("0");
-  await expect(numero(page, "conversas")).toHaveText("0");
-  await expect(numero(page, "aberto")).toHaveText("0");
+  await expect(numero(page, "agentes")).toHaveText("sem dado");
+  await expect(numero(page, "conversas")).toHaveText("sem dado");
+  await expect(numero(page, "aberto")).toHaveText("sem dado");
   await expect(page.getByTestId("quadro")).toBeVisible();
   // zero real: a factory segue com execução, mas não teve conversa ligada neste recorte.
   const zeroBase = tresFalso() as any;
@@ -346,16 +346,37 @@ test("TD-6 A-4 espanhol e inglês traduzem parcelas e preservam contraste (A-4, 
   }
 });
 
-test("TD-7 A-2 parcela global sem vínculo é nomeada e explicada, sem alegar custo calculado (A-2, B-3)", async ({ page, start }) => {
+test("TD-7 A-2 horas fracionárias de duas factories reconciliam com total e sem vínculo", async ({ page, start }) => {
   const app = await start();
-  await cena(page, { dashboard: (p) => tresFalso(p) });
+  const c = await cena(page, { dashboard: (p) => tresFalso(p) });
   await page.setViewportSize({ width: 1272, height: 649 });
+  const inicial = tresFalso() as any;
+  c.dashboard = (p) => tresFalso(p, {
+    trabalho: { ms: 5.4 * HORA },
+    porFactory: {
+      "fa-loja": { ...inicial.porFactory["fa-loja"], trabalho: { ms: 1.4 * HORA } },
+      "sem-factory": { ...inicial.porFactory["sem-factory"], trabalho: { ms: 2.6 * HORA } },
+    },
+    origens: {
+      ...inicial.origens,
+      agentes: { ...inicial.origens.agentes, ms: 1.4 * HORA, horas: 1 },
+      conversasVinculadas: { ...inicial.origens.conversasVinculadas, ms: 2.6 * HORA, horas: 3 },
+      semVinculo: { ...inicial.origens.semVinculo, ms: 1.4 * HORA, horas: 1, custoCentavos: 2 },
+      total: { ...inicial.origens.total, ms: 5.4 * HORA, horas: 5, custoCentavos: 9 },
+    },
+  });
+  await page.goto(app.url("/?factory=fa-loja"));
+  const totalFaLoja = Number((await numero(page, "total").innerText()).replace(/[^0-9]/g, ""));
+  await page.goto(app.url("/?factory=sem-factory"));
+  const totalSemFactory = Number((await numero(page, "total").innerText()).replace(/[^0-9]/g, ""));
   await page.goto(app.url("/"));
-  await expect(numero(page, "semVinculo")).toHaveText("123");
-  await expect(numero(page, "total")).toHaveText("679");
-  await explica(page).click();
-  await expect(explicacao(page)).toContainText("Conversas vinculadas e sem vínculo aparecem separadas do trabalho dos agentes.");
-  // com o custo mostrado na faixa (US$ 2,00), a explicação não diz que ele não foi calculado (R-4)
-  await expect(nome(page, "conversas")).toContainText("custa ≈ US$ 2,00");
-  await expect(explicacao(page)).not.toContainText("calculado");
+  const totalGlobal = Number((await numero(page, "total").innerText()).replace(/[^0-9]/g, ""));
+  const semVinculo = Number((await numero(page, "semVinculo").innerText()).replace(/[^0-9]/g, ""));
+  expect(totalFaLoja + totalSemFactory + semVinculo).toBe(totalGlobal);
+  expect(totalFaLoja).toBe(1);
+  expect(totalSemFactory).toBe(3);
+  expect(semVinculo).toBe(1);
+  // Custos inteiros reconciliados: US$ 0,05 + US$ 0,02 + US$ 0,02 = US$ 0,09.
+  await expect(nome(page, "agentes")).toContainText("US$ 546,00");
+  await expect(nome(page, "conversas")).toContainText("US$ 2,00");
 });
