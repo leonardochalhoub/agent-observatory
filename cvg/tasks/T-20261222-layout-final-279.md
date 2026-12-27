@@ -150,6 +150,17 @@ agent_contract:
 ## Evidência
 No Quadro, reaplique a correção da altura da linha da meta já provada na folha quadro-altura-passo. Na casca, preserve as correções de barra-alvos-279-c2 e casca-movimento-alvo-d que passaram na composição de provas. A-5 ainda mediu 0 px de folga a 1248 px porque a margem direita de -4 px do idioma é aplicada ao vão de 4 px do recorte com contadores. Preserve o vão sem deslocar controles nas larguras de fora do recorte. BO-3, CB-3, QT-7 e a variante ES/EN do A-5 passaram com as provas atualizadas, sem mudança nova nesses comportamentos.
 
+## NOTAS
+A repetição high serviu para separar a rede do agente da prova oficial. A Factory compilou, AG-4/AV-1 passaram e quatro guardas continuaram vermelhos: A-5, A5-ALVOS, V4 e V9. A tentativa mudou só Quadro e Idioma e deixou as outras partes da correção composta por aplicar. Por isso a próxima tentativa passa para Luna xhigh.
+
+As correções originais produzidas pelos três laços podem ser lidas nos patches em `~/.local/state/obs-279/layout-{quadro-altura-passo,barra-alvos-279-c2,casca-movimento-alvo-d}.patch`. Reutilize apenas os hunks de `src/`. Leia o código e preserve os testes assinados. Se os arquivos privados não estiverem acessíveis, use as referências abaixo.
+
+- Quadro: a tentativa recuperada em `/tmp/cvg-wt-fDY07D` passou AG-4 e AV-1 na prova oficial. Mantenha o tratamento da altura da meta e seus guardas.
+- Barra: nos limites móveis, mantenha a caixa de toque de Tema acima da extensão do seletor de idioma, com 3 px de respiro vertical na barra. Na faixa com Ao vivo até 1199 px, mantenha altura 45 px e restrinja a extensão vertical do alvo à caixa do botão de 44 px.
+- Casca: preserve a transição do pino e da seta. Remova a transição de largura do trilho e das opções de Idioma. O botão de Vigia precisa de largura mínima de 24 px em desktop. V9 retornou 14 por 28 px em Dashboard 1440.
+- A-5 em 1248 px: a folga medida na composição foi 0 px por margem negativa no seletor de idioma. Preserve o piso de 4 px no intervalo 1200–1320 e 12 px fora, além do recorte com contadores.
+- O servidor de prova usa as portas efêmeras da fixture. A porta 4400 pertence ao serviço da prévia. Só `previa.sh` atualiza esse serviço. Se o sandbox recusar as fontes no build do agente, registre a limitação e deixe a Factory executar a prova oficial no host.
+
 ## Papéis
 - supervisor: Amélia | agentspec:architect:genai-architect
 - worker: Nina | especialista-telas
