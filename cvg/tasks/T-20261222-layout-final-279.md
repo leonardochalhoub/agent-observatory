@@ -1,0 +1,117 @@
+---
+id: T-20261222-layout-final-279
+title: "Conferir encaixe do Quadro e navegação da barra"
+titulo: "Layout final em conjunto"
+status: ready
+format_version: 3
+profile: standard
+effort: S
+budget_iterations: 5
+agent: any
+parent: (none)
+depends_on: []
+supersedes: (none)
+
+touches_paths:
+  - src/app/globals.css
+  - src/components/Quadro.tsx
+  - src/components/factory-no-topo.css
+  - src/components/idioma.css
+  - src/components/quadro.css
+  - src/components/vigia.css
+creates_paths: []
+source_note: "F18a layout-final-279"
+created: 2026-12-27T02:00:41Z
+tags: []
+owner: (none)
+priority: P1
+severity: feature
+due_date: (none)
+precondition: (none)
+blocked_reason: (none)
+security_class: (none)
+source_action_item: (none)
+tracker_ref: (none)
+execution_backend: any
+accepted: false
+accepted_by: (none)
+accepted_at: (none)
+evidence_refs: []
+
+tests:
+  paths:
+    - tests/e2e/barra-e-menu.spec.ts
+    - tests/e2e/quadro-cabe.spec.ts
+    - tests/e2e/quadro-tela.spec.ts
+    - tests/e2e/visual-geral.spec.ts
+    - tests/e2e/agora-tela.spec.ts
+    - tests/e2e/agora-visual.spec.ts
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
+---
+Papel: worker Nina | especialista-telas.
+
+# Conferir encaixe do Quadro e navegação da barra
+
+## Pedido do dono
+“o dashboard main page deve caber na minha tela, sem barra de rolagem”; “quando expandir, expanda tudo e a página se ajusta”; “sem rolar para o lado”; “deixe a tab que está selecionada em negrito”; “primeiro um resumo bem curto”.
+
+## Context
+Provar conjuntamente as mudanças de quadro-altura-passo, barra-alvos-279-c2 e casca-movimento-alvo-d. Os guardas antigos observam a barra com contadores, Quadro com e sem faixa de atenção, larguras de transição e Trace com lista comprida. A base integrou r1-traces-d, que põe os passos no fluxo e prende o cartão do trabalho inteiro ao rolar. O teclado e o rodapé devem continuar alcançáveis.
+
+## Behavior
+- **B-1** — Um cartão com passo e metadados tem a mesma altura que um equivalente sem passo, em desktop e celular, e o nome inteiro continua disponível. [pedido: "o dashboard main page deve caber na minha tela, sem barra de rolagem"]
+- **B-2** — A 1272 × 480 pode-se rolar o documento até um cartão inteiro em Planejada e em Concluída. Nas janelas do QT-7 mantêm-se a ordem da faixa, título e colunas e a quantidade de cartões inteiros. [pedido: "quando expandir, expanda tudo e a página se ajusta"]
+- **B-3** — As abas com contadores e o cartão Mais cabem nos três idiomas sem sobreposição, recorte ou rolagem lateral. O trilho parado tem 108 × 32 px a partir de 1200 px. A barra com contadores preserva ao menos 4 px entre Idioma e Tema de 1200 a 1320 e ao menos 12 px nas demais larguras da prova. [pedido: "sem rolar para o lado"]
+- **B-4** — Mais, idioma, tema e Ao vivo recebem o clique nos pontos internos do alvo de 44 px abaixo de 1200 px, sem perder foco e sem mudar a faixa acima da transição. [pedido: "deixe a tab que está selecionada em negrito"]
+- **B-5** — Com movimento reduzido, os controles não animam, e os alvos do V9 preservam os pisos. [pedido: "sem rolar para o lado"]
+- **B-6** — No Trace, os passos e o rodapé são alcançáveis ao rolar e o documento não rola para o lado em nenhuma largura do BO-3. [pedido: "primeiro um resumo bem curto"]
+
+## Bordas
+- **entrada** — Usar as cenas fictícias de barra com três contadores, Quadro com e sem aviso e Trace com passos, nos viewports originais.
+- **legado** — Preservar seleção, popover Mais, idioma, teclado e ordem das colunas. As provas devem seguir os contratos vigentes de cada tela.
+- **colisão** — Ao vivo, Idioma, Tema, Mais e o conteúdo do Quadro não podem disputar o mesmo ponto de clique.
+- **tempo** — Medir após estabilizar layout e, se solicitado, com movimento reduzido.
+- **falha** — Manter a prova da base e os guardas de interação quando uma emenda corrige uma asserção antiga.
+- **real** — Usar apenas fixtures e nenhum dado de produção nas provas da folha.
+
+## Avaliação
+O navegador integra três folhas e precisa medir os contratos específicos nas várias larguras de transição e nos três idiomas. O build ocorre antes da trava.
+
+```bash
+eval_1() {
+  set -o pipefail
+  npm run typecheck 2>&1 | tail -40
+}
+eval_2() {
+  set -o pipefail
+  export PATH="$HOME/.local/state/obs-f18a/bin:$PATH"
+  export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib"
+  npm run build 2>&1 | tail -40 || return
+  flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/barra-e-menu.spec.ts tests/e2e/quadro-cabe.spec.ts tests/e2e/quadro-tela.spec.ts tests/e2e/visual-geral.spec.ts tests/e2e/agora-tela.spec.ts tests/e2e/agora-visual.spec.ts -g 'A-5:|A-5 nos outros idiomas:|A5-ALVOS:|BO-3:|CB-3:|QT-7:|V4:|V9:|AG-4 \(|AV-1 \(' --workers=1 2>&1 | tail -40
+}
+eval_1 && eval_2
+```
+
+## Papéis
+- supervisor: Amélia | agentspec:architect:genai-architect
+- worker: Nina | especialista-telas
+- juiz: Bruno | agentspec:python:code-reviewer
+
+## Rollback Plan
+
+Reverter os arquivos da folha; estacionar com contexto.
+
+## Observability Hooks
+(none)
+
+## Anti-Patterns
+- editar qualquer teste existente ou os dois testes da folha
+- mexer em tela, dado ou estilo que o contrato não cita; cor fixa nova
+
+## Do-Not-Touch
+- `src/lib/*`, `src/server/label.ts`, `src/server/derive.ts`, os testes
+
+## Open Questions
+(none)
