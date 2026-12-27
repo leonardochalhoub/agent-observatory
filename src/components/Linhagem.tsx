@@ -22,6 +22,9 @@ const lingua = (f: Lingua): string => {
   return atual === "es" ? f.es : atual === "en" ? f.en : f.pt;
 };
 
+/** A tela começa nesta tabela e volta a ela pelo botão "Voltar ao início". */
+const INICIAL = "run";
+
 type Tipo = "tabela" | "fonte";
 /** A tabela `de` liga à `para` pela coluna `coluna`. Vale a relação do mapa e a origem de cada coluna. */
 type Ligacao = { de: string; coluna: string; para: string };
@@ -42,14 +45,15 @@ function ligacoes(tabelas: TabelaTela[], relacoes: Relacao[]): Ligacao[] {
   });
 }
 
-/** Até três níveis. Lado "o": para onde a tabela aponta e de onde recebe. Lado "d": quem aponta para ela. */
+/** Até três níveis. Lado "o": para onde a tabela aponta e de onde recebe. Lado "d": quem aponta para ela. O primeiro nível tem uma linha por coluna ligada; nos níveis de baixo, cada tabela aparece uma vez, para a árvore não repetir ciclos. */
 function arvore(nome: string, lado: "o" | "d", ligs: Ligacao[], tabelas: Set<string>, nivel = 1): No[] {
   if (nivel > 3) return [];
   const feitos = new Set<string>();
   const nos: No[] = [];
   for (const l of ligs) {
     const [ponto, alvo] = lado === "o" ? [l.de, l.para] : [l.para, l.de];
-    if (ponto !== nome || feitos.has(alvo)) continue;
+    if (ponto !== nome) continue;
+    if (nivel > 1 && feitos.has(alvo)) continue;
     feitos.add(alvo);
     const ehTabela = tabelas.has(alvo);
     nos.push({ nome: alvo, tipo: ehTabela ? "tabela" : "fonte", coluna: l.coluna, filhos: ehTabela ? arvore(alvo, lado, ligs, tabelas, nivel + 1) : [] });
@@ -73,13 +77,14 @@ function Icone({ tipo }: { tipo: "ok" | "alerta" }) {
   );
 }
 
-/** Setas para cima e para baixo andam pela lista de tabelas (o foco vai ao botão vizinho). */
+/** Setas para cima e para baixo andam pela lista (o foco vai ao botão vizinho). Lista aninhada trata a tecla e para a propagação. */
 function andaComSetas(e: KeyboardEvent<HTMLUListElement>) {
   if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-  const botoes = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>("button.tabela"));
+  const botoes = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>("button"));
   const i = botoes.indexOf(document.activeElement as HTMLButtonElement);
   if (i < 0) return;
   e.preventDefault();
+  e.stopPropagation();
   botoes[(i + (e.key === "ArrowDown" ? 1 : botoes.length - 1)) % botoes.length]?.focus();
 }
 
@@ -100,7 +105,7 @@ const LIMITES = [
 export function Linhagem({ dados }: { dados: DadosLinhagem | null }) {
   useIdioma();
   const tabelas = dados?.tabelas ?? [];
-  const [escolhida, setEscolhida] = useState(() => Math.max(0, tabelas.findIndex((x) => x.nome === "run")));
+  const [escolhida, setEscolhida] = useState(() => Math.max(0, tabelas.findIndex((x) => x.nome === INICIAL)));
   const [coluna, setColuna] = useState<string | null>(null);
   const [filtro, setFiltro] = useState("");
   const [aberto, setAberto] = useState({ o: false, d: false });
@@ -160,24 +165,46 @@ export function Linhagem({ dados }: { dados: DadosLinhagem | null }) {
   };
   const ehFonte = (nome: string): boolean => fontes.some((x) => x.id === nome);
   const selo = (tipo: Tipo) => <span className="selo">{t(tipo === "tabela" ? "tabela" : "de fora do banco")}</span>;
+  // Tabela é botão que troca o foco; fonte de fora do banco é só texto.
+  const irPara = (nome: string) => {
+    const i = tabelas.findIndex((x) => x.nome === nome);
+    if (i < 0) return;
+    setEscolhida(i);
+    setColuna(null);
+  };
+  const nomeNo = (no: { nome: string; tipo: Tipo }): ReactNode =>
+    no.tipo === "tabela" ? (
+      <button type="button" className="no-nome tab" data-testid="lineage-focus-table" data-table-id={no.nome} data-node-id={no.nome} onClick={() => irPara(no.nome)}>
+        {nomeDe(no.nome)}
+      </button>
+    ) : (
+      <span className="no-nome" data-source-id={no.nome}>
+        {nomeDe(no.nome)}
+      </span>
+    );
 
   const colEscolhida = tab.colunas.find((c) => c.nome === coluna) ?? null;
   const termo = filtro.trim().toLowerCase();
   const visivel = (nome: string) => termo === "" || nome.toLowerCase().includes(termo);
   const visiveis = tab.colunas.filter((c) => visivel(c.nome)).length;
   const textoEscolha = colEscolhida
-    ? t(colEscolhida.origem ? "{tabela}.{coluna}: com prova de origem" : "{tabela}.{coluna}: sem prova de origem", { tabela: tab.nome, coluna: colEscolhida.nome })
+    ? [
+        t(colEscolhida.origem ? "{tabela}.{coluna}: com prova de origem" : "{tabela}.{coluna}: sem prova de origem", { tabela: tab.nome, coluna: colEscolhida.nome }),
+        colEscolhida.origem ? t("O valor vem de {origem}.", { origem: nomeDe(colEscolhida.origem.de) }) : null,
+      ]
+        .filter(Boolean)
+        .join(" ")
     : t("Escolha uma coluna para ver de onde ela vem.");
   const funcao = tab.funcao ? lingua(tab.funcao) : t("sem descrição no mapa");
 
-  const renderNos = (nos: No[]): ReactNode => (
-    <ul className="arvore">
-      {nos.map((no) => (
-        <li className="no" key={`${no.tipo}:${no.nome}`}>
+  const renderNos = (lista: No[]): ReactNode => (
+    <ul className="arvore" onKeyDown={andaComSetas}>
+      {lista.map((no) => (
+        <li className="no" key={`${no.tipo}:${no.nome}:${no.coluna}`}>
           <div className="no-linha">
-            <span className={no.tipo === "tabela" ? "no-nome tab" : "no-nome"}>{nomeDe(no.nome)}</span>
+            {nomeNo(no)}
             {selo(no.tipo)}
-            <span className="no-det">{t("pela coluna {coluna}", { coluna: no.coluna })}</span>
+            <span className="no-det" data-column-id={no.coluna}>{t("pela coluna {coluna}", { coluna: no.coluna })}</span>
           </div>
           {no.filhos.length > 0 && renderNos(no.filhos)}
         </li>
@@ -185,52 +212,62 @@ export function Linhagem({ dados }: { dados: DadosLinhagem | null }) {
     </ul>
   );
 
-  // o lado da origem mostra a origem da coluna escolhida (ou que não há prova); sem coluna, a árvore da tabela
+  // Com coluna escolhida, cada lado mostra só o caminho dela: a origem comprovada, ou a falta de prova. Sem coluna, a árvore da tabela.
   const lado = (l: "o" | "d") => {
     const abre = aberto[l];
-    const nos = abre ? arvore(tab.nome, l, ligs, nomesTabelas) : [];
-    const origemDaColuna = colEscolhida?.origem ? (
-      <div className="no-linha">
-        <span className={ehFonte(colEscolhida.origem.de) ? "no-nome" : "no-nome tab"}>{nomeDe(colEscolhida.origem.de)}</span>
-        {selo(ehFonte(colEscolhida.origem.de) ? "fonte" : "tabela")}
-        <span className="no-det">{t("prova: {arquivo}", { arquivo: colEscolhida.origem.prova })}</span>
-      </div>
-    ) : (
-      <p className="vazio">{t("nenhuma origem comprovada para esta coluna")}</p>
-    );
+    const nos = arvore(tab.nome, l, ligs, nomesTabelas);
+    let corpo: ReactNode;
+    if (colEscolhida) {
+      const origem = colEscolhida.origem;
+      corpo =
+        l === "o" ? (
+          origem ? (
+            <div className="no-linha">
+              {nomeNo({ nome: origem.de, tipo: ehFonte(origem.de) ? "fonte" : "tabela" })}
+              {selo(ehFonte(origem.de) ? "fonte" : "tabela")}
+              <span className="no-det">{t("prova: {arquivo}", { arquivo: origem.prova })}</span>
+            </div>
+          ) : (
+            <p className="vazio">{t("nenhuma origem comprovada para esta coluna")}</p>
+          )
+        ) : (
+          <p className="vazio">{t("O mapa prova de onde cada coluna vem, não para onde ela vai.")}</p>
+        );
+    } else {
+      corpo = (
+        <>
+          <button
+            type="button"
+            className="expande"
+            aria-expanded={abre}
+            aria-controls={abre ? `arvore-${l}` : undefined}
+            onClick={() => setAberto((a) => ({ o: l === "o" ? !a.o : a.o, d: l === "d" ? !a.d : a.d }))}
+          >
+            <span aria-hidden="true">{abre ? "−" : "+"}</span> {t(l === "o" ? "Ver origem" : "Ver destino")}
+          </button>
+          {abre && (
+            <div id={`arvore-${l}`}>
+              {nos.length > 0 ? (
+                renderNos(nos)
+              ) : (
+                <div className="faixa">
+                  <Icone tipo="alerta" />
+                  <span className="faixa-txt">{t(l === "o" ? "nenhuma coluna desta tabela tem origem comprovada" : "nenhuma tabela aponta para esta")}</span>
+                </div>
+              )}
+            </div>
+          )}
+        </>
+      );
+    }
     return (
       <div className="lado" data-lado={l}>
         <div className="cab-lado">
           <h3>{t(l === "o" ? "Origem" : "Destino")}</h3>
           <span className="vem">{t(l === "o" ? "vem de" : "vai para")}</span>
+          {!colEscolhida && <span className="conta">{t("Ligações: {n}", { n: nos.length })}</span>}
         </div>
-        {l === "o" && colEscolhida ? (
-          origemDaColuna
-        ) : (
-          <>
-            <button
-              type="button"
-              className="expande"
-              aria-expanded={abre}
-              aria-controls={abre ? `arvore-${l}` : undefined}
-              onClick={() => setAberto((a) => ({ o: l === "o" ? !a.o : a.o, d: l === "d" ? !a.d : a.d }))}
-            >
-              <span aria-hidden="true">{abre ? "−" : "+"}</span> {t(l === "o" ? "Ver origem" : "Ver destino")}
-            </button>
-            {abre && (
-              <div id={`arvore-${l}`}>
-                {nos.length > 0 ? (
-                  renderNos(nos)
-                ) : (
-                  <div className="faixa">
-                    <Icone tipo="alerta" />
-                    <span className="faixa-txt">{t(l === "o" ? "nenhuma coluna desta tabela tem origem comprovada" : "nenhuma tabela aponta para esta")}</span>
-                  </div>
-                )}
-              </div>
-            )}
-          </>
-        )}
+        {corpo}
       </div>
     );
   };
@@ -267,16 +304,21 @@ export function Linhagem({ dados }: { dados: DadosLinhagem | null }) {
           <div className="escolha" aria-live="polite">
             <p className="escolha-txt">{textoEscolha}</p>
             {colEscolhida && (
-              <button type="button" className="limpar" onClick={() => setColuna(null)}>
+              <button type="button" className="limpar" data-testid="lineage-reset" onClick={() => setColuna(null)}>
                 {t("Limpar escolha")}
               </button>
             )}
+            <button type="button" className="ir-inicio" data-testid="lineage-home" onClick={() => irPara(INICIAL)}>
+              {t("Voltar ao início")}
+            </button>
           </div>
           <div className="colunas-3">
             {lado("o")}
-            <div className="raiz">
+            <div className="raiz" data-testid="lineage-focus">
               <span className="rotulo">{t("Tabela escolhida")}</span>
-              <span className="nome-raiz">{tab.nome}</span>
+              <button type="button" className="nome-raiz" data-testid="lineage-focus-table" data-table-id={tab.nome} onClick={() => irPara(tab.nome)}>
+                {tab.nome}
+              </button>
               <span className="funcao-raiz">{funcao}</span>
               <span className="qtd">{t("{n} colunas", { n: tab.colunas.length })}</span>
             </div>

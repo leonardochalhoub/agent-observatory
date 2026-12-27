@@ -37,13 +37,13 @@
 .linhagem .diagrama { position: relative; margin-top: 12px; }
 .linhagem .escolha { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 32px; margin-bottom: 12px; }
 .linhagem .escolha-txt { color: var(--color-body); overflow-wrap: anywhere; }
-.linhagem .escolha .limpar { min-height: 24px; }
-@media (max-width: 1199px) { .linhagem .escolha .limpar { min-height: 44px; } }
+.linhagem .escolha .limpar, .linhagem .escolha .ir-inicio { min-height: 24px; }
+@media (max-width: 1199px) { .linhagem .escolha .limpar, .linhagem .escolha .ir-inicio { min-height: 44px; } }
 .linhagem .colunas-3 { display: grid; gap: 24px; align-items: start; }
 @media (min-width: 1200px) { .linhagem .colunas-3 { grid-template-columns: minmax(0, 1fr) 230px minmax(0, 1fr); column-gap: 88px; } }
 .linhagem .lado { min-width: 0; }
 .linhagem .cab-lado { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin-bottom: 8px; }
-.linhagem .cab-lado .vem { font-size: 12px; color: var(--color-muted); }
+.linhagem .cab-lado .vem, .linhagem .cab-lado .conta { font-size: 12px; color: var(--color-muted); }
 .linhagem .raiz { align-self: start; position: relative; z-index: 1; padding: 12px; background: var(--color-subtle); border: 2px solid var(--color-ink); border-radius: var(--radius-lg); display: grid; gap: 4px; }
 .linhagem .raiz .rotulo { font-size: 12px; color: var(--color-muted); }
 .linhagem .raiz .nome-raiz { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 16px; font-weight: 600; color: var(--color-ink); overflow-wrap: anywhere; }
@@ -59,6 +59,10 @@
 .linhagem .no-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 36px; padding: 4px 8px; background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
 .linhagem .no-nome { font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
 .linhagem .no-nome.tab { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 600; color: var(--color-ink); }
+/* a tabela que troca o foco é botão sem caixa: o sublinhado mostra que se clica; abaixo de 1200 px, alvo de 44 px */
+.linhagem button.no-nome.tab, .linhagem .raiz button.nome-raiz { padding: 0 2px; background: transparent; border: 0; border-radius: 4px; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.linhagem .raiz button.nome-raiz { justify-self: start; }
+@media (max-width: 1199px) { .linhagem button.no-nome.tab, .linhagem .raiz button.nome-raiz { display: inline-flex; align-items: center; min-height: 44px; } }
 .linhagem .no-det { font-size: 12px; color: var(--color-muted); }
 .linhagem .selo { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; line-height: 16px; padding: 1px 6px; border: 1px solid var(--color-border); border-radius: 4px; color: var(--color-body); background: var(--color-canvas); }
 
