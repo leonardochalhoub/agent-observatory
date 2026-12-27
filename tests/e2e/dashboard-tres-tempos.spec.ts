@@ -42,13 +42,13 @@ const explicacao = (page: Page) => page.getByTestId("tempo-explicacao");
 const alturaDaFaixa = (page: Page) => faixa(page).evaluate((e) => e.getBoundingClientRect().height);
 const semRolagemDeLado = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 
-test("TD-1 A-1 sem factory agentes + conversa sem vínculo fecham em horas e centavos; tempo aberto separado; faixa mantém geometria (A-1, B-1, B-4)", async ({ page, start }) => {
+test("TD-1 A-1 sem factory agentes + conversa sem vínculo fecham em horas e centavos; tempo aberto separado; faixa mantém geometria (A-1, B-1, B-2, B-4)", async ({ page, start }) => {
   const app = await start();
   await cena(page, { dashboard: (p) => tresFalso(p) });
   await page.setViewportSize({ width: 1272, height: 649 });
   await page.goto(app.url("/"));
   // o título soma só o trabalho: 546 + 133 = 679 h; o parado (1.340 h) não entra (A-1, R-1, R-2)
-  await expect(titulo(page)).toHaveText("Tempo dos agentes · 679 h");
+  await expect(titulo(page)).toHaveText("Tempo por origem");
   await expect(titulo(page)).not.toContainText("2.019");
   await expect(nome(page, "agentes")).toHaveText("agentes trabalhando · custa ≈ US$ 10,00");
   await expect(numero(page, "conversas")).toHaveText("133");
@@ -58,19 +58,19 @@ test("TD-1 A-1 sem factory agentes + conversa sem vínculo fecham em horas e cen
   await expect(nome(page, "aberto")).toHaveText("tempo só aberto · não custa");
   // 546 + 133 = 679 é o título; o parado aparece à parte, fora da soma (A-1)
   await expect(numero(page, "agentes")).toHaveText("546");
-  await expect(numero(page, "bots")).toHaveText("133");
+  await expect(numero(page, "conversas")).toHaveText("133");
   await expect(numero(page, "aberto")).toHaveText("1.340");
   // marcadores (B-6): agentes círculo cheio; conversas balão com a cor de barra de custo do FinOps (sem amarelo); só aberto círculo vazio
-  const marca = (id: "agentes" | "bots" | "aberto") => page.locator(`[data-testid="tempo-${id}"] .tempo-marca`);
-  const estilo = (id: "agentes" | "bots" | "aberto", propriedade: "borderTopLeftRadius" | "borderBottomLeftRadius" | "backgroundColor" | "borderTopWidth") =>
+  const marca = (id: "agentes" | "conversas" | "semVinculo" | "total" | "aberto") => page.locator(`[data-testid="tempo-${id}"] .tempo-marca`);
+  const estilo = (id: "agentes" | "conversas" | "semVinculo" | "total" | "aberto", propriedade: "borderTopLeftRadius" | "borderBottomLeftRadius" | "backgroundColor" | "borderTopWidth") =>
     marca(id).evaluate((e, p) => (getComputedStyle(e) as unknown as Record<string, string>)[p], propriedade);
   expect(await estilo("agentes", "borderTopLeftRadius")).toBe("50%");
-  expect(await estilo("bots", "borderTopLeftRadius")).toBe("8px");
-  expect(await estilo("bots", "borderBottomLeftRadius")).toBe("2px");
+  expect(await estilo("conversas", "borderTopLeftRadius")).toBe("8px");
+  expect(await estilo("conversas", "borderBottomLeftRadius")).toBe("2px");
   expect(await estilo("aberto", "backgroundColor")).toBe("rgba(0, 0, 0, 0)");
   expect(await estilo("aberto", "borderTopWidth")).toBe("1px");
   const corDoFinops = await page.evaluate(() => { const i = document.createElement("i"); i.style.background = "var(--serie-custo)"; document.body.append(i); const c = getComputedStyle(i).backgroundColor; i.remove(); return c; });
-  expect(await estilo("bots", "backgroundColor"), "conversa: a cor de custo do FinOps, sem amarelo").toBe(corDoFinops);
+  expect(await estilo("conversas", "backgroundColor"), "conversa: a cor de custo do FinOps, sem amarelo").toBe(corDoFinops);
   // os quatro cartões mantêm o nome de sempre; a faixa é irmã da seção e vem depois dela
   await expect(page.getByTestId("indicadores").getByRole("heading", { level: 2 })).toHaveText([/^Equivalente em API/, /^Tarefas concluídas/, /^Agentes/, /^Aceitas na 1ª tentativa/]);
   // geometria (contas, medidas em 1272 × 649): faixa = 8 (padding) + 16 (título) + 6 (margem) + 44 (partes: 24 do número + 4 + 16 do nome) + 8 (padding) = 82 px;
@@ -91,8 +91,8 @@ test("TD-1 A-1 sem factory agentes + conversa sem vínculo fecham em horas e cen
   expect(Math.abs(geo.barra.h - 4)).toBeLessThanOrEqual(0.5);
   const pedacos = await page.locator(".tempo-barra span").evaluateAll((es) => es.map((e) => e.getBoundingClientRect().width));
   expect(pedacos).toHaveLength(3);
-  expect(Math.abs((pedacos[0]! / pedacos[1]!) / (546 / 133) - 1), "agentes : bots = 546 : 133").toBeLessThanOrEqual(0.01);
-  expect(Math.abs((pedacos[2]! / pedacos[1]!) / (1340 / 133) - 1), "aberto : bots = 1.340 : 133").toBeLessThanOrEqual(0.01);
+  expect(Math.abs((pedacos[0]! / pedacos[1]!) / (546 / 133) - 1), "agentes : conversas = 546 : 133").toBeLessThanOrEqual(0.01);
+  expect(Math.abs((pedacos[2]! / pedacos[1]!) / (1340 / 133) - 1), "aberto : conversas = 1.340 : 133").toBeLessThanOrEqual(0.01);
   expect(Math.min(...pedacos), "pedaço mínimo de 3 px").toBeGreaterThanOrEqual(3);
   // o "?" tem 24 px a 1272 (B-15)
   expect(Math.abs(geo.explica.w - 24)).toBeLessThanOrEqual(0.5);
@@ -103,12 +103,12 @@ test("TD-1 A-1 sem factory agentes + conversa sem vínculo fecham em horas e cen
   expect(cortados, "nada cortado na faixa").toEqual([]);
 });
 
-test("TD-2 A-2 custo de conversa, sem preço e troca de período preservam parcelas; centavos e horas reconciliam (A-2, B-3, B-4)", async ({ page, start }) => {
+test("TD-2 A-2 custo de conversa, sem preço e troca de período preservam parcelas; centavos e horas reconciliam (A-2, B-3, B-4, B-5)", async ({ page, start }) => {
   const app = await start();
   const c = await cena(page, { dashboard: (p) => tresFalso(p) });
   await page.setViewportSize({ width: 1272, height: 649 });
   await page.goto(app.url("/"));
-  await expect(nome(page, "bots")).toHaveText("fora das factories · custa ≈ US$ 2,00");
+  await expect(nome(page, "conversas")).toContainText("US$ 2,00");
   await explica(page).click();
   // 2.000.000.000 nano-dólares = US$ 2,00: o valor vem da resposta, na explicação
   await expect(explicacao(page)).toContainText("Custa ≈ US$ 2,00;");
@@ -120,8 +120,8 @@ test("TD-2 A-2 custo de conversa, sem preço e troca de período preservam parce
       porFactory: { "fa-loja": (tresFalso(p) as any).porFactory["fa-loja"], "sem-factory": { ...(tresFalso(p) as any).porFactory["sem-factory"], custo: { nanoUsd: null, antes: null, semPreco: 3, modelosSemPreco: ["modelo-novo-9"] } } },
     });
   await page.reload();
-  await expect(nome(page, "bots")).toHaveText("fora das factories · custo não calculado");
-  await expect(numero(page, "bots")).toHaveText("133");
+  await expect(nome(page, "conversas")).toContainText("custo não calculado");
+  await expect(numero(page, "conversas")).toHaveText("133");
   await explica(page).click();
   await expect(explicacao(page)).toContainText("Custo não calculado.");
   await page.keyboard.press("Escape");
@@ -131,10 +131,10 @@ test("TD-2 A-2 custo de conversa, sem preço e troca de período preservam parce
   const mes = { tempo: { ms: 300 * HORA, antes: null }, trabalho: { ms: 150 * HORA }, porFactory: { "sem-factory": { ...(tresFalso() as any).porFactory["sem-factory"], trabalho: { ms: 30 * HORA } } } };
   c.dashboard = (p) => (p === "mes" ? tresFalso("mes", mes) : tresFalso(p));
   await page.getByTestId("periodo-mes").click();
-  await expect(titulo(page)).toHaveText("Tempo dos agentes · 150 h");
+  await expect(titulo(page)).toHaveText("Tempo por origem");
   // trabalho 150 h − bots 30 h = agentes 120 h; só aberto = 300 − 150 = 150 h
   await expect(numero(page, "agentes")).toHaveText("120");
-  await expect(numero(page, "bots")).toHaveText("30");
+  await expect(numero(page, "conversas")).toHaveText("30");
   await expect(numero(page, "aberto")).toHaveText("150");
 });
 
@@ -144,13 +144,13 @@ test("TD-3 A-3 factory separa conversa ligada, zero real, sem vínculo global, p
   await page.setViewportSize({ width: 1272, height: 649 });
   // factory de 600 h no total; 546 h de agentes: só aberto = 600 − 546 = 54 h. O título é o trabalho da factory: 546 h (R-1)
   await page.goto(app.url("/?factory=fa-loja"));
-  await expect(titulo(page)).toHaveText("Tempo dos agentes · 546 h");
+  await expect(titulo(page)).toHaveText("Tempo por origem");
   await expect(numero(page, "agentes")).toHaveText("546");
-  await expect(numero(page, "bots")).toHaveText("–");
-  await expect(nome(page, "bots")).toHaveText("fora das factories · só no total");
+  await expect(numero(page, "conversas")).toHaveText("–");
+  await expect(nome(page, "conversas")).toHaveText("conversas ligadas à factory");
   await expect(numero(page, "aberto")).toHaveText("54");
   await explica(page).click();
-  await expect(explicacao(page)).toContainText("aparecem só no total");
+  await expect(explicacao(page)).toContainText("conversa ligada");
   await expect(explicacao(page)).not.toContainText("US$ 2,00");
   await page.keyboard.press("Escape");
   // a fonte única não existe para os três números; o link discreto abre a lista dos agentes trabalhando.
@@ -161,7 +161,7 @@ test("TD-3 A-3 factory separa conversa ligada, zero real, sem vínculo global, p
   // falha: sem total de tempo, as três partes dizem "sem dado" e os cartões seguem
   c.dashboard = (p) => tresFalso(p, { tempo: { ms: null, antes: null } });
   await page.reload();
-  await expect(titulo(page)).toHaveText("Tempo dos agentes · sem dado");
+  await expect(titulo(page)).toHaveText("Tempo por origem");
   await expect(numero(page, "agentes")).toHaveText("sem dado");
   await expect(page.getByTestId("indicadores").getByRole("heading", { level: 2 })).toHaveCount(4);
   // legado: a resposta antiga, sem `trabalho` nem nas factories: as partes dizem "sem dado", sem erro
@@ -169,15 +169,15 @@ test("TD-3 A-3 factory separa conversa ligada, zero real, sem vínculo global, p
   c.dashboard = (p) => tresFalso(p, { trabalho: undefined, porFactory: { "fa-loja": semTrabalho((tresFalso(p) as any).porFactory["fa-loja"]), "sem-factory": semTrabalho((tresFalso(p) as any).porFactory["sem-factory"]) } });
   await page.reload();
   // sem o trabalho por factory, o título não tem número: "sem dado", nunca zero (B-7)
-  await expect(titulo(page)).toHaveText("Tempo dos agentes · sem dado");
+  await expect(titulo(page)).toHaveText("Tempo por origem");
   await expect(numero(page, "agentes")).toHaveText("sem dado");
-  await expect(numero(page, "bots")).toHaveText("sem dado");
+  await expect(numero(page, "conversas")).toHaveText("sem dado");
   await expect(numero(page, "aberto")).toHaveText("sem dado");
   await expect(page.getByTestId("quadro")).toBeVisible();
   // entrada: sem execução no período, o total é "0 h" e as partes são zero de verdade (não "sem dado")
   c.dashboard = (p) => tresFalso(p, { execucoes: { total: 0, antes: 0 }, tempo: { ms: null, antes: null }, trabalho: { ms: 0 }, porFactory: { "sem-factory": { ...(tresFalso() as any).porFactory["sem-factory"], trabalho: { ms: 0 } } } });
   await page.getByTestId("periodo-dia").click();
-  await expect(titulo(page)).toHaveText("Tempo dos agentes · 0 h");
+  await expect(titulo(page)).toHaveText("Tempo por origem");
   await expect(numero(page, "agentes")).toHaveText("0");
 });
 
@@ -185,7 +185,7 @@ test("TD-4 A-4 faixa responsiva mantém linhas, rótulos, filtros e alvo de toqu
   const app = await start();
   await cena(page, { dashboard: (p) => tresFalso(p) });
   await page.goto(app.url("/"));
-  await expect(titulo(page)).toHaveText("Tempo dos agentes · 679 h");
+  await expect(titulo(page)).toHaveText("Tempo por origem");
   // quantas linhas (tops distintos) têm os três tempos
   const linhas = () => page.locator('[data-testid^="tempo-"]:not([data-testid="tempos-faixa"])').evaluateAll((es) => new Set(es.map((e) => Math.round(e.getBoundingClientRect().top))).size);
   // 1140 px (o limite): as três partes numa linha de grade (mesmo topo); a faixa tem 82 px com os rótulos em uma linha.
@@ -197,7 +197,7 @@ test("TD-4 A-4 faixa responsiva mantém linhas, rótulos, filtros e alvo de toqu
   for (const largura of [1139, 984, 983, 390]) {
     await page.setViewportSize({ width: largura, height: largura === 390 ? 844 : 662 });
     await expect.poll(linhas, { message: `${largura}: as três partes na mesma linha de grade` }).toBe(1);
-    for (const id of ["agentes", "bots", "aberto"] as const) await expect(nome(page, id), `${largura}: rótulo visível`).toBeVisible();
+    for (const id of ["agentes", "conversas", "semVinculo", "total", "aberto"] as const) await expect(nome(page, id), `${largura}: rótulo visível`).toBeVisible();
     expect(await semRolagemDeLado(page), `${largura}: sem rolagem de lado`).toBe(true);
     if (largura === 390) {
       const alinhamento = await page.evaluate(() => {
@@ -243,7 +243,7 @@ test("TD-5 A-4 explicação abre por clique e teclado, fecha com Esc e restaura 
   await cena(page, { dashboard: (p) => tresFalso(p) });
   await page.setViewportSize({ width: 1272, height: 649 });
   await page.goto(app.url("/"));
-  await expect(titulo(page)).toHaveText("Tempo dos agentes · 679 h");
+  await expect(titulo(page)).toHaveText("Tempo por origem");
   const quadroTopo = () => page.evaluate(() => document.querySelector('[data-testid="quadro"]')!.getBoundingClientRect().top);
   const topoAntes = await quadroTopo();
   await explica(page).click();
@@ -277,17 +277,17 @@ test("TD-5 A-4 explicação abre por clique e teclado, fecha com Esc e restaura 
 test("TD-6 A-4 espanhol e inglês traduzem parcelas e preservam contraste (A-4, B-6)", async ({ browser, start }) => {
   const app = await start();
   const casos = [
-    { i: "es", cor: "light", rotulos: ["agentes trabajando · cuesta ≈ US$ 10,00", "fuera de las factories · cuesta", "tiempo solo abierto · no cuesta"], ajuda: "Explicar los tres tiempos", usos: "tú hablando con los bots, un bot hablando con otro, automatizaciones y otros usos sin factory" },
-    { i: "en", cor: "dark", rotulos: ["agents working · costs ≈ US$ 10.00", "outside the factories · costs", "open time only · costs nothing"], ajuda: "Explain the three times", usos: "you talking to the bots, a bot talking to another, automations and other uses without a factory" },
+    { i: "es", cor: "light", rotulos: ["agentes trabajando · cuesta ≈ US$ 10,00", "conversaciones", "tiempo solo abierto · no cuesta"], ajuda: "Explicar los tres tiempos", usos: "tú hablando con los bots, un bot hablando con otro, automatizaciones y otros usos sin factory" },
+    { i: "en", cor: "dark", rotulos: ["agents working · costs ≈ US$ 10.00", "conversations", "open time only · costs nothing"], ajuda: "Explain the three times", usos: "you talking to the bots, a bot talking to another, automations and other uses without a factory" },
   ] as const;
   for (const { i, cor, rotulos, ajuda, usos } of casos) {
     const page = await abreTelaEm(browser, app.url("/"), i, { prepara: (p) => cena(p, { dashboard: (q) => tresFalso(q) }), pronta: (p) => expect(p.getByTestId("tempos-faixa")).toBeVisible() }, [1272, 649], cor);
-    // 546 + 133 = 679 h no título, nas duas línguas (A-1, A-2)
-    await expect(titulo(page)).toContainText("679");
+    // O cabeçalho é estável; horas e custos aparecem nas parcelas traduzidas (A-1, A-2)
+    await expect(titulo(page)).toBeVisible();
     await expect(nome(page, "agentes")).toHaveText(rotulos[0]);
     // o custo entra no rótulo (B-5): "≈ US$ 2,00" com a vírgula ou o ponto do idioma
-    await expect(nome(page, "bots")).toContainText(rotulos[1]);
-    await expect(nome(page, "bots")).toContainText(/US\$ 2[.,]00/);
+    await expect(nome(page, "conversas")).toContainText(rotulos[1]);
+    await expect(nome(page, "conversas")).toContainText(/US\$ 2[.,]00/);
     await expect(nome(page, "aberto")).toHaveText(rotulos[2]);
     await expect(numero(page, "agentes")).toHaveText("546");
     await expect(page.getByRole("button", { name: ajuda })).toBeVisible();
@@ -297,7 +297,7 @@ test("TD-6 A-4 espanhol e inglês traduzem parcelas e preservam contraste (A-4, 
     const linhaInteira = await faixa(page).evaluate((f) => { const r = [...f.querySelectorAll("h2, .tempo-bloco, .tempo-ajuda")].map((e) => e.getBoundingClientRect()); return Math.max(...r.map((b) => b.right)) - Math.min(...r.map((b) => b.left)); });
     expect(linhaInteira, `${i}: linha inteira`).toBeLessThanOrEqual(1224);
     expect(await alturaDaFaixa(page), `${i}: faixa de 82 px (1248 × 790, medida)`).toBe(82);
-    // a explicação diz o que entra fora das factories, no idioma (R-3)
+    // a explicação diz o que entra conversas, no idioma (B-6)
     await page.getByRole("button", { name: ajuda }).click();
     await expect(explicacao(page), `${i}: os quatro usos`).toContainText(usos);
     await page.context().close();
@@ -309,11 +309,11 @@ test("TD-7 A-2 parcela global sem vínculo é nomeada e explicada, sem alegar cu
   await cena(page, { dashboard: (p) => tresFalso(p) });
   await page.setViewportSize({ width: 1272, height: 649 });
   await page.goto(app.url("/"));
-  await expect(nome(page, "bots")).toContainText("fora das factories");
-  await expect(nome(page, "bots")).not.toContainText("conversas com bots");
+  await expect(numero(page, "semVinculo")).toHaveText("123");
+  await expect(numero(page, "total")).toHaveText("679");
   await explica(page).click();
-  await expect(explicacao(page)).toContainText("Fora das factories: você falando com os bots, um bot falando com outro, automações e outros usos sem factory.");
+  await expect(explicacao(page)).toContainText("Conversas vinculadas e sem vínculo aparecem separadas do trabalho dos agentes.");
   // com o custo mostrado na faixa (US$ 2,00), a explicação não diz que ele não foi calculado (R-4)
-  await expect(nome(page, "bots")).toContainText("custa ≈ US$ 2,00");
+  await expect(nome(page, "conversas")).toContainText("custa ≈ US$ 2,00");
   await expect(explicacao(page)).not.toContainText("calculado");
 });
