@@ -73,24 +73,26 @@ a.abre::after { content: ""; position: absolute; inset: 0; border-radius: var(--
 }
 .tempos h2 { margin: 0 32px 6px 0; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--color-ink); }
 .tempos .esqueleto { display: inline-block; width: 40px; height: 16px; vertical-align: middle; }
-.tempo-partes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+/* cinco blocos numa linha de grade (agentes um pouco mais largo, o nome mais longo); o nome quebra dentro do bloco, nunca passa dele */
+.tempo-partes { display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(4, minmax(0, 1fr)); gap: 10px; }
 /* a parte é o pai do link que cobre a parte (::after): sem position, o link cobriria a faixa inteira */
 .tempo-bloco { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; min-width: 0; }
 .tempo-bloco .fonte { margin-left: auto; }
-/* 12 px é o mínimo do texto da casa (a spec da amostra diz 11 px; a faixa usa 12 px) */
-.nota-sem-lista { min-width: 0; font-size: 12px; line-height: 16px; color: var(--color-muted); white-space: normal; }
-/* três formas (B-6): agentes círculo cheio; conversas balão, com a cor de custo do FinOps (sem amarelo); só aberto círculo vazio */
+/* formas (B-6): agentes círculo cheio; conversas balão, com a cor de custo do FinOps (sem amarelo); sem vínculo balão vazado;
+   total quadrado; só aberto círculo vazio */
 .tempo-marca { flex: none; align-self: center; box-sizing: border-box; width: 8px; height: 8px; }
 .tempo-marca.agentes { border-radius: 50%; background: var(--run-t); }
-.tempo-marca.bots { border-radius: 8px 8px 8px 2px; background: var(--serie-custo); }
+.tempo-marca.conversas { border-radius: 8px 8px 8px 2px; background: var(--serie-custo); }
+.tempo-marca.semVinculo { border: 1px solid var(--serie-custo); border-radius: 8px 8px 8px 2px; background: transparent; }
+.tempo-marca.total { border-radius: 1px; background: var(--color-ink); }
 .tempo-marca.aberto { border: 1px solid var(--color-muted); border-radius: 50%; background: transparent; }
 .tempo-barra .agentes { background: var(--run-t); }
-.tempo-barra .bots { background: var(--serie-custo); }
+.tempo-barra .conversas { background: var(--serie-custo); }
 .tempo-barra .aberto { background: var(--color-muted); }
 .tempo-numero { font-size: 20px; line-height: 24px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--color-ink); }
 .tempo-numero button.num { font: inherit; color: inherit; }
 .tempo-unidade { font-size: 12px; line-height: 16px; font-weight: 400; color: var(--color-muted); }
-.tempo-nome { order: 1; flex: 1 1 100%; font-size: 12px; line-height: 16px; font-weight: 400; color: var(--color-muted); }
+.tempo-nome { order: 1; flex: 1 1 100%; min-width: 0; overflow-wrap: anywhere; font-size: 12px; line-height: 16px; font-weight: 400; color: var(--color-muted); }
 .tempo-fonte { position: absolute; top: 8px; right: 44px; z-index: 1; color: var(--color-muted); font-size: 12px; line-height: 16px; text-decoration: underline; text-underline-offset: 2px; }
 
 /* o "?" tem 24 px, no canto de cima à direita; abaixo de 1200 px o alvo de toque é de 44 px: o pseudo-elemento parte de dentro

@@ -29,7 +29,7 @@ const tarefas = vi.hoisted(() => ({ itens: [] as any[] }));
 vi.mock("../../src/server/tarefas", async (importOriginal) => ({ ...(await importOriginal<any>()), tarefasDoOrca: () => tarefas.itens }));
 afterEach(() => { tarefas.itens = []; vi.unstubAllEnvs(); });
 
-async function cena(opcoes: { ligado?: boolean; semDados?: boolean; parada?: boolean; semPreco?: boolean; trocaFactory?: boolean } = {}) {
+async function cena(opcoes: { ligado?: boolean; semDados?: boolean; parada?: boolean; semPreco?: boolean; trocaFactory?: boolean; rateioReal?: boolean } = {}) {
   const dir = tmp();
   writeFileSync(join(dir, "factories.yaml"), "- { id: aurora, nome: Aurora, resumo: fixture, repos: [aurora-app] }\n- { id: horta, nome: Horta, resumo: fixture, repos: [horta-app] }\n");
   writeLines(join(dir, "factory.jsonl"), [
@@ -43,6 +43,13 @@ async function cena(opcoes: { ligado?: boolean; semDados?: boolean; parada?: boo
     writeLines(join(dir, "claude", "p", "conversa-vinculada.jsonl"), sessao("vinculada", 10, "/home/fake/linked"));
     writeLines(join(dir, "claude", "p", "conversa-solta.jsonl"), sessao("solta", 15, "/home/fake/avulsa"));
     writeLines(join(dir, "claude", "p", "agente.jsonl"), sessao("agente", 20, "/home/fake/orca/workspaces/aurora-app/canteiro"));
+    if (opcoes.rateioReal) {
+      const horta = sessao("agente-horta", 31, "/home/fake/orca/workspaces/horta-app/canteiro");
+      const assistant = horta.find((r: any) => r.type === "assistant") as any;
+      assistant.message.usage.input_tokens = 2000;
+      assistant.message.usage.output_tokens = 100;
+      writeLines(join(dir, "claude", "p", "agente-horta.jsonl"), horta);
+    }
     if (opcoes.semPreco) writeLines(join(dir, "claude", "p", "sem-preco.jsonl"), [{ ...asstRow("sem-preco", T(3), "sem-preco-a", "modelo-sem-preco", 1, 1), cwd: "/home/fake/avulsa" }]);
     if (opcoes.parada) writeLines(join(dir, "claude", "p", "espera.jsonl"), [userRow("espera", T(180), "esperando pessoa"), asstRow("espera", T(180), "espera-a", MODEL, 1, 1)]);
   }
@@ -93,7 +100,33 @@ test("A-3: zero real, ausência de dados e falta de vínculo têm estados distin
   expect(a.porFactory.aurora.origens.semVinculo.ms).toBe(0); // zero medido: há atividade, mas não nessa parcela/factory
   expect(b.origens.semVinculo.cobertura.estado).toBe("sem-dados"); // banco sem sessão no recorte
   expect(c.origens.semVinculo.cobertura.estado).toBe("sem-vinculo"); // existe conversa, não existe despacho comprovando tarefa
+  expect(a.origens.semVinculo.custoCentavos).toBeNull();
+  expect(a.porFactory.aurora.origens.semVinculo.custoCentavos).toBeNull();
+  expect(typeof a.origens.agentes.custoCentavos).toBe("number");
+  expect(typeof a.origens.conversasVinculadas.custoCentavos).toBe("number");
+  expect(typeof a.porFactory.aurora.origens.agentes.custoCentavos).toBe("number");
+  expect(typeof a.porFactory.aurora.origens.conversasVinculadas.custoCentavos).toBe("number");
   for (const x of [comDados, vazio, semDespacho]) x.db.close();
+});
+
+test("A-2/B-4: rateio real reconcilia horas e centavos globalmente, por origem e factory", async () => {
+  const { db, dona } = await cena({ rateioReal: true });
+  const d: any = dashboard(db, "semana", AGORA, DECLARACAO, dona);
+  expect(d.origens.total).toMatchObject({ ms: 76 * MIN, custoCentavos: 1 });
+  expect(d.origens.agentes.ms).toBe(51 * MIN);
+  expect(d.origens.conversasVinculadas.ms).toBe(10 * MIN);
+  expect(d.origens.semVinculo.ms).toBe(15 * MIN);
+  expect(d.origens.total.ms).toBe(Object.values(d.porFactory).reduce((sum: number, f: any) => sum + f.origens.total.ms, 0) + d.origens.semVinculo.ms);
+  expect(d.origens.total.custoCentavos).toBe(Object.values(d.porFactory).reduce((sum: number, f: any) => sum + f.origens.total.custoCentavos, 0) + d.origens.semVinculo.custoCentavos);
+  for (const f of Object.values(d.porFactory) as any[]) {
+    expect(f.origens.total.ms).toBe(f.origens.agentes.ms + f.origens.conversasVinculadas.ms + f.origens.semVinculo.ms);
+    expect(f.origens.total.custoCentavos).toBe(f.origens.agentes.custoCentavos + f.origens.conversasVinculadas.custoCentavos + f.origens.semVinculo.custoCentavos);
+  }
+  for (const origem of ["agentes", "conversasVinculadas"] as const) {
+    expect(d.origens[origem].ms).toBe(Object.values(d.porFactory).reduce((sum: number, f: any) => sum + f.origens[origem].ms, 0) + d.origens.semVinculo[origem].ms);
+    expect(d.origens[origem].custoCentavos).toBe(Object.values(d.porFactory).reduce((sum: number, f: any) => sum + f.origens[origem].custoCentavos, 0) + d.origens.semVinculo[origem].custoCentavos);
+  }
+  db.close();
 });
 
 test("A-4: períodos fecham horas e centavos; espera sem tool_result não soma", async () => {
