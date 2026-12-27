@@ -21,11 +21,11 @@ function cena(instante = agora()) {
 test("B-1, B-3: só olho, custo e modelo, nos três idiomas; desligado, ligando e ligado têm desenhos diferentes", async ({ page, start }) => {
   const dir = cena();
   const app = await start({ env: { FABRICA_VIGIA_DIR: dir } });
-  for (const idioma of ["pt", "es", "en"]) {
+  for (const idioma of ["pt", "es", "en"] as const) {
     await page.context().addCookies([{ name: "obs-idioma-escolhido", value: idioma, url: app.origin }]);
     await page.goto(app.url("/"));
     const controle = page.getByTestId("vigia");
-    await expect(page.getByTestId("vigia-modelo")).toHaveText(`Claude Haiku 5.5 · ${{ pt: "temperatura baixa", es: "temperatura baja", en: "temperature low" }[idioma]}`);
+    await expect(page.getByTestId("vigia-modelo")).toHaveText("Claude Haiku 5.5 · low");
     await expect(controle.locator(".vg-selo, .vg-off, .ao-sinal"), "sem selo").toHaveCount(0);
     await expect(controle, idioma).not.toContainText(/ao vivo|en vivo|\blive\b/i);
     await expect(page.getByTestId("vigia-custo")).toContainText("US$");
@@ -58,13 +58,32 @@ test("B-1, B-3: só olho, custo e modelo, nos três idiomas; desligado, ligando 
   expect(new Set(desenhos.values()).size, "quatro desenhos").toBe(4);
 });
 
+test("A-1: esforço de chamadas.jsonl no cabeçalho e cartão, nos três idiomas", async ({ page, start }) => {
+  const dir = cena();
+  const app = await start({ env: { FABRICA_VIGIA_DIR: dir } });
+  for (const idioma of ["pt", "es", "en"] as const) {
+    await page.context().addCookies([{ name: "obs-idioma-escolhido", value: idioma, url: app.origin }]);
+    await page.goto(app.url("/"));
+    const cartao = page.getByTestId("vigia-cartao");
+    for (const nivel of ["low", "medium", "high", "xhigh", "max"] as const) {
+      escreve(dir, "chamadas.jsonl", `${JSON.stringify({ hora: agora(), tarefa: 12, modelo: "claude-haiku-5-5", nivel })}\n`);
+      await page.reload();
+      await expect(page.getByTestId("vigia-modelo")).toHaveText(`Claude Haiku 5.5 · ${nivel}`);
+      await page.getByTestId("vigia").getByRole("switch").focus();
+      const rotuloModelo = { pt: "Modelo", es: "Modelo", en: "Model" }[idioma];
+      const campoModelo = cartao.locator("dl > div").filter({ has: page.locator("dt", { hasText: new RegExp(`^${rotuloModelo}$`) }) }).locator("dd");
+      await expect(campoModelo).toHaveText(`Claude Haiku 5.5 · ${nivel}`);
+    }
+  }
+});
+
 test("texto do modelo sem caixa, meio transparente com AA nos dois temas, inteiro a 1272 x 649 sem linha mais alta; sem esforço é só o nome", async ({ page, start }) => {
   await page.setViewportSize({ width: 1272, height: 649 });
   const dir = cena();
   const app = await start({ env: { FABRICA_VIGIA_DIR: dir } });
   await page.goto(app.url("/"));
   const modelo = page.getByTestId("vigia-modelo");
-  await expect(modelo).toHaveText("Claude Haiku 5.5 · temperatura baixa");
+  await expect(modelo).toHaveText("Claude Haiku 5.5 · low");
   expect(await modelo.evaluate((e) => [getComputedStyle(e).borderTopWidth, getComputedStyle(e).backgroundColor]), "sem caixa").toEqual(["0px", "rgba(0, 0, 0, 0)"]);
   for (const tema of ["light", "dark"]) {
     await page.evaluate((t) => (document.documentElement.dataset.theme = t), tema);
@@ -112,7 +131,7 @@ test("B-5, B-6: o cartão começa com Vigia, alcança o link pelo teclado e a p�
   const cartao = page.getByTestId("vigia-cartao");
   await expect(cartao).toBeVisible();
   expect((await cartao.innerText()).trim().startsWith("Vigia")).toBe(true);
-  for (const texto of ["sinal há", "Ligado desde", "Claude Haiku 5.5", "temperatura baixa", "Total", "US$ 0,20", "Propostas de lição"]) await expect(cartao).toContainText(texto);
+  for (const texto of ["sinal há", "Ligado desde", "Claude Haiku 5.5", "low", "Total", "US$ 0,20", "Propostas de lição"]) await expect(cartao).toContainText(texto);
   await page.keyboard.press("Tab");
   const link = cartao.getByRole("link");
   await expect(link).toBeFocused();

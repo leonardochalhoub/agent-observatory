@@ -13,12 +13,6 @@ import "./vigia.css";
 const INTERVALO = 15_000;
 const PALAVRA: Record<Estado, Chave> = { olhando: "olhando", agindo: "agindo", desligado: "desligado", "sem-sinal": "sem sinal", ligando: "ligando" };
 
-// o "temperatura" da tela é o effort registrado (`--effort`), com o nome que o dono pediu
-const TEMPERATURA: Record<string, Chave> = { low: "temperatura baixa", medium: "temperatura média", high: "temperatura alta", xhigh: "temperatura muito alta", max: "temperatura máxima" };
-const temperatura = (nivel: string) => {
-  const chave = TEMPERATURA[nivel];
-  return chave ? t(chave) : t("temperatura {nivel}", { nivel });
-};
 /** `claude-haiku-5-5` vira "Claude Haiku 5.5"; nome que `modeloCurto` não encurta segue como veio. */
 const nomeCompleto = (modelo: string) => {
   const curto = modeloCurto(modelo);
@@ -64,7 +58,8 @@ function linhasDoCartao(l: Leitura, estado: Estado): [Chave, ReactNode][] {
     : l.batida ? t("sinal há {n} s", { n: segundos(l.batida) })
     : null;
   const modelo = l.modelo ? nomeCompleto(l.modelo) : t(NO_DATA);
-  const esforco = l.esforco ? ` · ${temperatura(l.esforco)}` : "";
+  // o effort entra como o identificador registrado (high, xhigh, max…); ausente, não aparece
+  const esforco = l.esforco ? ` · ${l.esforco}` : "";
   const conta = (total: number | null, parte: number | null, frase: Chave) =>
     total === null || parte === null ? t(NO_DATA) : `${int(total)} · ${t(frase, { n: int(parte) })}`;
   return [
@@ -322,7 +317,7 @@ export function Vigia({ quadroFalhou = false }: { quadroFalhou?: boolean }) {
             {modelo && leitura.esforco && (
               <>
                 <span className="vg-ponto">{" · "}</span>
-                <span>{temperatura(leitura.esforco)}</span>
+                <span>{leitura.esforco}</span>
               </>
             )}
           </span>
