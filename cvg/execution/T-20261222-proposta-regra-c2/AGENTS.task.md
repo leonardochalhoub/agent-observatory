@@ -4,7 +4,7 @@
 
 - **Spec (canonical):** `cvg/tasks/T-20261222-proposta-regra-c2.md`
 - **Contract:** `cvg/execution/T-20261222-proposta-regra-c2/execution-profile.yaml`
-- **Epoch:** `T-20261222-proposta-regra-c2@cef38ea91901`
+- **Epoch:** `T-20261222-proposta-regra-c2@7185c1ede162`
 - **Project conventions:** `CLAUDE.md` (read it once; it is the router)
 
 ## Goal
@@ -14,6 +14,7 @@ Conferir deterministicamente uma proposta de decomposição para spec, com execu
 ## You may write ONLY these paths
 
 - `src/server/agile/proposta.ts`
+- `tests/unit/proposta-regra-395.spec.ts`
 
 **Never touch:**
 

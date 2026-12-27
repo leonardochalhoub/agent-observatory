@@ -11,7 +11,7 @@
         "epoch_change"
       ]
     },
-    "epoch": "T-20261222-proposta-regra-c2@cef38ea91901",
+    "epoch": "T-20261222-proposta-regra-c2@7185c1ede162",
     "grants": [
       {
         "capability": "fs.read",
@@ -29,7 +29,8 @@
         "granted": true,
         "phase": "implement",
         "scope": [
-          "src/server/agile/proposta.ts"
+          "src/server/agile/proposta.ts",
+          "tests/unit/proposta-regra-395.spec.ts"
         ]
       },
       {
@@ -51,7 +52,8 @@
         "granted": true,
         "phase": "settle",
         "scope": [
-          "src/server/agile/proposta.ts"
+          "src/server/agile/proposta.ts",
+          "tests/unit/proposta-regra-395.spec.ts"
         ]
       },
       {
@@ -293,7 +295,7 @@
     "id": "T-20261222-proposta-regra-c2",
     "spec_ref": {
       "path": "cvg/tasks/T-20261222-proposta-regra-c2.md",
-      "sha256": "cef38ea91901f751753aad82da6e8cf1a85ba5d5595398369ed9e5a50895708c"
+      "sha256": "7185c1ede16241f9312aae835966c98b8f095d8d214eb1f867165233b58ab58c"
     }
   },
   "topology": {
