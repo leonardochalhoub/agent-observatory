@@ -348,11 +348,14 @@ const tresConcluidas = () => ({
 });
 
 test("AR-21 (E, D5) tempo medido da concluída: do primeiro 'em andamento' até a hora em que ficou pronta, com a espera junto; sem começo, sem medido", () => {
-  const r = montaArvore(entrada({
-    tarefas: [tarefa(351, { estado: "done", terminadaEm: "2026-12-22T12:30:00Z" }), tarefa(352, { estado: "done", terminadaEm: "2026-12-22T12:30:00Z" })],
+  const ref = "ctx-ar21-351";
+  const base = entrada({
+    tarefas: [tarefa(351, { estado: "done", terminadaEm: "2026-12-22T12:30:00Z", despachos: [{ ref }] }), tarefa(352, { estado: "done", terminadaEm: "2026-12-22T12:30:00Z" })],
     // 351 começa às 10:00Z, para em espera às 11:00Z (continua contando) e fica pronta às 12:30Z: 10:00 a 12:30 = 150 min
-    eventos: [comeca(351, "2026-12-22T10:00:00Z"), { numero: 351, tipo: "status", em: "2026-12-22T11:00:00Z", dados: { to: "waiting" } }],
-  }));
+    eventos: [comeca(351, "2026-12-22T10:00:00Z"), { numero: 351, tipo: "status", em: "2026-12-22T11:00:00Z", dados: { to: "waiting" } }, { numero: 351, tipo: "linked", em: "2026-12-22T10:01:00Z", dados: { links: [`dispatch:${ref}`] } }],
+  });
+  const comprovada = { ...base, contaExecucoes: new Map([[351, [{ runId: "ar21-run", despacho: ref, inicio: Date.parse("2026-12-22T10:00:00Z"), fim: Date.parse("2026-12-22T12:30:00Z"), custoUsd: null }]]]) } as EntradaAgile & { contaExecucoes: Map<number, { runId: string; despacho: string; inicio: number; fim: number; custoUsd: null }[]> };
+  const r = montaArvore(comprovada);
   expect(achada(r, 351).medidoMin).toBe(150);
   expect(achada(r, 352).medidoMin, "sem começo não há medido: null, nunca zero").toBeNull();
 });
@@ -365,14 +368,19 @@ test("AR-22 (E, D7) faixas da escala atual: por tamanho do nosso valor, com medi
 });
 
 test("AR-23 (E, A-5, R-5) comparação com o dono: seu 1 de 1 a 5 e nosso 3, com 90 min medidos: você acima (subestimou), nós abaixo (superestimamos)", () => {
+  const ref = "ctx-ar23-371";
   // as três de tamanho 3 (AR-22) mais uma de 90 min (10:00Z a 11:30Z), nosso 3: 4 casos (90, 480, 600, 960), mediana 540, maior 960
   const base = tresConcluidas();
-  const r = montaArvore(entrada({
-    tarefas: [...base.tarefas, tarefa(371, { estado: "done", terminadaEm: "2026-12-22T11:30:00Z" })],
-    eventos: [...base.eventos, comeca(371, "2026-12-22T10:00:00Z")],
+  const escolhaAntesDoFecho = donos([371, 1, "cinco"]);
+  escolhaAntesDoFecho.pontos.set(371, { valor: 1, escala: "cinco", em: "2026-12-22T11:29:00Z" });
+  const baseEntrada = entrada({
+    tarefas: [...base.tarefas, tarefa(371, { estado: "done", terminadaEm: "2026-12-22T11:30:00Z", despachos: [{ ref }] })],
+    eventos: [...base.eventos, comeca(371, "2026-12-22T10:00:00Z"), { numero: 371, tipo: "linked", em: "2026-12-22T10:01:00Z", dados: { links: [`dispatch:${ref}`] } }],
     registro: reg({ historias: new Map([...base.registro.historias, [371, historia(371, null, medido(3))]]) }),
-    escolhas: donos([371, 1, "cinco"]),
-  }));
+    escolhas: escolhaAntesDoFecho,
+  });
+  const comprovada = { ...baseEntrada, contaExecucoes: new Map([[371, [{ runId: "ar23-run", despacho: ref, inicio: Date.parse("2026-12-22T10:00:00Z"), fim: Date.parse("2026-12-22T11:30:00Z"), custoUsd: null }]]]) } as EntradaAgile & { contaExecucoes: Map<number, { runId: string; despacho: string; inicio: number; fim: number; custoUsd: null }[]> };
+  const r = montaArvore(comprovada);
   expect(achada(r, 371)).toMatchObject({ medidoMin: 90, pontos: { valor: 1, escala: "cinco", mudado: { factory: 3 } } });
   expect(achada(r, 371).comparacao).toEqual({ voce: "acima", nos: "abaixo", faixaVoce: { desde: 0, ate: 30 }, faixaNos: { desde: 540, ate: 960 } });
   expect(r.faixas["3"], "a faixa do 3 leva a de 90 min também").toMatchObject({ casos: 4, mediana: 540, maior: 960 });
