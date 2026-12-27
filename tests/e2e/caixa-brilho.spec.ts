@@ -96,10 +96,11 @@ test("CB-4: a mesma etapa refeita em sequência vira um cartão só, com o id da
   await openRun(page, app, "tree-main");
   // as três tentativas (17:55, 17:57 e 18:00 em UTC) viram o cartão x6000; x6001 e x6002 não aparecem como caixas
   await expect(node(page, "x6000")).toContainText("etapa refeita");
-  await expect(node(page, "x6000").getByTestId("node-estado")).toHaveText("✓ Concluído · 3ª tentativa");
+  await expect(node(page, "x6000").getByTestId("node-estado")).toHaveText("✓ Concluído");
+  await expect(node(page, "x6000").getByTestId("node-vez")).toHaveText("3ª tentativa");
   await expect(node(page, "x6001")).toHaveCount(0);
   await expect(node(page, "x6002")).toHaveCount(0);
-  await expect(node(page, "x5000").getByTestId("node-tentativa")).toHaveCount(0);
+  await expect(node(page, "x5000").getByTestId("node-vez")).toHaveCount(0);
 });
 
 test("CB-5: nada se move: sem animação nem transição nas caixas", async ({ page, start }) => {
