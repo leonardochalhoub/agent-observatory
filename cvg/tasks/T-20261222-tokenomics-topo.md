@@ -39,9 +39,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/tokenomics-topo.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Elisa
+signed_off_at: 2026-12-27T21:12:41Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:0373ff7ac14dd571f442d253a979997f8241601913670aa2ca02c1c224655892
 ---
 Papel: worker Clara | especialista-telas.
 
