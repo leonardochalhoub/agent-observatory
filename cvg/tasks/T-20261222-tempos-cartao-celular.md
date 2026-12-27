@@ -5,7 +5,7 @@ titulo: "tempos-cartao-celular"
 status: ready
 format_version: 3
 profile: standard
-effort: L
+effort: S
 budget_iterations: 5
 agent: any
 parent: (none)
@@ -30,7 +30,7 @@ blocked_reason: (none)
 security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
-execution_backend: claude
+execution_backend: any
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
@@ -109,7 +109,7 @@ agent_contract:
   read: [intent, behavior, contract, guardrails]
   produce: [tests]
   required_tools: [git, bash, node]
-  timeout_minutes: 45
+  timeout_minutes: 20
   sandbox_type: host
   output_artifacts: []
   mcp_dependencies: []
