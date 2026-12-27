@@ -46,7 +46,7 @@ signed_off_at: (none)
 Papel: worker Clara | especialista-telas.
 
 ## Pedido do dono
-Melhorar a abertura de Tokenomics para que números, gráficos e frases sejam legíveis e coerentes com período e filtro de factory, conforme amostra aprovada. Este contrato cobre só a primeira folha (`tokenomics-topo`); textos e seções existentes ficam na tarefa 385.
+Melhorar a abertura de Tokenomics para que números, gráficos e frases sejam legíveis e coerentes com período e filtro de factory, conforme amostra aprovada. Este contrato cobre a primeira folha (`tokenomics-topo`); a segunda folha `tokenomics-textos` também pertence à tarefa 384. A tarefa 385 cobre apenas o cenário de equipe.
 
 ## Goal
 Exibir quatro métricas, custo por dia (US$ ou horas), série de tempo e custo/tempo por origem, todos do mesmo recorte escolhido, sem atribuir valores gerais ou de outras factories à factory selecionada.
@@ -56,11 +56,11 @@ Partir de `origin/painel-v1`. Seguir CSS da amostra aprovada: Geist/Inter/system
 
 ## Behavior
 - **B-1** [pedido: "Melhorar a abertura de Tokenomics"] Mostrar quatro números, custo por dia em US$ ou horas, séries temporais e custo/tempo por origem usando período e factory escolhidos. Rótulos: `Equivalente em API`, `Tokens processados`, `Tempo de atividade` e `Custo por tarefa`.
-- **B-2** [pedido: "números, gráficos e frases sejam legíveis e coerentes com período e filtro de factory"] Com factory filtrada, cada número e frase pertence ao recorte; conteúdo geral ou sem vínculo é identificado e não atribuído à factory. No agregado global, o custo por tarefa inclui factory; `sem factory` é identificado e não excluído do numerador global.
+- **B-2** [pedido: "números, gráficos e frases sejam legíveis e coerentes com período e filtro de factory"] Com factory filtrada, cada número e frase pertence ao recorte; conteúdo geral ou sem vínculo é identificado e não atribuído à factory. No agregado global, o custo por tarefa exclui do numerador o custo sem factory, como na amostra (`s.cost - unattached.cost`); o total agregado de equivalente em API permanece sem subtração. `sem factory` fica identificado.
 - **B-3** [pedido: "conforme amostra aprovada"] Usar a conta existente `tempos-cartao-c2` de `src/server/dashboard.ts` para horas e custos por origem, preservando argumentos e filtros.
 - **B-4** [pedido: "números, gráficos e frases sejam legíveis"] Ausências mostram o motivo; estimativas aparecem marcadas como estimativa.
-- **B-5** [pedido: "Este contrato cobre só a primeira folha (`tokenomics-topo`)"] Preservar seções atuais abaixo da abertura; manter legibilidade em 390 px e 1272 px, pt/es/en e temas claro/escuro.
-- **B-6** [pedido: "textos e seções existentes ficam na tarefa 385"] Limitar esta folha à abertura; usar fixtures sintéticas nos testes e não publicar dados privados.
+- **B-5** [pedido: "a segunda folha `tokenomics-textos` também pertence à tarefa 384"] Preservar seções atuais abaixo da abertura; manter legibilidade em 390 px e 1272 px, pt/es/en e temas claro/escuro.
+- **B-6** [pedido: "A tarefa 385 cobre apenas o cenário de equipe"] Limitar esta folha à abertura e manter `tokenomics-textos` na tarefa 384; usar fixtures sintéticas nos testes e não publicar dados privados.
 
 ## Bordas
 - entrada: [pedido: "números, gráficos e frases"] pouco dado e ausência com motivo (eval_1).
@@ -86,29 +86,35 @@ Partir de `origin/painel-v1`. Seguir CSS da amostra aprovada: Geist/Inter/system
 
 ## Success Criteria
 ```bash
-set -o pipefail
-export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib"
-npm run build 2>&1 | tee /tmp/tokenomics-topo-build.log
-npx playwright test tests/e2e/tokenomics-topo.spec.ts 2>&1 | tee /tmp/tokenomics-topo-eval.log
+eval_1() {
+  set -o pipefail
+  npm run typecheck 2>&1 | tail -40
+}
+eval_2() {
+  set -o pipefail
+  export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib"
+  npm run build 2>&1 | tail -40 || return 1
+  flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tokenomics-topo.spec.ts --workers=2 2>&1 | tail -40
+}
 ```
 
-Implement and assert stable selectors `tokenomics-topo`, `tokenomics-topo-equivalente`, `tokenomics-topo-tokens`, `tokenomics-topo-atividade`, `tokenomics-topo-custo-tarefa`, `tokenomics-topo-dia`, `tokenomics-topo-origem` and `tokenomics-topo-sem-factory` in the new `tests/e2e/tokenomics-topo.spec.ts`; A-1 and A-2 are covered by that test file.
+O supervisor é responsável por manter e alterar `tests/e2e/tokenomics-topo.spec.ts`; o executor não edita testes. A prova de navegador para A-1 e A-2 pertence a eval_2. A prova de estilo de A-3 e as fotos reais e nota Designer de A-4 são externas aos evals de tela.
 
 ## Validation Card
 ```yaml
 success_criteria:
   - id: eval_1
-    description: "A-1: valores e somas batem com endpoints nos filtros; A-2: ausência, estimativa e isolamento de factory corretos"
+    description: "Typecheck do projeto"
     runnable: bash
     check_type: deterministic
-    verifies: [A-1, A-2, B-1, B-2, B-3, B-4, B-6]
+    verifies: [B-1, B-2, B-3, B-4, B-6]
     terminal: true
     expected_duration_sec: 60
   - id: eval_2
-    description: "Build de produção termina antes da prova Playwright de A-1 e A-2"
+    description: "Build seguido pela prova Playwright de A-1 e A-2"
     runnable: bash
     check_type: deterministic
-    verifies: [A-1, A-2, A-3, A-4, B-5]
+    verifies: [A-1, A-2, B-1, B-2, B-5]
     terminal: true
     expected_duration_sec: 180
 retry_policy:
@@ -130,7 +136,7 @@ agent_contract:
 
 ## Exit Check
 ```bash
-npx playwright test tests/e2e/tokenomics-topo.spec.ts
+eval_1 && eval_2
 ```
 
 ## Rollback Plan
