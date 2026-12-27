@@ -29,9 +29,9 @@ security_class: (none)
 source_action_item: 359
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-27T03:19:22Z
 evidence_refs: []
 
 tests:
@@ -41,6 +41,10 @@ signed_off: true
 signed_off_by: supervisor:Leo
 signed_off_at: 2026-12-27T03:16:31Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:f22d28fd3bd78065ed56ec3992003d08200deab0132824e4dec213708d804cff
+accepted_tier: 1
+accepted_attempt_id: 5f029d86-97cf-4f3c-aa93-fda1cca759c1
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:f22d28fd3bd78065ed56ec3992003d08200deab0132824e4dec213708d804cff
+acceptance_record_digest: sha256:1a0728f4371948622071f5a564c14fc14ec147da17122976e8a4bc23671e057d
 ---
 Papel: worker traducao | agentspec:architect:genai-architect.
 
