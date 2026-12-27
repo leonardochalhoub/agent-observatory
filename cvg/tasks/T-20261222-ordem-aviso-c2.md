@@ -32,9 +32,9 @@ security_class: (none)
 source_action_item: 375
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-27T21:28:02Z
 evidence_refs: []
 
 tests:
@@ -43,6 +43,10 @@ signed_off: true
 signed_off_by: supervisor:Aline
 signed_off_at: 2026-12-27T21:02:12Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:967cfc5f7ce11d4619d16cc570fcb27a78025ad2fb300f34b44c8b5bcc9fd95b
+accepted_tier: 1
+accepted_attempt_id: cb14967a-cce5-4efb-8340-7bd59fd28684
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:967cfc5f7ce11d4619d16cc570fcb27a78025ad2fb300f34b44c8b5bcc9fd95b
+acceptance_record_digest: sha256:defbac7b26bedbe9ce5fac20909ece82d898169316c7eb7101ad0f94d026dcd1
 ---
 Papel: worker Lia | especialista-telas.
 
