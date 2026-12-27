@@ -17,7 +17,7 @@ touches_paths:
   - tests/unit/etapas-cache.spec.ts
 creates_paths: []
 source_note: "F18a medidor-lido-uma-vez"
-created: 2026-12-27T20:42:36Z
+created: 2026-12-27T20:52:08Z
 tags: []
 owner: (none)
 priority: P1
@@ -48,20 +48,20 @@ Papel: worker ciclos | especialista-dados-ts.
 - **P1** · Leo, 23/12/2026, com foto da aba Factories vazia: "acontece bastante isso no site, já te pedi para resolver"
 - **P2** · Leo, 27/12/2026, chat do Professor: "pode continuar tudo automaticamente sem mim, implantar com qualidade 100% da revisão 2"
 
-## Objetivo
+## Goal
 Reduzir o custo de leitura e interpretação dos registros do medidor em chamadas repetidas, mantendo a resposta do site e atualizando-a quando arquivos mudarem.
 
-## Escopo
+## Context
 - Dentro: `ciclosDoMedidor` em `src/server/etapas.ts` e `tests/unit/etapas-cache.spec.ts`.
 - Fora: modificar `desempenho.ts`, `tipos.ts`, `agile/arvore.ts` e `spec.ts`; inspecionar esses consumidores para verificar que recebem a mesma saída.
 
-## Requisitos
-- **B-1** [pedido: "saída idêntica"] A saída de `ciclosDoMedidor` mantém valores e ordem atuais, deduplicação por projeto, folha e hora e escolha por fim mais recente e, no empate, maior número de campos.
-- **B-2** [pedido: "ordem preservada, regra sem git"] Arquivos de repositórios com git são considerados primeiro; cópias sem git não duplicam folha/hora já fornecida por git.
-- **B-3** [pedido: "leitura única"] Arquivos inalterados não são relidos em chamadas seguintes, e linhas idênticas em cópias são interpretadas uma vez por conteúdo distinto.
-- **B-4** [pedido: "invalidação quando o arquivo muda ou some"] Crescimento, substituição e remoção refletem-se na próxima chamada, removendo também os ciclos do arquivo ausente.
-- **B-5** [pedido: "invalidação quando o arquivo muda ou some"] Memória retida é proporcional a referências de arquivos atuais e linhas distintas; arquivos removidos e linhas sem uso são esquecidos.
-- **B-6** [pedido: "saída idêntica"] Consumidores em `desempenho.ts`, `tipos.ts`, `agile/arvore.ts` e `spec.ts` observam a mesma saída sem alteração própria.
+## Behavior
+- **B-1** [pedido: "saída idêntica"] Given arquivos de medidor com ciclos válidos e duplicados, when `ciclosDoMedidor` retorna os ciclos, then valores e ordem seguem iguais ao comportamento atual, com desempate pela linha de fim mais recente e maior número de campos.
+- **B-2** [pedido: "ordem preservada, regra sem git"] Given cópias dos registros em repositórios com git e sem git, when a lista é montada, then fontes com git têm precedência e a cópia sem git não duplica folha/hora que já veio de uma fonte com git.
+- **B-3** [pedido: "leitura única"] Given arquivos inalterados e conteúdo de linha repetido entre cópias, when `ciclosDoMedidor` é chamado novamente, then cada arquivo inalterado não é relido e cada linha de conteúdo distinto é interpretada uma vez.
+- **B-4** [pedido: "invalidação quando o arquivo muda ou some"] Given um arquivo de medidor que cresceu ou foi substituído, when `ciclosDoMedidor` é chamado em seguida, then ciclos novos ou alterados aparecem imediatamente sem reutilizar o conteúdo antigo.
+- **B-5** [pedido: "invalidação quando o arquivo muda ou some"] Given um arquivo de medidor removido e ciclos antes retidos, when a lista é montada novamente, then seus ciclos e referências de arquivo e conteúdo são descartados.
+- **B-6** [pedido: "saída idêntica"] Given consumidores em `desempenho.ts`, `tipos.ts`, `agile/arvore.ts` e `spec.ts`, when usam os ciclos da função, then observam a saída atual sem que esses arquivos precisem ser modificados.
 
 ## Bordas
 - entrada: arquivos vazios ou linha quebrada são ignorados como hoje (eval_1).
