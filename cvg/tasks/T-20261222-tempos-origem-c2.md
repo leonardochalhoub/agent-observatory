@@ -29,9 +29,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-27T08:32:47Z
 evidence_refs: []
 
 tests:
@@ -40,6 +40,10 @@ signed_off: true
 signed_off_by: supervisor:Marina
 signed_off_at: 2026-12-27T08:26:56Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:8875eba553c745023edceb3325c64a7a1900cf1ab846b4105b6dfef54ad25781
+accepted_tier: 1
+accepted_attempt_id: 5ff2c3ab-e630-43e2-b7d0-c3daa55d892a
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:8875eba553c745023edceb3325c64a7a1900cf1ab846b4105b6dfef54ad25781
+acceptance_record_digest: sha256:0cca38b437b03ad56030c286fa1b1b3aa8329e0cd664b2d05b266e9c05233764
 ---
 Papel: worker Helena | task-architect.
 
