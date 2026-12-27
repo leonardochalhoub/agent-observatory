@@ -29,8 +29,11 @@ export async function GET(pedido: Request, { params }: { params: Promise<{ id: s
       passos = [achado];
     }
 
+    // o download integral leva o pedido e a entrega, como a tela; o de um passo sai como antes
+    const cabeca = passo === null ? `"recebeu":${json(completos!.recebeu)},"entregou":${json(completos!.entregou)},` : "";
+
     function* partes() {
-      yield `{"trace":${json(trace)},"contexto":${json(completos!.contexto)},"passos":[`;
+      yield `{"trace":${json(trace)},"contexto":${json(completos!.contexto)},${cabeca}"passos":[`;
       let virgula = "";
       for (const passo of passos) {
         yield virgula + json(passo);
