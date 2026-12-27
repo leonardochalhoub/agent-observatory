@@ -58,6 +58,28 @@ test("B-1, B-3: só olho, custo e modelo, nos três idiomas; desligado, ligando 
   expect(new Set(desenhos.values()).size, "quatro desenhos").toBe(4);
 });
 
+test("A-1: esforço de chamadas.jsonl no cabeçalho e cartão, nos três idiomas", async ({ page, start }) => {
+  const nomes = {
+    pt: ["temperatura baixa", "temperatura média", "temperatura alta", "temperatura muito alta", "temperatura máxima"],
+    es: ["temperatura baja", "temperatura media", "temperatura alta", "temperatura muy alta", "temperatura máxima"],
+    en: ["temperature low", "temperature medium", "temperature high", "temperature very high", "temperature maximum"],
+  } as const;
+  const dir = cena();
+  const app = await start({ env: { FABRICA_VIGIA_DIR: dir } });
+  for (const idioma of ["pt", "es", "en"] as const) {
+    await page.context().addCookies([{ name: "obs-idioma-escolhido", value: idioma, url: app.origin }]);
+    await page.goto(app.url("/"));
+    const cartao = page.getByTestId("vigia-cartao");
+    await page.getByRole("switch", { name: "Vigia" }).focus();
+    for (const [nivel, nome] of (["low", "medium", "high", "xhigh", "max"] as const).map((nivel, i) => [nivel, nomes[idioma][i]] as const)) {
+      escreve(dir, "chamadas.jsonl", `${JSON.stringify({ hora: agora(), tarefa: 12, modelo: "claude-haiku-5-5", nivel })}\n`);
+      await page.reload();
+      await expect(page.getByTestId("vigia-modelo")).toContainText(nome);
+      await expect(cartao).toContainText(nome);
+    }
+  }
+});
+
 test("texto do modelo sem caixa, meio transparente com AA nos dois temas, inteiro a 1272 x 649 sem linha mais alta; sem esforço é só o nome", async ({ page, start }) => {
   await page.setViewportSize({ width: 1272, height: 649 });
   const dir = cena();
