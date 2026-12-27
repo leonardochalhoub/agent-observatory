@@ -18,7 +18,7 @@ touches_paths:
 creates_paths:
   - src/app/api/agile/proposta/route.ts
 source_note: "F18a proposta-chamada-c2"
-created: 2026-12-27T09:53:26Z
+created: 2026-12-27T09:54:46Z
 tags: []
 owner: (none)
 priority: P1
@@ -127,28 +127,6 @@ eval_1
 ## Papéis
 - supervisor: Beatriz | agentspec:architect:genai-architect
 - worker: chamada | especialista-dados-ts
-- juiz: Bruno | agentspec:python:code-reviewer
-
-## Rollback Plan
-
-Reverter os arquivos da folha; estacionar com contexto.
-
-## Observability Hooks
-(none)
-
-## Anti-Patterns
-- editar qualquer teste existente ou os dois testes da folha
-- mexer em tela, dado ou estilo que o contrato não cita; cor fixa nova
-
-## Do-Not-Touch
-- `src/lib/*`, `src/server/label.ts`, `src/server/derive.ts`, os testes
-
-## Open Questions
-(none)
-
-## Papéis
-- supervisor: Teo | agentspec:architect:genai-architect
-- worker: Fio | agentspec:python:python-developer
 - juiz: Bruno | agentspec:python:code-reviewer
 
 ## Rollback Plan
