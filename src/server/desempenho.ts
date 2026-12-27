@@ -1,7 +1,6 @@
 // F58 desempenho-rota: estimativa e realidade de cada tarefa, onde foi o excesso e o que se aprendeu.
 // Só lê: o banco, o relógio, as etapas e o arquivo de fatos da Fábrica. A resposta não leva sessão, nota nem caminho.
 import { readFileSync } from "node:fs";
-import { homedir } from "node:os";
 import { join } from "node:path";
 import { periodRange } from "../lib/period";
 import { obj, text } from "./adapters/types";
@@ -14,9 +13,12 @@ import { partidaDe, type Partida, type Receita, type Rodada } from "./partida";
 import { redact } from "./redact";
 import { donasDe, factoryDaTarefa, SEM_FACTORY } from "./factories";
 import { contaPorFactory } from "./metrics";
-import { tarefasDaFactory } from "./recorte";
-import { relogioPorTarefa, type Parte, type Relogio } from "./relogio";
+import { comecosDe, estimativaQueVale, lerFatos, membrosDaCoorte, numero, pastaDoRegistro, porTarefa, recorteDaCoorte, type Fato } from "./tempo-coorte";
+import { type Parte, type Relogio, relogioPorTarefa } from "./relogio";
 import { tarefasDoOrca } from "./tarefas";
+
+// A leitura dos fatos e a coorte moram em tempo-coorte.ts, para a comparação de metrics.ts não precisar desta aba.
+export { lerFatos, type Fato };
 
 /** A ordem em que cada minuto acima do previsto procura a sua causa. */
 const CAUSAS = ["vaga", "parada", "outra", "juiz", "testes", "preparo", "codigo", "pressa", "escopo", "partes", "ferramenta"] as const;
@@ -89,15 +91,6 @@ export interface LinhaLicao {
   voltouEm: { tarefa: number; titulo: string; minutos: number; fim: string }[];
 }
 
-/** Uma linha do arquivo de fatos; os demais campos dependem de `fato` e são conferidos no uso. */
-export interface Fato {
-  fato: string;
-  projeto: string;
-  tarefa: number;
-  hora: string;
-  [campo: string]: unknown;
-}
-
 const MINUTO = 60_000;
 /** Antes disto o tempo de juiz não conta como causa. */
 const JUIZ_DESDE = Date.parse("2026-12-14T03:00:00Z");
@@ -105,11 +98,6 @@ const JUIZ_DESDE = Date.parse("2026-12-14T03:00:00Z");
 const VAGA_DESDE = Date.parse("2026-12-23T18:35:51-03:00");
 /** Uma tarefa "tem o erro" da lição com estes minutos ou mais da causa. */
 const ERRO_MIN = 5;
-
-/** Os tipos de fato que esta aba usa. Outro tipo é de outro módulo da Factory: a linha é pulada, não é ilegível. */
-const FATOS_DA_ABA = ["estimativa", "revisao", "assume", "causa", "licao", "sem-licao"] as const;
-
-const pastaDoRegistro = () => process.env.FABRICA_DESEMPENHO_DIR ?? join(homedir(), ".local/share/factory");
 
 /** As receitas de `licoes.jsonl`, cada uma com a frase da lição dela. Arquivo ausente: sem receitas. */
 function lerReceitas(): { receitas: Receita[]; ilegivel: boolean } {
@@ -185,32 +173,6 @@ function rodadasDe(db: Db, ciclos: CicloDoMedidor[], tarefas: ReturnType<typeof 
   });
 }
 
-export function lerFatos(): { fatos: Fato[]; semArquivo: boolean; ilegiveis: number } {
-  let texto: string;
-  try {
-    texto = readFileSync(join(pastaDoRegistro(), "desempenho.jsonl"), "utf8");
-  } catch {
-    return { fatos: [], semArquivo: true, ilegiveis: 0 }; // a resposta avisa; o erro citaria o caminho
-  }
-  const fatos: Fato[] = [];
-  let ilegiveis = 0;
-  for (const bruta of texto.split("\n")) {
-    if (!bruta.trim()) continue;
-    let linha: Record<string, unknown> = {};
-    try {
-      linha = obj(JSON.parse(bruta));
-    } catch {
-      // quebrada: fica sem os campos e é contada abaixo
-    }
-    if (typeof linha.fato !== "string") ilegiveis++;
-    else if (!(FATOS_DA_ABA as readonly string[]).includes(linha.fato)) continue; // outro módulo: não é desta aba
-    else if (typeof linha.tarefa === "number" && typeof linha.hora === "string" && !Number.isNaN(Date.parse(linha.hora))) fatos.push(linha as Fato);
-    else ilegiveis++;
-  }
-  return { fatos, semArquivo: false, ilegiveis };
-}
-
-const numero = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 const frase = (v: unknown): string | null => (typeof v === "string" ? v : null);
 const causaDe = (v: unknown): Causa | null => CAUSAS.find((c) => c === v) ?? null;
 const soma = (lista: number[]): number => lista.reduce((s, v) => s + v, 0);
@@ -298,20 +260,6 @@ function resultadoDe(real: number, previsto: number): { vezes: number; resultado
   return { vezes, resultado };
 }
 
-/** A primeira estimativa com previsto maior que 0; a conta e o começo do relógio usam esta. */
-const estimativaQueVale = (fatos: Fato[]): Fato | undefined => fatos.find((f) => f.fato === "estimativa" && (numero(f.previsto_min) ?? 0) > 0);
-
-/** Os fatos de cada tarefa, do mais velho ao mais novo. */
-function porTarefa(fatos: Fato[]): Map<number, Fato[]> {
-  const saida = new Map<number, Fato[]>();
-  for (const f of [...fatos].sort((a, b) => Date.parse(a.hora) - Date.parse(b.hora))) {
-    const lista = saida.get(f.tarefa);
-    if (lista) lista.push(f);
-    else saida.set(f.tarefa, [f]);
-  }
-  return saida;
-}
-
 /** Os pontos de cada tarefa, os da estimativa que vale (os mesmos da aba Desempenho); sem eles, a tarefa não entra. */
 export function pontosPorTarefa(): Map<number, number> {
   const saida = new Map<number, number>();
@@ -345,16 +293,6 @@ export function temposPorTarefa(db: Db, agora: number): Map<number, TempoDaTaref
       const previstoMin = numero(estimativaQueVale(dela)?.previsto_min);
       if (previstoMin !== null) saida.set(numeroDaTarefa, { previstoMin, realMin: null, aberta: true });
     }
-  }
-  return saida;
-}
-
-/** B-7: tarefa → hora da estimativa que vale, só se ela for "antes". */
-function comecosDe(fatos: Fato[]): Map<number, number> {
-  const saida = new Map<number, number>();
-  for (const [tarefa, lista] of porTarefa(fatos)) {
-    const estimativa = estimativaQueVale(lista);
-    if (estimativa?.quando === "antes") saida.set(tarefa, Date.parse(estimativa.hora));
   }
   return saida;
 }
@@ -583,17 +521,15 @@ export function montaDesempenho(e: {
 export function desempenho(db: Db, filtro: { periodo: Periodo | "intervalo"; factory: string | null; intervalo?: { from: string; to: string } }, agora: Date): Desempenho {
   const { from, to } = periodRange(filtro.periodo, agora, filtro.intervalo);
   const todasAsTarefas = tarefasDoOrca(db);
-  const vivas = todasAsTarefas.filter((t) => t.estado !== "canceled");
-  const doRecorte = filtro.factory === null ? vivas : tarefasDaFactory(db, vivas, filtro.factory);
   const { peloProjeto: dona, declaradas } = donasDe(db);
+  const doRecorte = recorteDaCoorte(todasAsTarefas, filtro.factory, (t) => factoryDaTarefa(t, dona));
   const fatos = lerFatos();
   const relogios = relogioPorTarefa(db, agora.getTime(), comecosDe(fatos.fatos));
-  const tarefasDe = ({ from, to }: { from: Date; to: Date }) =>
-    doRecorte.flatMap((t) => {
-      const r = relogios.get(t.numero);
-      if (!r || !(r.aberta || (r.fim >= from.getTime() && r.fim < to.getTime()))) return [];
+  // a factory de cada tarefa sai daqui, na mesma regra de `recorteDaCoorte`; a seleção por período é de tempo-coorte
+  const tarefasDe = (periodo: { from: Date; to: Date }) =>
+    membrosDaCoorte(doRecorte, relogios, periodo).map((t) => {
       const factory = factoryDaTarefa(t, dona);
-      return [{ numero: t.numero, titulo: t.titulo, factory: factory === SEM_FACTORY ? null : factory }];
+      return { numero: t.numero, titulo: t.titulo, factory: factory === SEM_FACTORY ? null : factory };
     });
   const doPeriodo = new Set(tarefasDe({ from, to }).map((t) => t.numero));
   const itens = itensDoOrca(db);

@@ -19,7 +19,8 @@ import { loadPrices, priceCall, type PriceTable } from "./pricing";
 import { papeisDoGrafo } from "./papeis";
 import { redact } from "./redact";
 import { execucoesDaTarefa, tarefasDoOrca, type Tarefa } from "./tarefas";
-import { desempenho } from "./desempenho";
+import { comecosDe, lerFatos, linhasDaCoorte, recorteDaCoorte } from "./tempo-coorte";
+import { relogioPorTarefa } from "./relogio";
 import { medidas } from "../lib/medidas";
 import type { Periodo } from "./dashboard";
 import type { Billing, Provider, Source, Tokens } from "./types";
@@ -852,24 +853,24 @@ export function runTree(db: Db, rootRunId: number, filtroTempo: { periodo: Perio
 }
 
 export type FiltroComparacaoTempo = { periodo: Periodo | "intervalo"; factory: string | null; intervalo?: { from: string; to: string } };
-const comparacoesCache = new WeakMap<Db, Map<string, TempoDoGrupo["comparacao"]>>();
 
-/** Mesma coorte que a aba Desempenho; cada tarefa contribui com o par produzido pela conta temporal compartilhada. */
+/**
+ * Mesma coorte que a aba Desempenho, pela seleção de tempo-coorte.ts (sem chamar `desempenho()`); cada tarefa contribui com o par
+ * produzido pela conta temporal compartilhada.
+ * Sem cache: cada chamada refaz a coorte. Caminho de volta, se a medida pedir: cache por banco, com limite e expiração, sem SUM(id).
+ */
 export function comparacaoTempo(db: Db, numero: number, filtro: FiltroComparacaoTempo = { periodo: "6meses", factory: null }): TempoDoGrupo["comparacao"] {
-  const assinatura = rows(db, "SELECT (SELECT count(*) FROM run) AS runs, (SELECT coalesce(sum(id), 0) FROM run) AS runCursor, (SELECT count(*) FROM usage) AS usos, (SELECT coalesce(sum(id), 0) FROM usage) AS usoCursor, (SELECT count(*) FROM event) AS eventos, (SELECT coalesce(sum(id), 0) FROM event) AS eventoCursor, (SELECT coalesce(length(value), 0) FROM meta WHERE key = 'orca') AS tarefas")[0];
-  const cacheKey = JSON.stringify([numero, filtro, assinatura, Math.floor(clock() / 60_000)]);
-  const cache = comparacoesCache.get(db) ?? new Map<string, TempoDoGrupo["comparacao"]>();
-  if (comparacoesCache.has(db) && cache.has(cacheKey)) return cache.get(cacheKey)!;
-  const referencia = tarefasDoOrca(db).find((t) => t.numero === numero);
-  if (!referencia) { cache.set(cacheKey, null); comparacoesCache.set(db, cache); return null; }
-  const factory = factoryDaTarefa(referencia, donasDe(db).peloProjeto);
+  const todas = tarefasDoOrca(db);
+  const referencia = todas.find((t) => t.numero === numero);
+  if (!referencia) return null;
+  const { peloProjeto: dona } = donasDe(db);
+  const factory = factoryDaTarefa(referencia, dona);
   const factoryFiltro = filtro.factory ?? (factory === SEM_FACTORY ? null : factory);
-  const resposta = desempenho(db, { ...filtro, factory: factoryFiltro }, new Date(clock()));
-  const candidatas = tarefasDoOrca(db);
-  const porNumero = new Map(candidatas.map((t) => [t.numero, t]));
-  const pares = resposta.tarefas.flatMap((linha) => {
-    const tarefa = porNumero.get(linha.tarefa);
-    if (!tarefa) return [];
+  const agora = new Date(clock());
+  const relogios = relogioPorTarefa(db, agora.getTime(), comecosDe(lerFatos().fatos));
+  const linhas = linhasDaCoorte(recorteDaCoorte(todas, factoryFiltro, (t) => factoryDaTarefa(t, dona)), relogios, periodRange(filtro.periodo, agora, filtro.intervalo), agora);
+  if (!linhas.some((l) => l.numero === numero)) return null;
+  const pares = linhas.flatMap((tarefa) => {
     const runsDaTarefa = tarefa.execucoes;
     if (!runsDaTarefa.length) return [];
     const fins = rows(db, `SELECT ended_at FROM run WHERE id IN (${marks(runsDaTarefa)})`, ...runsDaTarefa);
@@ -878,18 +879,14 @@ export function comparacaoTempo(db: Db, numero: number, filtro: FiltroComparacao
     const tempo = tempoDoGrupo(trechosDasExecucoes(db, runsDaTarefa), { inicio: null, fim }, vidasDasExecucoes(db, runsDaTarefa, clock()), perguntasDasExecucoes(db, runsDaTarefa));
     return tempo.trabalhoMs !== null && tempo.trabalhoMs > 0 && tempo.esperaMs !== null ? [{ trabalhoMs: tempo.trabalhoMs, esperaMs: tempo.esperaMs }] : [];
   });
-  if (!resposta.tarefas.some((l) => l.tarefa === numero)) { cache.set(cacheKey, null); comparacoesCache.set(db, cache); return null; }
-  if (pares.length < 8) { cache.set(cacheKey, null); comparacoesCache.set(db, cache); return null; }
+  if (pares.length < 8) return null;
   const trabalho = medidas(pares.map((p) => p.trabalhoMs));
   const espera = medidas(pares.map((p) => p.esperaMs));
-  if (!trabalho || !espera) { cache.set(cacheKey, null); comparacoesCache.set(db, cache); return null; }
+  if (!trabalho || !espera) return null;
   const url = new URLSearchParams({ periodo: filtro.periodo });
   if (filtro.periodo === "intervalo" && filtro.intervalo) { url.set("from", filtro.intervalo.from); url.set("to", filtro.intervalo.to); }
   if (factoryFiltro) url.set("factory", factoryFiltro);
-  const resultado = { casos: pares.length, mediana: { trabalhoMs: trabalho.mediana, esperaMs: espera.mediana }, p90: trabalho.p90 === null || espera.p90 === null ? null : { trabalhoMs: trabalho.p90, esperaMs: espera.p90 }, p99: trabalho.p99 === null || espera.p99 === null ? null : { trabalhoMs: trabalho.p99, esperaMs: espera.p99 }, href: `/desempenho?${url.toString()}` };
-  cache.set(cacheKey, resultado);
-  comparacoesCache.set(db, cache);
-  return resultado;
+  return { casos: pares.length, mediana: { trabalhoMs: trabalho.mediana, esperaMs: espera.mediana }, p90: trabalho.p90 === null || espera.p90 === null ? null : { trabalhoMs: trabalho.p90, esperaMs: espera.p90 }, p99: trabalho.p99 === null || espera.p99 === null ? null : { trabalhoMs: trabalho.p99, esperaMs: espera.p99 }, href: `/desempenho?${url.toString()}` };
 }
 
 /**
