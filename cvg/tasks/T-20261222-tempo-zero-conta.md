@@ -42,9 +42,10 @@ tests:
     - tests/unit/tempo-zero.spec.ts
     - tests/unit/agile-arvore.spec.ts
     - tests/unit/tempo-real-dados359.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Otávio
+signed_off_at: 2026-12-27T12:50:08Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:f7a10f4c3ecbb871518f1a810f4f24aec98d806c2b45f261707b7fba78324e10
 ---
 Papel: worker Conta | especialista-dados-ts.
 
