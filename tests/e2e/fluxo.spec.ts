@@ -2,7 +2,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./app";
 
-const IDS = ["pedido", "spec", "aprova", "plano", "implementa", "verifica", "evidencia", "pr", "release", "retorno"];
+const IDS = ["pedido", "spec", "aprova", "plano", "implementa", "verifica", "evidencia", "pr", "release", "retorno", "supervisor"];
 const SEM_FONTE = ["spec", "aprova", "plano"];
 const item = (n: number, over: Record<string, unknown> = {}) => ({ texto: `Loja Aurora ${n}`, href: `/tarefas/${n}`, worker: null, especialista: null, desde: null, ...over });
 const etapas = (n: Record<string, unknown[]>, parciais: string[] = []) => Object.fromEntries(IDS.map((id) => [id, SEM_FONTE.includes(id) ? { n: null, parcial: false, itens: [] } : { n: (n[id] ?? []).length, parcial: parciais.includes(id), itens: n[id] ?? [] }]));

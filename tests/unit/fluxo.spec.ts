@@ -91,7 +91,8 @@ describe("r1-fluxo", () => {
     ].join("\n") + "\n");
     const f = fluxo(db, "semana", AGORA, { factory: null });
     expect(f.registro).toBe("lido");
-    expect(numeros(f)).toEqual({ pedido: 2, spec: null, aprova: null, plano: null, implementa: 2, verifica: 1, evidencia: 1, pr: 1, release: 1, retorno: 2 });
+    // a tarefa em andamento (7) tem passos de escrever, conferir e testar: conta uma vez, em implementa (a primeira etapa com passo)
+    expect(numeros(f)).toEqual({ pedido: 2, spec: null, aprova: null, plano: null, implementa: 1, verifica: 0, evidencia: 0, pr: 0, release: 1, retorno: 2, supervisor: 0 });
     for (const [id, e] of Object.entries<any>(f.etapas)) {
       expect(e.itens.length, id).toBe(e.n ?? 0);
       expect(e.parcial, id).toBe(false);

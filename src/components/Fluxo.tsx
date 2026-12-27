@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentProps, type CSSProperties } from "react";
 import { t, type Chave } from "@/lib/idioma";
 import type { Etapa, IdEtapa, RespostaFluxo } from "@/lib/fluxo";
 import { estadoNaEtapa, ETAPAS_DO_PERCURSO, horaDeSaoPaulo, ligacaoProvada, trajeto, type EstadoNaEtapa, type PassoDaPergunta, type PercursoDoMapa } from "@/lib/percurso";
@@ -72,9 +72,9 @@ const FICHAS: Ficha[] = [
   { id: "spec", cor: "agente", x0: 351, x1: 509, y: 116, icone: "folha", nome: "Spec", sub: "rascunha e pergunta", unidade: ["spec em análise", "specs em análise"] },
   { id: "aprova", cor: "humano", x0: 479, x1: 640, y: 13, icone: "visto", nome: "Aprova a spec", sub: "humano decide", unidade: ["esperando", "esperando"] },
   { id: "plano", cor: "agente", x0: 630, x1: 748, y: 116, icone: "lista", nome: "Plano", sub: "em passos" },
-  { id: "implementa", cor: "agente", x0: 770, x1: 920, y: 116, icone: "codigo", nome: "Implementa", sub: "com o acesso dado", unidade: ["worker no laço", "workers no laço"] },
+  { id: "implementa", cor: "agente", x0: 770, x1: 920, y: 116, icone: "codigo", nome: "Implementa", sub: "com o acesso dado", unidade: ["tarefa no laço", "tarefas no laço"] },
   { id: "verifica", cor: "agente", x0: 941, x1: 1067, y: 116, icone: "visto", nome: "Verifica", sub: "ponta a ponta", unidade: ["conferindo", "conferindo"] },
-  { id: "evidencia", cor: "gate", x0: 905, x1: 1103, y: 220, icone: "escudo", nome: "Evidência", sub: "testes · juiz · risco do PR", unidade: ["teste rodando", "testes rodando"] },
+  { id: "evidencia", cor: "gate", x0: 905, x1: 1103, y: 220, icone: "escudo", nome: "Evidência", sub: "testes · juiz · risco do PR", unidade: ["tarefa em teste", "tarefas em teste"] },
   { id: "pr", cor: "humano", x0: 1120, x1: 1292, y: 13, icone: "pessoa", nome: "Pull request", sub: "decide com a evidência", unidade: ["entregando", "entregando"] },
   { id: "release", cor: "gate", x0: 1139, x1: 1292, y: 324, cheia: true, icone: "foguete", nome: "Release", sub: "fim do cycle time", unidade: ["no período", "no período"] },
 ];
@@ -236,6 +236,30 @@ function Lista({ id, nome, etapa, fechar, siglas, percurso }: { siglas: Chaves; 
   );
 }
 
+/** A faixa do SUPERVISOR: o botão que abre a lista e, ao lado, cada tarefa que está com ele, como link para a página dela. Os links ficam fora do botão. */
+export function FaixaSupervisor({ etapa, siglas, botao }: { etapa: Etapa; siglas: Chaves; botao: ComponentProps<"button"> }) {
+  return (
+    <div className="fluxo-supervisor">
+      <button {...botao} className="fluxo-supervisor-abre">
+        <strong>{t("Com o SUPERVISOR")}</strong>
+        <span className="fluxo-sub">{t("em andamento, sem passo gravado que diga a fase")}</span>
+        <Numero etapa={etapa} unidade={["tarefa", "tarefas"]} />
+      </button>
+      {etapa.itens.map((item, i) => {
+        if (!item.href) return null;
+        const numero = item.href.match(/^\/tarefas\/(\d+)/)?.[1];
+        const texto = numero ? (siglas[numero] ?? numero) : item.texto;
+        const rotulo = `${texto}: ${item.texto}`;
+        return (
+          <a key={i} className="fluxo-supervisor-tarefa" href={item.href} aria-label={rotulo} title={rotulo}>
+            {texto}
+          </a>
+        );
+      })}
+    </div>
+  );
+}
+
 /** O fluxo da Factory ao vivo: as raias, as etapas com o que há em cada uma e a lista da etapa escolhida. Com `percurso`, mostra por onde a pergunta passou. */
 export function Fluxo({ factory, percurso }: { factory?: string; percurso?: PercursoDoMapa }) {
   const passos = percurso?.passos ?? [];
@@ -356,7 +380,7 @@ export function Fluxo({ factory, percurso }: { factory?: string; percurso?: Perc
     "aria-controls": idLista,
     onClick: () => setAberta(aberta === id ? null : id),
   });
-  const nomeDaEtapa = (id: IdEtapa) => t(FICHAS.find((f) => f.id === id)?.nome ?? "Lições");
+  const nomeDaEtapa = (id: IdEtapa) => t(id === "supervisor" ? "Com o SUPERVISOR" : (FICHAS.find((f) => f.id === id)?.nome ?? "Lições"));
   // no celular o percurso fica em pé: a ordem põe cada ligação e o balão logo depois da sua caixa (só no percurso)
   const ordem = (n: number): CSSProperties => (percurso ? { order: n } : {});
 
@@ -372,6 +396,10 @@ export function Fluxo({ factory, percurso }: { factory?: string; percurso?: Perc
   } else {
     desenho = (
       <>
+        {/* a tarefa em andamento sem passo que diga a fase: fica fora do mapa, entre o cabeçalho e ele */}
+        {!percurso && (
+          <FaixaSupervisor etapa={etapas.supervisor} siglas={siglas} botao={botao("supervisor")} />
+        )}
         <div className="fluxo-rola">
           <div className="fluxo-palco">
             {RAIAS.map((r) => (
