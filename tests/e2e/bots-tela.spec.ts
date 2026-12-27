@@ -95,7 +95,7 @@ test("BTL-2: factory e período vêm da faixa, como nas outras abas, e a pílula
 
 test("BTL-3: tabela em 1248 e 984; abaixo de 900 vira cartões; nunca rola de lado nem corta nome", async ({ browser, start }) => {
   const app = await start();
-  for (const [largura, altura, cor, forma] of [[1248, 790, "dark", "table-row"], [984, 662, "light", "table-row"], [899, 700, "dark", "cartao"], [390, 800, "light", "cartao"]] as const) {
+  for (const [largura, altura, cor, forma] of [[1248, 790, "dark", "table-row"], [984, 662, "light", "table-row"], [899, 700, "dark", "cartao"], [390, 800, "light", "cartao"], [390, 600, "light", "cartao"]] as const) {
     const contexto = await browser.newContext({ viewport: { width: largura, height: altura }, colorScheme: cor });
     const page = await contexto.newPage();
     await mocka(page);
@@ -109,11 +109,17 @@ test("BTL-3: tabela em 1248 e 984; abaixo de 900 vira cartões; nunca rola de la
       [raiz, ...raiz.querySelectorAll("*")].filter((e) => !e.closest(".sr-only, thead") && (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX !== "visible")).map((e) => e.className),
     );
     expect(cortados, `${largura}: nada escondido de lado`).toEqual([]);
-    // o menu com cinco páginas cabe na janela
+    // o menu com oito páginas cabe na janela
     await page.locator("header.top nav .mais").click();
     await expect(page.locator("#mais-paginas")).toBeVisible();
     const cartao = (await page.locator("#mais-paginas").boundingBox())!;
+    expect(cartao.y, `${largura}: topo do menu na janela`).toBeGreaterThanOrEqual(0);
     expect(cartao.y + cartao.height, `${largura}: o cartão do menu cabe`).toBeLessThanOrEqual(altura);
+    const ultimo = page.locator("#mais-paginas > a").last();
+    await ultimo.focus();
+    await expect(ultimo).toBeFocused();
+    await expect(ultimo).toBeInViewport({ ratio: 1 });
+    expect((await ultimo.boundingBox())!.height).toBeGreaterThanOrEqual(64);
     await contexto.close();
   }
 });

@@ -111,7 +111,7 @@ test("LT-3: as partes da faixa abrem as horas; \"tempo só aberto\" não tem lin
   await expect(rodape(page)).toContainText(/Total: (<\s?1|[\d.,]+) h/);
 });
 
-test("LT-4: \"Ver a fonte\" está em todo número com lista e é irmão do link, nunca filho dele (B-3)", async ({ page, start }) => {
+test("LT-4: Tempo dos agentes tem uma fonte geral fora dos links dos números", async ({ page, start }) => {
   const app = await comFactories(start);
   await page.goto(app.url("/?periodo=mes"));
   await expect(numero(page, "execucoes")).toHaveText(/\d/);
@@ -120,10 +120,14 @@ test("LT-4: \"Ver a fonte\" está em todo número com lista e é irmão do link,
     await expect(botao, `${id}: Ver a fonte`).toBeVisible();
     expect(await botao.evaluate((e) => e.closest("a") === null), `${id}: o botão não está dentro do link`).toBe(true);
   }
+  // Pedido de 27/12, Revisão 2, notas linha 37: a fonte fica no cartão, fora dos números.
+  const faixa = page.getByTestId("tempos-faixa");
+  const fonte = faixa.getByRole("link", { name: "Ver a fonte", exact: true });
+  await expect(fonte).toBeVisible();
+  await expect(fonte).toHaveAttribute("href", /\/lista\/horas\?.*parte=agentes.*periodo=mes/);
   for (const id of ["agentes", "bots", "aberto"] as const) {
-    const botao = bloco(page, id).getByTestId("ver-fonte");
-    await expect(botao, `${id}: Ver a fonte`).toBeVisible();
-    expect(await botao.evaluate((e) => e.closest("a") === null), `${id}: o botão não está dentro do link`).toBe(true);
+    await expect(bloco(page, id).getByTestId("ver-fonte")).toHaveCount(0);
+    await expect(bloco(page, id).getByRole("link", { name: "Ver a fonte", exact: true })).toHaveCount(0);
   }
   await cartao(page, "custo").getByTestId("ver-fonte").click();
   await expect(page.getByTestId("provenance")).toContainText("Regra: Equivalente em API");
