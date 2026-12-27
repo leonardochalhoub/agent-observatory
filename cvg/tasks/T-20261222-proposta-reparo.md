@@ -5,7 +5,7 @@ titulo: "reparo da proposta"
 status: ready
 format_version: 3
 profile: standard
-effort: XS
+effort: S
 budget_iterations: 5
 agent: any
 parent: (none)
@@ -95,7 +95,7 @@ success_criteria:
     expected_duration_sec: 120
 retry_policy:
   max_iterations: 1
-  circuit_breaker_no_progress: 2
+  circuit_breaker_no_progress: 1
   on_terminal_failure: park_with_context
 agent_contract:
   version: 2
