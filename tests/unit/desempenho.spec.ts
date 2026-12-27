@@ -44,6 +44,24 @@ function monta(cena: Record<number, Relogio>, fatos: Record<string, unknown>[] =
 const linha = (r: ReturnType<typeof monta>, n: number) => r.tarefas.find((t) => t.tarefa === n)!;
 
 describe("montaDesempenho", () => {
+  test("D-P0: lição sintética é limpa antes de sair da resposta", () => {
+    const marcador = "PASSWORD=MARCADOR-PUBLICO-FICTICIO";
+    const r = monta({ 1: trabalho(120) }, [fato("licao", 1, { causa: "parada", licao: `Revisar ${marcador}`, onde: "pasta fictícia" })]);
+    const texto = JSON.stringify(linha(r, 1).licao);
+    expect(texto).not.toContain(marcador);
+    expect(texto).toContain("[REDIGIDO:");
+  });
+
+  test("D-P0: a limpeza preserva duas lições distintas que ganham o mesmo rótulo", () => {
+    const marcadores = ["PASSWORD=MARCADOR-A-FICTICIO", "PASSWORD=MARCADOR-B-FICTICIO"];
+    const fatos = marcadores.map((marcador, i) =>
+      fato("licao", i + 1, { causa: "parada", licao: `Revisar ${marcador}`, onde: "skills/horta" }, 500 + i));
+    const r = monta({ 1: trabalho(120), 2: trabalho(120) }, fatos);
+    expect(r.licoes).toHaveLength(2);
+    for (const licao of r.licoes) expect(licao.licao).toContain("[REDIGIDO:");
+    for (const marcador of marcadores) expect(JSON.stringify(r.licoes)).not.toContain(marcador);
+  });
+
   test("D-1 os dois exemplos do dono: 4 h e 3 h 45 fica dentro; 5 min e 2 h é muito acima", () => {
     const r = monta({ 1: trabalho(225), 2: trabalho(120) }, [estimativa(1, 240), estimativa(2, 5)]);
     expect(linha(r, 1)).toMatchObject({ previstoMin: 240, realMin: 225, resultado: "dentro", causas: [], semExplicacaoMin: null });

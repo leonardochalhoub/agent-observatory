@@ -119,11 +119,11 @@ Os seus números serão outros. `ignoradas` são linhas que o painel não entend
 | `No such built-in module: node:sqlite` | O Node é antigo. Atualize |
 | Tudo zero | As pastas não têm sessões ou o caminho está errado. Confira `claude_projects` e `codex_roots` na seção Usar outras pastas |
 
-💡 **Quer ver o painel cheio sem usar os seus dados?** Gere as sessões inventadas numa pasta nova e leia só elas. No passo 5, repita `OBS_CONFIG` e `OBS_DB` na frente do comando.
+💡 **Quer ver o painel cheio sem usar os seus dados?** Gere as sessões inventadas numa pasta nova e leia só elas. No passo 5, repita `OBS_CONFIG`, `OBS_DB` e `OBS_AGILE` na frente do comando.
 
 ```bash
 npx tsx tests/fixtures/make.ts /tmp/loja-aurora
-OBS_CONFIG=/tmp/loja-aurora/observatory.json OBS_DB=/tmp/loja-aurora/obs.db npm run ingest
+OBS_CONFIG=/tmp/loja-aurora/observatory.json OBS_DB=/tmp/loja-aurora/obs.db OBS_AGILE=/tmp/loja-aurora/agile npm run ingest
 ```
 
 ### 4. Compilar 🧱
