@@ -3,7 +3,7 @@
 import { expect, test } from "./app";
 import { abreTelaEm } from "./idioma-tela";
 
-test("lista Agentes mostra nome comprovado e tipo de sessão quando não há prova de nome", async ({ browser, start }) => {
+test("lista Agentes mantém identidade legível em 1272 e 390 nos três idiomas", async ({ browser, start }) => {
   const app = await start();
   const textos = {
     pt: { heading: "Agentes", agente: "Agente", tarefa: "Tarefa", ausente: "Sem nome registrado", sessao: "Conversa solta" },
@@ -23,7 +23,7 @@ test("lista Agentes mostra nome comprovado e tipo de sessão quando não há pro
               data: "2026-12-01T12:00:00.000Z",
               custo: 1250000000,
               sessaoId: "sessao-fixture-388-a",
-              nome: "Clara Exemplo",
+              nome: "Clara Exemplo Uma Identidade Deliberadamente Comprida Para Testar a Coluna",
               origem: "mensagem",
               motivoNome: null,
               tituloTarefa: "Título inventado da tarefa Aurora",
@@ -67,17 +67,27 @@ test("lista Agentes mostra nome comprovado e tipo de sessão quando não há pro
     const cabecalhos = lista.locator("thead th");
     await expect(cabecalhos).toContainText([textos[idioma].agente, textos[idioma].tarefa]);
     const linhaRegistrada = lista.locator("tbody tr").filter({ hasText: "Clara Exemplo" });
-    await expect(linhaRegistrada.locator("td").nth(0)).toContainText("Clara Exemplo");
-    await expect(linhaRegistrada.locator("td").nth(0)).not.toContainText("Título inventado da tarefa Aurora");
+    const celulaAgente = linhaRegistrada.locator("td").nth(0);
+    await expect(celulaAgente).toContainText("Clara Exemplo Uma Identidade Deliberadamente Comprida Para Testar a Coluna");
+    await expect(celulaAgente).not.toContainText("Título inventado da tarefa Aurora");
     await expect(linhaRegistrada.locator("td").nth(1)).toContainText("Título inventado da tarefa Aurora");
     await expect(linhaRegistrada).toContainText("gpt-fixture");
     await expect(linhaRegistrada.locator("strong")).toContainText("gpt-fixture");
     await expect(linhaRegistrada).toContainText("high");
+    const linhas = await celulaAgente.evaluate((e) => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map((x) => Math.round(x.bottom))).size; });
+    expect(linhas, `${idioma}: célula Agente em até duas linhas`).toBeLessThanOrEqual(2);
+    const nomeLongo = "Clara Exemplo Uma Identidade Deliberadamente Comprida Para Testar a Coluna";
+    expect((await celulaAgente.innerText()).split(nomeLongo).length - 1).toBe(1);
+    await expect(celulaAgente).toContainText("worker · test-generator");
     const linhaAusente = lista.locator("tbody tr").filter({ hasText: "Outro título inventado" });
     await expect(linhaAusente.locator("td").nth(0)).toContainText(textos[idioma].ausente);
     await expect(linhaAusente.locator("td").nth(0)).not.toContainText("Outro título inventado");
     await expect(linhaAusente.locator("td").nth(1)).toContainText("Outro título inventado");
     await expect(linhaAusente).toContainText(textos[idioma].sessao);
+    await expect(linhaAusente.locator("td").nth(0)).not.toContainText("linha inicial ausente");
+    await page.setViewportSize({ width: 390, height: 780 });
+    await expect.poll(() => lista.locator("table").evaluate((e) => e.scrollWidth > e.clientWidth)).toBe(true);
+    await expect(celulaAgente).toBeVisible();
     await page.context().close();
   }
 });
