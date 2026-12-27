@@ -32,6 +32,72 @@ function tresFalso(periodo = "semana", muda: Record<string, unknown> = {}) {
   });
 }
 
+// Fixtures compartilhadas de TD-2 e TD-7; os valores crus seguem TABELA-TD.md.
+const HORAS_TD = {
+  dia: [1.2, 0.6, 2.55, 0.35],
+  semana: [2.4, 1.2, 5.1, 0.7],
+  mes: [3.6, 1.8, 7.65, 1.05],
+  intervalo: [4.8, 2.4, 10.2, 1.4],
+} as const;
+const NUSD_TD = {
+  dia: [12_000_000, 6_000_000, 25_500_000, 3_500_000],
+  semana: [24_000_000, 12_000_000, 51_000_000, 7_000_000],
+  mes: [36_000_000, 18_000_000, 76_500_000, 10_500_000],
+  intervalo: [48_000_000, 24_000_000, 102_000_000, 14_000_000],
+} as const;
+const EXIBIDO_TD = {
+  dia: [1, 1, 3, 0], semana: [2, 1, 5, 1], mes: [3, 2, 8, 1], intervalo: [5, 2, 10, 2],
+} as const;
+function tresTemposDaTabela(periodo = "semana", muda: Record<string, unknown> = {}) {
+  const chave = (periodo in HORAS_TD ? periodo : "semana") as keyof typeof HORAS_TD;
+  const h = HORAS_TD[chave], n = NUSD_TD[chave], exibido = EXIBIDO_TD[chave];
+  const origem = (horas: number, horasExibidas: number, centavosExibidos: number | null, execucoes = 1, cobertura = "com-dados") => ({
+    ms: horas * HORA, horas: horasExibidas, custoCentavos: centavosExibidos,
+    semPreco: [], execucoes, cobertura: { estado: cobertura },
+  });
+  const aAg = origem(h[0], exibido[0], exibido[0]);
+  const aConv = origem(h[1], exibido[1], exibido[1]);
+  const bAg = origem(h[2], exibido[2], exibido[2]);
+  const s = origem(h[3], exibido[3], exibido[3], 1, "sem-vinculo");
+  const soma = (...xs: number[]) => xs.reduce((x, y) => x + y, 0);
+  const custo = (...xs: number[]) => xs.reduce((x, y) => x + y, 0);
+  const factory = (ag: ReturnType<typeof origem>, conv: ReturnType<typeof origem>, agN: number, convN: number, aberto: number) => {
+    const trabalho = ag.ms + conv.ms;
+    const totalN = custo(agN, convN);
+    return {
+      custo: { nanoUsd: totalN, antes: null, semPreco: 0, modelosSemPreco: [] },
+      execucoes: { total: 1, antes: null }, tempo: { ms: trabalho + aberto * HORA, antes: null },
+      aceite: { aceitas: 0, total: 0, antes: null }, trabalho: { ms: trabalho },
+      origens: { agentes: ag, conversasVinculadas: conv, semVinculo: origem(0, 0, null, 0, "zero"),
+        total: origem((ag.ms + conv.ms) / HORA, ag.horas + conv.horas, (ag.custoCentavos ?? 0) + (conv.custoCentavos ?? 0)) },
+    };
+  };
+  const agentesN = n[0] + n[2], convN = n[1], semN = n[3], totalN = agentesN + convN + semN;
+  const trabalho = soma(...h);
+  const base = dashboardFalso(periodo, {
+    tempo: { ms: trabalho * HORA + 6 * HORA, antes: null }, trabalho: { ms: trabalho * HORA },
+    custo: { nanoUsd: totalN, antes: null, semPreco: 0, modelosSemPreco: [] },
+    origens: {
+      agentes: origem(h[0] + h[2], exibido[0] + exibido[2], exibido[0] + exibido[2]),
+      conversasVinculadas: origem(h[1], exibido[1], exibido[1]),
+      semVinculo: origem(h[3], exibido[3], exibido[3]),
+      total: origem(trabalho, exibido.reduce((a, b) => a + b, 0), exibido.reduce((a, b) => a + b, 0)),
+    },
+    porFactory: {
+      "fa-loja": factory(aAg, aConv, n[0], n[1], 1),
+      "fa-atelie": factory(bAg, origem(0, 0, null, 0, "zero"), n[2], 0, 2),
+      "sem-factory": {
+        custo: { nanoUsd: n[3], antes: null, semPreco: 0, modelosSemPreco: [] },
+        execucoes: { total: 1, antes: null }, tempo: { ms: h[3] * HORA + 3 * HORA, antes: null },
+        aceite: { aceitas: 0, total: 0, antes: null }, trabalho: { ms: h[3] * HORA },
+        origens: { agentes: origem(0, 0, null, 0, "zero"), conversasVinculadas: origem(0, 0, null, 0, "zero"),
+          semVinculo: s, total: s },
+      },
+    },
+  });
+  return { ...base, ...muda };
+}
+
 const faixa = (page: Page) => page.getByTestId("tempos-faixa");
 const titulo = (page: Page) => faixa(page).getByRole("heading", { level: 2 });
 const bloco = (page: Page, id: "agentes" | "conversas" | "semVinculo" | "total" | "aberto") => page.getByTestId(`tempo-${id}`);
@@ -103,64 +169,89 @@ test("TD-1 A-1 sem factory agentes + conversa sem vínculo fecham em horas e cen
   expect(cortados, "nada cortado na faixa").toEqual([]);
 });
 
-test("TD-2 A-2 custo de conversa, sem preço e troca de período preservam parcelas; centavos e horas reconciliam (A-2, B-3, B-4, B-5)", async ({ page, start }) => {
+test("TD-2 A-1 percorre os quatro períodos e mantém o custo da conversa sem preço (A-1, A-2, B-3, B-4, B-5)", async ({ page, start }) => {
   const app = await start();
-  const c = await cena(page, { dashboard: (p) => tresFalso(p) });
+  const c = await cena(page, { dashboard: (p) => tresTemposDaTabela(p) });
   await page.setViewportSize({ width: 1272, height: 649 });
   await page.goto(app.url("/"));
-  await expect(nome(page, "conversas")).toContainText("US$ 2,00");
-  await explica(page).click();
-  // 2.000.000.000 nano-dólares = US$ 2,00: o valor vem da resposta, na explicação
-  await expect(explicacao(page)).toContainText("Custa ≈ US$ 2,00;");
-  await page.keyboard.press("Escape");
-  // custo que não se calcula: o rótulo diz "custo não calculado", a horas continuam (10 h) e o aviso do canto leva o modelo
+  // A-1: cada recorte usa as horas e os centavos da tabela; total arredondado fecha com as parcelas exibidas.
+  const recortes = [
+    { periodo: "dia", partes: [1, 1, 3, 0], centavos: [1, 1, 3, 0], soma: 5 },
+    { periodo: "semana", partes: [2, 1, 5, 1], centavos: [2, 1, 5, 1], soma: 9 },
+    { periodo: "mes", partes: [3, 2, 8, 1], centavos: [3, 2, 8, 1], soma: 14 },
+    { periodo: "intervalo", partes: [5, 2, 10, 2], centavos: [5, 2, 10, 2], soma: 19 },
+  ] as const;
+  const confere = async ({ partes, centavos, soma }: (typeof recortes)[number]) => {
+    await expect(numero(page, "agentes")).toHaveText(String(partes[0] + partes[2]));
+    await expect(numero(page, "conversas")).toHaveText(String(partes[1] + partes[3]));
+    await expect(numero(page, "semVinculo")).toHaveText(String(partes[3]));
+    await expect(numero(page, "total")).toHaveText(String(soma));
+    const usd = (n: number) => `US$ 0,${String(n).padStart(2, "0")}`;
+    await expect(nome(page, "agentes")).toContainText(usd(centavos[0] + centavos[2]));
+    await expect(nome(page, "conversas")).toContainText(usd(centavos[1] + centavos[3]));
+    await expect(nome(page, "semVinculo")).toContainText(usd(centavos[3]));
+    await expect(nome(page, "total")).toContainText(usd(centavos.reduce((a, b) => a + b, 0)));
+  };
+  await confere(recortes[1]);
+  await page.getByTestId("periodo-dia").click();
+  await confere(recortes[0]);
+  await page.getByTestId("periodo-semana").click();
+  await confere(recortes[1]);
+  await page.getByTestId("periodo-mes").click();
+  await confere(recortes[2]);
+  await page.getByTestId("periodo-intervalo").click();
+  const intervalo = page.getByRole("dialog", { name: "Personalizado", exact: true });
+  await intervalo.getByLabel("De", { exact: true }).fill("01/12/2026");
+  await intervalo.getByLabel("Até", { exact: true }).fill("05/12/2026");
+  await intervalo.getByRole("button", { name: "Aplicar", exact: true }).click();
+  await confere(recortes[3]);
+
+  // Semana sem preço na conversa ligada a A; modelo fictício no custo indisponível, com horas preservadas.
   c.dashboard = (p) => {
-    const base = tresFalso(p) as any;
-    const semFactory = base.porFactory["sem-factory"];
+    const base = tresTemposDaTabela(p) as any;
     const origens = base.origens;
-    return tresFalso(p, {
-      custo: { nanoUsd: null, antes: null, semPreco: 1, modelosSemPreco: ["modelo-novo-9"] },
+    const modelo = "modelo-ficticio-sem-preco";
+    const conversaA = { ...base.porFactory["fa-loja"].origens.conversasVinculadas, custoCentavos: null, semPreco: [modelo] };
+    return tresTemposDaTabela(p, {
+      custo: { nanoUsd: null, antes: null, semPreco: 1, modelosSemPreco: [modelo] },
       origens: {
         ...origens,
-        semVinculo: { ...origens.semVinculo, semPreco: ["modelo-novo-9"], custoCentavos: null },
-        total: { ...origens.total, semPreco: ["modelo-novo-9"], custoCentavos: null },
+        conversasVinculadas: { ...origens.conversasVinculadas, custoCentavos: null, semPreco: [modelo] },
+        total: { ...origens.total, custoCentavos: null, semPreco: [modelo] },
       },
       porFactory: {
-        "fa-loja": base.porFactory["fa-loja"],
-        "sem-factory": {
-          ...semFactory,
-          custo: { nanoUsd: null, antes: null, semPreco: 1, modelosSemPreco: ["modelo-novo-9"] },
-          trabalho: { ms: 40 * HORA },
-        },
+        ...base.porFactory,
+        "fa-loja": { ...base.porFactory["fa-loja"],
+          custo: { nanoUsd: null, antes: null, semPreco: 1, modelosSemPreco: [modelo] },
+          origens: { ...base.porFactory["fa-loja"].origens, conversasVinculadas: conversaA,
+            total: { ...base.porFactory["fa-loja"].origens.total, custoCentavos: null, semPreco: [modelo] } } },
       },
-      trabalho: { ms: 586 * HORA },
     });
   };
-  await page.reload();
+  await page.goto(app.url("/?periodo=semana"));
   await expect(nome(page, "conversas")).toContainText("custo não calculado");
-  await expect(numero(page, "conversas")).toHaveText("40");
+  await expect(numero(page, "conversas")).toHaveText("2");
+  await expect(numero(page, "semVinculo")).toHaveText("1");
+  await expect(numero(page, "total")).toHaveText("9");
+  await expect(nome(page, "agentes")).toContainText("US$ 0,07");
+  await expect(nome(page, "semVinculo")).toContainText("US$ 0,01");
+  await expect(nome(page, "conversas")).toContainText("custo não calculado");
+  await expect(nome(page, "total")).toContainText("custo não calculado");
   await explica(page).click();
   await expect(explicacao(page)).toContainText("Custo não calculado.");
   await page.keyboard.press("Escape");
-  await expect(page.getByTestId("aviso-canto")).toContainText("modelo-novo-9");
-  // mês: origens mudam com as medidas e o custo sem preço continua nulo no total.
-  const mesBase = tresFalso("mes") as any;
-  const mes = {
-    trabalho: { ms: 120 * HORA },
-    origens: {
-      agentes: { ...mesBase.origens.agentes, ms: 100 * HORA, horas: 100 },
-      conversasVinculadas: { ...mesBase.origens.conversasVinculadas, ms: 20 * HORA, horas: 20 },
-      semVinculo: { ...mesBase.origens.semVinculo, ms: 0, horas: 0, execucoes: 0, semPreco: [] },
-      total: { ...mesBase.origens.total, ms: 120 * HORA, horas: 120, custoCentavos: null, semPreco: ["modelo-novo-9"] },
-    },
-    porFactory: { ...mesBase.porFactory, "sem-factory": { ...mesBase.porFactory["sem-factory"], trabalho: { ms: 0 } } },
-  };
-  c.dashboard = (p) => (p === "mes" ? tresFalso("mes", mes) : tresFalso(p));
-  await page.getByTestId("periodo-mes").click();
-  await expect(titulo(page)).toContainText("Tempo dos agentes");
-  await expect(numero(page, "agentes")).toHaveText("120");
-  await expect(numero(page, "conversas")).toHaveText("–");
-  await expect(numero(page, "aberto")).toHaveText("0");
+  await expect(page.getByTestId("aviso-canto")).toContainText("modelo-ficticio-sem-preco");
+  await expect(nome(page, "conversas")).toContainText("custo não calculado");
+  await page.goto(app.url("/?factory=fa-loja&periodo=semana"));
+  await expect(numero(page, "agentes")).toHaveText("2");
+  await expect(numero(page, "conversas")).toHaveText("1");
+  await expect(numero(page, "total")).toHaveText("3");
+  await expect(nome(page, "agentes")).toContainText("US$ 0,02");
+  await expect(nome(page, "conversas")).toContainText("custo não calculado");
+  await expect(nome(page, "total")).toContainText("custo não calculado");
+  await page.goto(app.url("/?factory=fa-atelie&periodo=semana"));
+  await expect(numero(page, "agentes")).toHaveText("5");
+  await expect(nome(page, "agentes")).toContainText("US$ 0,05");
 });
 
 test("TD-3 A-3 factory separa conversa ligada, zero real, sem vínculo global, período vazio e conversa sem preço (A-3, B-2, B-3)", async ({ page, start }) => {
@@ -198,7 +289,7 @@ test("TD-3 A-3 factory separa conversa ligada, zero real, sem vínculo global, p
   }, porFactory: { "fa-loja": semDadosFactory(semDadosBase.porFactory["fa-loja"]), "sem-factory": semDadosFactory(semDadosBase.porFactory["sem-factory"]) } });
   await page.reload();
   await expect(titulo(page)).toContainText("Tempo dos agentes");
-  await expect(numero(page, "agentes")).toHaveText("0");
+  await expect(numero(page, "agentes")).toHaveText("sem dado");
   await expect(page.getByTestId("indicadores").getByRole("heading", { level: 2 })).toHaveCount(4);
   // legado: a resposta antiga, sem `trabalho` nem nas factories.
   const semTrabalho = (x: any) => { const { trabalho: _t, ...resto } = x; return resto; };
@@ -348,35 +439,38 @@ test("TD-6 A-4 espanhol e inglês traduzem parcelas e preservam contraste (A-4, 
 
 test("TD-7 A-2 horas fracionárias de duas factories reconciliam com total e sem vínculo", async ({ page, start }) => {
   const app = await start();
-  const c = await cena(page, { dashboard: (p) => tresFalso(p) });
+  await cena(page, { dashboard: (p) => tresTemposDaTabela(p) });
   await page.setViewportSize({ width: 1272, height: 649 });
-  const inicial = tresFalso() as any;
-  c.dashboard = (p) => tresFalso(p, {
-    trabalho: { ms: 5.4 * HORA },
-    porFactory: {
-      "fa-loja": { ...inicial.porFactory["fa-loja"], trabalho: { ms: 1.4 * HORA } },
-      "sem-factory": { ...inicial.porFactory["sem-factory"], trabalho: { ms: 2.6 * HORA } },
-    },
-    origens: {
-      ...inicial.origens,
-      agentes: { ...inicial.origens.agentes, ms: 1.4 * HORA, horas: 1 },
-      conversasVinculadas: { ...inicial.origens.conversasVinculadas, ms: 2.6 * HORA, horas: 3 },
-      semVinculo: { ...inicial.origens.semVinculo, ms: 1.4 * HORA, horas: 1, custoCentavos: 2 },
-      total: { ...inicial.origens.total, ms: 5.4 * HORA, horas: 5, custoCentavos: 9 },
-    },
-  });
   await page.goto(app.url("/?factory=fa-loja"));
   const totalFaLoja = Number((await numero(page, "total").innerText()).replace(/[^0-9]/g, ""));
-  await page.goto(app.url("/?factory=sem-factory"));
-  const totalSemFactory = Number((await numero(page, "total").innerText()).replace(/[^0-9]/g, ""));
+  const agentesFaLoja = Number((await numero(page, "agentes").innerText()).replace(/[^0-9]/g, ""));
+  const conversasFaLoja = Number((await numero(page, "conversas").innerText()).replace(/[^0-9]/g, ""));
+  await expect(nome(page, "agentes")).toContainText("US$ 0,02");
+  await expect(nome(page, "conversas")).toContainText("US$ 0,01");
+  await expect(nome(page, "total")).toContainText("US$ 0,03");
+  await page.goto(app.url("/?factory=fa-atelie"));
+  const totalFaAtelie = Number((await numero(page, "total").innerText()).replace(/[^0-9]/g, ""));
+  const agentesFaAtelie = Number((await numero(page, "agentes").innerText()).replace(/[^0-9]/g, ""));
+  await expect(nome(page, "agentes")).toContainText("US$ 0,05");
+  await expect(nome(page, "total")).toContainText("US$ 0,05");
   await page.goto(app.url("/"));
   const totalGlobal = Number((await numero(page, "total").innerText()).replace(/[^0-9]/g, ""));
+  const agentesGlobal = Number((await numero(page, "agentes").innerText()).replace(/[^0-9]/g, ""));
+  const conversasGlobal = Number((await numero(page, "conversas").innerText()).replace(/[^0-9]/g, ""));
   const semVinculo = Number((await numero(page, "semVinculo").innerText()).replace(/[^0-9]/g, ""));
-  expect(totalFaLoja + totalSemFactory + semVinculo).toBe(totalGlobal);
-  expect(totalFaLoja).toBe(1);
-  expect(totalSemFactory).toBe(3);
+  await expect(nome(page, "semVinculo")).toContainText("US$ 0,01");
+  expect(totalFaLoja).toBe(3);
+  expect(totalFaAtelie).toBe(5);
+  expect(totalFaLoja + totalFaAtelie + semVinculo).toBe(totalGlobal);
+  expect(agentesFaLoja).toBe(2);
+  expect(conversasFaLoja).toBe(1);
+  expect(agentesFaAtelie).toBe(5);
+  expect(agentesGlobal).toBe(7);
+  expect(conversasGlobal).toBe(2);
   expect(semVinculo).toBe(1);
-  // Custos inteiros reconciliados: US$ 0,05 + US$ 0,02 + US$ 0,02 = US$ 0,09.
-  await expect(nome(page, "agentes")).toContainText("US$ 546,00");
-  await expect(nome(page, "conversas")).toContainText("US$ 2,00");
+  expect(totalGlobal).toBe(9);
+  // As parcelas de agente fecham em 7¢; conversa ligada A (1¢) e S (1¢) completam 9¢.
+  await expect(nome(page, "agentes")).toContainText("US$ 0,07");
+  await expect(nome(page, "conversas")).toContainText("US$ 0,02");
+  await expect(nome(page, "total")).toContainText("US$ 0,09");
 });
