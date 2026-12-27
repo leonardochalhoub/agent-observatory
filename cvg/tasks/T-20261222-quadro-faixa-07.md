@@ -39,9 +39,10 @@ tests:
   paths:
     - tests/e2e/agile-quadro.spec.ts
     - tests/e2e/filtro-barra.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Amélia
+signed_off_at: 2026-12-27T11:01:02Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:09abf81ebfc674409b020d75d295875f37f9624d9778e7376dd24b057a912f65
 ---
 Papel: worker Eva | especialista-telas.
 
