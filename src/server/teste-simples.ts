@@ -93,65 +93,128 @@ function idDeSessao(worker: any): string | null {
   return null;
 }
 
-/** Um recibo de criação não basta: o show precisa confirmar o Dispatch e uma sessão. */
-function provaInicio(valor: Envelope, dispatch: string): boolean {
+function efeitos(valor: Envelope): any[] {
   const result = valor.result;
-  const worker = result.worker;
-  const dispatchInfo = result.dispatch;
-  return objeto(worker) && objeto(dispatchInfo) && dispatchInfo.id === dispatch && worker.dispatchId === dispatch && idDeSessao(worker) !== null;
+  const worker = result?.worker;
+  return [
+    ...(Array.isArray(worker?.effects) ? worker.effects : []),
+    ...(Array.isArray(result?.effects) ? result.effects : []),
+  ].filter(objeto);
 }
 
-function estadoDo(valor: Envelope): string {
-  const s = valor.result?.state ?? valor.result?.dispatch?.state;
-  return typeof s === "string" ? s.toLowerCase().replace(/[ -]+/g, "_") : "";
+function provaTerminal(valor: Envelope, dispatchId: string): boolean {
+  const result = valor.result;
+  const dispatch = result?.dispatch;
+  const worker = result?.worker;
+  if (!objeto(dispatch) || !objeto(worker)) return false;
+  const handle = dispatch.assigneeHandle;
+  if (typeof handle !== "string" || !/^term_[A-Za-z0-9_.:-]{1,195}$/.test(handle) || worker.agentTerminalHandle !== handle) return false;
+  const rows = efeitos(valor);
+  const terminalCriado = rows.some((effect) => effect.kind === "terminal" && effect.action === "created" && effect.id === handle);
+  const entradaAceita = rows.some((effect) => effect.kind === "dispatch_input" && effect.id === handle && effect.state === "accepted");
+  return dispatch.id === dispatchId && worker.dispatchId === dispatchId && terminalCriado && entradaAceita;
 }
 
-function terminal(estado: string): boolean {
-  return /(^|_)(done|complete|completed|finish|finished|success|succeeded|failed|failure|error|timeout|timed_out|cancelled|canceled|stopped|aborted)($|_)/.test(estado);
+/** Recibo sozinho não prova início: exige IDs coerentes e prova de sessão chat ou terminal aceito. */
+function provaInicio(valor: Envelope, dispatchId: string): boolean {
+  const result = valor.result;
+  const worker = result?.worker;
+  const dispatch = result?.dispatch;
+  if (!objeto(worker) || !objeto(dispatch) || dispatch.id !== dispatchId || worker.dispatchId !== dispatchId) return false;
+  if (typeof dispatch.assigneeHandle === "string" || typeof worker.agentTerminalHandle === "string") {
+    if (typeof dispatch.assigneeHandle !== "string" || typeof worker.agentTerminalHandle !== "string" || dispatch.assigneeHandle !== worker.agentTerminalHandle) return false;
+  }
+  if (typeof dispatch.assigneeHandle === "string" && dispatch.assigneeHandle.startsWith("term_")) return provaTerminal(valor, dispatchId);
+  return idDeSessao(worker) !== null;
 }
 
 function falhou(estado: string): boolean {
   return /fail|error|timeout|cancel|abort|stop/.test(estado);
 }
 
-function textoDasMensagens(valor: Envelope): string {
+function normalizaEstado(valor: unknown): string | null {
+  return typeof valor === "string" ? valor.toLowerCase().replace(/[ -]+/g, "_") : null;
+}
+
+function estadosDo(valor: Envelope): string[] {
+  const result = valor.result;
+  const possiveis = [result?.state, result?.dispatch?.status, result?.dispatch?.state, result?.worker?.state, result?.worker?.status];
+  return possiveis.map(normalizaEstado).filter((estado): estado is string => estado !== null);
+}
+
+function finalizado(valor: Envelope): boolean {
+  if (estadosDo(valor).some(falhou)) return true;
+  const dispatchStatus = normalizaEstado(valor.result?.dispatch?.status);
+  const workerState = normalizaEstado(valor.result?.worker?.state);
+  return (dispatchStatus === "completed" || dispatchStatus === "complete") && (workerState === "succeeded" || workerState === "success");
+}
+
+function encerrouComFalha(valor: Envelope): boolean {
+  return estadosDo(valor).some(falhou);
+}
+
+function mensagensDeAssistente(valor: Envelope): Record<string, any>[] {
   const messages = valor.result?.transcript?.messages;
-  if (!Array.isArray(messages)) return "";
-  const partes: string[] = [];
-  for (const message of messages) {
-    if (!objeto(message)) continue;
-    if (typeof message.text === "string") partes.push(message.text);
-    if (Array.isArray(message.blocks)) {
-      for (const block of message.blocks) if (objeto(block) && typeof block.text === "string") partes.push(block.text);
+  if (!Array.isArray(messages)) return [];
+  return messages.filter((message: unknown): message is Record<string, any> => {
+    if (!objeto(message)) return false;
+    const role = message.role === "assistant" || message.speaker === "assistant" || message.type === "assistant";
+    const tipo = typeof message.type === "string" ? message.type.toLowerCase().replace(/[ -]+/g, "_") : "";
+    return role && !/tool_?(call|result)/.test(tipo);
+  });
+}
+
+function textoDaMensagem(message: Record<string, any>): string {
+  const parts = [typeof message.text === "string" ? message.text : ""];
+  if (Array.isArray(message.blocks)) {
+    for (const block of message.blocks) {
+      if (!objeto(block) || typeof block.text !== "string") continue;
+      const tipo = typeof block.type === "string" ? block.type.toLowerCase().replace(/[ -]+/g, "_") : "";
+      if (!tipo || tipo === "text") parts.push(block.text);
     }
   }
-  return partes.join("\n");
+  return parts.filter(Boolean).join("\n");
+}
+
+function textoAssistente(valor: Envelope): string {
+  return mensagensDeAssistente(valor).map(textoDaMensagem).filter(Boolean).join("\n");
 }
 
 function especialistaNo(texto: string): string | null {
-  return texto.match(/^Papel:\s*worker\s+[^|\n]+\|\s*(agentspec:[A-Za-z0-9_.:-]+)\s*$/m)?.[1] ?? null;
+  return texto.match(/^Papel:\s*worker\s+[^|\n]+\|\s*([A-Za-z][A-Za-z0-9_.:-]*)\s*$/m)?.[1] ?? null;
 }
 
-function idWorkerNo(texto: string, marca: string, supervisorId: string): string | null {
-  const exp = new RegExp(`${marca}_WORKER_DISPATCH=([A-Za-z0-9_.:-]{4,160})`);
-  const id = texto.match(exp)?.[1];
-  return id && id !== supervisorId && idValido(id) ? id : null;
+function marcadoresWorker(texto: string, marca: string, supervisorId: string): { dispatch: string; especialista: string } | null {
+  const nonce = marca.match(/^OBS_TSD_([a-f0-9]{20})$/)?.[1];
+  if (!nonce) return null;
+  const dispatchPrefixo = `OBS_TSD_${nonce}_WORKER_DISPATCH=`;
+  const especialistaPrefixo = `OBS_TSD_${nonce}_WORKER_SPECIALIST=`;
+  const dispatches = new Set<string>();
+  const especialistas = new Set<string>();
+  for (const linha of texto.split(/\r?\n/)) {
+    if (linha.startsWith(dispatchPrefixo)) {
+      const id = linha.slice(dispatchPrefixo.length);
+      if (idValido(id)) dispatches.add(id);
+    }
+    if (linha.startsWith(especialistaPrefixo)) {
+      const especialista = linha.slice(especialistaPrefixo.length);
+      if (/^[A-Za-z][A-Za-z0-9_.:-]{0,159}$/.test(especialista)) especialistas.add(especialista);
+    }
+  }
+  if (dispatches.size !== 1 || especialistas.size !== 1) return null;
+  const dispatch = [...dispatches][0]!;
+  const especialista = [...especialistas][0]!;
+  if (dispatch === supervisorId) return null;
+  return { dispatch, especialista };
 }
 
 function respostaFinal(valor: Envelope): string {
-  const messages = valor.result?.transcript?.messages;
-  if (!Array.isArray(messages)) return "";
+  const messages = mensagensDeAssistente(valor);
   for (let i = messages.length - 1; i >= 0; i--) {
-    const message = messages[i];
-    if (!objeto(message) || (message.role !== "assistant" && message.speaker !== "assistant" && message.type !== "assistant")) continue;
-    const parts = [typeof message.text === "string" ? message.text : ""];
-    if (Array.isArray(message.blocks)) {
-      for (const block of message.blocks) if (objeto(block) && typeof block.text === "string") parts.push(block.text);
-    }
-    const text = parts.filter(Boolean).join("\n").trim();
+    const text = textoDaMensagem(messages[i]!).trim();
     if (text) return text;
   }
-  return textoDasMensagens(valor).trim();
+  return "";
 }
 
 function supervisorPedido(pergunta: string, marca: string): string {
@@ -165,7 +228,8 @@ function supervisorPedido(pergunta: string, marca: string): string {
     "Não coloque o texto da pergunta em shell, comando ou argumento de CLI. Use transporte de spec por stdin/arquivo suportado pelo Orca. Se não houver transporte seguro, encerre com falha explicada e não despache.",
     "Escolha um especialista real adequado ao domínio da pergunta na biblioteca Factory e registre o especialista escolhido.",
     "substitua `<seu orca_session_id>` pelo orca_session_id desta própria sessão de supervisor, nunca pelo caller da prévia.",
-    "Para abrir o WORKER, use worker-start --environment local --from <seu orca_session_id> --worktree current --agent codex --model gpt-6-luna --effort high --spec-file - --json, com a spec do worker pela entrada padrão. A primeira linha da spec deve ser Papel: worker Nina | <especialista real>.",
+    "Em chat, use como --from o orca_session_id:... completo do preâmbulo desta própria sessão de supervisor. Em terminal, prevalece o handle completo term_... que consta no --from do worker_done do preâmbulo ou ORCA_TERMINAL_HANDLE; nunca use ORCA_AGENT_SESSION_ID, UUID cru, caller da prévia ou outro identificador.",
+    "Para abrir o WORKER, use worker-start --environment local --from <seu identificador completo desta sessão> --worktree current --agent codex --model gpt-6-luna --effort high --spec-file - --json, com a spec do worker pela entrada padrão. A primeira linha da spec deve ser Papel: worker Nina | <especialista real>.",
     `Assim que worker-start devolver o primeiro Dispatch de WORKER, envie uma linha ${marca}_WORKER_DISPATCH=<id> e outra ${marca}_WORKER_SPECIALIST=<especialista>. Repita as linhas no seu encerramento para o adaptador observá-las.`,
     "Aguarde o primeiro WORKER terminar. Responda somente com o resultado final do WORKER, sem criar outro worker e sem tentar novamente.",
     borda,
@@ -204,8 +268,9 @@ export async function executaPergunta(p: { id?: string; em: string; pergunta: st
   try {
     const config = loadConfig();
     if (!config.orca_bin) return falha("Orca está desabilitado na configuração");
-    const caller = process.env.OBS_TESTE_SIMPLES_FROM?.trim();
-    if (!caller || caller.length > 200 || !/^[A-Za-z0-9_.:@/-]+$/.test(caller) || caller.startsWith("-"))
+    const caller = process.env.OBS_TESTE_SIMPLES_FROM;
+    const callerValido = typeof caller === "string" && /^(?:term_[A-Za-z0-9][A-Za-z0-9_.:@/-]{0,195}|orca_session_id:[A-Za-z0-9][A-Za-z0-9_.:@/-]{0,177})$/.test(caller);
+    if (!callerValido)
       return falha("OBS_TESTE_SIMPLES_FROM não contém um caller local válido");
     const pedido = supervisorPedido(p.pergunta, marca);
     const args = ["orchestration", "worker-start", "--environment", "local", "--from", caller, "--worktree", "current", "--spec-file", "-", "--agent", "codex", "--model", "gpt-6.2-sol", "--effort", "low", "--json"];
@@ -233,21 +298,24 @@ export async function executaPergunta(p: { id?: string; em: string; pergunta: st
         intervalo = Math.min(intervalo * 2, 5_000);
         continue;
       }
-      const parentState = estadoDo(parent);
       if (registro.tempos.supervisorMs === null && provaInicio(parent, supervisorId)) marcaTempo("supervisorMs");
-      if (terminal(parentState)) {
+      if (finalizado(parent)) {
         supervisorTerminal = true;
-        if (falhou(parentState)) return falha(`supervisor encerrou em estado ${parentState}`);
+        const estadoFalha = estadosDo(parent).find(falhou);
+        if (estadoFalha) return falha(`supervisor encerrou em estado ${estadoFalha}`);
       }
 
       if (!workerId && Date.now() >= proximoRead) {
         proximoRead = Date.now() + Math.max(INTERVALO_MS, intervalo);
         try {
           const read = envelope(await chama(config.orca_bin, ["orchestration", "worker-read", "--dispatch", supervisorId, "--json"], undefined, PRAZO_CLI_MS, p.signal), "worker-read do supervisor");
-          const transcript = textoDasMensagens(read);
-          workerId = idWorkerNo(transcript, marca, supervisorId);
-          registro.worker.especialista = transcript.match(new RegExp(`${marca}_WORKER_SPECIALIST=(agentspec:[A-Za-z0-9_.:-]+)`))?.[1] ?? especialistaNo(transcript);
-          if (workerId) registro.worker.dispatch = workerId;
+          const transcript = textoAssistente(read);
+          const marcadores = marcadoresWorker(transcript, marca, supervisorId);
+          workerId = marcadores?.dispatch ?? null;
+          if (marcadores) {
+            registro.worker.dispatch = marcadores.dispatch;
+            registro.worker.especialista = marcadores.especialista;
+          }
         } catch {
           // Uma leitura sem saída não equivale a falha do dispatch; a próxima observação continua sem retry de criação.
         }
@@ -263,15 +331,15 @@ export async function executaPergunta(p: { id?: string; em: string; pergunta: st
           child = {};
         }
         if (objeto(child.result)) {
-          const childState = estadoDo(child);
           if (registro.tempos.primeiroWorkerMs === null && provaInicio(child, workerId)) marcaTempo("primeiroWorkerMs");
-          if (terminal(childState)) {
+          if (finalizado(child)) {
             workerTerminal = true;
-            if (falhou(childState)) return falha(`primeiro worker encerrou em estado ${childState}`);
+            const estadoFalha = estadosDo(child).find(falhou);
+            if (estadoFalha) return falha(`primeiro worker encerrou em estado ${estadoFalha}`);
             if (!respostaLida) {
               try {
                 const read = envelope(await chama(config.orca_bin, ["orchestration", "worker-read", "--dispatch", workerId, "--json"], undefined, PRAZO_CLI_MS, p.signal), "worker-read do primeiro worker");
-                const transcript = textoDasMensagens(read);
+                const transcript = textoAssistente(read);
                 registro.worker.especialista ??= especialistaNo(transcript);
                 registro.resposta = respostaFinal(read);
                 if (registro.resposta) {
