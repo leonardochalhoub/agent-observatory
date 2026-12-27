@@ -62,7 +62,7 @@ P6: "O título no Orca NÃO DEVE mudar."
 - **B-6** — Dado linhas formais sucessivas, quando `lerRegistro` aplica a última válida, então ela prevalece e `nome: null` desfaz sem `de` [pedido: "Encerre e aplique os nomes"]
 
 ## Context
-O adaptador transforma title ao construir OrcaItem; o registro é lido por página e é somente leitura.
+O adaptador transforma `title` ao construir OrcaItem; o registro é lido uma vez por página e o mapa passa direto a `itemDoOrca`, nunca se relê o registro dentro do item. `HistoriaEscrita.nome` é opcional para manter o formato anterior. Uma mesma regra de igualdade compara, de modo independente, `title` do item e o `title` de cada despacho com `de`, normalizando espaços. Nome formal estragado produz fallback ao título Orca e aviso, preservando épico e pontos anteriores.
 
 ## Goal
 Usar o nome formal aprovado quando título e origem coincidem, com fallback seguro ao título atual do Orca.
@@ -92,9 +92,12 @@ Usar o nome formal aprovado quando título e origem coincidem, com fallback segu
 ## Success Criteria
 
 ```bash
-# eval_1: tipos e as três unidades exigidas
-eval_1() { cd "$(git rev-parse --show-toplevel)" && npm run typecheck && npx vitest run tests/unit/nomes-formais.spec.ts tests/unit/agile-registro.spec.ts tests/unit/tarefas-do-orca.spec.ts; }
-eval_1
+# eval_1: tipos e os três testes unitários exigidos
+eval_1() {
+   cd "$(git rev-parse --show-toplevel)" || return
+   npm run typecheck || return
+   npx vitest run tests/unit/nomes-formais.spec.ts tests/unit/agile-registro.spec.ts tests/unit/tarefas-do-orca.spec.ts
+ }
 ```
 
 ## Validation Card
