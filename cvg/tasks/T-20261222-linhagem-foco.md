@@ -15,10 +15,13 @@ supersedes: (none)
 touches_paths:
   - src/components/Linhagem.tsx
   - src/components/linhagem.css
-  - src/i18n/principal.json
+  - src/i18n/linhagem.json
+  - tests/e2e/linhagem-grafo.spec.ts
+  - tests/e2e/linhagem.spec.ts
+  - tests/e2e/endereco.spec.ts
 creates_paths: []
 source_note: "F18a linhagem-foco"
-created: 2026-12-27T23:15:49Z
+created: 2026-12-27T23:21:57Z
 tags: []
 owner: (none)
 priority: P1
@@ -37,64 +40,71 @@ evidence_refs: []
 
 tests:
   paths:
-    - -
+    - tests/e2e/linhagem-grafo.spec.ts
+    - tests/e2e/linhagem.spec.ts
+    - tests/e2e/endereco.spec.ts
 signed_off: false
 signed_off_by: (none)
 signed_off_at: (none)
 ---
-Papel: worker Lina | task-architect.
+Papel: worker Bia | especialista-telas.
 
 ## Pedido do dono
-Leo pediu: "a linhagem não está legal, está feia. [Bot: Designer](bot:6f180c3d-3039-4558-932a-0007678f1829) ajude a melhorar, chame outros bots se precisar. Eu quero a linhagem gráfica, semelhante ao que existe no Unity Catalog do Databricks". Também autorizou: "pode continuar tudo automaticamente sem mim, implantar com qualidade 100% da revisão 2".
+- **P1** · Leo, 27/12/2026: "Eu quero a linhagem gráfica, semelhante ao que existe no Unity Catalog do Databricks"
+- **P2** · Leo, 27/12/2026: "pode continuar tudo automaticamente sem mim, implantar com qualidade 100% da revisão 2"
 
 ## Goal
-Na página Linhagem, apresentar em uma folha o grafo de procedência de uma coluna, com tabela em foco, origens e destinos, e oferecer o catálogo equivalente em Lista. Preservar parecer e filtros existentes.
+Na folha Linhagem, apresentar Grafo e Lista junto ao título, com fluxo de tabela e coluna comprovado, foco determinístico, layout desktop/celular e cobertura pt/es/en, mantendo parecer e filtros.
 
 ## Context
-Base painel-v1 atual. A amostra `~/.local/share/agent-observatory-specs/amostras/revisao-2-linhagem.html` define a referência visual: cabeçalho Linhagem, seletor Grafo/Lista junto ao título, tabela central, origens e destinos em pistas laterais, controles de foco e fórmula, catálogo de relações na Lista. Renderizar desktop e celular, com pt, es e en. A primeira coluna precisa ser comprovada deterministicamente a partir dos dados do catálogo; não escolher por ordem casual nem inferir arestas. Só mostrar setas/trechos de ligação que o mapa atual comprova. Nenhuma função vizinha.
+Base painel-v1. Usar a amostra `~/.local/share/agent-observatory-specs/amostras/revisao-2-linhagem.html` como referência de composição. Ler catálogo e mapa existentes; a regra que determina a primeira coluna deve ser explícita, estável e comprovada contra os dados reais. Desenhar setas somente onde os trechos estão comprovados. Lista deve apresentar o catálogo e relações correspondentes ao Grafo. Arquivo de mensagens é `src/i18n/linhagem.json`.
 
 ## Behavior
-- **B-1** [pedido: "Eu quero a linhagem gráfica, semelhante ao que existe no Unity Catalog do Databricks"] A folha Linhagem apresenta Grafo e Lista como modos da mesma página; o seletor fica junto ao título e a folha permanece única.
-- **B-2** [pedido: "Eu quero a linhagem gráfica, semelhante ao que existe no Unity Catalog do Databricks"] Grafo posiciona a tabela em foco no centro, origens à esquerda e destinos à direita; selecionar coluna real destaca somente seu caminho comprovado e informa como o valor é formado.
-- **B-3** [pedido: "implantar com qualidade 100% da revisão 2"] A primeira coluna em foco é escolhida por regra determinística reproduzível a partir do catálogo real, e a validação comprova qual coluna foi escolhida; sem ordem não especificada ou dado inventado.
-- **B-4** [pedido: "Eu quero a linhagem gráfica, semelhante ao que existe no Unity Catalog do Databricks"] Setas aparecem apenas nos trechos de relação que o mapa atual comprova; ligações ausentes ou ambíguas ficam sem seta.
-- **B-5** [pedido: "pode continuar tudo automaticamente sem mim, implantar com qualidade 100% da revisão 2"] A pessoa pode trocar tabela em foco e voltar ao início, usando mouse, toque e teclado; manter controles acessíveis.
-- **B-6** [pedido: "implantar com qualidade 100% da revisão 2"] Lista apresenta o catálogo real de ligações com os mesmos nomes e relações do grafo.
-- **B-7** [pedido: "implantar com qualidade 100% da revisão 2"] A página funciona em desktop e celular e todos os textos novos e estados estão traduzidos em pt, es e en; manter parecer e filtros preservados.
+- **B-1** [pedido: "Eu quero a linhagem gráfica, semelhante ao que existe no Unity Catalog do Databricks"] A página única apresenta o título “Linhagem”, o seletor “Tabela em foco” e o modo Grafo/Lista na mesma faixa próxima ao título, preservando os seletores `lineage-focus-select`, `lineage-view-mode` e `lineage-focus-table` usados pelos testes. Grafo põe a tabela em foco no centro, origens à esquerda e destinos à direita no desktop; no celular, as três colunas ficam em disposição vertical na ordem origem, foco, destino. Seletor de foco e modo têm altura de 36 px no desktop (1272 px) e 40 px no celular (390 px), seguindo o comentário de A-6.
+- **B-2** [pedido: "Eu quero a linhagem gráfica, semelhante ao que existe no Unity Catalog do Databricks"] Coluna selecionada destaca seu caminho comprovado, nos dois sentidos, e explica a formação; não inventar ligação nem seta sem prova no mapa.
+- **B-3** [pedido: "implantar com qualidade 100% da revisão 2"] Regra determinística: percorrer tabelas na ordem recebida e colunas na ordem do esquema; aceitar somente par em que c.origem existe e contém prova, e exista relação do mapa sem laço (de != para), com prova, destino para a mesma tabela e o mesmo nome de coluna, cujo consumidor de seja outra tabela. Escolher o primeiro par elegível. No mapa atual é item_evento.evento, com percurso orca → item_evento.evento → mudanca_situacao. Se não houver par elegível, manter run ou a primeira tabela e declarar ausência de prova, sem inferir coluna nem seta. Trocar foco e retornar ao inicial funciona por ponteiro, toque e teclado.
+- **B-4** [pedido: "Eu quero a linhagem gráfica, semelhante ao que existe no Unity Catalog do Databricks"] Lista contém catálogo e mesmas relações, nomes e contagens do Grafo; preservar parecer e filtros.
+- **B-5** [pedido: "implantar com qualidade 100% da revisão 2"] Desktop e celular acomodam tabela mais larga e mais ligada sem cortes ou sobreposições; todos os textos e estados têm cobertura em pt, es e en.
 
 ## Bordas
-- entrada: [pedido: "Eu quero a linhagem gráfica, semelhante ao que existe no Unity Catalog do Databricks"] (eval_1) Catálogo e mapa reais alimentam foco, colunas e ligações; a regra da primeira coluna é determinística e sua prova mostra o resultado esperado.
-- legado: [pedido: "pode continuar tudo automaticamente sem mim, implantar com qualidade 100% da revisão 2"] (eval_1) parecer e filtros seguem presentes e operantes; Grafo/Lista não os substitui nem os apaga.
-- colisao: [pedido: "Eu quero a linhagem gráfica, semelhante ao que existe no Unity Catalog do Databricks"] (eval_1) tabela em foco central, origens à esquerda e destinos à direita; a Lista descreve as mesmas ligações e nomes.
-- tempo: [pedido: "implantar com qualidade 100% da revisão 2"] (eval_1) build de produção termina com sucesso antes de adquirir flock de telas; validação não segura o flock durante o build.
-- falha: [pedido: "Eu quero a linhagem gráfica, semelhante ao que existe no Unity Catalog do Databricks"] (eval_1) coluna ou aresta sem prova no mapa não ganha conexão nem seta; estado sem relação comunica ausência sem inventar procedência.
-- real: [pedido: "implantar com qualidade 100% da revisão 2"] (eval_1) comprovar usando catálogo/mapa atuais, desktop e celular, pt/es/en; primeira coluna documentada pelo algoritmo determinístico e valores reais.
-
-## eval_1
-```bash
-eval_1() {
-  npm run build && flock -n /tmp/agent-observatory-screens.lock -c 'printf "screen validation gate acquired\\n"'
-}
-```
-A compilação de produção precisa passar antes do flock de telas. A prova visual percorre catálogo real, Grafo e Lista em desktop e celular, nos três idiomas; confirma por regra e resultado a primeira coluna, só setas de trechos comprovados, parecer e filtros preservados.
+- entrada: [pedido: "Eu quero a linhagem gráfica, semelhante ao que existe no Unity Catalog do Databricks"] (eval_1) Catálogo/mapa reais alimentam grafo e lista; primeira coluna reproduz regra determinística validada.
+- legado: [pedido: "pode continuar tudo automaticamente sem mim, implantar com qualidade 100% da revisão 2"] (eval_1) parecer e filtros existentes seguem preservados.
+- colisao: [pedido: "Eu quero a linhagem gráfica, semelhante ao que existe no Unity Catalog do Databricks"] (eval_2) foco central, origens/destinos em lados corretos, grafo/lista com relações iguais.
+- tempo: [pedido: "implantar com qualidade 100% da revisão 2"] (eval_2) `npm run build` conclui antes do flock de Playwright.
+- falha: [pedido: "Eu quero a linhagem gráfica, semelhante ao que existe no Unity Catalog do Databricks"] (eval_2) nenhuma ligação inferida aparece; e2e cobre A-1 a A-4 e A-6 a A-8, além de LN-1 a LN-6 e EN-1.
+- real: [pedido: "implantar com qualidade 100% da revisão 2"] (eval_1) tipos e unidade de linhagem verificam o catálogo real; (eval_2) A-7 comprova a regra e EN-1 cobre idioma. A-5 é aceite visual da prévia, a cargo do coordenador.
 
 ## Success Criteria
 ```bash
 eval_1() {
-  npm run build && flock -n /tmp/agent-observatory-screens.lock -c 'printf "screen validation gate acquired\\n"'
+  export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib"
+  npx vitest run tests/unit/linhagem.spec.ts --maxWorkers=1 && npx tsc --noEmit
+}
+eval_2() {
+  export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib"
+  npm run build && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/linhagem-grafo.spec.ts tests/e2e/linhagem.spec.ts tests/e2e/endereco.spec.ts -g 'A-1|A-2|A-3|A-4|A-6|A-7|A-8|LN-1|LN-2|LN-3|LN-4|LN-5|LN-6|EN-1' --workers=1
 }
 ```
+- A-1 a A-4, A-6 a A-8, LN-1 a LN-6 e EN-1 passam conforme os casos filtrados no eval_2. A-6 segue os limites e a justificativa dos comentários do teste: faixa do título/controles até 28 px, distância entre controles até 24 px, grafo logo abaixo entre 0 e 28 px, alturas 36/40 px. A-5 é aceite visual da prévia pelo coordenador.
+- eval_1 passa nos tipos e unidade de linhagem; cobertura comparada à base painel-v1 é conferida separadamente, sem rodar idioma-cobertura por causa da falha conhecida em topo.tsx fora deste escopo.
 
 ## Validation Card
 ```yaml
 success_criteria:
   - id: eval_1
-    description: "Build antes do flock; grafo/lista reais, primeira coluna determinística, setas comprovadas, parecer e filtros preservados em desktop/celular e pt/es/en"
+    description: "Tipos e unidade de linhagem; cobertura de idioma comparada à base em conferência separada"
     runnable: bash
     check_type: deterministic
-    verifies: [B-1, B-2, B-3, B-4, B-5, B-6, B-7]
+    verifies: [B-1, B-2, B-3, B-4, B-5]
     terminal: true
-    expected_duration_sec: 65
+    expected_duration_sec: 120
+  - id: eval_2
+    description: "Build antes do flock e2e; casos A-1 a A-4, A-6 a A-8, LN-1 a LN-6 e EN-1"
+    runnable: bash
+    check_type: deterministic
+    verifies: [B-1, B-2, B-3, B-4, B-5]
+    terminal: true
+    expected_duration_sec: 180
 retry_policy:
   max_iterations: 3
   circuit_breaker_no_progress: 2
@@ -102,11 +112,11 @@ retry_policy:
 agent_contract:
   version: 2
   read: [intent, behavior, contract, guardrails]
-  produce: [implementation]
+  produce: [implementation, tests]
   required_tools: [git, bash]
-  timeout_minutes: 65
+  timeout_minutes: 130
   sandbox_type: host
-  output_artifacts: [src/components/Linhagem.tsx, src/components/linhagem.css, src/i18n/principal.json]
+  output_artifacts: [src/components/Linhagem.tsx, src/components/linhagem.css, src/i18n/linhagem.json]
   mcp_dependencies: []
   emit: [pass, fail, retry_with_reason, parked_with_context]
   backend_metadata: {}
@@ -115,18 +125,12 @@ agent_contract:
 ## Exit Check
 ```bash
 eval_1
+eval_2
 ```
 
 ## Papéis
-- supervisor: Leo | agentspec:architect:genai-architect
-- worker: Lina | task-architect
-- juiz: Bruno | agentspec:python:code-reviewer
-
-DOD=COMPLETE
-
-## Papéis
-- supervisor: Teo | agentspec:architect:genai-architect
-- worker: Fio | agentspec:python:python-developer
+- supervisor: Heitor | agentspec:architect:genai-architect
+- worker: Bia | especialista-telas
 - juiz: Bruno | agentspec:python:code-reviewer
 
 ## Rollback Plan
@@ -145,3 +149,5 @@ Reverter os arquivos da folha; estacionar com contexto.
 
 ## Open Questions
 (none)
+
+DOD=COMPLETE
