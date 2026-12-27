@@ -91,7 +91,8 @@ test("QT-1: cinco colunas na ordem, com o total e o que ele soma; o cartão diz 
 
 test("QT-2: a lista começa curta, abre inteira no lugar, e Esc fecha devolvendo o foco ao botão", async ({ page, start }) => {
   const app = await start();
-  await cena(page);
+  // Uma tarefa basta para a coluna de comparação caber no primeiro desenho (quadro-cabe-c2 B-2).
+  await cena(page, { quadro: (periodo) => quadroFalso(periodo, colunas({ andamento: c.andamento.slice(0, 1) })) });
   await page.goto(app.url("/"));
   await expect(cartoes(page, "esperando").first()).toBeVisible();
   // quantos cabem depende da janela: o que vale é voltar ao mesmo número
@@ -314,6 +315,10 @@ test("QT-11: em andamento quer dizer com alguém; \"sem ninguém\" só aparece q
   cenario.quadro = (p) => quadroFalso(p, colunas({ andamento: [...so, sozinha] }));
   await page.reload();
   await expect(resumo).toHaveText("2 com alguém · 1 sem ninguém");
+  // O resumo conta a coluna toda. Abra a lista quando a terceira tarefa não cabe na janela.
+  const mais = coluna(page, "andamento").getByTestId("coluna-mais");
+  await expect(mais).toHaveAccessibleName("Ver todas (3)");
+  await mais.click();
   await expect(um(page, 514).getByText("Sem ninguém agora", { exact: true })).toBeVisible();
   await expect(um(page, 514).getByTestId("quadro-motivo")).toHaveText("O agente parou sem avisar.");
   expect(await um(page, 514).evaluate((e) => getComputedStyle(e).borderTopStyle)).toBe("dotted");
