@@ -3,9 +3,10 @@ import "./lista.css";
 // o botão "Ver a fonte" (.fonte) tem o estilo do cartão: a rota da lista abre sem o Dashboard
 import "./dashboard.css";
 import type { ReactNode } from "react";
-import type { LinhaFolha, LinhaHoras, LinhaSessao, LinhaTarefa, Resposta } from "@/server/lista";
+import type { LinhaAgente, LinhaFolha, LinhaHoras, LinhaSessao, LinhaTarefa, Resposta } from "@/server/lista";
 import type { RespostaFactories } from "@/lib/factories";
-import { t, type Chave } from "@/lib/idioma";
+import { t, traduz, type Chave } from "@/lib/idioma";
+import { papelNaTela, type Papel } from "@/lib/papel";
 import { PERIODOS, porcento } from "@/lib/indicadores";
 import { useBusca, useLiveCalmo } from "./data";
 import { Estado } from "./Estado";
@@ -58,19 +59,64 @@ interface Conteudo {
 /** A coluna Agente: o nome da execução e o projeto, sem o identificador da sessão. O projeto não se repete se o nome já o tem. */
 const agenteDaLinha = (l: LinhaSessao): string => (l.projeto && !l.titulo.includes(l.projeto) ? `${l.titulo} · ${l.projeto}` : l.titulo);
 
+/** O rótulo de cada tipo de sessão (o que a lista Agentes mostra ao lado do motivo quando falta o nome). */
+const TIPO_DE_SESSAO = { subagente: "Subagente", "executor-laco": "Executor do laço", "conversa-bot": "Conversa com bot", "conversa-solta": "Conversa solta" } satisfies Record<LinhaAgente["tipoSessao"], Chave>;
+
+/** Um campo que falta: "não registrado", com o motivo do servidor quando houver. Falta nunca vira zero nem outro texto. */
+const ausente = (motivo: string | null) => (
+  <>
+    {t("não registrado")}
+    {motivo && <small>{traduz(motivo)}</small>}
+  </>
+);
+
 /** As linhas e o rodapé de cada tipo. O total vem da resposta: a tela não soma nada, salvo as horas do "agentes" (sem a linha dos bots). */
 function conteudoDa(lista: ListaDoEndereco, dados: Resposta, nomeDe: (id: string) => string, siglas: Chaves): Conteudo {
   switch (lista.tipo) {
-    case "custo":
-    case "agentes": {
+    case "custo": {
       const r = dados as Extract<Resposta, { linhas: LinhaSessao[] }>;
       const custo = r.total.nanoUsd === null ? t("custo não calculado") : usd(r.total.nanoUsd);
       return {
         cabecalho: [t("Agente"), t("Factory"), t("Data"), t("Custo")],
         linhas: r.linhas.map((l) => [agenteDaLinha(l), nomeDe(l.factoryId), dateTime(l.data), l.custo === null ? t("custo não calculado") : usd(l.custo)]),
         total: t("Total: {n} sessões · {usd}", { n: int(r.total.n), usd: custo }),
-        card: lista.tipo === "custo" ? t("Equivalente em API") : t("Agentes"),
-        valor: lista.tipo === "custo" ? custo : int(r.total.n),
+        card: t("Equivalente em API"),
+        valor: custo,
+      };
+    }
+    case "agentes": {
+      const r = dados as Extract<Resposta, { linhas: LinhaAgente[] }>;
+      const custo = r.total.nanoUsd === null ? t("custo não calculado") : usd(r.total.nanoUsd);
+      return {
+        cabecalho: [t("Agente"), t("Tarefa"), t("Factory"), t("Data"), t("Modelo"), t("Esforço"), t("Custo")],
+        linhas: r.linhas.map((l) => {
+          // papel e especialidade vão sob o nome; o nome que falta diz "não registrado", nunca o título
+          // o papel sai como a tela o escreve (caixa alta e nome traduzido, `papelNaTela`); o que o painel não conhece sai como veio
+          const papel = l.papel === null ? null : papelNaTela(l.papel as Papel);
+          const sub = [papel, l.especialidade].filter((x): x is string => !!x).join(" · ");
+          // o que falta diz o motivo e, sem nome, o tipo da sessão; o motivo vem pronto do servidor, então passa por `traduz`
+          const faltas = [
+            l.nome === null ? traduz(l.motivoNome ?? "") : null,
+            l.nome === null && l.tipoSessao ? t(TIPO_DE_SESSAO[l.tipoSessao]) : null,
+            l.especialidade === null && l.motivoEspecialidade ? traduz(l.motivoEspecialidade) : null,
+          ].filter((x): x is string => !!x).join(" · ");
+          return [
+            <>
+              {l.nome ?? t("Sem nome registrado")}
+              {sub && <small>{sub}</small>}
+              {faltas && <small>{faltas}</small>}
+            </>,
+            l.tituloTarefa ?? t("não registrado"),
+            nomeDe(l.factoryId),
+            dateTime(l.data),
+            l.modelos.length > 0 ? <strong>{l.modelos.join(", ")}</strong> : ausente(l.motivoModelo),
+            l.esforcos.length > 0 ? l.esforcos.join(", ") : ausente(l.motivoEsforco),
+            l.custo === null ? t("custo não calculado") : usd(l.custo),
+          ];
+        }),
+        total: t("Total: {n} sessões · {usd}", { n: int(r.total.n), usd: custo }),
+        card: t("Agentes"),
+        valor: int(r.total.n),
       };
     }
     case "tarefas": {

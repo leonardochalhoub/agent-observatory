@@ -1283,17 +1283,23 @@ export function finops(
   };
 }
 
-/** Repositório de cada execução (id → nome): o mesmo `repoDaExecucao` da lista de Execuções e do FinOps. */
-export function repositorios(db: Db): Map<number, string> {
-  const pedidos = primeiroPedido(db);
+/**
+ * Repositório de cada execução (id → nome): o mesmo `repoDaExecucao` da lista de Execuções e do FinOps. Com `ids`, só dessas
+ * execuções (a lista Agentes); sem `ids`, todas. A abertura (1º pedido) só é lida para a pasta temporária, o único caso em
+ * que o repositório depende dela; a mensagem sai inteira, porque o vínculo da folha pode estar no fim.
+ */
+export function repositorios(db: Db, ids?: number[]): Map<number, string> {
+  if (ids?.length === 0) return new Map<number, string>();
+  const execucoes = ids ? rows(db, `SELECT id, project, cwd, name, title FROM run WHERE id IN (${marks(ids)})`, ...ids) : rows(db, "SELECT id, project, cwd, name, title FROM run");
+  const temporarias = execucoes.filter((r) => projetoCurto(r) === "cópia temporária").map((r) => r.id as number);
+  const pedidos = primeirosPedidos(db, temporarias);
   const fabrica = dadosDaFabrica(db);
-  return new Map(rows(db, "SELECT id, project, cwd, name, title FROM run").map((r): [number, string] => [r.id as number, repoDaExecucao(r, pedidos.get(r.id) ?? null, fabrica)]));
+  return new Map(execucoes.map((r): [number, string] => [r.id as number, repoDaExecucao(r, pedidos.get(r.id) ?? null, fabrica)]));
 }
 
-/** Nome de cada execução pedida (id → nome): o mesmo `nomeDaExecucao` da lista de Execuções, numa consulta só. */
-export function nomesDasExecucoes(db: Db, ids: number[]): Map<number, string> {
+/** Nome de cada execução pedida (id → nome): o mesmo `nomeDaExecucao` da lista de Execuções, numa consulta só. `pedidos` reaproveita a abertura já lida. */
+export function nomesDasExecucoes(db: Db, ids: number[], pedidos: Map<number, string> = primeirosPedidos(db, ids)): Map<number, string> {
   if (ids.length === 0) return new Map<number, string>();
-  const pedidos = primeirosPedidos(db, ids);
   const fabrica = dadosDaFabrica(db);
   return new Map(rows(db, `SELECT * FROM run WHERE id IN (${marks(ids)})`, ...ids).map((r): [number, string] => [r.id as number, nomeDaExecucao(r, pedidos.get(r.id) ?? null, fabrica).label]));
 }
