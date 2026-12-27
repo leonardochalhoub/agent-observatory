@@ -45,9 +45,10 @@ tests:
     - tests/unit/grafo-raiz-juiz.spec.ts
     - tests/e2e/linhagem.spec.ts
     - tests/e2e/linhagem-grafo.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Heitor
+signed_off_at: 2026-12-27T21:59:22Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:64c5f2227b220352d0b923ec203f09386ccea57f0c2593534585b7658a6b4a25
 ---
 Papel: worker Bia | especialista-telas.
 
