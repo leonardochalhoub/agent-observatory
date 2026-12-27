@@ -119,7 +119,7 @@ agent_contract:
 ## Papéis
 - supervisor: Forte | agentspec:architect:genai-architect
 - worker: Lia | especialista-dados-ts
-- juiz: desligado por decisão do dono
+- juiz: Bruno | agentspec:python:code-reviewer
 
 ## Rollback Plan
 Restaurar `src/server/teste-simples.ts` e `src/server/teste-simples.md` e estacionar com contexto. O teste externo pré-fornecido não faz parte do rollback da escrita do laço.
