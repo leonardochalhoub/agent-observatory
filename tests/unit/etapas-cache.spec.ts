@@ -7,7 +7,7 @@ import { tmp } from "./helpers";
 const { readSpy } = vi.hoisted(() => ({ readSpy: vi.fn() }));
 vi.mock("node:fs", async (importOriginal) => {
   const original = await importOriginal<typeof import("node:fs")>();
-  return { ...original, readFileSync: (...args: Parameters<typeof original.readFileSync>) => { readSpy(...args); return original.readFileSync(...args); } };
+  return { ...original, readFileSync: (...args: Parameters<typeof original.readFileSync>) => { const mocked = readSpy(...args); return mocked ?? original.readFileSync(...args); } };
 });
 const { ciclosDoMedidor } = await import("../../src/server/etapas");
 
@@ -67,5 +67,37 @@ describe("cache de etapas do medidor", () => {
     readSpy.mockClear();
     expect(ciclosDoMedidor(db).map((c) => c.etapa.folha)).toEqual(["a", "b"]);
     expect(readSpy.mock.calls.filter(([path]) => String(path) === arquivo)).toHaveLength(1);
+  });
+
+  test("A-3/R-4 linha nova reprocessa sem acessar o array cru já interpretado", () => {
+    const raiz = tmp();
+    const arquivoA = join(raiz, "horta", "factory", "runs.jsonl");
+    const arquivoB = join(raiz, "padaria", "factory", "runs.jsonl");
+    mkdirSync(join(arquivoA, ".."), { recursive: true });
+    mkdirSync(join(arquivoB, ".."), { recursive: true });
+    const linhaA = JSON.stringify({ task: "a", size: "XS", accepted: true, ts: "2026-12-20T10:05:00.000Z", wall_s: 300 });
+    const linhaB = JSON.stringify({ task: "b", size: "XS", accepted: true, ts: "2026-12-20T10:10:00.000Z", wall_s: 300 });
+    writeFileSync(arquivoA, linhaA + "\n");
+    const db = openDb(join(tmp(), "obs.db"));
+    const cursor = db.raw.prepare(`INSERT INTO cursor (path, "offset", line, state, updated_at) VALUES (?, 0, 0, '{}', '2026-12-20T09:00:00.000Z')`);
+    cursor.run(arquivoA);
+
+    let acessosArrayCru = 0;
+    const linhasCruas = new Proxy([linhaA, ""], {
+      get(target, prop, receiver) {
+        if (prop === "0") acessosArrayCru++;
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    readSpy.mockImplementation((path: string) => String(path) === arquivoA ? { split: () => linhasCruas } : undefined);
+    expect(ciclosDoMedidor(db).map((c) => c.etapa.folha)).toEqual(["a"]);
+    expect(acessosArrayCru).toBeGreaterThan(0);
+
+    writeFileSync(arquivoB, linhaB + "\n");
+    cursor.run(arquivoB);
+    acessosArrayCru = 0;
+    expect(ciclosDoMedidor(db).map((c) => c.etapa.folha)).toEqual(["a", "b"]);
+    expect(acessosArrayCru).toBe(0);
+    readSpy.mockReset();
   });
 });
