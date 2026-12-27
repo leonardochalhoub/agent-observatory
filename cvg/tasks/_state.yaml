@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-27T01:40:44Z
-graph_revision_digest: sha256:5e2d0eb0212185028b9f0f9a91d2cb7a96e8ee173af1d3ce9faf29ed380c285e
+graph_revision_digest: sha256:173beaa7b80a47b93f7926caefe797619118289e6400b164f04ef4722aeac231
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -2285,6 +2285,12 @@ tasks:
   effort: S
   last_validated: 2026-12-27T01:40:44Z
   validator_version: 2
+- id: T-20261222-idioma-encaixe-d
+  path: cvg/tasks/T-20261222-idioma-encaixe-d.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-27T01:40:44Z
+  validator_version: 2
 - id: T-20261222-idioma-fim
   path: cvg/tasks/T-20261222-idioma-fim.md
   status: ready
@@ -4094,6 +4100,7 @@ ready_queue:
   - T-20261222-horas-da-factory
   - T-20261222-idioma-base-c2
   - T-20261222-idioma-do-pais
+  - T-20261222-idioma-encaixe-d
   - T-20261222-idioma-fim
   - T-20261222-idioma-principal
   - T-20261222-idioma-tipos
@@ -4310,8 +4317,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 618
-  ready: 589
+  total: 619
+  ready: 590
   in_progress: 0
   blocked: 0
   done: 0
