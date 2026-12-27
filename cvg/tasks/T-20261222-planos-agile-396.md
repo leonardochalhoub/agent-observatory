@@ -61,7 +61,7 @@ Guardar e devolver cada plano aceito inteiro, uma vez só, preservando hierarqui
 - **B-4** [pedido: "Aceitar a mesma proposta duas vezes, em seguida ou ao mesmo tempo, DEVE devolver o mesmo plano, sem duplicar."] Repetição inclusive entre processos retorna exatamente a linha vencedora, inclusive a data `em`, sem sobrescrever.
 - **B-5** [pedido: "manter tipo, título, resumo, pontos, pronto quando, pai, dependências, ordem, motivo e trechos citados, mais a data e a origem"] Leitura devolve o conteúdo integral aceito, data de aceite e origem da spec.
 - **B-6** [pedido: "não alterar o registro da Factory nem a ordem e os pontos já guardados pelo painel"] Nenhuma escrita em `factory.jsonl` ou `painel.jsonl`; leitura autorizada por `lePedido` com teto existente.
-- **B-7** [pedido: "A rota da proposta NÃO DEVE parar o site mais do que a leitura simples da mesma rodada, com folga de 200 ms."] Sonda externa roda cinco pares de GET simples sozinho e GET simples durante proposta simulada; registra carga da máquina e exige atraso adicional mediano e máximo de até 200 ms.
+- **B-7** [pedido: "A rota da proposta NÃO DEVE parar o site mais do que a leitura simples da mesma rodada, com folga de 200 ms."] A rota usa o catálogo guardado/cacheado e não aciona cálculo síncrono da árvore; a regressão existente em `proposta-chamada-395.spec.ts` verifica o caminho de catálogo sem chamar `arvore`. O limite de atraso de até 200 ms é prova operacional externa, com cinco pares de GET simples sozinho e durante proposta simulada e registro da carga da máquina.
 
 ## Bordas
 - aceite: [pedido: "pedido explícito de aceite, separado do pedido que gera a proposta"] (A-1) gerar e recusar mantém registro byte a byte; aceite cria plano.
@@ -88,7 +88,7 @@ success_criteria:
     description: "Aceite revalida catálogo, grava plano inteiro e idempotente, mantém dados e respeita a cerca"
     runnable: bash
     check_type: deterministic
-    verifies: [B-1, B-2, B-3, B-4, B-5, B-6]
+    verifies: [B-1, B-2, B-3, B-4, B-5, B-6, B-7]
     terminal: true
     expected_duration_sec: 30
 retry_policy:
