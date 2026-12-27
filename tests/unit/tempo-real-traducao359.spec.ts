@@ -9,8 +9,9 @@ describe("TR: rótulos de tempo real", () => {
     ["Decorrido", "Transcurrido", "Elapsed"],
   ])("traduz %s pelo catálogo real em espanhol e inglês", (chave, espanhol, ingles) => {
     define("es");
-    expect(traduz(chave)).toBe(espanhol);
+    const textoEspanhol = traduz(chave);
     define("en");
-    expect(traduz(chave)).toBe(ingles);
+    const textoIngles = traduz(chave);
+    expect([textoEspanhol, textoIngles]).toEqual([espanhol, ingles]);
   });
 });
