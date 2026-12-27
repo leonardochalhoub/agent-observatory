@@ -60,7 +60,7 @@ test("TZ-B2 A-1 B-2: conta agregada usa tempo e custo assinados pelo servidor", 
     medidoMin: 75,
     comparacao: { voce: "dentro", nos: "dentro", faixaVoce: { desde: 0, ate: 240 }, faixaNos: { desde: 0, ate: 240 } },
     terminadaEm: "2026-12-22T11:30:00Z",
-    contaExecucao: { origem: "soma", execucoes: 2, inicio: Date.parse("2026-12-22T10:00:00Z"), fim: Date.parse("2026-12-22T11:15:00Z"), decorridoMs: 4500000, trabalhoMs: 4500000, esperaMs: 0, agenteHorasMs: 4500000, custoUsd: 0.25, custo: "completo" },
+    contaExecucao: { origem: "soma", execucoes: 2, inicio: "2026-12-22T10:00:00Z", fim: "2026-12-22T11:15:00Z", decorridoMs: 4500000, trabalhoMs: 4500000, esperaMs: 0, agenteHorasMs: 4500000, custoUsd: 0.25, custo: "completo" },
   });
   await expect(quadros(page).nth(2).locator("strong")).toHaveText(/1 h 15 min|75 min/);
   await expect(painel(page).getByText(/soma|agregado/i)).toBeVisible();
