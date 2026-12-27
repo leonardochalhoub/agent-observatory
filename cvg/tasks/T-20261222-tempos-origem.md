@@ -47,7 +47,8 @@ Papel: worker Helena | task-architect.
 
 ## Pedido do dono
 - **P1** · Leo, 27/12/2026: "[Image #5] eu pedi modificação aqui, precisa constar quantidade de horas e custos dos agentes separados dos bots e conversas. Antes estava só o total com as outras conversas, agora o total está apenas nos agentes, e zerado nos outros. conserte."
-- **P2** · Revisão 2, decisão D8: "Para horas e custos, uma conversa só ganha Factory com vínculo comprovado. Atividade sem vínculo pode ser apresentada separadamente, com seu próprio recorte explícito."
+- **P2** · Spec 380 v1, Escopo Dentro: "As listas que abrem de cada parte."
+- **P3** · Revisão 2, decisão D8: "Para horas e custos, uma conversa só ganha Factory com vínculo comprovado. Atividade sem vínculo pode ser apresentada separadamente, com seu próprio recorte explícito."
 
 ## Goal
 O servidor calcula corretamente horas e custos por origem, com cobertura e reconciliação por período/factory, sem atribuir a uma factory conversas sem vínculo comprovado. A tela e suas traduções pertencem à folha seguinte.
@@ -62,7 +63,7 @@ Medição validada da prévia, 21–27/12 no fuso São Paulo, em modo somente le
 - **B-2** [pedido: "uma conversa só ganha Factory com vínculo comprovado"] Com factory selecionada, contar conversas somente quando há vínculo registrado com tarefa daquela factory; atividades sem vínculo aparecem em parcela nomeada separada e nunca são atribuídas a factory.
 - **B-3** [pedido: "separados dos bots e conversas"] Mostrar cobertura/agregado sem vínculo explicitamente, diferenciando zero real, ausência de dados e falta de vínculo com textos próprios em PT-BR, EN-US e ES-ES.
 - **B-4** [pedido: "o total está apenas nos agentes, e zerado nos outros. conserte."] Parcelas não se sobrepõem e fecham com total em horas e centavos para Dia, Semana, Mês e intervalo, com e sem factory. Tempo aberto/parado permanece visível fora da soma.
-- **B-5** [pedido: "as listas que abrem de cada parte"] As listas das parcelas reconciliam com os agregados do servidor no mesmo período e factory. A reconciliação da lista usa o caminho normal, reservando em `src/server/lista.ts` somente a função `horas` e seus parâmetros de horas, conforme 388.
+- **B-5** [pedido: "As listas que abrem de cada parte."] As listas das parcelas reconciliam com os agregados do servidor no mesmo período e factory. A reconciliação da lista usa o caminho normal, reservando em `src/server/lista.ts` somente a função `horas` e seus parâmetros de horas, conforme 388.
 - **B-6** [pedido: "vínculo comprovado"] Títulos parecidos não estabelecem vínculo; usar somente associação registrada conversa/tarefa e factory da tarefa.
 
 ## Bordas
