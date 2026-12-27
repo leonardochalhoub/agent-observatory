@@ -307,6 +307,8 @@ En el botón de tres puntos, al final de la barra, están las páginas que no ca
 - 👁️ **Vigía**: lo que hizo, analizó y propuso el Vigía en el período, con las órdenes observadas, el costo de las llamadas y las propuestas.
 - 🧪 **Prueba simple**: haz una pregunta por el flujo actual de Factory y consulta la respuesta y los tiempos.
 
+En la Prueba simple, el modo **Giro completo** (el otro es **Pregunta**, el predeterminado) toma una palabra de 1 a 40 caracteres, sin espacios, por nueve etapas registradas: pedido, spec, aprobación automática, plan, implementación, verificación, evidencia, PR simulado y release simulado. Nada se abre ni se publica. Dos agentes `claude-haiku-5-5` corren sin herramientas; tiempo, tokens, llamadas y costo se miden, y lo que no tiene registro aparece como "sin registro". Al final sale un HTML. El historial queda fuera del repositorio, en `~/.local/state/agent-observatory/giro.jsonl`.
+
 ### Dentro de una tarea y de un trace
 
 **Una tarea** se abre con tres pestañas: **Arquitectura** (cada agente en una tarjeta, y las líneas muestran quién llamó a quién), **Spec** y **Conversación**. Arriba queda lo que está pasando ahora.

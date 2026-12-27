@@ -307,6 +307,8 @@ The three-dot button, at the end of the bar, holds the pages that do not fit in 
 - 👁️ **Vigia**: what Vigia did, analyzed and proposed in the period, with the orders it watched, the cost of the calls and the proposals.
 - 🧪 **Simple Test**: ask a question through the current Factory flow and see the answer and timings.
 
+In the Simple Test, the **Full run** mode (the other is **Question**, the default) takes one word of 1 to 40 characters, with no spaces, through nine recorded steps: request, spec, automatic approval, plan, implementation, verification, evidence, simulated PR and simulated release. Nothing is opened or published. Two `claude-haiku-5-5` agents run without tools; time, tokens, calls and cost are measured, and what has no record shows as "no record". An HTML file is produced at the end. The history stays outside the repository, in `~/.local/state/agent-observatory/giro.jsonl`.
+
 ### Inside a task and a trace
 
 **A task** opens with three tabs: **Architecture** (each agent in a card, and the lines show who called whom), **Spec** and **Conversation**. At the top is what is happening now.
