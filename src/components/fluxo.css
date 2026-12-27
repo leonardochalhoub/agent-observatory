@@ -100,7 +100,8 @@
   .fluxo.fluxo-percurso .fluxo-faixa,.fluxo.fluxo-percurso .fluxo-linhas,.fluxo.fluxo-percurso .fluxo-portao,.fluxo.fluxo-percurso .fluxo-selo,.fluxo.fluxo-percurso .fluxo-roda{display:none}
   /* a ficha é o bloco que contém o próprio anel: relativa, não estática, para o anel (absolute) não crescer até o palco */
   .fluxo.fluxo-percurso .fluxo-no,.fluxo.fluxo-percurso .fluxo-volta{position:relative!important;left:auto!important;top:auto!important;width:100%!important;transform:none!important;height:auto;min-height:56px;white-space:normal}
-  .fluxo.fluxo-percurso .fluxo-balao{position:static!important;left:auto!important;top:auto!important;transform:none;align-self:flex-end;margin-right:4px}
+  /* o balão cai sobre o canto de cima à direita da caixa atual (o centro na borda de cima; a coluna não cresce), e fica por cima */
+  .fluxo.fluxo-percurso .fluxo-balao{position:relative!important;left:auto!important;top:auto!important;transform:none;align-self:flex-end;margin:-11px -6px -19px 0;z-index:2}
   .fluxo.fluxo-percurso .fluxo-faisca{display:none}
   .fluxo.fluxo-percurso .percurso-respondida{position:static!important;left:auto!important;top:auto!important;width:100%!important;height:auto;min-height:56px}
   .fluxo.fluxo-percurso .fluxo-ligacao{display:block;flex:none;align-self:center;width:2px;height:14px;background:var(--fluxo-linha)}

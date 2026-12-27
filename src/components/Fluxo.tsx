@@ -112,8 +112,8 @@ const IMPLEMENTA = FICHAS.findIndex((f) => f.id === "implementa");
 
 // onde o balão para em cada etapa: o canto de cima à direita da ficha, e a ordem no celular
 const PARADAS: { id: string; x1: number; y: number; ordem: number }[] = [
-  ...FICHAS.map((f, i) => ({ id: f.id, x1: f.x1, y: f.y, ordem: ORDEM * i + 1 })),
-  { id: "resposta", x1: RESPOSTA.x1, y: RESPOSTA.y, ordem: ORDEM * IMPLEMENTA + 4 },
+  ...FICHAS.map((f, i) => ({ id: f.id, x1: f.x1, y: f.y, ordem: ORDEM * i - 1 })),
+  { id: "resposta", x1: RESPOSTA.x1, y: RESPOSTA.y, ordem: ORDEM * IMPLEMENTA + 3 },
 ];
 // as caixas do desenho: o balão anda pela borda delas (a altura é a do .fluxo-no)
 const CAIXAS: (CaixaDoMapa & { id: string })[] = [

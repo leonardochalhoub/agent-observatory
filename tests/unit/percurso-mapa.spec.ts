@@ -277,3 +277,16 @@ describe("trajetoDoBalao", () => {
     expect(pontos).toEqual([[920, 116], [845, 116], [845, 95], [920, 95], [920, 13]]);
   });
 });
+
+describe("celular até 599 px: o balão cai sobre o canto da caixa atual", () => {
+  it("a regra do balão põe a margem negativa que deixa o centro na borda de cima da caixa, e o balão fica por cima", () => {
+    const css = readFileSync(join(REPO, "src/components/fluxo.css"), "utf8");
+    const inicio = css.indexOf("@media (max-width:599px){");
+    expect(inicio).toBeGreaterThan(-1);
+    const bloco = css.slice(inicio, css.indexOf("\n}", inicio));
+    const regra = bloco.match(/\.fluxo\.fluxo-percurso \.fluxo-balao[^{]*\{([^}]*)\}/)?.[1] ?? "";
+    expect(regra).toContain("margin:-11px -6px -19px 0");
+    expect(regra).toContain("position:relative!important");
+    expect(regra).toContain("z-index:2");
+  });
+});
