@@ -14,9 +14,10 @@ supersedes: (none)
 
 touches_paths:
   - src/server/agentes.ts
+  - tests/unit/lista-agentes388.spec.ts
 creates_paths: []
 source_note: "F18a especialidade-so-nome"
-created: 2026-12-27T13:56:30Z
+created: 2026-12-27T13:58:46Z
 tags: []
 owner: (none)
 priority: P1
@@ -43,7 +44,7 @@ signed_off_at: (none)
 Papel: worker Lia | especialista-dados-ts.
 
 ## Pedido do dono
-Na lista de agentes, a especialidade é só o identificador. Extraia em `src/server/agentes.ts` o primeiro termo depois de `|` em `linhaPapel`; aceite o termo opcionalmente entre `< >`, removendo pontuação terminal. O identificador é formado só por letras, dígitos, `:`, `_`, `-` e `.`; descarte texto posterior sem tentar usá-lo como parte do identificador. Não emita pedido nem pule termo inválido. Um termo genérico que não identifica ninguém fica ausente com motivo, sem descartar um nome válido. Nome inválido fica ausente sem descartar especialidade válida existente; nome iniciado por preposição portuguesa explícita, inclusive `de parte`, é inválido. Especialidade, modelo e esforço permanecem independentes. Provas E2 continua valendo.
+Na lista de agentes, a especialidade é só o identificador. Extraia em `src/server/agentes.ts` o primeiro termo depois de `|` em `linhaPapel`; aceite o termo opcionalmente entre `< >`, removendo pontuação terminal. O identificador é formado só por letras, dígitos, `:`, `_`, `-` e `.`; descarte texto posterior sem tentar usá-lo como parte do identificador. Não emita pedido nem pule termo inválido. Um termo genérico que não identifica ninguém fica ausente com motivo, sem descartar um nome válido. Nome inválido fica ausente sem descartar especialidade válida existente; de e outras preposições no começo não são nome, inclusive `de parte`. Especialidade, modelo e esforço permanecem independentes. Provas E2 continua valendo.
 
 ## Goal
 Ajustar a extração da especialidade ao identificador inicial válido de `linhaPapel`, descartando o texto posterior, termos genéricos e nomes iniciados por preposição sem apagar campos válidos independentes.
