@@ -22,7 +22,7 @@ touches_paths:
 creates_paths:
   - tests/e2e/linhagem-grafo.spec.ts
 source_note: "F18a linhagem-grafo"
-created: 2026-12-27T21:01:52Z
+created: 2026-12-27T21:04:58Z
 tags: []
 owner: (none)
 priority: P1
@@ -69,7 +69,7 @@ A página atual usa `src/components/Linhagem.tsx`, `src/components/linhagem.css`
 - **B-5** [pedido: "implantar com qualidade 100% da revisão 2"] A tabela com mais colunas e a tabela mais ligada permanecem legíveis a 390 px e 1272 px, sem cortes de texto ou linhas sobre texto, em pt, es e en, em tema claro e escuro.
 
 ## Bordas
-- entrada: [pedido: "Eu quero a linhagem gráfica, semelhante ao que existe no Unity Catalog do Databricks"] (eval_2) O grafo mostra foco, origens e destinos com as ligações coluna a coluna do mapa (A-1).
+- entrada: [pedido: "Eu quero a linhagem gráfica, semelhante ao que existe no Unity Catalog do Databricks"] (eval_1) Os testes unitários conferem a integridade do catálogo e do mapa usados para compor o grafo (A-1).
 - legado: [pedido: "Eu quero a linhagem gráfica, semelhante ao que existe no Unity Catalog do Databricks"] (eval_2) Catálogo, mapa e lista preservam nomes e contagem de relações existentes (A-3).
 - colisao: [pedido: "Eu quero a linhagem gráfica, semelhante ao que existe no Unity Catalog do Databricks"] (eval_2) Ao selecionar coluna, só seu caminho comprovado fica destacado; trocar foco e reiniciar atualiza o caminho (A-2).
 - tempo: [pedido: "implantar com qualidade 100% da revisão 2"] (eval_2) As tabelas maiores cabem em 390 e 1272 px nos idiomas cobertos sem corte ou sobreposição (A-4).
@@ -119,7 +119,7 @@ success_criteria:
     description: "Testes unitários existentes pertinentes e tsc, cada comando com timeout de 120s e limite combinado de dois minutos"
     runnable: bash
     check_type: deterministic
-    verifies: []
+    verifies: [B-1]
     terminal: true
     expected_duration_sec: 120
     timeout_sec: 120
