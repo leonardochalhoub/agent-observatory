@@ -406,6 +406,8 @@ export function factoryDaTarefa(t: Tarefa, dona: Map<number, string>): string {
 export interface ContasDeDonas {
   /** execução → factory pelo projeto (sem a regra das tarefas) */
   peloProjeto: Map<number, string>;
+  /** execução → repositório (`repositorios`), lido uma vez por conta: a base pelo projeto e a lista Agentes usam este mapa */
+  projetos: Map<number, string>;
   /** execução → factory, com a regra das tarefas por cima (a de `factoryDasExecucoes`) */
   dona: Map<number, string>;
   declaradas: DeclaradaFactory[];
@@ -433,9 +435,11 @@ export function donasDe(db: Db): ContasDeDonas {
   const guardada = CONTAS.get(db);
   if (guardada !== undefined && guardada.chave === chave && agora - guardada.em < VALE_MS) return guardada.contas;
   const declaradas = lerDeclaracao().declaradas;
-  const peloProjeto = donasPeloProjeto(db, declaradas);
+  // os repositórios saem uma vez por conta e seguem para a base pelo projeto (sem outra leitura igual)
+  const projetos = repositorios(db);
+  const peloProjeto = donasPeloProjeto(db, declaradas, projetos);
   const tarefas = tarefasDoOrca(db);
-  const contas: ContasDeDonas = { peloProjeto, dona: seguemATarefa(peloProjeto, tarefas), declaradas, tarefas };
+  const contas: ContasDeDonas = { peloProjeto, projetos, dona: seguemATarefa(peloProjeto, tarefas), declaradas, tarefas };
   CONTAS.set(db, { chave, em: agora, contas });
   return contas;
 }

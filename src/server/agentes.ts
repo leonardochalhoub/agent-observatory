@@ -10,6 +10,152 @@ import type { Db } from "./db";
 import { SEM_FACTORY } from "./factories";
 import { calls, group, metric, type Call, type Metric } from "./metrics";
 import { papeisDoGrafo, type Papel } from "./papeis";
+import type { Nascimento } from "./derive";
+
+// Identidade da lista Agentes (T-20261222): nome, origem e especialidade de cada sessão, lidos só dos registros que já existem.
+/** De onde veio o nome: vínculo explícito da Factory (registro ou nascimento), linha Papel exata da primeira mensagem, ou pasta de bot. */
+export type OrigemNome = "factory" | "mensagem" | "bot";
+/** Tipo da sessão pelo vínculo factual: executor do laço (registro da Factory), subagente (spawn provado no banco), conversa de bot (pasta) ou conversa solta. */
+export type TipoDeSessao = "subagente" | "executor-laco" | "conversa-bot" | "conversa-solta";
+
+/** Nome e especialidade de uma sessão, cada um com a origem ou o motivo da falta. Nunca um palpite. */
+export interface Identidade {
+  nome: string | null;
+  origem: OrigemNome | null;
+  motivoNome: string | null;
+  especialidade: string | null;
+  motivoEspecialidade: string | null;
+}
+
+const CABECALHO_DA_TAREFA = "=== TASK ===";
+/** A forma inteira da linha inicial, com os papéis que o `derive.ts` conhece: `Papel: <papel> <nome> | <especialidade>`. */
+const LINHA_PAPEL = /^Papel: (supervisor|worker|sub-worker|juiz) (.+?) \| (.+)$/;
+/** A sessão está numa pasta de bot do Orca: `.orca/bots/<bot>` no caminho. Outra pasta não conta. */
+const PASTA_DE_BOT = /(?:^|\/)\.orca\/bots\/([^/]+)(?:\/|$)/;
+
+/**
+ * Nome e especialidade da declaração, quando a forma inteira aparece na primeira linha da mensagem ou na primeira linha útil
+ * depois do cabeçalho `=== TASK ===` (o preâmbulo do Orca vem antes). `null` quando nenhuma das duas tem a forma.
+ */
+export function linhaPapel(mensagem: string | null): { nome: string; especialidade: string } | null {
+  if (mensagem === null) return null;
+  const linhas = mensagem.split("\n").map((l) => l.trim()).filter((l) => l !== "");
+  const apos = linhas.indexOf(CABECALHO_DA_TAREFA);
+  for (const linha of [linhas[0], apos >= 0 ? linhas[apos + 1] : undefined]) {
+    const m = linha?.match(LINHA_PAPEL);
+    const nome = m?.[2]?.trim() ?? "";
+    const especialidade = m?.[3]?.trim() ?? "";
+    if (m && nome !== "" && especialidade !== "") return { nome, especialidade };
+  }
+  return null;
+}
+
+/** O nascimento de uma sessão: nome e especialista da última linha com nome. */
+export interface NascimentoDaSessao {
+  nome: string;
+  especialista: string | null;
+}
+
+/** Os nascimentos indexados pelo id da sessão (`sessao`, vínculo explícito). A pasta sozinha não liga. Uma vez por leitura, não por sessão. */
+export function indiceDeNascimentos(linhas: Nascimento[]): Map<string, NascimentoDaSessao> {
+  const porSessao = new Map<string, NascimentoDaSessao>();
+  for (const l of linhas) {
+    const nome = (l.nome ?? "").trim();
+    if (!l.sessao || nome === "") continue;
+    porSessao.set(l.sessao, { nome, especialista: l.especialista?.trim() || null });
+  }
+  return porSessao;
+}
+
+/**
+ * O que os registros da Factory (cada linha `registro`) declaram: o nome do worker de cada sessão de executor (por `sessao` do
+ * agente ou pelo par único do registro) e as sessões dos `executores` do laço. Numa sessão repetida, vale a linha mais nova
+ * (as linhas chegam na ordem de gravação). Uma leitura só.
+ */
+export function leRegistros(corpos: (string | null)[]): { agentes: Map<string, NascimentoDaSessao>; executores: Set<string> } {
+  const agentes = new Map<string, NascimentoDaSessao>();
+  const executores = new Set<string>();
+  for (const corpo of corpos) {
+    if (corpo === null) continue;
+    let lido: unknown;
+    try {
+      lido = JSON.parse(corpo);
+    } catch {
+      continue; // corpo que não lê como JSON não declara nada
+    }
+    const sessoesDoRegistro: string[] = [];
+    const declarados = campo(lido, "executores");
+    if (Array.isArray(declarados)) {
+      for (const e of declarados as unknown[]) {
+        const sessao = texto(campo(e, "sessao"));
+        if (sessao !== null) {
+          executores.add(sessao);
+          sessoesDoRegistro.push(sessao);
+        }
+      }
+    }
+    const nomeados = campo(lido, "agentes");
+    if (!Array.isArray(nomeados)) continue;
+    // o nome é do worker. Sem `sessao` no agente, ele só vale com um único worker e um único executor no mesmo registro: nunca pela ordem
+    const workers = (nomeados as unknown[]).filter((a) => texto(campo(a, "papel")) === "worker");
+    const unico = workers.length === 1 && sessoesDoRegistro.length === 1 ? sessoesDoRegistro[0] : null;
+    for (const a of workers) {
+      const nome = texto(campo(a, "nome"));
+      const explicita = texto(campo(a, "sessao"));
+      // o vínculo explícito só vale se a sessão for executor deste mesmo registro
+      const sessao = explicita !== null ? (sessoesDoRegistro.includes(explicita) ? explicita : null) : unico;
+      if (sessao === null || nome === null) continue;
+      agentes.set(sessao, { nome, especialista: texto(campo(a, "especialista")) });
+    }
+  }
+  return { agentes, executores };
+}
+
+const campo = (objeto: unknown, chave: string): unknown => (typeof objeto === "object" && objeto !== null ? (objeto as Record<string, unknown>)[chave] : undefined);
+const texto = (valor: unknown): string | null => (typeof valor === "string" && valor.trim() !== "" ? valor.trim() : null);
+
+/** O bot da pasta `.orca/bots/<bot>` da sessão, ou `null`. */
+export function botDaPasta(cwd: string | null): string | null {
+  return cwd?.match(PASTA_DE_BOT)?.[1] ?? null;
+}
+
+/**
+ * Identidade da sessão, pela precedência: (1) vínculo da Factory (registro ou nascimento) com a sessão; (2) linha Papel exata
+ * da primeira mensagem; (3) bot, só com a pasta `.orca/bots/<bot>`. Nem o nome da execução nem o título da tarefa entram.
+ * Sem nenhuma das três, o nome diz não registrado, com o motivo (o tipo da sessão é de `tipoDaSessao`).
+ */
+export function identidade(sessao: string, cwd: string | null, mensagem: string | null, vinculos: Map<string, NascimentoDaSessao>): Identidade {
+  const vinculo = vinculos.get(sessao) ?? null;
+  const linha = linhaPapel(mensagem);
+  const bot = botDaPasta(cwd);
+  const nome = vinculo?.nome ?? linha?.nome ?? bot ?? null;
+  const especialidade = vinculo?.especialista ?? linha?.especialidade ?? null;
+  return {
+    nome,
+    origem: vinculo ? "factory" : linha ? "mensagem" : bot ? "bot" : null,
+    motivoNome: nome !== null ? null : mensagem === null ? "sem mensagem inicial, sem vínculo da Factory e fora de pasta de bot" : "primeira mensagem sem a forma Papel, sem vínculo da Factory e fora de pasta de bot",
+    especialidade,
+    motivoEspecialidade: especialidade !== null ? null : mensagem === null ? "sem mensagem inicial" : "primeira mensagem sem a forma Papel com especialidade",
+  };
+}
+
+/**
+ * O tipo da sessão, só pelo vínculo factual e na ordem em que as provas se sobrepõem: executor do laço (registro da Factory)
+ * antes de subagente (spawn provado no banco), que vem antes de conversa de bot (pasta). Sem nenhuma, conversa solta.
+ * Não lê o título nem o modelo. O executor vem primeiro porque o laço também grava um spawn para ele.
+ */
+export function tipoDaSessao(prova: { executorDoLaco: boolean; subagente: boolean; bot: boolean }): TipoDeSessao {
+  if (prova.executorDoLaco) return "executor-laco";
+  if (prova.subagente) return "subagente";
+  if (prova.bot) return "conversa-bot";
+  return "conversa-solta";
+}
+
+/** Valores distintos na ordem em que as chamadas os usaram (hora, depois id), sem repetir e sem vazio. */
+export function emOrdemDeUso<T extends { ts: string | null; id: number }>(chamadas: T[], valor: (c: T) => string | null): string[] {
+  const ordem = [...chamadas].sort((a, b) => ((a.ts ?? "") < (b.ts ?? "") ? -1 : (a.ts ?? "") > (b.ts ?? "") ? 1 : a.id - b.id));
+  return [...new Set(ordem.map(valor).filter((v): v is string => v !== null && v !== ""))];
+}
 
 /** Uma entrada do catálogo: só nome, especialidade (descrição) e fonte. O arquivo do dono tem mais campos, que não são lidos. */
 export interface EntradaDoCatalogo {

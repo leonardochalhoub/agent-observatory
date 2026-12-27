@@ -1,0 +1,532 @@
+diff --git a/src/components/Lista.tsx b/src/components/Lista.tsx
+index 0d8b75095..dbe833183 100644
+--- a/src/components/Lista.tsx
++++ b/src/components/Lista.tsx
+@@ -3,9 +3,10 @@ import "./lista.css";
+ // o botão "Ver a fonte" (.fonte) tem o estilo do cartão: a rota da lista abre sem o Dashboard
+ import "./dashboard.css";
+ import type { ReactNode } from "react";
+-import type { LinhaFolha, LinhaHoras, LinhaSessao, LinhaTarefa, Resposta } from "@/server/lista";
++import type { LinhaAgente, LinhaFolha, LinhaHoras, LinhaSessao, LinhaTarefa, Resposta } from "@/server/lista";
+ import type { RespostaFactories } from "@/lib/factories";
+-import { t, type Chave } from "@/lib/idioma";
++import { t, traduz, type Chave } from "@/lib/idioma";
++import { papelNaTela, type Papel } from "@/lib/papel";
+ import { PERIODOS, porcento } from "@/lib/indicadores";
+ import { useBusca, useLiveCalmo } from "./data";
+ import { Estado } from "./Estado";
+@@ -58,19 +59,64 @@ interface Conteudo {
+ /** A coluna Agente: o nome da execução e o projeto, sem o identificador da sessão. O projeto não se repete se o nome já o tem. */
+ const agenteDaLinha = (l: LinhaSessao): string => (l.projeto && !l.titulo.includes(l.projeto) ? `${l.titulo} · ${l.projeto}` : l.titulo);
+ 
++/** O rótulo de cada tipo de sessão (o que a lista Agentes mostra ao lado do motivo quando falta o nome). */
++const TIPO_DE_SESSAO = { subagente: "Subagente", "executor-laco": "Executor do laço", "conversa-bot": "Conversa com bot", "conversa-solta": "Conversa solta" } satisfies Record<LinhaAgente["tipoSessao"], Chave>;
++
++/** Um campo que falta: "não registrado", com o motivo do servidor quando houver. Falta nunca vira zero nem outro texto. */
++const ausente = (motivo: string | null) => (
++  <>
++    {t("não registrado")}
++    {motivo && <small>{traduz(motivo)}</small>}
++  </>
++);
++
+ /** As linhas e o rodapé de cada tipo. O total vem da resposta: a tela não soma nada, salvo as horas do "agentes" (sem a linha dos bots). */
+ function conteudoDa(lista: ListaDoEndereco, dados: Resposta, nomeDe: (id: string) => string, siglas: Chaves): Conteudo {
+   switch (lista.tipo) {
+-    case "custo":
+-    case "agentes": {
++    case "custo": {
+       const r = dados as Extract<Resposta, { linhas: LinhaSessao[] }>;
+       const custo = r.total.nanoUsd === null ? t("custo não calculado") : usd(r.total.nanoUsd);
+       return {
+         cabecalho: [t("Agente"), t("Factory"), t("Data"), t("Custo")],
+         linhas: r.linhas.map((l) => [agenteDaLinha(l), nomeDe(l.factoryId), dateTime(l.data), l.custo === null ? t("custo não calculado") : usd(l.custo)]),
+         total: t("Total: {n} sessões · {usd}", { n: int(r.total.n), usd: custo }),
+-        card: lista.tipo === "custo" ? t("Equivalente em API") : t("Agentes"),
+-        valor: lista.tipo === "custo" ? custo : int(r.total.n),
++        card: t("Equivalente em API"),
++        valor: custo,
++      };
++    }
++    case "agentes": {
++      const r = dados as Extract<Resposta, { linhas: LinhaAgente[] }>;
++      const custo = r.total.nanoUsd === null ? t("custo não calculado") : usd(r.total.nanoUsd);
++      return {
++        cabecalho: [t("Agente"), t("Tarefa"), t("Factory"), t("Data"), t("Modelo"), t("Esforço"), t("Custo")],
++        linhas: r.linhas.map((l) => {
++          // papel e especialidade vão sob o nome; o nome que falta diz "não registrado", nunca o título
++          // o papel sai como a tela o escreve (caixa alta e nome traduzido, `papelNaTela`); o que o painel não conhece sai como veio
++          const papel = l.papel === null ? null : papelNaTela(l.papel as Papel);
++          const sub = [papel, l.especialidade].filter((x): x is string => !!x).join(" · ");
++          // o que falta diz o motivo e, sem nome, o tipo da sessão; o motivo vem pronto do servidor, então passa por `traduz`
++          const faltas = [
++            l.nome === null ? traduz(l.motivoNome ?? "") : null,
++            l.nome === null && l.tipoSessao ? t(TIPO_DE_SESSAO[l.tipoSessao]) : null,
++            l.especialidade === null && l.motivoEspecialidade ? traduz(l.motivoEspecialidade) : null,
++          ].filter((x): x is string => !!x).join(" · ");
++          return [
++            <>
++              {l.nome ?? t("Sem nome registrado")}
++              {sub && <small>{sub}</small>}
++              {faltas && <small>{faltas}</small>}
++            </>,
++            l.tituloTarefa ?? t("não registrado"),
++            nomeDe(l.factoryId),
++            dateTime(l.data),
++            l.modelos.length > 0 ? <strong>{l.modelos.join(", ")}</strong> : ausente(l.motivoModelo),
++            l.esforcos.length > 0 ? l.esforcos.join(", ") : ausente(l.motivoEsforco),
++            l.custo === null ? t("custo não calculado") : usd(l.custo),
++          ];
++        }),
++        total: t("Total: {n} sessões · {usd}", { n: int(r.total.n), usd: custo }),
++        card: t("Agentes"),
++        valor: int(r.total.n),
+       };
+     }
+     case "tarefas": {
+diff --git a/src/i18n/lista.json b/src/i18n/lista.json
+index e612c0ffc..e8048d131 100644
+--- a/src/i18n/lista.json
++++ b/src/i18n/lista.json
+@@ -20,5 +20,16 @@
+   "Cartões da coluna Concluída com término no período": ["Tarjetas de la columna Completadas con fin en el período", "Cards in the Done column finished in the period"],
+   "Primeira tentativa de cada folha no período, aceita ou não": ["Primer intento de cada hoja en el período, aceptada o no", "First attempt of each sheet in the period, accepted or not"],
+   "Vêm das tarefas do Orca e do registro da factory (factory/runs.jsonl). As linhas estão na lista; não há registro de chamada para este número.": ["Vienen de las tareas del Orca y del registro de la factory (factory/runs.jsonl). Las filas están en la lista; no hay registro de llamada para este número.", "They come from the Orca tasks and the factory log (factory/runs.jsonl). The rows are in the list; there is no call record for this number."],
+-  "Vêm do registro da factory (factory/runs.jsonl), uma linha por folha. As linhas estão na lista; não há registro de chamada para este número.": ["Vienen del registro de la factory (factory/runs.jsonl), una fila por hoja. Las filas están en la lista; no hay registro de llamada para este número.", "They come from the factory log (factory/runs.jsonl), one row per sheet. The rows are in the list; there is no call record for this number."]
++  "Vêm do registro da factory (factory/runs.jsonl), uma linha por folha. As linhas estão na lista; não há registro de chamada para este número.": ["Vienen del registro de la factory (factory/runs.jsonl), una fila por hoja. Las filas están en la lista; no hay registro de llamada para este número.", "They come from the factory log (factory/runs.jsonl), one row per sheet. The rows are in the list; there is no call record for this number."],
++  "Subagente": ["Subagente", "Subagent"],
++  "Executor do laço": ["Ejecutor del bucle", "Loop executor"],
++  "Conversa com bot": ["Conversación con bot", "Bot conversation"],
++  "Conversa solta": ["Conversación independiente", "Standalone conversation"],
++  "sem mensagem inicial, sem vínculo da Factory e fora de pasta de bot": ["sin mensaje inicial, sin vínculo de la Factory y fuera de carpeta de bot", "no first message, no Factory link and outside a bot folder"],
++  "primeira mensagem sem a forma Papel, sem vínculo da Factory e fora de pasta de bot": ["primer mensaje sin la forma Papel, sin vínculo de la Factory y fuera de carpeta de bot", "first message without the Papel form, no Factory link and outside a bot folder"],
++  "sem mensagem inicial": ["sin mensaje inicial", "no first message"],
++  "primeira mensagem sem a forma Papel com especialidade": ["primer mensaje sin la forma Papel con especialidad", "first message without the Papel form with a specialty"],
++  "sem modelo nas chamadas do período": ["sin modelo en las llamadas del período", "no model in the period's calls"],
++  "sem esforço nas chamadas do período": ["sin esfuerzo en las llamadas del período", "no effort in the period's calls"],
++  "Sem nome registrado": ["Sin nombre registrado", "No name recorded"]
+ }
+diff --git a/src/server/agentes.ts b/src/server/agentes.ts
+index f2a61ddc6..9ad39481e 100644
+--- a/src/server/agentes.ts
++++ b/src/server/agentes.ts
+@@ -10,6 +10,152 @@ import type { Db } from "./db";
+ import { SEM_FACTORY } from "./factories";
+ import { calls, group, metric, type Call, type Metric } from "./metrics";
+ import { papeisDoGrafo, type Papel } from "./papeis";
++import type { Nascimento } from "./derive";
++
++// Identidade da lista Agentes (T-20261222): nome, origem e especialidade de cada sessão, lidos só dos registros que já existem.
++/** De onde veio o nome: vínculo explícito da Factory (registro ou nascimento), linha Papel exata da primeira mensagem, ou pasta de bot. */
++export type OrigemNome = "factory" | "mensagem" | "bot";
++/** Tipo da sessão pelo vínculo factual: executor do laço (registro da Factory), subagente (spawn provado no banco), conversa de bot (pasta) ou conversa solta. */
++export type TipoDeSessao = "subagente" | "executor-laco" | "conversa-bot" | "conversa-solta";
++
++/** Nome e especialidade de uma sessão, cada um com a origem ou o motivo da falta. Nunca um palpite. */
++export interface Identidade {
++  nome: string | null;
++  origem: OrigemNome | null;
++  motivoNome: string | null;
++  especialidade: string | null;
++  motivoEspecialidade: string | null;
++}
++
++const CABECALHO_DA_TAREFA = "=== TASK ===";
++/** A forma inteira da linha inicial, com os papéis que o `derive.ts` conhece: `Papel: <papel> <nome> | <especialidade>`. */
++const LINHA_PAPEL = /^Papel: (supervisor|worker|sub-worker|juiz) (.+?) \| (.+)$/;
++/** A sessão está numa pasta de bot do Orca: `.orca/bots/<bot>` no caminho. Outra pasta não conta. */
++const PASTA_DE_BOT = /(?:^|\/)\.orca\/bots\/([^/]+)(?:\/|$)/;
++
++/**
++ * Nome e especialidade da declaração, quando a forma inteira aparece na primeira linha da mensagem ou na primeira linha útil
++ * depois do cabeçalho `=== TASK ===` (o preâmbulo do Orca vem antes). `null` quando nenhuma das duas tem a forma.
++ */
++export function linhaPapel(mensagem: string | null): { nome: string; especialidade: string } | null {
++  if (mensagem === null) return null;
++  const linhas = mensagem.split("\n").map((l) => l.trim()).filter((l) => l !== "");
++  const apos = linhas.indexOf(CABECALHO_DA_TAREFA);
++  for (const linha of [linhas[0], apos >= 0 ? linhas[apos + 1] : undefined]) {
++    const m = linha?.match(LINHA_PAPEL);
++    const nome = m?.[2]?.trim() ?? "";
++    const especialidade = m?.[3]?.trim() ?? "";
++    if (m && nome !== "" && especialidade !== "") return { nome, especialidade };
++  }
++  return null;
++}
++
++/** O nascimento de uma sessão: nome e especialista da última linha com nome. */
++export interface NascimentoDaSessao {
++  nome: string;
++  especialista: string | null;
++}
++
++/** Os nascimentos indexados pelo id da sessão (`sessao`, vínculo explícito). A pasta sozinha não liga. Uma vez por leitura, não por sessão. */
++export function indiceDeNascimentos(linhas: Nascimento[]): Map<string, NascimentoDaSessao> {
++  const porSessao = new Map<string, NascimentoDaSessao>();
++  for (const l of linhas) {
++    const nome = (l.nome ?? "").trim();
++    if (!l.sessao || nome === "") continue;
++    porSessao.set(l.sessao, { nome, especialista: l.especialista?.trim() || null });
++  }
++  return porSessao;
++}
++
++/**
++ * O que os registros da Factory (cada linha `registro`) declaram: o nome do worker de cada sessão de executor (por `sessao` do
++ * agente ou pelo par único do registro) e as sessões dos `executores` do laço. Numa sessão repetida, vale a linha mais nova
++ * (as linhas chegam na ordem de gravação). Uma leitura só.
++ */
++export function leRegistros(corpos: (string | null)[]): { agentes: Map<string, NascimentoDaSessao>; executores: Set<string> } {
++  const agentes = new Map<string, NascimentoDaSessao>();
++  const executores = new Set<string>();
++  for (const corpo of corpos) {
++    if (corpo === null) continue;
++    let lido: unknown;
++    try {
++      lido = JSON.parse(corpo);
++    } catch {
++      continue; // corpo que não lê como JSON não declara nada
++    }
++    const sessoesDoRegistro: string[] = [];
++    const declarados = campo(lido, "executores");
++    if (Array.isArray(declarados)) {
++      for (const e of declarados as unknown[]) {
++        const sessao = texto(campo(e, "sessao"));
++        if (sessao !== null) {
++          executores.add(sessao);
++          sessoesDoRegistro.push(sessao);
++        }
++      }
++    }
++    const nomeados = campo(lido, "agentes");
++    if (!Array.isArray(nomeados)) continue;
++    // o nome é do worker. Sem `sessao` no agente, ele só vale com um único worker e um único executor no mesmo registro: nunca pela ordem
++    const workers = (nomeados as unknown[]).filter((a) => texto(campo(a, "papel")) === "worker");
++    const unico = workers.length === 1 && sessoesDoRegistro.length === 1 ? sessoesDoRegistro[0] : null;
++    for (const a of workers) {
++      const nome = texto(campo(a, "nome"));
++      const explicita = texto(campo(a, "sessao"));
++      // o vínculo explícito só vale se a sessão for executor deste mesmo registro
++      const sessao = explicita !== null ? (sessoesDoRegistro.includes(explicita) ? explicita : null) : unico;
++      if (sessao === null || nome === null) continue;
++      agentes.set(sessao, { nome, especialista: texto(campo(a, "especialista")) });
++    }
++  }
++  return { agentes, executores };
++}
++
++const campo = (objeto: unknown, chave: string): unknown => (typeof objeto === "object" && objeto !== null ? (objeto as Record<string, unknown>)[chave] : undefined);
++const texto = (valor: unknown): string | null => (typeof valor === "string" && valor.trim() !== "" ? valor.trim() : null);
++
++/** O bot da pasta `.orca/bots/<bot>` da sessão, ou `null`. */
++export function botDaPasta(cwd: string | null): string | null {
++  return cwd?.match(PASTA_DE_BOT)?.[1] ?? null;
++}
++
++/**
++ * Identidade da sessão, pela precedência: (1) vínculo da Factory (registro ou nascimento) com a sessão; (2) linha Papel exata
++ * da primeira mensagem; (3) bot, só com a pasta `.orca/bots/<bot>`. Nem o nome da execução nem o título da tarefa entram.
++ * Sem nenhuma das três, o nome diz não registrado, com o motivo (o tipo da sessão é de `tipoDaSessao`).
++ */
++export function identidade(sessao: string, cwd: string | null, mensagem: string | null, vinculos: Map<string, NascimentoDaSessao>): Identidade {
++  const vinculo = vinculos.get(sessao) ?? null;
++  const linha = linhaPapel(mensagem);
++  const bot = botDaPasta(cwd);
++  const nome = vinculo?.nome ?? linha?.nome ?? bot ?? null;
++  const especialidade = vinculo?.especialista ?? linha?.especialidade ?? null;
++  return {
++    nome,
++    origem: vinculo ? "factory" : linha ? "mensagem" : bot ? "bot" : null,
++    motivoNome: nome !== null ? null : mensagem === null ? "sem mensagem inicial, sem vínculo da Factory e fora de pasta de bot" : "primeira mensagem sem a forma Papel, sem vínculo da Factory e fora de pasta de bot",
++    especialidade,
++    motivoEspecialidade: especialidade !== null ? null : mensagem === null ? "sem mensagem inicial" : "primeira mensagem sem a forma Papel com especialidade",
++  };
++}
++
++/**
++ * O tipo da sessão, só pelo vínculo factual e na ordem em que as provas se sobrepõem: executor do laço (registro da Factory)
++ * antes de subagente (spawn provado no banco), que vem antes de conversa de bot (pasta). Sem nenhuma, conversa solta.
++ * Não lê o título nem o modelo. O executor vem primeiro porque o laço também grava um spawn para ele.
++ */
++export function tipoDaSessao(prova: { executorDoLaco: boolean; subagente: boolean; bot: boolean }): TipoDeSessao {
++  if (prova.executorDoLaco) return "executor-laco";
++  if (prova.subagente) return "subagente";
++  if (prova.bot) return "conversa-bot";
++  return "conversa-solta";
++}
++
++/** Valores distintos na ordem em que as chamadas os usaram (hora, depois id), sem repetir e sem vazio. */
++export function emOrdemDeUso<T extends { ts: string | null; id: number }>(chamadas: T[], valor: (c: T) => string | null): string[] {
++  const ordem = [...chamadas].sort((a, b) => ((a.ts ?? "") < (b.ts ?? "") ? -1 : (a.ts ?? "") > (b.ts ?? "") ? 1 : a.id - b.id));
++  return [...new Set(ordem.map(valor).filter((v): v is string => v !== null && v !== ""))];
++}
+ 
+ /** Uma entrada do catálogo: só nome, especialidade (descrição) e fonte. O arquivo do dono tem mais campos, que não são lidos. */
+ export interface EntradaDoCatalogo {
+diff --git a/src/server/factories.ts b/src/server/factories.ts
+index 266e0af37..fab1363b0 100644
+--- a/src/server/factories.ts
++++ b/src/server/factories.ts
+@@ -406,6 +406,8 @@ export function factoryDaTarefa(t: Tarefa, dona: Map<number, string>): string {
+ export interface ContasDeDonas {
+   /** execução → factory pelo projeto (sem a regra das tarefas) */
+   peloProjeto: Map<number, string>;
++  /** execução → repositório (`repositorios`), lido uma vez por conta: a base pelo projeto e a lista Agentes usam este mapa */
++  projetos: Map<number, string>;
+   /** execução → factory, com a regra das tarefas por cima (a de `factoryDasExecucoes`) */
+   dona: Map<number, string>;
+   declaradas: DeclaradaFactory[];
+@@ -433,9 +435,11 @@ export function donasDe(db: Db): ContasDeDonas {
+   const guardada = CONTAS.get(db);
+   if (guardada !== undefined && guardada.chave === chave && agora - guardada.em < VALE_MS) return guardada.contas;
+   const declaradas = lerDeclaracao().declaradas;
+-  const peloProjeto = donasPeloProjeto(db, declaradas);
++  // os repositórios saem uma vez por conta e seguem para a base pelo projeto (sem outra leitura igual)
++  const projetos = repositorios(db);
++  const peloProjeto = donasPeloProjeto(db, declaradas, projetos);
+   const tarefas = tarefasDoOrca(db);
+-  const contas: ContasDeDonas = { peloProjeto, dona: seguemATarefa(peloProjeto, tarefas), declaradas, tarefas };
++  const contas: ContasDeDonas = { peloProjeto, projetos, dona: seguemATarefa(peloProjeto, tarefas), declaradas, tarefas };
+   CONTAS.set(db, { chave, em: agora, contas });
+   return contas;
+ }
+diff --git a/src/server/lista.ts b/src/server/lista.ts
+index 43070d495..ab5669829 100644
+--- a/src/server/lista.ts
++++ b/src/server/lista.ts
+@@ -1,10 +1,14 @@
+ // F18a listas-dados: a lista que cada cartão do Dashboard abre. Só lê o banco. Cada total sai da mesma conta do cartão
+ // (resumoPorFactory, trabalhoDeAgente, primeiraTentativa e contaDe do Dashboard, e a coluna Concluída do quadro).
+ import { periodRange } from "../lib/period";
++import { botDaPasta, identidade, emOrdemDeUso, indiceDeNascimentos, leRegistros, tipoDaSessao, type NascimentoDaSessao, type OrigemNome, type TipoDeSessao } from "./agentes";
++import { loadConfig } from "./config";
+ import { contaDe, PERIODOS, primeiraTentativa, type Folha, type Periodo } from "./dashboard";
+ import type { Db } from "./db";
++import { lerNascimentos } from "./derive";
+ import { donasDe, intervaloDoPedido, SEM_FACTORY, type DeclaradaFactory } from "./factories";
+-import { calls, group, metric, nomesDasExecucoes, repositorios, resumoPorFactory } from "./metrics";
++import { calls, group, metric, nomesDasExecucoes, primeirosPedidos, resumoPorFactory, type Call } from "./metrics";
++import { papeisDoGrafo } from "./papeis";
+ import { quadro } from "./quadro";
+ import { trabalhoDeAgente } from "./tokenomics";
+ 
+@@ -44,6 +48,34 @@ export interface LinhaTarefa {
+   /** o instante em que a tarefa terminou */
+   fim: string | null;
+ }
++/** Uma linha da lista Agentes: a identidade da sessão, cada campo com a origem ou o motivo da falta (`null` ou lista vazia). */
++export interface LinhaAgente {
++  id: number;
++  /** o identificador da sessão (o mesmo que a fonte mostra) */
++  sessaoId: string;
++  projeto: string | null;
++  factoryId: string;
++  /** a primeira chamada da sessão no período (ISO, como o banco guarda) */
++  data: string;
++  custo: number | null;
++  /** vínculo da Factory (registro ou nascimento), linha Papel exata da primeira mensagem ou pasta de bot; nunca o nome da execução */
++  nome: string | null;
++  origem: OrigemNome | null;
++  motivoNome: string | null;
++  /** o tipo da sessão pelo vínculo factual (executor do laço, subagente, conversa de bot ou conversa solta); dito com ou sem nome */
++  tipoSessao: TipoDeSessao;
++  /** o título da tarefa (nome da execução), em campo próprio */
++  tituloTarefa: string | null;
++  papel: string | null;
++  especialidade: string | null;
++  motivoEspecialidade: string | null;
++  /** os modelos das chamadas, na ordem de uso, sem repetir */
++  modelos: string[];
++  motivoModelo: string | null;
++  /** os esforços das chamadas, como a fonte os grava (low, medium, high, xhigh, max), na ordem de uso */
++  esforcos: string[];
++  motivoEsforco: string | null;
++}
+ export interface LinhaFolha {
+   folha: string;
+   factoryId: string;
+@@ -57,6 +89,7 @@ export interface LinhaHoras {
+ }
+ export type Resposta =
+   | { linhas: LinhaSessao[]; total: { n: number; nanoUsd: number | null } }
++  | { linhas: LinhaAgente[]; total: { n: number; nanoUsd: number | null } }
+   | { linhas: LinhaTarefa[]; total: { n: number } }
+   | { linhas: LinhaFolha[]; total: { aceitas: number; n: number } }
+   | { linhas: LinhaHoras[]; total: { ms: number | null } };
+@@ -81,13 +114,13 @@ export function lePedido(q: URLSearchParams, declaradas: readonly string[]): Ped
+ 
+ /** A lista de um cartão: as linhas somam no total, e o total é o número que o cartão mostra. */
+ export function lista(db: Db, pedido: Pedido, agora: Date): Resposta {
+-  const { dona, declaradas } = donasDe(db);
++  const { dona, declaradas, projetos } = donasDe(db);
+   const atual = periodRange(pedido.periodo, agora, pedido.custom ?? undefined);
+   switch (pedido.tipo) {
+     // o cartão Agentes e o Equivalente em API contam as mesmas sessões
+     case "custo":
+     case "agentes":
+-      return sessoes(db, pedido, atual, dona, declaradas);
++      return sessoes(db, pedido, atual, dona, declaradas, projetos);
+     case "tarefas":
+       return tarefas(db, pedido, agora);
+     case "aceite":
+@@ -104,32 +137,114 @@ const daFactory = (pedido: Pedido, id: string): boolean => pedido.factory === nu
+ const porTempo = (a: string, b: string, chaveA: string | number, chaveB: string | number): number =>
+   a === b ? (chaveA < chaveB ? -1 : chaveA > chaveB ? 1 : 0) : a < b ? -1 : 1;
+ 
+-function sessoes(db: Db, pedido: Pedido, atual: Trecho, dona: Map<number, string>, declaradas: DeclaradaFactory[]): Resposta {
++function sessoes(db: Db, pedido: Pedido, atual: Trecho, dona: Map<number, string>, declaradas: DeclaradaFactory[], projetos: Map<number, string>): Resposta {
+   // o total e o de cada factory saem de resumoPorFactory, a conta do cartão Agentes e do Equivalente em API
+   const conta = resumoPorFactory(db, atual, dona, declaradas);
+   const resumo = pedido.factory === null ? conta.total : conta.porFactory[pedido.factory];
+   const list = calls(db, "ts >= ? AND ts < ?", atual.from.toISOString(), atual.to.toISOString()).filter((c) => daFactory(pedido, dona.get(c.runId) ?? SEM_FACTORY));
+   const porSessao = [...group(list, (c) => c.runId)];
++  const total = { n: resumo.metric.agents, nanoUsd: resumo.metric.nanoUsd };
++  // a lista Agentes mostra a identidade de cada sessão; a de custo, o custo. As mesmas sessões e o mesmo total.
++  return pedido.tipo === "agentes" ? { linhas: linhasAgentes(db, porSessao, dona, projetos), total } : { linhas: linhasCusto(db, porSessao, dona, projetos), total };
++}
++
++/** A data da sessão é a da primeira chamada no período. */
++const primeiraChamada = (chamadas: Call[]): string => chamadas.map((c) => c.ts ?? "").reduce((a, t) => (t < a ? t : a));
++
++/** O custo da sessão: `null` quando alguma chamada dela não tem preço (nunca a soma pela metade). */
++function custoDaSessao(chamadas: Call[]): number | null {
++  const m = metric(chamadas);
++  return m.missing === 0 ? m.nanoUsd : null;
++}
++
++function linhasCusto(db: Db, porSessao: [number, Call[]][], dona: Map<number, string>, projetos: Map<number, string>): LinhaSessao[] {
+   const ids = porSessao.map(([id]) => id);
+   const agentes = new Map((db.raw.prepare("SELECT id, external_id FROM run WHERE id IN (SELECT value FROM json_each(?))").all(JSON.stringify(ids)) as { id: number; external_id: string }[]).map((r) => [r.id, r.external_id]));
+-  const projetos = repositorios(db);
+   const nomes = nomesDasExecucoes(db, ids);
+-  const linhas = porSessao.map(([id, chamadas]): LinhaSessao => {
+-    const m = metric(chamadas);
++  const linhas = porSessao.map(([id, chamadas]): LinhaSessao => ({
++    id,
++    // toda sessão com chamada é uma execução do banco: o nome sempre existe
++    titulo: nomes.get(id)!,
++    agente: agentes.get(id) ?? null,
++    projeto: projetos.get(id) ?? null,
++    factoryId: dona.get(id) ?? SEM_FACTORY,
++    data: primeiraChamada(chamadas),
++    custo: custoDaSessao(chamadas),
++  }));
++  linhas.sort((a, b) => porTempo(a.data, b.data, a.id, b.id));
++  return linhas;
++}
++
++/** A linha de cada sessão da lista Agentes: identidade por `identidade`, papel do grafo, título da execução e modelos e esforços em uso. */
++function linhasAgentes(db: Db, porSessao: [number, Call[]][], dona: Map<number, string>, projetos: Map<number, string>): LinhaAgente[] {
++  const ids = porSessao.map(([id]) => id);
++  const execucoes = new Map((db.raw.prepare("SELECT id, external_id, cwd FROM run WHERE id IN (SELECT value FROM json_each(?))").all(JSON.stringify(ids)) as RunDaSessao[]).map((r): [number, RunDaSessao] => [r.id, r]));
++  // o papel sai do grafo inteiro, como o cartão Agentes: um supervisor fora do período e da factory também conta
++  const papeis = papeisDoGrafo(db, db.raw.prepare("SELECT id, role, papel FROM run").all() as RunDoGrafo[]);
++  // a abertura de cada sessão da lista é lida uma vez: o título e a identidade usam o mesmo 1º pedido
++  const pedidos = primeirosPedidos(db, ids);
++  const titulos = nomesDasExecucoes(db, ids, pedidos);
++  const { vinculos, executores } = vinculosDaFactory(db);
++  const spawns = subagentesDe(db, ids);
++  const linhas = porSessao.map(([id, chamadas]): LinhaAgente => {
++    const run = execucoes.get(id);
++    // a chamada sempre tem a execução dela no banco: sem ela, o dado está quebrado e a resposta falha em vez de inventar a linha
++    if (!run) throw new Error(`execução ${id} sem linha na tabela run`);
++    const ident = identidade(run.external_id, run.cwd, pedidos.get(id) ?? null, vinculos);
++    const modelos = emOrdemDeUso(chamadas, (c) => c.model);
++    const esforcos = emOrdemDeUso(chamadas, (c) => c.effort);
+     return {
+       id,
+-      // toda sessão com chamada é uma execução do banco: o nome sempre existe
+-      titulo: nomes.get(id)!,
+-      agente: agentes.get(id) ?? null,
++      sessaoId: run.external_id,
+       projeto: projetos.get(id) ?? null,
+       factoryId: dona.get(id) ?? SEM_FACTORY,
+-      data: chamadas.map((c) => c.ts ?? "").reduce((a, t) => (t < a ? t : a)),
+-      // a sessão com uma chamada sem preço não tem custo calculado: `null`, nunca a soma pela metade
+-      custo: m.missing === 0 ? m.nanoUsd : null,
++      data: primeiraChamada(chamadas),
++      custo: custoDaSessao(chamadas),
++      nome: ident.nome,
++      origem: ident.origem,
++      motivoNome: ident.motivoNome,
++      tipoSessao: tipoDaSessao({ executorDoLaco: executores.has(run.external_id), subagente: spawns.has(id), bot: botDaPasta(run.cwd) !== null }),
++      tituloTarefa: titulos.get(id) ?? null,
++      papel: papeis.get(id) ?? null,
++      especialidade: ident.especialidade,
++      motivoEspecialidade: ident.motivoEspecialidade,
++      modelos,
++      motivoModelo: modelos.length > 0 ? null : "sem modelo nas chamadas do período",
++      esforcos,
++      motivoEsforco: esforcos.length > 0 ? null : "sem esforço nas chamadas do período",
+     };
+   });
+   linhas.sort((a, b) => porTempo(a.data, b.data, a.id, b.id));
+-  return { linhas, total: { n: resumo.metric.agents, nanoUsd: resumo.metric.nanoUsd } };
++  return linhas;
++}
++
++/** A execução de uma sessão, só as colunas que a identidade lê. (`type`, não `interface`: o cast da linha do banco exige a assinatura implícita.) */
++type RunDaSessao = {
++  id: number;
++  external_id: string;
++  cwd: string | null;
++};
++
++/** Uma execução do banco, só as colunas que o grafo de papéis lê. */
++type RunDoGrafo = { id: number; role: string | null; papel: string | null };
++
++/**
++ * O que a Factory declara deste pedido: o nome de cada sessão (o `agentes` de cada linha `registro`, do repositório dela, e o
++ * registro de nascimento da configuração) e as sessões dos executores do laço. Lidos uma vez por pedido, sem cache entre
++ * pedidos. O nascimento vale mais que o registro no nome.
++ */
++function vinculosDaFactory(db: Db): { vinculos: Map<string, NascimentoDaSessao>; executores: Set<string> } {
++  const corpos = (db.raw.prepare("SELECT body FROM event WHERE type = 'registro' AND run_id IN (SELECT id FROM run WHERE source = 'fabrica') ORDER BY ts, id").all() as { body: string | null }[]).map((r) => r.body);
++  const { agentes, executores } = leRegistros(corpos);
++  const nascimento = loadConfig().nascimentos;
++  const nascidos = nascimento ? indiceDeNascimentos(lerNascimentos(nascimento)) : new Map<string, NascimentoDaSessao>();
++  return { vinculos: new Map([...agentes, ...nascidos]), executores };
++}
++
++/** As sessões da lista que são filhas de um spawn provado no banco: `edge` de spawn, não inferida e ainda com a prova na origem. Uma consulta, em lote. */
++function subagentesDe(db: Db, ids: number[]): Set<number> {
++  const filhas = db.raw.prepare("SELECT DISTINCT to_id FROM edge WHERE kind = 'spawn' AND inferred = 0 AND origin_removed = 0 AND to_id IN (SELECT value FROM json_each(?))").all(JSON.stringify(ids)) as { to_id: number }[];
++  return new Set(filhas.map((r) => r.to_id));
+ }
+ 
+ function tarefas(db: Db, pedido: Pedido, agora: Date): Resposta {
+diff --git a/src/server/metrics.ts b/src/server/metrics.ts
+index 0af9883a9..a76b94c23 100644
+--- a/src/server/metrics.ts
++++ b/src/server/metrics.ts
+@@ -1283,17 +1283,23 @@ export function finops(
+   };
+ }
+ 
+-/** Repositório de cada execução (id → nome): o mesmo `repoDaExecucao` da lista de Execuções e do FinOps. */
+-export function repositorios(db: Db): Map<number, string> {
+-  const pedidos = primeiroPedido(db);
++/**
++ * Repositório de cada execução (id → nome): o mesmo `repoDaExecucao` da lista de Execuções e do FinOps. Com `ids`, só dessas
++ * execuções (a lista Agentes); sem `ids`, todas. A abertura (1º pedido) só é lida para a pasta temporária, o único caso em
++ * que o repositório depende dela; a mensagem sai inteira, porque o vínculo da folha pode estar no fim.
++ */
++export function repositorios(db: Db, ids?: number[]): Map<number, string> {
++  if (ids?.length === 0) return new Map<number, string>();
++  const execucoes = ids ? rows(db, `SELECT id, project, cwd, name, title FROM run WHERE id IN (${marks(ids)})`, ...ids) : rows(db, "SELECT id, project, cwd, name, title FROM run");
++  const temporarias = execucoes.filter((r) => projetoCurto(r) === "cópia temporária").map((r) => r.id as number);
++  const pedidos = primeirosPedidos(db, temporarias);
+   const fabrica = dadosDaFabrica(db);
+-  return new Map(rows(db, "SELECT id, project, cwd, name, title FROM run").map((r): [number, string] => [r.id as number, repoDaExecucao(r, pedidos.get(r.id) ?? null, fabrica)]));
++  return new Map(execucoes.map((r): [number, string] => [r.id as number, repoDaExecucao(r, pedidos.get(r.id) ?? null, fabrica)]));
+ }
+ 
+-/** Nome de cada execução pedida (id → nome): o mesmo `nomeDaExecucao` da lista de Execuções, numa consulta só. */
+-export function nomesDasExecucoes(db: Db, ids: number[]): Map<number, string> {
++/** Nome de cada execução pedida (id → nome): o mesmo `nomeDaExecucao` da lista de Execuções, numa consulta só. `pedidos` reaproveita a abertura já lida. */
++export function nomesDasExecucoes(db: Db, ids: number[], pedidos: Map<number, string> = primeirosPedidos(db, ids)): Map<number, string> {
+   if (ids.length === 0) return new Map<number, string>();
+-  const pedidos = primeirosPedidos(db, ids);
+   const fabrica = dadosDaFabrica(db);
+   return new Map(rows(db, `SELECT * FROM run WHERE id IN (${marks(ids)})`, ...ids).map((r): [number, string] => [r.id as number, nomeDaExecucao(r, pedidos.get(r.id) ?? null, fabrica).label]));
+ }
