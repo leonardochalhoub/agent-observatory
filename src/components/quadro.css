@@ -107,7 +107,7 @@
 .quadro-coluna-cab > :is(h3, .quadro-total) { grid-column: 1; }
 /* a linha 1 tem 28 px, a da pílula: o nome fica centrado nela, e o cabeçalho não muda de altura quando a seta aparece */
 .quadro-coluna-cab > h3 { grid-row: 1; align-self: center; min-height: 28px; }
-.quadro-coluna-cab > .quadro-total { grid-row: 2; }
+.quadro-coluna-cab > .quadro-total { grid-row: 2; justify-self: start; }
 .quadro-coluna-cab > .quadro-resumo { grid-column: 1; grid-row: 3; }
 /* filtro na linha do resumo, à direita: parado é só a dica; em uso ou com texto ocupa a linha e cobre o resumo (B-2). A linha continua com 24 px */
 .quadro-filtro { grid-column: 2 / span 2; grid-row: 3; justify-self: end; align-self: center; position: relative; display: flex; align-items: center; height: 24px; min-width: 0; max-width: 100%; color: var(--color-muted); }
@@ -238,17 +238,21 @@
 /* alvo de 24 px sem engordar a linha de 16 px; o botão de ordem tem a regra dele (B-12). `:where` mantém a força antiga deste seletor */
 .quadro-selo button:where(:not(.quadro-ordem)) { min-height: 24px; margin: -4px 0; padding: 0 6px; font-size: 12px; }
 .quadro-selo .quadro-selo-volta { position: absolute; left: 0; top: 0; z-index: 5; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: max-content; max-width: calc(100vw - 16px); min-height: 28px; padding: 2px 4px 2px 8px; background: var(--color-subtle); border: 1px solid var(--color-control-border); border-radius: var(--radius-md); white-space: nowrap; overflow-wrap: normal; margin: 0; font-size: 12px; line-height: 16px; color: var(--color-ink); }
-/* o Desfazer tem 24 px e o cartão 28; no celular o alvo de 44 px é o ::after, sem engordar o cartão */
+/* Desfazer mantém alvo físico de 44 px no celular. */
 .quadro-selo .quadro-selo-volta button { position: relative; min-width: 0; min-height: 24px; margin: -4px 0; padding: 0 6px; }
-@media (max-width: 900px) { .quadro-selo .quadro-selo-volta button::after { content: ""; position: absolute; inset: -10px -4px; } }
+@media (max-width: 900px) { .quadro-selo .quadro-selo-volta button { min-width: 44px; min-height: 44px; margin: 0; padding: 0 8px; } }
 /* tarefa 341, ajustes do Designer (8,6 → 9): B-12 */
-.quadro-ordem { border: 0; background: transparent; color: var(--color-ink); border-radius: 8px; padding: 0 6px; }
-.quadro-ordem:is(:hover, :focus) { background: color-mix(in srgb, var(--color-ink) 8%, transparent); }
-.quadro-ordem:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 0; }
+.quadro-ordem { display: inline-flex; align-items: center; gap: 4px; color: var(--color-ink); }
+.quadro-ordem:is(button) { border: 0; background: transparent; border-radius: 8px; padding: 0 6px; }
+.quadro-ordem:is(button):is(:hover, :focus) { background: color-mix(in srgb, var(--color-ink) 8%, transparent); }
+.quadro-ordem:is(button):focus-visible { outline: 2px solid var(--color-ink); outline-offset: 0; }
+.quadro-ordem-robo { cursor: default; }
 .quadro-ordem svg { color: var(--color-ink); }
+.quadro-ordem-rotulo { display: none; }
 .quadro-filtro:not(:focus-within):not([data-texto]) input { font-size: 12px; }
 @media (max-width: 900px) {
-  .quadro-ordem { min-width: 44px; min-height: 44px; margin: -8px -8px -8px 0; }
+  .quadro-ordem:is(button) { min-width: 44px; min-height: 44px; margin: -8px -8px -8px 0; }
+  .quadro-ordem-rotulo { display: inline; white-space: nowrap; }
   .quadro-filtro:not(:focus-within):not([data-texto]) { min-width: 44px; min-height: 44px; }
   .quadro-filtro:not(:focus-within):not([data-texto]) input { height: 44px; margin: -10px 0; }
   .quadro-filtro:is(:focus-within, [data-texto]) input { font-size: 16px; }
@@ -366,4 +370,11 @@
   .quadro:not(.qe) .quadro-coluna .quadro-meta { align-content: flex-end; min-height: 42px; padding-right: 48px; }
   .quadro:not(.qe) .quadro-coluna .quadro-meta > .quadro-desde { flex-basis: 100%; margin-left: 0; }
 }
-@media (min-width: 901px) { .quadro-coluna-cab > .quadro-selo { grid-column: 2 / -1; grid-row: 2; } }
+@media (min-width: 901px) {
+  .quadro-coluna-cab > .quadro-selo { grid-column: 2 / -1; grid-row: 2; }
+  .quadro-coluna-cab .quadro-selo:has(.quadro-selo-volta) .quadro-selo-volta { left: auto; right: 100%; top: 50%; transform: translateY(-50%); margin-right: 4px; white-space: nowrap; padding: 2px 2px; gap: 1px; }
+}
+@media (max-width: 900px) {
+  .quadro-coluna-cab:has(.quadro-selo-volta) > .quadro-selo { grid-area: 4 / 1 / auto / -1; justify-self: stretch; }
+  .quadro-selo .quadro-selo-volta { position: static; width: max-content; max-width: 100%; }
+}
