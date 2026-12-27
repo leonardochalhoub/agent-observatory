@@ -63,16 +63,16 @@ O snapshot-base `f62298dc` passa NC-15 e NC-17. O candidato `8e3afb9a` falha os 
 - **B-1** [pedido: "importação de desempenho.ts por metrics.ts cria ciclo que altera o carregamento da factory"] `metrics.ts` não importa `desempenho.ts`; `desempenho.ts` e os dois consumidores usam seleção compartilhada por módulo que não cria ciclo.
 - **B-2** [pedido: "seleção compartilhada sem ciclo"] Preservar o recorte atual de `desempenho()` por período e Factory e os casos da resposta pública; não duplicar predicados.
 - **B-3** [pedido: "manter fonte/medidas de Desempenho"] A seleção continua derivada da fonte de Desempenho e mediana, p90 e p99 usam `src/lib/medidas.ts`; a regressão 359 permanece verde.
-- **B-4** [pedido: "prova dos NC"] NC-15 e NC-17 mantêm suas expectativas originais e passam; não mascarar `null` com fallback para `sem-factory`.
+- **B-4** [pedido: "seleção compartilhada sem ciclo"] NC-15 e NC-17 mantêm suas expectativas originais e passam; não mascarar `null` com fallback para `sem-factory`.
 - **B-5** [pedido: "evitar cache global sem limite ou varredura SUM(id) em cada consulta"] Não usar cache global sem limite. Se houver cache, ele precisa ter lifetime por banco, limite ou expiração explícita e invalidação segura; não calcular `SUM(id)` nem varrer IDs em cada consulta para invalidar cache.
 
 ## Bordas
-- **entrada** (eval_1): `desempenho()` compartilha sua seleção com `runTree` e `tarefaArquitetura`.
-- **legado** (eval_1): `porFactory`, `pedidoEntrega` e as propriedades públicas preservam valores e shape.
-- **colisao** (eval_1): não formar ciclo direto nem indireto entre `metrics.ts`, `desempenho.ts` e `tarefas.ts`.
-- **tempo** (eval_1): período/Factory e pares trabalho/espera continuam iguais entre árvore e despacho; medidas vêm de `medidas`.
-- **falha** (eval_1): sem seleção válida, comparação continua nula; não usar fallback para inflar contagem de `sem-factory`.
-- **real** (eval_1): os testes rodam sobre as entradas reais do produto com fixtures sintéticas, sem dados privados no repositório.
+- entrada: `desempenho()` compartilha sua seleção com `runTree` e `tarefaArquitetura`. (eval_1)
+- legado: `porFactory`, `pedidoEntrega` e as propriedades públicas preservam valores e shape. (eval_1)
+- colisao: não formar ciclo direto nem indireto entre `metrics.ts`, `desempenho.ts` e `tarefas.ts`. (eval_1)
+- tempo: período/Factory e pares trabalho/espera continuam iguais entre árvore e despacho; medidas vêm de `medidas`. (eval_1)
+- falha: sem seleção válida, comparação continua nula; não usar fallback para inflar contagem de `sem-factory`. (eval_1)
+- real: os testes rodam sobre as entradas reais do produto com fixtures sintéticas, sem dados privados no repositório. (eval_1)
 
 ## eval_1
 ```bash
