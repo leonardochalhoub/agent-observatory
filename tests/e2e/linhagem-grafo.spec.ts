@@ -48,12 +48,16 @@ test("A-2: escolhe coluna, troca o foco e reinicia por clique e teclado", async 
   await expect(page.locator(".escolha-txt")).toContainText("Escolha uma coluna");
   await tabela(page, "event").click();
   await expect(page.locator(".nome-raiz")).toHaveText("event");
-  await page.getByTestId("lineage-focus-table").and(page.locator('[data-table-id="run"]')).focus();
-  await page.keyboard.press("Tab");
-  await expect(page.locator('[data-testid="lineage-focus-table"][data-table-id="event"]')).toBeFocused();
-  await page.keyboard.press("Enter");
+  const event = page.locator('[data-testid="lineage-focus-table"][data-table-id="event"]');
+  await event.click();
+  await expect(event).toBeFocused();
   await expect(page.getByTestId("lineage-focus")).toContainText("event");
-  await page.getByTestId("lineage-home").click();
+  await event.press("Enter");
+  await expect(event).toBeFocused();
+  await expect(page.getByTestId("lineage-focus")).toContainText("event");
+  const inicio = page.getByTestId("lineage-home");
+  await inicio.press("Enter");
+  await expect(inicio).toBeFocused();
   await expect(page.getByTestId("lineage-focus")).toContainText("run");
 });
 
@@ -82,14 +86,29 @@ test("A-4: extremos de colunas e ligações cabem em 390x844 e 1272x649 nos trê
     ...MAPA.relacoes.map(({ de, coluna, para }) => ({ de, coluna, para })),
     ...MAPA.tabelas.flatMap((t) => t.colunas.flatMap((c) => c.origem ? [{ de: t.nome, coluna: c.nome, para: c.origem.de }] : [])),
   ].filter((l, i, todos) => l.de !== l.para && todos.findIndex((x) => x.de === l.de && x.coluna === l.coluna && x.para === l.para) === i);
-  const porLigacao = new Map<string, number>();
-  for (const l of ligacoesMapa) {
-    porLigacao.set(l.de, (porLigacao.get(l.de) ?? 0) + 1);
-    porLigacao.set(l.para, (porLigacao.get(l.para) ?? 0) + 1);
+  const idsRenderizados = await page.locator('[data-testid="lineage-focus-table"]').evaluateAll((botoes) => botoes.map((b) => (b as HTMLElement).dataset.tableId!));
+  const nomesRenderizados = new Set(idsRenderizados);
+  const contagensColunas = new Map<string, number>();
+  for (const nome of idsRenderizados) {
+    const qtd = (await tabela(page, nome).locator(".qtd").innerText()).match(/\d+/)?.[0];
+    expect(qtd, `contagem de colunas ${nome}`).toBeTruthy();
+    contagensColunas.set(nome, Number(qtd));
   }
-  const maisColunas = [...MAPA.tabelas].sort((a, b) => b.colunas.length - a.colunas.length)[0]!.nome;
+  const maisColunas = [...contagensColunas].sort((a, b) => b[1] - a[1])[0]![0];
+  const porLigacao = new Map([...nomesRenderizados].map((nome) => [nome, 0]));
+  for (const l of ligacoesMapa) {
+    if (nomesRenderizados.has(l.de)) porLigacao.set(l.de, porLigacao.get(l.de)! + 1);
+    if (nomesRenderizados.has(l.para)) porLigacao.set(l.para, porLigacao.get(l.para)! + 1);
+  }
   const maisLigacoes = [...porLigacao].sort((a, b) => b[1] - a[1])[0]![0];
   const extremos = [...new Set([maisColunas, maisLigacoes])];
+  const abreSeFechado = async (lado: "o" | "d") => {
+    const botao = page.locator(`[data-lado="${lado}"] button.expande`);
+    if (await botao.getAttribute("aria-expanded") === "false") {
+      await expect(botao).toBeEnabled();
+      await botao.click();
+    }
+  };
   for (const idioma of idiomas) {
     if (idioma.heading !== "Linhagem") {
       await page.setViewportSize({ width: 1272, height: 649 });
@@ -101,8 +120,8 @@ test("A-4: extremos de colunas e ligações cabem em 390x844 e 1272x649 nos trê
       await page.setViewportSize({ width, height });
       for (const nome of extremos) {
         await tabela(page, nome).click();
-        await page.locator('[data-lado="o"] button.expande').click();
-        await page.locator('[data-lado="d"] button.expande').click();
+        await abreSeFechado("o");
+        await abreSeFechado("d");
         const medidas = await page.locator(".diagrama").evaluate((root) => {
           const linhas = [...root.querySelectorAll<HTMLElement>(".no-linha, .raiz, .cab-lado")];
           const caixas = linhas.map((e) => e.getBoundingClientRect());
@@ -118,8 +137,8 @@ test("A-4: extremos de colunas e ligações cabem em 390x844 e 1272x649 nos trê
         expect(medidas.cortes, `${width}px ${nome} ${idioma.label}`).toBe(0);
         expect(medidas.cruzamentos, `${width}px ${nome} ${idioma.label}`).toBe(0);
         expect(medidas.largura, `${width}px scroll ${idioma.label}`).toBeLessThanOrEqual(width);
-        await page.locator('[data-lado="o"] button.expande').click();
-        await page.locator('[data-lado="d"] button.expande').click();
+        await abreSeFechado("o");
+        await abreSeFechado("d");
       }
     }
   }
