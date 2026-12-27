@@ -1,10 +1,10 @@
 // Giro completo (item 427): a volta mínima pela esteira, só com registros medidos. Nada real aqui.
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { loadPrices } from "../../src/server/pricing";
-import { ETAPAS, argsDoClaude, htmlDoGiro, palavraValida, resumeGiros, rodaGiro, usoDoClaude, type Agente, type RegistroDaEtapa } from "../../src/server/giro";
+import { ETAPAS, SPEC_DO_GIRO, agenteClaude, ambienteDoClaude, argsDoClaude, htmlDoGiro, palavraValida, resumeGiros, rodaGiro, usoDoClaude, type Agente, type RegistroDaEtapa } from "../../src/server/giro";
 
 const precos = loadPrices("config/prices.json");
 const saidaCli = (texto: string) => JSON.stringify({
@@ -121,4 +121,73 @@ test("G-9 a rota recusa origem e palavra ruins, registra a falha do CLI e devolv
   expect(html.headers.get("content-type")).toContain("text/html");
   expect(html.headers.get("content-security-policy")).toContain("default-src 'none'");
   expect((await rota.GET(new Request("http://127.0.0.1:4317/api/teste-simples/giro?html=nada"))).status).toBe(404);
+});
+// Acrescentar ao FIM de tests/unit/giro.spec.ts (G-10 a G-12). Ajustes no topo do arquivo:
+//   - import de "node:fs": acrescente chmodSync e writeFileSync
+//   - import de "../../src/server/giro": acrescente agenteClaude, ambienteDoClaude, SPEC_DO_GIRO
+// Reusa: roda, agente, agora, pasta (criada pelo beforeEach de G-9).
+
+test("G-10 o supervisor recebe a spec do giro com o pedido de plano em uma frase", async () => {
+  const entradas: string[] = [];
+  const espiao: Agente = async (papel, entrada) => {
+    if (papel === "supervisor") entradas.push(entrada);
+    return agente()(papel, entrada);
+  };
+  await roda(espiao);
+  expect(entradas).toEqual(["Escreva o plano, em uma frase, para cumprir esta spec:\n" + SPEC_DO_GIRO.texto]);
+});
+
+test("G-11 o claude roda com o cache de prompt desligado, e o ambiente do filho traz isso", async () => {
+  expect(ambienteDoClaude()).toEqual({ ...process.env, DISABLE_PROMPT_CACHING: "1" });
+  // CLI falso: devolve a variável do ambiente no campo result, para provar o env do execFile
+  const cli = join(pasta, "cli-ambiente.sh");
+  writeFileSync(cli, '#!/bin/sh\nprintf \'{"is_error":false,"result":"%s"}\' "$DISABLE_PROMPT_CACHING"\n');
+  chmodSync(cli, 0o755);
+  process.env.OBS_GIRO_CLAUDE = cli;
+  const { texto } = await agenteClaude()("worker", "x");
+  expect(texto).toBe("1");
+});
+
+test("G-12 o HTML lista, depois da tabela, o PR e o release registrados, escapados; sem registro vira 'sem registro'", async () => {
+  const registros: RegistroDaEtapa[] = [];
+  await rodaGiro({ id: "g<i>", palavra: "Aurora", agente: agente(), grava: (r) => registros.push(r), agora });
+  const depois = htmlDoGiro(resumeGiros(registros)[0]!).split("</table>")[1]!;
+  expect(depois).toContain("giro/g&lt;i&gt;");
+  expect(depois).toContain("giro-g&lt;i&gt;/hello.html");
+  expect(depois).toContain("Giro de teste: Hello Teste (g&lt;i&gt;)");
+  expect(depois).not.toContain("<i>");
+
+  const falho = await roda(async () => { throw new Error("sem CLI"); });
+  const depoisFalho = htmlDoGiro(falho.giro).split("</table>")[1]!;
+  expect(depoisFalho).toContain("sem registro");
+  expect(depoisFalho).not.toContain("giro/g1");
+});
+
+test("G-13 o total do giro que falhou sai como 'Total (parcial)'; o concluído sai como 'Total'", async () => {
+  const falho = await roda(agente("Olá"));
+  expect(falho.giro.estado).toBe("falhou");
+  const htmlFalho = htmlDoGiro(falho.giro);
+  expect(htmlFalho).toContain("Total (parcial)");
+
+  const ok = await roda(agente());
+  expect(ok.giro.estado).toBe("concluido");
+  const htmlOk = htmlDoGiro(ok.giro);
+  expect(htmlOk).toContain("<th scope=\"row\">Total</th>");
+  expect(htmlOk).not.toContain("(parcial)");
+});
+
+test("G-14 a rota mostra o giro sem fim recente como 'em andamento' e o antigo como 'falhou'", async () => {
+  const agora = Date.now();
+  const linha = (giro: string, em: string) => JSON.stringify({
+    giro, palavra: "Aurora", etapa: "pedido", estado: "feita", em, ms: 1, simulado: false,
+    prova: { caracteres: 6 }, agente: null,
+  });
+  writeFileSync(process.env.OBS_GIRO_REGISTRO!, [
+    linha("g-andando", new Date(agora).toISOString()),
+    linha("g-velho", new Date(agora - 10 * 60_000).toISOString()),
+  ].join("\n") + "\n");
+  const rota = await import("../../src/app/api/teste-simples/giro/route");
+  const { giros } = await (await rota.GET(new Request("http://127.0.0.1:4317/api/teste-simples/giro"))).json();
+  expect(giros.find((g: { id: string }) => g.id === "g-andando").estado).toBe("em andamento");
+  expect(giros.find((g: { id: string }) => g.id === "g-velho").estado).toBe("falhou");
 });
