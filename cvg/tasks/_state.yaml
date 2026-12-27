@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-27T00:17:27Z
-graph_revision_digest: sha256:e48a6338c93bc5d33f17e084bc0eeed49c1ceda2aefda38ac95bc80b6808beae
+graph_revision_digest: sha256:0a640c521a054e5f3d842e348b57a0c77cf326df4c5d0882432845899e28607b
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -2459,6 +2459,12 @@ tasks:
   effort: XS
   last_validated: 2026-12-27T00:17:27Z
   validator_version: 2
+- id: T-20261222-orca-derive-pendente
+  path: cvg/tasks/T-20261222-orca-derive-pendente.md
+  status: ready
+  effort: XS
+  last_validated: 2026-12-27T00:17:27Z
+  validator_version: 2
 - id: T-20261222-orca-execfile-355
   path: cvg/tasks/T-20261222-orca-execfile-355.md
   status: ready
@@ -4033,6 +4039,7 @@ ready_queue:
   - T-20261222-operacoes-acabamento
   - T-20261222-operacoes-dados
   - T-20261222-operacoes-respiro
+  - T-20261222-orca-derive-pendente
   - T-20261222-orca-execfile-355
   - T-20261222-orca-fila-355
   - T-20261222-orca-ligacao-355
@@ -4205,8 +4212,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 603
-  ready: 574
+  total: 604
+  ready: 575
   in_progress: 0
   blocked: 0
   done: 0
