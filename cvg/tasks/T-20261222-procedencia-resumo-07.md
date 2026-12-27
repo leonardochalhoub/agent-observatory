@@ -14,14 +14,10 @@ supersedes: (none)
 
 touches_paths:
   - src/components/RunTabs.tsx
-  - src/server/metrics.ts
-  - src/i18n/pt.json
-  - src/i18n/en.json
-  - src/i18n/es.json
-  - tests/e2e/procedencia.spec.ts
+  - src/i18n/fonte.json
 creates_paths: []
 source_note: "F18a procedencia-resumo-07"
-created: 2026-12-27T07:59:02Z
+created: 2026-12-27T08:02:14Z
 tags: []
 owner: (none)
 priority: P1
@@ -60,6 +56,10 @@ Atribuir as três durações do resumo à origem associada àquela execução e 
 - **B-1** [pedido: "os defeitos confirmados foram corrigidos"] Trabalho, Espera e Agente-horas com valor, inclusive zero, são acionáveis pelo mecanismo Num existente. Sem dado continua sem botão. Escape fecha o painel.
 - **B-2** [pedido: "os defeitos confirmados foram corrigidos"] O painel apresenta linhas dos registros que sustentam a medida e a regra correspondente. O resumo usa totalRuns da árvore, com trechosDasExecucoes e vidasDasExecucoes. Trabalho é a união dos trechos, Espera é decorrido menos trabalho e Agente-horas soma as vidas de agentes sem unir as sobreposições.
 - **B-3** [pedido: "os defeitos confirmados foram corrigidos"] Conservar valores exibidos, recorte, rótulos nos três idiomas, apresentação do resumo e cartão de pausas/reinício. Nenhuma mudança na fórmula, escrita, esquema, preço, login ou escopo de acesso.
+
+## Do-Not-Touch
+
+`src/server/metrics.ts` é referência de leitura para as fórmulas vigentes. O teste já foi incluído antes da assinatura.
 
 ## Bordas
 - entrada: solo-main expõe as três durações e permite consultar a fonte de cada uma (eval_2).
@@ -118,6 +118,12 @@ agent_contract:
   mcp_dependencies: []
   emit: [pass, fail, retry_with_reason, parked_with_context]
   backend_metadata: {}
+```
+
+## Exit Check
+
+```bash
+eval_1 && eval_2
 ```
 
 ## Papéis
