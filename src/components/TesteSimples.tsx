@@ -140,7 +140,7 @@ export function TesteSimples() {
           <time dateTime={registro.em}>{dateTime(registro.em)}</time>
         </div>
         <h3>{registro.pergunta}</h3>
-        <p className="pergunte-resposta" data-vazia={resposta ? undefined : ""}>{resposta || frase("Aguardando a resposta.")}</p>
+        <p id={`resposta-${registro.id}`} tabIndex={-1} className="pergunte-resposta" data-vazia={resposta ? undefined : ""}>{resposta || frase("Aguardando a resposta.")}</p>
         <dl className="pergunte-quem">
           {(sup?.especialista || sup?.dispatch) && (
             <div><dt>{frase("Supervisor")}</dt><dd>{sup?.especialista}{sup?.dispatch && <small>{sup.dispatch}</small>}</dd></div>

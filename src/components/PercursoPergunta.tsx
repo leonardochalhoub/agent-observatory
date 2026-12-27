@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, type MouseEvent } from "react";
 import { t, type Chave } from "@/lib/idioma";
 import { horaDaResposta, horaDeSaoPaulo, percursoDe, type EtapaDoPercurso } from "@/lib/percurso";
 import type { RegistroTesteSimples } from "@/server/teste-simples";
@@ -7,6 +7,14 @@ import { Fluxo } from "./Fluxo";
 
 // o nome de cada etapa no mapa: as mesmas chaves das fichas do Fluxo
 const NOME: Record<EtapaDoPercurso, Chave> = { pedido: "Pedido", plano: "Plano", implementa: "Implementa" };
+
+// o link leva o foco ao cartão da resposta na lista, sem mudar o endereço da página
+function irParaResposta(event: MouseEvent<HTMLAnchorElement>, id: string) {
+  event.preventDefault();
+  const alvo = document.getElementById(`resposta-${id}`);
+  alvo?.scrollIntoView({ block: "center" });
+  alvo?.focus({ preventScroll: true });
+}
 
 /** Por onde a pergunta passou no mapa da Factory: a escolha entre ver tudo ou só este teste, a pergunta, a resposta, o último registro e o mapa. */
 export function PercursoPergunta({ registro }: { registro: RegistroTesteSimples | null }) {
@@ -29,8 +37,11 @@ export function PercursoPergunta({ registro }: { registro: RegistroTesteSimples 
       </div>
       {registro && <p>{t("Pergunta: {pergunta}", { pergunta: registro.pergunta })}</p>}
       {/* com resposta, a linha é só a resposta; o último registro não se repete */}
-      {resposta
-        ? <p data-testid="percurso-resposta">{`${t("Resposta registrada")} · ${horaDeSaoPaulo(resposta)}`}</p>
+      {resposta && registro
+        ? <p>
+          <span data-testid="percurso-resposta">{`${t("Resposta registrada")} · ${horaDeSaoPaulo(resposta)}`}</span>
+          <a className="percurso-ver" data-testid="percurso-ver-resposta" href={`#resposta-${registro.id}`} onClick={(event) => irParaResposta(event, registro.id)}>{t("Ver resposta")}</a>
+        </p>
         : <p data-testid="percurso-ultimo">
           {ultimo
             ? t("Último registro · {etapa} · {hora}", { etapa: t(NOME[ultimo.etapa]), hora: horaDeSaoPaulo(ultimo.hora) })

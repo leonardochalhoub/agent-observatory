@@ -22,5 +22,6 @@
   "Aguardando a resposta.": ["Esperando la respuesta.", "Waiting for the answer."],
   "A espera foi cancelada.": ["La espera se canceló.", "Waiting was canceled."],
   "Não foi possível enviar a pergunta.": ["No se pudo enviar la pregunta.", "The question could not be sent."],
-  "Não foi possível carregar o histórico.": ["No se pudo cargar el historial.", "The history could not be loaded."]
+  "Não foi possível carregar o histórico.": ["No se pudo cargar el historial.", "The history could not be loaded."],
+  "Ver resposta": ["Ver respuesta", "View answer"]
 }

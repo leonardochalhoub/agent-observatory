@@ -17,6 +17,8 @@
 .pergunte-item h3 { font-size: 15px; font-weight: 600; color: var(--color-ink); white-space: pre-wrap; }
 .pergunte-resposta { padding: 10px 12px; border-radius: 8px; background: var(--color-canvas); color: var(--color-ink); white-space: pre-wrap; }
 .pergunte-resposta[data-vazia] { color: var(--color-muted); }
+.pergunte-resposta:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pergunte-form textarea::placeholder { color: var(--color-muted); opacity: 1; }
 .pergunte-quem { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px 16px; margin: 0; }
 .pergunte-quem dt { font-size: 12px; color: var(--color-muted); }
 .pergunte-quem dd { margin: 0; color: var(--color-ink); }
