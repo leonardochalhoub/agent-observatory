@@ -11,7 +11,7 @@
         "epoch_change"
       ]
     },
-    "epoch": "T-20261227-percurso-designer-420@3101cebb7bb4",
+    "epoch": "T-20261227-percurso-designer-420@ea83417484ac",
     "grants": [
       {
         "capability": "fs.read",
@@ -307,7 +307,7 @@
     "id": "T-20261227-percurso-designer-420",
     "spec_ref": {
       "path": "cvg/tasks/T-20261227-percurso-designer-420.md",
-      "sha256": "3101cebb7bb4b077d07de00d4f28a73819e16ae756f7f3080553b70f8f6d246f"
+      "sha256": "ea83417484acbbc7a25fc61ac60833fbbc1d030e51762456f8549ca50b294eb4"
     }
   },
   "topology": {

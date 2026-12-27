@@ -4,7 +4,7 @@
 
 - **Spec (canonical):** `cvg/tasks/T-20261227-percurso-designer-420.md`
 - **Contract:** `cvg/execution/T-20261227-percurso-designer-420/execution-profile.yaml`
-- **Epoch:** `T-20261227-percurso-designer-420@3101cebb7bb4`
+- **Epoch:** `T-20261227-percurso-designer-420@ea83417484ac`
 - **Project conventions:** `CLAUDE.md` (read it once; it is the router)
 
 ## Goal
