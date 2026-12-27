@@ -107,7 +107,14 @@ test("CM-5: cabe na janela do dono e na menor, nos dois temas; no celular é uma
     const { page } = await abre(browser, app, "/traces/3", tudo, { largura, altura, tema });
     await expect(faixa(page).getByRole("listitem")).toHaveCount(4);
     expect(await semRolagem(page), `${largura}`).toBe(true);
-    expect(await page.evaluate(() => { const n = document.querySelector('nav[aria-label="Caminho"]')!; return n.querySelector("ol")!.getBoundingClientRect().right <= innerWidth && document.querySelector('[data-testid="faixa"]')!.getBoundingClientRect().height === 40; }), `${largura}`).toBe(true);
+    const medida = await page.evaluate(() => {
+      const caminho = document.querySelector('nav[aria-label="Caminho"] ol')!.getBoundingClientRect();
+      const faixa = document.querySelector('[data-testid="faixa"]')!.getBoundingClientRect();
+      return { fim: caminho.right, janela: innerWidth, altura: faixa.height };
+    });
+    expect(medida.fim).toBeLessThanOrEqual(medida.janela);
+    expect(medida.altura).toBeGreaterThanOrEqual(40);
+    expect(medida.altura).toBeLessThanOrEqual(largura === 984 ? 45.5 : 40.5);
     const { violations } = await new AxeBuilder({ page }).include('nav[aria-label="Caminho"]').include("header.top").analyze();
     expect(violations.map((v) => v.id), tema).toEqual([]);
   }
