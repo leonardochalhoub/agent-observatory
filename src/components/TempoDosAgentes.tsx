@@ -29,6 +29,8 @@ export interface DadosDaFaixa {
 export interface ListasDaFaixa {
   agentes?: string;
   conversas?: string;
+  total?: string;
+  semVinculo?: string;
 }
 
 type Id = "agentes" | "conversas" | "semVinculo" | "total" | "aberto";
@@ -109,7 +111,7 @@ export function TempoDosAgentes({ dados, listas = {} }: { dados: DadosDaFaixa | 
   const detalheSemVinculo = !carregando && (
     <div className="tempo-sem-vinculo" data-testid="tempo-semVinculo">
       <span className="tempo-marca semVinculo" aria-hidden="true" />
-      <span className="tempo-medida"><span className="tempo-sem-vinculo-valor">{dados?.semVinculo.horas === null ? t(NO_DATA) : int(dados?.semVinculo.horas ?? null)}</span>{dados?.semVinculo.horas !== null && <span className="tempo-unidade">h</span>}</span>
+      <span className="tempo-medida"><span className="tempo-sem-vinculo-valor">{dados?.semVinculo.horas === null ? t(NO_DATA) : listas.semVinculo ? <a className="abre" href={listas.semVinculo}>{int(dados?.semVinculo.horas ?? null)}</a> : int(dados?.semVinculo.horas ?? null)}</span>{dados?.semVinculo.horas !== null && <span className="tempo-unidade">h</span>}</span>
       <span className="tempo-sem-vinculo-texto">{nomeSemVinculo}</span>
     </div>
   );
@@ -122,8 +124,8 @@ export function TempoDosAgentes({ dados, listas = {} }: { dados: DadosDaFaixa | 
       </h2>
       <div className="tempo-partes">
         <BlocoDeTempo id="agentes" valor={dados?.agentes.horas ?? null} nome={nomeAgentes} carregando={carregando} lista={listas.agentes} />
-        <BlocoDeTempo id="conversas" valor={dados?.conversas.horas ?? null} nome={nomeConversas} carregando={carregando} lista={daFactory ? undefined : listas.conversas} detalhe={!daFactory ? detalheSemVinculo : undefined} />
-        <BlocoDeTempo id="total" valor={dados?.total.horas ?? null} nome={nomeTotal} carregando={carregando} />
+        <BlocoDeTempo id="conversas" valor={dados?.conversas.horas ?? null} nome={nomeConversas} carregando={carregando} lista={listas.conversas} detalhe={!daFactory ? detalheSemVinculo : undefined} />
+        <BlocoDeTempo id="total" valor={dados?.total.horas ?? null} nome={nomeTotal} carregando={carregando} lista={listas.total} />
         <BlocoDeTempo id="aberto" valor={dados?.aberto ?? null} nome={nomeAberto} carregando={carregando} />
       </div>
       {daFactory && detalheSemVinculo}

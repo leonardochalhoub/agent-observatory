@@ -8,6 +8,7 @@ import { repositorios } from "../../src/server/metrics";
 import * as metrics from "../../src/server/metrics";
 import { donasDe } from "../../src/server/factories";
 import { papeisDoGrafo } from "../../src/server/papeis";
+import { identidade, linhaPapel } from "../../src/server/agentes";
 import { config, ingest, tmp, writeLines, userRow, asstRow } from "./helpers";
 
 const AGORA = new Date("2026-12-28T12:00:00.000Z");
@@ -29,6 +30,32 @@ const pedido = async (query: string) => {
   return response.json() as Promise<any>;
 };
 const idDaLinha = (l: any) => l.sessaoId ?? l.agente;
+
+test.each([
+  ["parágrafo na mesma linha", "Papel: worker Eva | agentspec:test:test-generator Faça o trabalho."],
+  ["identificador entre sinais", "Papel: worker Eva | <agentspec:test:test-generator>"],
+  ["ponto final", "Papel: worker Eva | agentspec:test:test-generator."],
+  ["ponto e vírgula", "Papel: worker Eva | agentspec:test:test-generator; comentário"],
+])("linhaPapel preserva nome Eva com %s", (_caso, mensagem) => {
+  expect(linhaPapel(mensagem)).toEqual({ nome: "Eva", especialidade: "agentspec:test:test-generator" });
+});
+
+test.each(["especialista", "agentspec"])("identidade registra especialidade inválida ausente: %s", (especialidade) => {
+  expect(identidade("fixture", null, `Papel: worker Eva | ${especialidade}`, new Map())).toMatchObject({ nome: "Eva", especialidade: null, motivoEspecialidade: expect.any(String) });
+});
+
+test.each(["de parte", "para parte"])("linhaPapel rejeita nome com preposição: %s", (nome) => {
+  expect(identidade("fixture", null, `Papel: supervisor ${nome} | agentspec:test:test-generator`, new Map())).toMatchObject({ nome: null, motivoNome: expect.any(String), especialidade: "agentspec:test:test-generator" });
+});
+
+test("identidade usa o vínculo da Factory para nome e especialidade", () => {
+  const vinculos = new Map([["fixture", { nome: "Eva", especialista: "task-architect" }]]);
+  expect(identidade("fixture", null, "Faça a prova.", vinculos)).toMatchObject({ nome: "Eva", especialidade: "task-architect" });
+});
+
+test("linhaPapel preserva o nome completo Provas E2", () => {
+  expect(linhaPapel("Papel: worker Provas E2 | agentspec:test:test-generator")).toEqual({ nome: "Provas E2", especialidade: "agentspec:test:test-generator" });
+});
 
 const codigoCodex = (id: string, minuto: number, modelo: string, esforco: string) => [
   { type: "session_meta", timestamp: at(minuto), payload: { session_id: id, cwd: `/tmp/projeto-${id}`, git: { branch: "main" } } },

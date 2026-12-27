@@ -5,6 +5,8 @@ import { loadConfig } from "./config";
 const PRAZO_TOTAL_MS = 15 * 60 * 1000;
 const PRAZO_CLI_MS = 12_000;
 const INTERVALO_MS = 1_000;
+// Releituras do transcrito quando o worker já terminou sem texto final (o Codex grava a resposta ~1,5 s depois do worker_done).
+const ESPERAS_RELEITURA_MS = [1_000, 2_000, 3_000, 4_000];
 const ESPECIALISTA_SUPERVISOR = "agentspec:architect:genai-architect";
 
 export interface RegistroTesteSimples {
@@ -12,7 +14,7 @@ export interface RegistroTesteSimples {
   em: string;
   pergunta: string;
   resposta: string;
-  estado: "em andamento" | "concluido" | "falhou" | "timeout" | "cancelado" | "ocupado";
+  estado: "em andamento" | "concluido" | "falhou" | "timeout" | "cancelado" | "ocupado" | "sem retorno";
   motivo: string | null;
   supervisor: { dispatch: string | null; especialista: string | null; motivo?: string | null };
   worker: { dispatch: string | null; especialista: string | null; motivo?: string | null };
@@ -243,7 +245,9 @@ function motivoAusente(tempos: RegistroTesteSimples["tempos"], marco: Marco, mot
 }
 
 /** Inicia supervisor e worker pelo Orca, mede só quando worker-show prova a sessão e nunca refaz despacho. */
-export async function executaPergunta(p: { id?: string; em: string; pergunta: string; signal?: AbortSignal }): Promise<RegistroTesteSimples> {
+export async function executaPergunta(p: {
+  id?: string; em: string; pergunta: string; signal?: AbortSignal; aoAndar?: (copia: RegistroTesteSimples) => void;
+}): Promise<RegistroTesteSimples> {
   const inicio = process.hrtime.bigint();
   const registro = seguraAgora(p.em, p.pergunta);
   if (p.id) registro.id = p.id;
@@ -252,9 +256,18 @@ export async function executaPergunta(p: { id?: string; em: string; pergunta: st
   let supervisorTerminal = false;
   let workerTerminal = false;
   let respostaLida = false;
+  let ultimoEnviado: string | null = null;
 
   const marcaTempo = (campo: "supervisorMs" | "primeiroWorkerMs" | "respostaMs") => {
     if (registro.tempos[campo] === null) registro.tempos[campo] = msDesde(inicio);
+  };
+  // Cópia independente do registro a cada marco; cópia igual à anterior não é enviada. Erro do ouvinte não derruba o fluxo.
+  const andou = () => {
+    if (!p.aoAndar) return;
+    const texto = JSON.stringify(registro);
+    if (texto === ultimoEnviado) return;
+    ultimoEnviado = texto;
+    try { p.aoAndar(JSON.parse(texto) as RegistroTesteSimples); } catch { /* o histórico parcial não derruba a pergunta */ }
   };
   const falha = (motivo: string, estado: RegistroTesteSimples["estado"] = "falhou") => {
     registro.estado = estado;
@@ -283,6 +296,7 @@ export async function executaPergunta(p: { id?: string; em: string; pergunta: st
     const supervisorId = dispatchDoInicio(recibo);
     if (!supervisorId) return falha("worker-start não devolveu o Dispatch do supervisor");
     registro.supervisor.dispatch = supervisorId;
+    andou();
 
     let workerId: string | null = null;
     let proximoRead = 0;
@@ -298,7 +312,10 @@ export async function executaPergunta(p: { id?: string; em: string; pergunta: st
         intervalo = Math.min(intervalo * 2, 5_000);
         continue;
       }
-      if (registro.tempos.supervisorMs === null && provaInicio(parent, supervisorId)) marcaTempo("supervisorMs");
+      if (registro.tempos.supervisorMs === null && provaInicio(parent, supervisorId)) {
+        marcaTempo("supervisorMs");
+        andou();
+      }
       if (finalizado(parent)) {
         supervisorTerminal = true;
         const estadoFalha = estadosDo(parent).find(falhou);
@@ -315,6 +332,7 @@ export async function executaPergunta(p: { id?: string; em: string; pergunta: st
           if (marcadores) {
             registro.worker.dispatch = marcadores.dispatch;
             registro.worker.especialista = marcadores.especialista;
+            andou();
           }
         } catch {
           // Uma leitura sem saída não equivale a falha do dispatch; a próxima observação continua sem retry de criação.
@@ -331,12 +349,15 @@ export async function executaPergunta(p: { id?: string; em: string; pergunta: st
           child = {};
         }
         if (objeto(child.result)) {
-          if (registro.tempos.primeiroWorkerMs === null && provaInicio(child, workerId)) marcaTempo("primeiroWorkerMs");
+          if (registro.tempos.primeiroWorkerMs === null && provaInicio(child, workerId)) {
+            marcaTempo("primeiroWorkerMs");
+            andou();
+          }
           if (finalizado(child)) {
             workerTerminal = true;
             const estadoFalha = estadosDo(child).find(falhou);
             if (estadoFalha) return falha(`primeiro worker encerrou em estado ${estadoFalha}`);
-            if (!respostaLida) {
+            for (let releitura = 0; !respostaLida; releitura++) {
               try {
                 const read = envelope(await chama(config.orca_bin, ["orchestration", "worker-read", "--dispatch", workerId, "--json"], undefined, PRAZO_CLI_MS, p.signal), "worker-read do primeiro worker");
                 const transcript = textoAssistente(read);
@@ -345,12 +366,15 @@ export async function executaPergunta(p: { id?: string; em: string; pergunta: st
                 if (registro.resposta) {
                   marcaTempo("respostaMs");
                   respostaLida = true;
+                  andou();
                 }
               } catch (erro) {
                 return falha(erroDeCli(erro, "worker-read do primeiro worker", p.signal), p.signal?.aborted ? "cancelado" : "falhou");
               }
-              if (!registro.resposta) return falha("worker terminou sem resposta final legível");
+              if (respostaLida || releitura >= ESPERAS_RELEITURA_MS.length || Date.now() >= prazo) break;
+              await new Promise((resolve) => setTimeout(resolve, Math.min(ESPERAS_RELEITURA_MS[releitura]!, prazo - Date.now())));
             }
+            if (!respostaLida) return falha("worker terminou sem resposta final legível");
           }
         }
       }

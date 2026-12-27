@@ -242,7 +242,12 @@ export function Dashboard({ inicial, linkInvalido }: { inicial: Escolha; linkInv
   const faixa = p ? dadosDaFaixa(p, factory, daFabrica) : null;
   // o período e a factory que cada lista leva no endereço (o intervalo leva de e ate)
   const qs = qsDaLista({ p: escolhido, de: intervalo?.de, ate: intervalo?.ate }, factory);
-  const listas: ListasDaFaixa = { agentes: `/lista/horas?parte=agentes&${qs}`, conversas: factory === null ? `/lista/horas?parte=bots&${qs}` : undefined };
+  const listas: ListasDaFaixa = {
+    agentes: `/lista/horas?parte=agentes&${qs}`,
+    conversas: `/lista/horas?parte=conversas&${qs}`,
+    total: `/lista/horas?parte=total&${qs}`,
+    semVinculo: `/lista/horas?parte=semVinculo&${qsDaLista({ p: escolhido, de: intervalo?.de, ate: intervalo?.ate }, null)}`,
+  };
   const q = quadroBusca.data;
   const contas = factory === null ? undefined : q?.porFactory?.[factory];
   const naoExiste = factory !== null && q?.porFactory !== undefined && !contas;

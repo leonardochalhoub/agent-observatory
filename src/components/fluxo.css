@@ -1,4 +1,4 @@
-/* fluxo da Factory (tarefa 329): desenho aprovado pelo Designer. Cor só por token; nada anima; sem vermelho. */
+/* fluxo da Factory (tarefa 329): desenho aprovado pelo Designer. Cor só por token; só o balão do percurso anima; sem vermelho. */
 :root { --fluxo-humano:#a3218e; --fluxo-agente:#4c3fc4; --fluxo-gate:#17723c; --fluxo-harness:#8a5a00; --fluxo-sobre:#ffffff; --fluxo-faixa:#f4f4f6; --fluxo-caixa:#ffffff; --fluxo-linha:#5b5b66; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --fluxo-humano:#e879d9; --fluxo-agente:#a493ff; --fluxo-gate:#4ade80; --fluxo-harness:#f0b429; --fluxo-sobre:#14060f; --fluxo-faixa:#141418; --fluxo-caixa:#1c1c22; --fluxo-linha:#8b8b96; } }
 :root[data-theme="dark"] { --fluxo-humano:#e879d9; --fluxo-agente:#a493ff; --fluxo-gate:#4ade80; --fluxo-harness:#f0b429; --fluxo-sobre:#14060f; --fluxo-faixa:#141418; --fluxo-caixa:#1c1c22; --fluxo-linha:#8b8b96; }
@@ -28,6 +28,17 @@
 .fluxo .fluxo-no[aria-expanded="true"]{border-width:3px;padding:.5px 3.5px}
 .fluxo .fluxo-no.fluxo-cheio{background:var(--c);color:var(--fluxo-sobre)}
 .fluxo .fluxo-no.fluxo-cheio .fluxo-sub,.fluxo .fluxo-no.fluxo-cheio .fluxo-num.fluxo-sem{color:var(--fluxo-sobre)}
+/* a tarefa só com o SUPERVISOR: fora do mapa, na largura do bloco; o texto quebra e o alvo tem 44 px de altura */
+.fluxo .fluxo-supervisor{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;width:100%;box-sizing:border-box;margin:0 0 8px;padding:0 10px;text-align:left;font-size:12px;color:inherit;background:var(--fluxo-caixa);border:1.5px solid var(--fluxo-agente);border-radius:8px;overflow-wrap:anywhere}
+.fluxo .fluxo-supervisor:has([aria-expanded="true"]){border-width:3px}
+.fluxo .fluxo-supervisor-abre{display:flex;flex:1 1 auto;flex-wrap:wrap;align-items:baseline;gap:2px 10px;min-width:0;min-height:44px;margin:0;padding:0;text-align:left;font:inherit;color:inherit;background:none;border:0;cursor:pointer;overflow-wrap:anywhere}
+/* as tarefas com o SUPERVISOR: links fora do botão; cada um quebra à parte no celular */
+.fluxo .fluxo-supervisor-tarefa{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;font-family:var(--font-geist-mono),ui-monospace,monospace;font-size:12px;color:inherit;text-decoration:underline;white-space:nowrap}
+.fluxo .fluxo-supervisor-tarefa:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.fluxo .fluxo-supervisor strong{font-size:13.5px;line-height:1.2}
+.fluxo .fluxo-supervisor .fluxo-sub{color:var(--color-muted);line-height:1.2}
+.fluxo .fluxo-supervisor .fluxo-num{line-height:1.2}
+.fluxo .fluxo-supervisor .fluxo-num b{font-size:16px;font-variant-numeric:tabular-nums;margin-right:3px}
 .fluxo button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .fluxo .fluxo-portao{position:absolute;top:0;--c:var(--fluxo-humano);font-size:12px;font-weight:700;letter-spacing:.06em;background:var(--c);color:var(--fluxo-sobre);border-radius:99px;padding:1px 8px;white-space:nowrap;text-transform:uppercase;pointer-events:none}
 .fluxo .fluxo-roda{position:absolute;display:grid;grid-template-columns:auto repeat(4,1fr);gap:6px;align-items:center;border:1px dashed var(--fluxo-harness);border-radius:8px;padding:6px;height:66px}
@@ -58,3 +69,54 @@
 /* tela estreita: o desenho rola dentro do bloco, a página não */
 @media (max-width:899px){.fluxo .fluxo-rola{overflow-x:auto}.fluxo .fluxo-palco{min-width:860px}.fluxo .fluxo-pe .fluxo-frase{max-width:100%;flex:1 1 100%}.fluxo .fluxo-volta{min-height:44px}}
 .fluxo small{font-size:12px}
+/* o percurso da pergunta (Teste Simples): o balão anda pelas setas até a etapa de agora (o script põe o trajeto em translate); sem movimento com pedido de reduzir */
+.fluxo .fluxo-balao{position:absolute;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:99px;background:var(--fluxo-humano);color:var(--fluxo-sobre);font-size:13px;font-weight:700;line-height:22px;text-align:center;pointer-events:none;z-index:1}
+/* as faíscas seguem o balão com atraso; o centro fica no do balão (22 px à esquerda do ponto de parada) e, parado, cada uma está invisível */
+.fluxo .fluxo-faisca{position:absolute;width:6px;height:6px;margin:-3px 0 0 -14px;border-radius:99px;background:var(--run-a);opacity:0;pointer-events:none;z-index:1}
+.fluxo .fluxo-faisca-2{background:var(--run-b)}
+.fluxo .fluxo-faisca-3{background:var(--run-c)}
+/* o brilho da pergunta em andamento: a ficha aqui tem a sombra do run e um anel que gira (o anel é o de globals.css) */
+.fluxo .fluxo-no[data-brilha="sim"]{box-shadow:0 0 14px var(--run-g)}
+@media (prefers-reduced-motion:reduce){.fluxo .anel[data-gira] > span{animation:none}}
+/* a resposta: caixa da raia Humano, na cor de concluído, sem brilho */
+.fluxo .percurso-respondida{position:absolute;height:82px;display:flex;flex-direction:column;justify-content:center;padding:2px 5px;background:var(--fluxo-caixa);border:3px solid var(--ok);border-radius:8px;color:var(--ok-t);font-size:12px;line-height:1.1;text-align:left;overflow-wrap:anywhere}
+.fluxo .percurso-respondida strong{font-size:13.5px}
+.fluxo .percurso-respondida span{font-variant-numeric:tabular-nums}
+.fluxo .fluxo-no[data-percurso]{border-width:2.5px}
+.fluxo .fluxo-no[data-percurso="aqui"]{border-width:3px}
+.fluxo .fluxo-percurso-marca{display:block;font-size:12px;font-weight:700;line-height:1.1}
+.fluxo .fluxo-percurso-marca.fluxo-sem{font-weight:400;font-style:italic;color:var(--color-muted)}
+/* o número da passagem: selo redondo na cor da etapa, sem o ✓ (que parece aprovação) */
+.fluxo .fluxo-passagem{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-right:4px;border:1.5px solid var(--c);border-radius:99px;background:var(--fluxo-caixa);color:var(--c);font-size:11px;font-weight:700;line-height:1;vertical-align:middle}
+/* o traço entre caixas vizinhas só aparece no celular, onde o percurso fica em pé */
+.fluxo .fluxo-ligacao{display:none}
+/* "Só este teste": o trecho provado fica em destaque; os outros ficam fracos */
+.fluxo.fluxo-percurso .fluxo-linhas line[data-provado="sim"]{stroke-width:3}
+.fluxo.fluxo-so-teste .fluxo-linhas line[data-provado="nao"],.fluxo.fluxo-so-teste .fluxo-ligacao[data-provado="nao"]{opacity:.25}
+/* em celular o percurso fica em pé: uma etapa embaixo da outra, com o traço entre elas e o balão logo depois da etapa de agora; sem as linhas, as raias nem a roda */
+@media (max-width:599px){
+  .fluxo.fluxo-percurso .fluxo-rola{overflow:visible}
+  .fluxo.fluxo-percurso .fluxo-palco{min-width:0;height:auto;display:flex;flex-direction:column;gap:8px}
+  .fluxo.fluxo-percurso .fluxo-faixa,.fluxo.fluxo-percurso .fluxo-linhas,.fluxo.fluxo-percurso .fluxo-portao,.fluxo.fluxo-percurso .fluxo-selo,.fluxo.fluxo-percurso .fluxo-roda{display:none}
+  /* a ficha é o bloco que contém o próprio anel: relativa, não estática, para o anel (absolute) não crescer até o palco */
+  .fluxo.fluxo-percurso .fluxo-no,.fluxo.fluxo-percurso .fluxo-volta{position:relative!important;left:auto!important;top:auto!important;width:100%!important;transform:none!important;height:auto;min-height:56px;white-space:normal}
+  /* o balão cai sobre o canto de cima à direita da caixa atual (o centro na borda de cima; a coluna não cresce), e fica por cima */
+  .fluxo.fluxo-percurso .fluxo-balao{position:relative!important;left:auto!important;top:auto!important;transform:none;align-self:flex-end;margin:-11px -6px -19px 0;z-index:2}
+  .fluxo.fluxo-percurso .fluxo-faisca{display:none}
+  .fluxo.fluxo-percurso .percurso-respondida{position:static!important;left:auto!important;top:auto!important;width:100%!important;height:auto;min-height:56px}
+  .fluxo.fluxo-percurso .fluxo-ligacao{display:block;flex:none;align-self:center;width:2px;height:14px;background:var(--fluxo-linha)}
+  .fluxo.fluxo-percurso .fluxo-ligacao[data-provado="sim"]{width:4px;background:var(--fluxo-humano)}
+}
+.percurso-pergunta{margin:12px 0}
+.percurso-cab{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.percurso-pergunta h2{margin:0 0 6px;font-size:14px;color:var(--color-muted)}
+/* dentro do cartão da página, o mapa não tem borda, fundo nem margem próprios */
+.percurso-pergunta .fluxo{margin:8px 0 0;padding:0;border:0;background:transparent}
+/* "Só este teste": a etapa cheia que o registro não prova perde o preenchimento */
+.fluxo.fluxo-so-teste .fluxo-no.fluxo-cheio:not([data-percurso]){background:var(--fluxo-caixa);color:inherit}
+.fluxo.fluxo-so-teste .fluxo-no.fluxo-cheio:not([data-percurso]) .fluxo-sub,.fluxo.fluxo-so-teste .fluxo-no.fluxo-cheio:not([data-percurso]) .fluxo-sem{color:var(--color-muted)}
+.percurso-pergunta .percurso-modos{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.percurso-pergunta .percurso-modos button{min-height:32px;padding:0 10px;border:1px solid var(--color-border);border-radius:99px;background:var(--color-subtle);color:inherit;cursor:pointer}
+.percurso-pergunta .percurso-modos button[aria-pressed="true"]{border-color:var(--fluxo-humano);color:var(--fluxo-humano);font-weight:700}
+.percurso-pergunta p{overflow-wrap:anywhere}
+.percurso-pergunta .percurso-ver{margin-left:8px;text-decoration:underline}
