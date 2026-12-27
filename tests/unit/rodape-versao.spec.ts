@@ -1,0 +1,27 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { afterEach, expect, test } from "vitest";
+import { Rodape } from "../../src/components/Rodape";
+import { define } from "../../src/lib/idioma";
+
+afterEach(() => define("pt"));
+
+const render = (versao: string) => renderToStaticMarkup(createElement(Rodape, {
+  versao,
+  atualizadoEm: "2026-12-24T15:00:00.000Z", // 15:00Z = 12h em São Paulo.
+}));
+
+test("RV-1: 0.7.1 mantém o nome da edição e a data de São Paulo", () => {
+  define("pt");
+  const html = render("0.7.1");
+  expect(html.replace(/<[^>]*>/g, "")).toContain("0.7 - Revisão dos Mestres");
+  expect(html).not.toContain("em construção");
+  expect(html).toContain("atualizado em 24/12/2026 12:00");
+});
+
+test("RV-2: 0.8.0 sem nome volta ao rótulo padrão", () => {
+  define("pt");
+  const html = render("0.8.0");
+  expect(html.replace(/<[^>]*>/g, "")).toContain("v0.8.0 · em construção");
+  expect(html).not.toContain("Revisão dos Mestres");
+});
