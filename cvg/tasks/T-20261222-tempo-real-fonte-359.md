@@ -32,9 +32,9 @@ security_class: (none)
 source_action_item: 359
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-27T00:23:08Z
 evidence_refs: []
 
 tests:
@@ -44,6 +44,10 @@ signed_off: true
 signed_off_by: supervisor:Leo
 signed_off_at: 2026-12-26T20:12:53Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:9d430959aa6587eafebca7f16387eb254518711c418efae9938fdc875fb12080
+accepted_tier: 1
+accepted_attempt_id: 9fbc621c-3d93-4f11-914a-33912ad19c57
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:9d430959aa6587eafebca7f16387eb254518711c418efae9938fdc875fb12080
+acceptance_record_digest: sha256:38d8c6c89313b9fe601ee94489d59fa77dc461e83e05adf9ea05c6bff38d81d6
 ---
 Papel: worker fonte-unica | task-architect.
 
