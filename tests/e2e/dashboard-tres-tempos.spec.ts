@@ -489,3 +489,27 @@ test("TD-7 A-2 horas fracionárias de duas factories reconciliam com total e sem
   await expect(nome(page, "conversas")).toContainText("US$ 0,02");
   await expect(nome(page, "total")).toContainText("US$ 0,09");
 });
+
+test("TD-C2-1 A-1 números grandes cabem em 390 px nas três línguas; global e factory fecham a soma", async ({ browser, start }) => {
+  const app = await start();
+  const origem = (horas: number) => ({ ms: horas * HORA, horas, custoCentavos: horas, semPreco: [], execucoes: 1, cobertura: { estado: "com-dados" } });
+  const global = { agentes: origem(1060), conversasVinculadas: origem(8782), semVinculo: { ...origem(2503), cobertura: { estado: "sem-vinculo" } }, total: origem(12345) };
+  const factory = { custo: { nanoUsd: 12345, antes: null, semPreco: 0, modelosSemPreco: [] }, execucoes: { total: 1, antes: null }, tempo: { ms: 12345 * HORA, antes: null }, aceite: { aceitas: 0, total: 0, antes: null }, trabalho: { ms: 12345 * HORA }, origens: global };
+  const fixture = (p: string) => tresFalso(p, { tempo: { ms: 14848 * HORA, antes: null }, trabalho: { ms: 12345 * HORA }, origens: global, porFactory: { "fa-loja": factory } });
+  for (const idioma of ["pt", "es", "en"] as const) {
+    const page = await abreTelaEm(browser, app.url("/"), idioma, { prepara: (p) => cena(p, { dashboard: (q) => fixture(q) }), pronta: (p) => expect(faixa(p)).toBeVisible() }, [390, 844], "light");
+    await expect(numero(page, "agentes")).toContainText("1.060");
+    await expect(numero(page, "conversas")).toContainText("11.285");
+    await expect(numero(page, "total")).toContainText("12.345");
+    await expect(numero(page, "semVinculo")).toContainText("2.503");
+    await expect(nome(page, "aberto")).toContainText("2.503");
+    await expect(nome(page, "conversas")).toContainText(/conversas|conversaciones|conversations/i);
+    await page.goto(app.url("/?factory=fa-loja"));
+    await expect(numero(page, "agentes")).toContainText("1.060");
+    await expect(numero(page, "conversas")).toContainText("8.782");
+    await expect(numero(page, "total")).toContainText("9.842");
+    await expect(numero(page, "semVinculo")).toContainText("2.503");
+    expect(await semRolagemDeLado(page), `${idioma}: sem rolagem lateral`).toBe(true);
+    await page.context().close();
+  }
+});
