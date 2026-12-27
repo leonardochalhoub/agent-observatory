@@ -54,8 +54,8 @@ tests:
     - tests/e2e/agora-visual.spec.ts
 signed_off: true
 signed_off_by: supervisor:Amélia
-signed_off_at: 2026-12-27T02:05:22Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:60ee9bb08bbf7738cc947f4f47b287a63f847b8097a6152d4907750cfdfa85d9
+signed_off_at: 2026-12-27T02:29:36Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:87e2a33af75eeae301c2a39d44c3224dce18383b482ee869b0cb1858473605f4
 ---
 Papel: worker Nina | especialista-telas.
 
