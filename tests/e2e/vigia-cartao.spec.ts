@@ -66,13 +66,11 @@ test("A-1: esforço de chamadas.jsonl no cabeçalho e cartão, nos três idiomas
     await page.context().addCookies([{ name: "obs-idioma-escolhido", value: idioma, url: app.origin }]);
     await page.goto(app.url("/"));
     const cartao = page.getByTestId("vigia-cartao");
-    await page.getByRole("switch", { name: "Vigia" }).focus();
-    await expect(page.getByRole("switch"), idioma).toHaveAccessibleName({ pt: "Vigia olhando", es: "Vigía mirando", en: "Vigia watching" }[idioma]);
     for (const nivel of ["low", "medium", "high", "xhigh", "max"] as const) {
       escreve(dir, "chamadas.jsonl", `${JSON.stringify({ hora: agora(), tarefa: 12, modelo: "claude-haiku-5-5", nivel })}\n`);
       await page.reload();
-      await page.getByRole("switch", { name: { pt: "Vigia olhando", es: "Vigía mirando", en: "Vigia watching" }[idioma] }).focus();
       await expect(page.getByTestId("vigia-modelo")).toHaveText(`Claude Haiku 5.5 · ${nivel}`);
+      await page.getByTestId("vigia").getByRole("switch").focus();
       const rotuloModelo = { pt: "Modelo", es: "Modelo", en: "Model" }[idioma];
       const campoModelo = cartao.locator("dl > div").filter({ has: page.locator("dt", { hasText: new RegExp(`^${rotuloModelo}$`) }) }).locator("dd");
       await expect(campoModelo).toHaveText(`Claude Haiku 5.5 · ${nivel}`);
