@@ -91,66 +91,81 @@ export function origemDe(dona: string, pasta: string): Origem {
   return pasta === SEM_FACTORY ? "conversasVinculadas" : "agentes";
 }
 
-/** Uma parcela: tempo (ms das janelas tool_use → tool_result), custo em nano-dólar (`null` sem chamada), modelos sem preço e execuções. */
+/** Uma chave `origem|factory` crua: tempo (ms das janelas tool_use → tool_result), custo em nano-dólar (`null` sem chamada com preço), modelos sem preço e execuções. */
 interface Parcela {
   ms: number;
   nanoUsd: number | null;
   semPreco: string[];
   execucoes: number;
 }
-const SEM_PARCELA: Parcela = { ms: 0, nanoUsd: null, semPreco: [], execucoes: 0 };
-
-const somaParcelas = (partes: Parcela[]): Parcela => ({
-  ms: partes.reduce((s, p) => s + p.ms, 0),
-  nanoUsd: partes.reduce<number | null>((s, p) => (p.nanoUsd === null ? s : (s ?? 0) + p.nanoUsd), null),
-  semPreco: [...new Set(partes.flatMap((p) => p.semPreco))].sort(),
-  execucoes: partes.reduce((s, p) => s + p.execucoes, 0),
-});
 
 export interface Bloco {
   ms: number;
-  /** horas inteiras, fechando com o total do grupo */
+  /** horas inteiras do rateio global, somadas: as parcelas fecham com o total */
   horas: number;
-  /** centavos inteiros, fechando com o total; `null` quando falta preço de algum modelo ou não há chamada */
+  /** centavos inteiros do rateio global, somados; `null` com modelo sem preço no bloco, ou tempo sem chamada com preço */
   custoCentavos: number | null;
   /** modelos sem preço no recorte (o motivo do custo `null`) */
   semPreco: string[];
   execucoes: number;
 }
 
+/** Um bloco sem chave nenhuma: zero de verdade. */
+const BLOCO_VAZIO: Bloco = { ms: 0, horas: 0, custoCentavos: 0, semPreco: [], execucoes: 0 };
+
+/** Horas e centavos de uma chave, do rateio global. `centavos` é `null` quando a chave não tem custo que se soma (sem chamada com preço). */
+interface Rateio {
+  horas: number;
+  centavos: number | null;
+}
+
 /**
- * As parcelas e o total do mesmo grupo, em horas e centavos que fecham entre si: cada parcela leva o arredondamento que fecha
- * com o total (maior resto). Com modelo sem preço no grupo, o custo do grupo inteiro sai `null`.
+ * Um único rateio, sobre todas as chaves `origem|factory`: horas inteiras e centavos inteiros pelo maior resto (frações incluídas).
+ * Depois dele nenhuma parcela nem total é arredondado de novo: cada um é a soma das chaves dele, então fecha exato.
+ * Só entra nos centavos a chave com chamada com preço e sem modelo sem preço.
  */
-function fechaOrigens(partes: Parcela[]): { partes: Bloco[]; total: Bloco } {
-  const soma = somaParcelas(partes);
-  const horas = fechaNoTotal(Math.round(soma.ms / HORA), partes.map((p) => p.ms / HORA));
+function rateie(chaves: string[], porChave: (chave: string) => Parcela): Map<string, Rateio> {
+  const partes = chaves.map((k) => porChave(k));
+  const horas = fechaNoTotal(Math.round(partes.reduce((s, p) => s + p.ms, 0) / HORA), partes.map((p) => p.ms / HORA));
   if (horas === null) throw new Error("as horas das origens não fecham com o total");
-  const totalNano = soma.nanoUsd !== null && soma.semPreco.length === 0 ? soma.nanoUsd : null;
-  const centavos =
-    totalNano === null ? null : fechaNoTotal(Math.round(totalNano / NANO_POR_CENTAVO), partes.map((p) => (p.nanoUsd ?? 0) / NANO_POR_CENTAVO));
-  if (totalNano !== null && centavos === null) throw new Error("os centavos das origens não fecham com o total");
+  const comPreco = chaves.flatMap((chave, i): { chave: string; nano: number }[] => {
+    const p = partes[i]!;
+    return p.nanoUsd !== null && p.semPreco.length === 0 ? [{ chave, nano: p.nanoUsd }] : [];
+  });
+  const centavos = fechaNoTotal(
+    Math.round(comPreco.reduce((s, c) => s + c.nano, 0) / NANO_POR_CENTAVO),
+    comPreco.map((c) => c.nano / NANO_POR_CENTAVO),
+  );
+  if (centavos === null) throw new Error("os centavos das origens não fecham com o total");
+  const porCentavo = new Map(comPreco.map((c, i): [string, number] => [c.chave, centavos[i]!]));
+  return new Map(chaves.map((chave, i): [string, Rateio] => [chave, { horas: horas[i]!, centavos: porCentavo.get(chave) ?? null }]));
+}
+
+/**
+ * Um bloco: a soma das chaves dele, com as horas e os centavos do rateio. O custo sai `null` quando alguma chave tem modelo sem
+ * preço (a parcela e o total que a incluem ficam ausentes) ou quando há tempo sem chamada com preço. Sem execução, zero de verdade.
+ */
+function bloco(chaves: string[], porChave: (chave: string) => Parcela, rat: Map<string, Rateio>): Bloco {
+  const partes = chaves.map((k) => porChave(k));
+  const semPreco = [...new Set(partes.flatMap((p) => p.semPreco))].sort();
+  const execucoes = partes.reduce((s, p) => s + p.execucoes, 0);
+  let custoCentavos: number | null = null;
+  if (semPreco.length === 0) {
+    if (partes.some((p) => p.nanoUsd !== null)) custoCentavos = chaves.reduce((s, k) => s + (rat.get(k)?.centavos ?? 0), 0);
+    else if (execucoes === 0) custoCentavos = 0;
+  }
   return {
-    partes: partes.map((p, i) => ({
-      ms: p.ms,
-      horas: horas[i]!,
-      custoCentavos: centavos === null || p.nanoUsd === null ? null : centavos[i]!,
-      semPreco: p.semPreco,
-      execucoes: p.execucoes,
-    })),
-    total: {
-      ms: soma.ms,
-      horas: Math.round(soma.ms / HORA),
-      custoCentavos: totalNano === null ? null : Math.round(totalNano / NANO_POR_CENTAVO),
-      semPreco: soma.semPreco,
-      execucoes: soma.execucoes,
-    },
+    ms: partes.reduce((s, p) => s + p.ms, 0),
+    horas: chaves.reduce((s, k) => s + (rat.get(k)?.horas ?? 0), 0),
+    custoCentavos,
+    semPreco,
+    execucoes,
   };
 }
 
 /** Sem vínculo: "sem-dados" sem nenhuma atividade no recorte; "zero" sem parcela sem vínculo; "parcial" com vínculo também; senão "sem-vinculo". */
-function coberturaDo(agentes: Parcela, vinculadas: Parcela, semVinculo: Parcela): Cobertura {
-  const tem = (p: Parcela) => p.ms > 0 || p.execucoes > 0;
+function coberturaDo(agentes: Bloco, vinculadas: Bloco, semVinculo: Bloco): Cobertura {
+  const tem = (p: Bloco) => p.ms > 0 || p.execucoes > 0;
   if (!tem(agentes) && !tem(vinculadas) && !tem(semVinculo)) return "sem-dados";
   if (!tem(semVinculo)) return "zero";
   return tem(vinculadas) ? "parcial" : "sem-vinculo";
@@ -159,7 +174,8 @@ function coberturaDo(agentes: Parcela, vinculadas: Parcela, semVinculo: Parcela)
 export interface Origens {
   agentes: Bloco;
   conversasVinculadas: Bloco;
-  semVinculo: Bloco & { cobertura: { estado: Cobertura } };
+  /** Sem vínculo é uma origem própria: `agentes` e `conversasVinculadas` dela são zero por definição; existem para a soma por origem fechar com as factories. */
+  semVinculo: Bloco & { cobertura: { estado: Cobertura }; agentes: Bloco; conversasVinculadas: Bloco };
   total: Bloco;
 }
 
@@ -187,37 +203,38 @@ export function dashboard(db: Db, periodo: Periodo | "intervalo", agoraEntrada: 
   // horas de agente de cada factory no período ("Sem factory" são os bots); o total é a soma de todas
   const trabalho = trabalhoDeAgente(db, atual, dona);
   // origens: cada execução numa só (pasta de factory = agente, mesmo com despacho para outra; sem pasta e com despacho = conversa vinculada; o resto = sem vínculo);
-  // custo e tempo saem das mesmas contas do período, por chave `origem|factory`
+  // custo e tempo saem das mesmas contas do período, por chave `origem|factory`, e o rateio de horas e centavos é um só para o recorte inteiro
   const pasta = donasDe(db).peloProjeto;
   const porOrigem = new Map([...dona].map(([id, f]): [number, string] => [id, `${origemDe(f, pasta.get(id) ?? SEM_FACTORY)}${SEP}${f}`]));
   const custoDas = resumoPorFactory(db, atual, porOrigem, declaracao.declaradas).porFactory;
   const tempoDas = trabalhoDeAgente(db, atual, porOrigem);
   const chaves = [...new Set([...Object.keys(custoDas), ...Object.keys(tempoDas)])].filter((k) => k.includes(SEP));
-  const parcela = (chave: string): Parcela => ({
+  const porChave = (chave: string): Parcela => ({
     ms: tempoDas[chave] ?? 0,
     nanoUsd: custoDas[chave]?.metric.nanoUsd ?? null,
     semPreco: custoDas[chave]?.modelosSemPreco ?? [],
     execucoes: custoDas[chave]?.metric.agents ?? 0,
   });
-  const daOrigem = (o: Origem): Parcela => somaParcelas(chaves.filter((k) => k.startsWith(`${o}${SEP}`)).map(parcela));
-  const agentesP = daOrigem("agentes");
-  const vinculadasP = daOrigem("conversasVinculadas");
-  const semP = daOrigem("semVinculo");
-  const globais = fechaOrigens([agentesP, vinculadasP, semP]);
+  const rat = rateie(chaves, porChave);
+  const daOrigem = (o: Origem): string[] => chaves.filter((k) => k.startsWith(`${o}${SEP}`));
+  const agentes = bloco(daOrigem("agentes"), porChave, rat);
+  const conversasVinculadas = bloco(daOrigem("conversasVinculadas"), porChave, rat);
+  const semVinculo = bloco(daOrigem("semVinculo"), porChave, rat);
   const origens: Origens = {
-    agentes: globais.partes[0]!,
-    conversasVinculadas: globais.partes[1]!,
-    semVinculo: { ...globais.partes[2]!, cobertura: { estado: coberturaDo(agentesP, vinculadasP, semP) } },
-    total: globais.total,
+    agentes,
+    conversasVinculadas,
+    semVinculo: { ...semVinculo, cobertura: { estado: coberturaDo(agentes, conversasVinculadas, semVinculo) }, agentes: BLOCO_VAZIO, conversasVinculadas: BLOCO_VAZIO },
+    total: bloco(chaves, porChave, rat),
   };
-  // por factory: agente e conversa vinculada da própria factory; o sem vínculo nunca é atribuído a uma factory (parcela zero)
+  // por factory: agente e conversa vinculada da própria factory, do mesmo rateio; o sem vínculo nunca é atribuído a uma factory (custo `null`: não se aplica)
   const origensDaFactory = (id: string): Origens => {
-    const r = fechaOrigens([parcela(`agentes${SEP}${id}`), parcela(`conversasVinculadas${SEP}${id}`), SEM_PARCELA]);
+    const doAgente = [`agentes${SEP}${id}`];
+    const daConversa = [`conversasVinculadas${SEP}${id}`];
     return {
-      agentes: r.partes[0]!,
-      conversasVinculadas: r.partes[1]!,
-      semVinculo: { ...r.partes[2]!, cobertura: { estado: "zero" } },
-      total: r.total,
+      agentes: bloco(doAgente, porChave, rat),
+      conversasVinculadas: bloco(daConversa, porChave, rat),
+      semVinculo: { ...BLOCO_VAZIO, custoCentavos: null, cobertura: { estado: "zero" }, agentes: BLOCO_VAZIO, conversasVinculadas: BLOCO_VAZIO },
+      total: bloco([...doAgente, ...daConversa], porChave, rat),
     };
   };
   // os números do alto, no mesmo formato para o total e para cada factory; `horas` é o trabalho de agente (ms)
