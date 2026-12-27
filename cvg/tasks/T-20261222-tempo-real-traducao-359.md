@@ -14,7 +14,8 @@ supersedes: (none)
 
 touches_paths:
   - src/i18n/detalhe.json
-creates_paths: []
+creates_paths:
+  - tests/unit/tempo-real-traducao359.spec.ts
 source_note: "item 359; /home/leochalhoub/.local/share/factory/specs/359/v3.md, R-5"
 created: 2026-12-27T03:09:07Z
 tags: []
@@ -90,11 +91,11 @@ retry_policy:
 agent_contract:
   version: 2
   read: [intent, behavior, contract, guardrails]
-  produce: [implementation]
+  produce: [implementation, tests]
   required_tools: [git, bash]
   timeout_minutes: 15
   sandbox_type: host
-  output_artifacts: [src/i18n/detalhe.json]
+  output_artifacts: [src/i18n/detalhe.json, tests/unit/tempo-real-traducao359.spec.ts]
   mcp_dependencies: []
   emit: [pass, fail, retry_with_reason, parked_with_context]
   backend_metadata: {}
@@ -123,7 +124,7 @@ Reverter os arquivos da folha; estacionar com contexto.
 - criar fixture ou fallback de tradução que não use o catálogo real
 
 ## Do-Not-Touch
-- nenhum outro arquivo de tradução, código de produto fora do catálogo autorizado, testes já preparados e nenhum registro de aceite
+- nenhum outro arquivo de tradução, código de produto fora do catálogo autorizado, outros testes e nenhum registro de aceite
 
 ## Open Questions
 (none)
