@@ -248,6 +248,7 @@ function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, 
         </strong>
       </div>
       <div>{firstLine(fullName(n))}</div>
+      {n.titulo && <div data-testid="node-titulo" className="titulo-agente">{n.titulo}</div>}
       {n.layer !== 0 && (
         <div data-testid="node-especialista">{n.especialista ? `${n.especialista.split(":").pop()!.trim()}${n.catalogo ? ` · ${catalogoNaTela(n.catalogo)}` : ""}` : <span className={classeDaAbertura(n.abertura)}>{especialistaRotulo(n)}</span>}</div>
       )}

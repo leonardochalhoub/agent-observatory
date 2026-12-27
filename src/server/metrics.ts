@@ -72,7 +72,7 @@ export interface Judgment {
 }
 /** O que só a lista mostra; os selos contam os mesmos nós de `runTree`. */
 export type ListedRun = RunSummary & { label: string; repo: string; workers: number; judges: number; over200k: number; nanoUsd: number | null; missing: number; runIds: number[]; solto?: string; parte?: { id: number; root: number; label: string; semSupervisor: boolean } };
-export type Node = RunSummary & { papel: Papel; /** o que a sessão é quando não há especialista (nunca "não declarado") */ semEspecialista: string; own: Metric; subtree: Metric; subtreeRuns: number[]; hasChildren: boolean; maxContext: number | null; effort: string | null; /** estado verdadeiro (F18a): o mesmo que a arquitetura da tarefa mostra para o supervisor */ estado: EstadoAgente };
+export type Node = RunSummary & { papel: Papel; /** o que a sessão é quando não há especialista (nunca "não declarado") */ semEspecialista: string; /** título curto do despacho Orca desta sessão, pelo `--dispatch-id` do pedido; null sem despacho */ titulo?: string | null; own: Metric; subtree: Metric; subtreeRuns: number[]; hasChildren: boolean; maxContext: number | null; effort: string | null; /** estado verdadeiro (F18a): o mesmo que a arquitetura da tarefa mostra para o supervisor */ estado: EstadoAgente };
 export interface Edge {
   from: number;
   to: number;
@@ -538,7 +538,7 @@ function coordenadora(db: Db, id: number, fabrica: Fabrica): { id: number; root:
   const r = rows(db, "SELECT * FROM run WHERE id = ?", imediata)[0];
   if (!r) return undefined;
   // título curto, nunca a 1ª mensagem: bot sem nome/título usa o nome do bot (role); senão o nome ou o título de reserva
-  const doDespacho = tituloDoSupervisor(primeiroPedido(db, imediata).get(imediata) ?? null, fabrica);
+  const doDespacho = tituloDoDespachado(primeiroPedido(db, imediata).get(imediata) ?? null, fabrica);
   const label = doDespacho ?? (r.kind === "bot" && !r.name && !r.title && r.role ? redact(r.role) : nomeDaExecucao(r, null, fabrica).label);
   const eu = rows(db, "SELECT papel FROM run WHERE id = ?", id)[0];
   const chamou = rows(db, "SELECT 1 AS ok FROM edge WHERE kind = 'spawn' AND from_id = ? LIMIT 1", id).length > 0;
@@ -639,8 +639,8 @@ export function idDoDespacho(pedido: string): string | undefined {
   return /^(You are working inside Orca|Please carry out this task from my Orca coordinator)/.test(preambulo) ? preambulo.match(/--dispatch-id (ctx_[0-9a-f]+)/)?.[1] : undefined;
 }
 
-/** Fonte 0 do nome: o supervisor despachado se chama pelo título do despacho, antes de nome e título gravados. */
-function tituloDoSupervisor(pedido: string | null, fabrica: Fabrica): string | null {
+/** Fonte 0 do nome: a execução despachada (supervisor ou worker) se chama pelo título do despacho, antes de nome e título gravados. */
+function tituloDoDespachado(pedido: string | null, fabrica: Fabrica): string | null {
   const id = pedido === null ? undefined : idDoDespacho(pedido);
   return (id && fabrica.despachos.get(id)) || null;
 }
@@ -664,7 +664,7 @@ function projetoDaFolha(textos: (string | null)[], projetos: Map<string, string>
  * de uma pasta temporária sem pai vira o da folha da fábrica, se ela for conhecida; `projetoCurto` (FinOps) não muda.
  */
 function nomeDaExecucao(r: any, pedido: string | null, fabrica: Fabrica): { label: string; repo: string } {
-  const label = tituloDoSupervisor(pedido, fabrica) ?? labelOf({ name: r.name, title: r.title, source: r.source, startedAt: r.started_at }, pedido, projetoCurto(r), { titulos: fabrica.titulos, role: r.role });
+  const label = tituloDoDespachado(pedido, fabrica) ?? labelOf({ name: r.name, title: r.title, source: r.source, startedAt: r.started_at }, pedido, projetoCurto(r), { titulos: fabrica.titulos, role: r.role });
   return { label, repo: repoDaExecucao(r, pedido, fabrica) };
 }
 
@@ -801,6 +801,9 @@ export function runTree(db: Db, rootRunId: number, filtroTempo: { periodo: Perio
       entregue: r.papel === "worker",
     });
   };
+  // o título do despacho sai do 1º pedido de cada execução (uma consulta para a árvore); nome e especialidade seguem como vieram
+  const pedidos = primeirosPedidos(db, all);
+  const fabrica = dadosDaFabrica(db);
   const base = runs.map((r) => {
     const own = byRun.get(r.id) ?? [];
     const subtreeRuns = reach(r.id);
@@ -813,7 +816,7 @@ export function runTree(db: Db, rootRunId: number, filtroTempo: { periodo: Perio
       temPai: parents.has(r.id) || !!r.aberto_por,
       entregue: r.papel === "worker",
     });
-    return { ...resumo, papel, semEspecialista, own: metric(own, spans), subtree: sum(subtreeRuns), subtreeRuns, hasChildren: children.has(r.id), maxContext: maxContext(own), effort: lastEffort(own) };
+    return { ...resumo, papel, semEspecialista, titulo: tituloDoDespachado(pedidos.get(r.id) ?? null, fabrica), own: metric(own, spans), subtree: sum(subtreeRuns), subtreeRuns, hasChildren: children.has(r.id), maxContext: maxContext(own), effort: lastEffort(own) };
   });
   // a pasta do registro é lida uma vez: os passos vivos dão o "Em teste" do executor e o passo da raiz (F62 B-10 e B-11)
   const { passos } = lerPassos();
