@@ -14,7 +14,7 @@ import { canonico } from "@/lib/endereco";
 import "./tema.css";
 
 /** O nome de cada aba é a chave da tabela; `t` o escreve no idioma de agora, ao desenhar. */
-const ABAS: readonly [Chave, string][] = [["Dashboard", "/"], ["Factories", "/factories"], ["Agile", "/agile"], ["Tarefas", "/tarefas"], ["Execuções", "/execucoes"], ["Traces", "/traces"], ["FinOps", "/finops"], ["Tokenomics" as Chave, "/tokenomics"]];
+const ABAS: readonly [Chave, string][] = [["Dashboard", "/"], ["Agile", "/agile"], ["Factories", "/factories"], ["Tarefas", "/tarefas"], ["Execuções", "/execucoes"], ["Traces", "/traces"], ["FinOps", "/finops"], ["Tokenomics" as Chave, "/tokenomics"]];
 /** As três abas que o caminho recorta: o número e o "só de" vêm da resposta de `/api/caminho`. */
 const RECORTADAS: Record<string, "tarefas" | "execucoes" | "traces"> = { "/tarefas": "tarefas", "/execucoes": "execucoes", "/traces": "traces" };
 /** As abas que levam o período junto com a factory: as da barra e, no menu, Desempenho, Agentes, Bots e Tipos. Ingestão não leva. */
@@ -42,8 +42,9 @@ export function abaDe(rota: string, comRun: boolean): Chave | null {
 }
 
 /** O nome na aba. O `data-nome` reserva no CSS a largura do negrito: escolher a aba não empurra as outras. */
+const textoDaAba = (nome: Chave) => t(nome === "Dashboard" ? "FactoryOps Dashboard" : nome);
 const nomeDaAba = (nome: Chave) => (
-  <span className="aba-nome" data-nome={t(nome)}>{t(nome)}</span>
+  <span className="aba-nome" data-nome={textoDaAba(nome)}>{textoDaAba(nome)}</span>
 );
 
 /** Abas da casca. A da rota atual (`abaDe`) leva aria-current="page". Com caminho, as três recortadas mostram o número e levam ao recorte; a que não é a atual ganha um ponto. */
@@ -84,7 +85,7 @@ export function Abas() {
             </a>
           );
         return (
-          <a key={href} href={enderecoDaAba(aba.href, factory, busca)} aria-current={agora ? "page" : undefined} aria-label={t("{aba} {n}, só de {por}", { aba: t(nome), n: int(aba.n), por: porNaTela(aba.por) })} className={agora ? undefined : "aba-recortada"}>
+          <a key={href} href={enderecoDaAba(aba.href, factory, busca)} aria-current={agora ? "page" : undefined} aria-label={t("{aba} {n}, só de {por}", { aba: textoDaAba(nome), n: int(aba.n), por: porNaTela(aba.por) })} className={agora ? undefined : "aba-recortada"}>
             {nomeDaAba(nome)} <span className="aba-n">{int(aba.n)}</span>
           </a>
         );

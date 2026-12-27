@@ -6,7 +6,7 @@ const TEMAS = {
   light: { subtle: "rgb(255, 255, 255)", canvas: "rgb(220, 220, 224)", strong: "rgb(0, 0, 0)" },
   dark: { subtle: "rgb(24, 24, 27)", canvas: "rgb(9, 9, 11)", strong: "rgb(228, 228, 231)" },
 } as const;
-const ABAS = [["Dashboard", "/"], ["Factories", "/factories"], ["Agile", "/agile"], ["Tarefas", "/tarefas"], ["Execuções", "/execucoes"], ["Traces", "/traces"], ["FinOps", "/finops"], ["Tokenomics", "/tokenomics"]] as const;
+const ABAS = [["FactoryOps Dashboard", "/"], ["Agile", "/agile"], ["Factories", "/factories"], ["Tarefas", "/tarefas"], ["Execuções", "/execucoes"], ["Traces", "/traces"], ["FinOps", "/finops"], ["Tokenomics", "/tokenomics"]] as const;
 
 const css = (page: Page, sel: string, props: string[]) =>
   page.locator(sel).first().evaluate((e, p) => Object.fromEntries(p.map((k) => [k, getComputedStyle(e).getPropertyValue(k)])), props);
@@ -27,7 +27,9 @@ test("C1 e C9: barra de 48 px em subtle, com borda inferior, marca à esquerda, 
     const s = await css(page, "header.top", ["background-color", "border-bottom-width", "border-bottom-style"]);
     expect(s["background-color"]).toBe(TEMAS[scheme].subtle);
     expect(s["border-bottom-width"]).toBe("1px");
-    const marca = (await page.locator("header.top").getByRole("link", { name: "Agent Observatory", exact: true }).boundingBox())!;
+    const marca = (await page.locator("header.top .marca").boundingBox())!;
+    await expect(page.locator("header.top .marca-nome")).toHaveText("Agent Observatory");
+    await expect(page.locator("header.top .marca a")).toHaveCount(0);
     expect(marca.x).toBeLessThan(48);
     const abas = page.locator("header.top nav a");
     expect(await abas.allTextContents()).toEqual(ABAS.map(([n]) => n));
@@ -36,7 +38,7 @@ test("C1 e C9: barra de 48 px em subtle, com borda inferior, marca à esquerda, 
 
 test("C2: só a aba da tela atual leva aria-current=page e sublinhado de 2 px (ainda com ?run=)", async ({ browser, start }) => {
   const app = await start();
-  for (const [path, atual] of [["/", "Dashboard"], ["/factories", "Factories"], ["/tarefas", "Tarefas"], ["/execucoes", "Execuções"], ["/?run=999999", "Execuções"], ["/traces", "Traces"], ["/finops", "FinOps", "Tokenomics"]] as const) {
+  for (const [path, atual] of [["/", "FactoryOps Dashboard"], ["/factories", "Factories"], ["/tarefas", "Tarefas"], ["/execucoes", "Execuções"], ["/?run=999999", "Execuções"], ["/traces", "Traces"], ["/finops", "FinOps", "Tokenomics"]] as const) {
     const page = await abrir(browser, app, "light", 1440, path);
     const marcadas = await page.locator("header.top nav a[aria-current]").evaluateAll((as) => as.map((a) => [a.textContent, a.getAttribute("aria-current")]));
     expect(marcadas, path).toEqual([[atual, "page"]]);
@@ -107,12 +109,55 @@ test("C7: foco por teclado com anel de 2 px na cor strong e offset de 2 px, nas 
   const app = await start();
   for (const scheme of ["light", "dark"] as const) {
     const page = await abrir(browser, app, scheme, 1440);
-    for (const nome of ["Agent Observatory", "Dashboard", "Factories", "Agile", "Tarefas", "Execuções", "Traces", "FinOps", "Tokenomics", "Mais páginas: Desempenho, Ingestão, Agentes, Bots, Tipos de Tarefas, Linhagem e Vigia", "Português (Brasil)", "Modo escuro"]) {
+    for (const nome of ["Telescópio", "FactoryOps Dashboard", "Agile", "Factories", "Tarefas", "Execuções", "Traces", "FinOps", "Tokenomics", "Mais páginas: Desempenho, Ingestão, Agentes, Bots, Tipos de Tarefas, Linhagem e Vigia, Teste Simples", "Português (Brasil)", "Modo escuro"]) {
       await page.keyboard.press("Tab");
       expect(await page.evaluate(() => document.activeElement?.textContent || document.activeElement?.getAttribute("aria-label")), `${scheme} ${nome}`).toBe(nome);
       // o interruptor de tema desenha o anel no trilho, que é a forma que se vê (F28, SB-3)
       const o = await page.evaluate(() => { const e = document.activeElement!; const mais = e.classList.contains("mais"); const s = getComputedStyle(mais ? e.querySelector(".pontos")! : (e.querySelector(".tema-trilho") ?? e), mais ? "::before" : undefined); return [s.outlineWidth, s.outlineStyle, s.outlineColor, s.outlineOffset]; });
       expect(o, `${scheme} ${nome}`).toEqual(["2px", "solid", nome.startsWith("Mais") ? INK[scheme] : TEMAS[scheme].strong, "2px"]);
     }
+  }
+});
+
+test("C10: o telescópio só apaga ao clicar, acende no próximo hover e não navega", async ({ page, start }) => {
+  const app = await start();
+  await page.goto(app.url("/finops"));
+  const marca = page.locator(".marca");
+  const botao = page.getByTestId("marca-telescopio");
+  const caixa = (await botao.boundingBox())!;
+  const x = caixa.x + caixa.width / 2, y = caixa.y + caixa.height / 2;
+  await expect(page.locator(".marca a")).toHaveCount(0);
+  await expect(page.getByText("Agent Observatory", { exact: true })).toBeVisible();
+  await page.mouse.move(x, y);
+  await expect(marca).toHaveAttribute("data-acesa", "true");
+  await botao.click();
+  await expect(marca).not.toHaveAttribute("data-acesa");
+  await expect(page).toHaveURL(app.url("/finops"));
+  await page.mouse.move(1200, 700);
+  await page.mouse.move(x, y);
+  await expect(marca).toHaveAttribute("data-acesa", "true");
+  await botao.click();
+  await expect(marca).not.toHaveAttribute("data-acesa");
+  await expect(page).toHaveURL(app.url("/finops"));
+});
+
+test("C11: menu completo cabe no celular e na janela 1272 × 649", async ({ page, start }) => {
+  const app = await start();
+  for (const [width, height] of [[390, 844], [1272, 649]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto(app.url("/"));
+    await expect(page.locator("header.top nav a")).toHaveText(["FactoryOps Dashboard", "Agile", "Factories", "Tarefas", "Execuções", "Traces", "FinOps", "Tokenomics"]);
+    const caixas = await page.locator("header.top nav a, header.top .marca-botao, header.top .idioma, header.top button.tema").evaluateAll((els) => els.map((e) => {
+      const r = e.getBoundingClientRect();
+      return { nome: e.textContent || e.getAttribute("aria-label"), left: r.left, right: r.right, width: r.width };
+    }));
+    expect(await page.locator("header.top").evaluate((e) => e.scrollWidth <= e.clientWidth), `${width}: barra sem corte ou rolagem`).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${width}: página sem rolagem horizontal`).toBe(true);
+    for (const item of caixas) {
+      expect(item.width, `${width}: ${item.nome} está desenhado`).toBeGreaterThan(0);
+      expect(item.left, `${width}: ${item.nome} começa na janela`).toBeGreaterThanOrEqual(0);
+      expect(item.right, `${width}: ${item.nome} termina na janela`).toBeLessThanOrEqual(width);
+    }
+    await page.screenshot({ path: `/tmp/painel-v1-menu-${width}.png` });
   }
 });

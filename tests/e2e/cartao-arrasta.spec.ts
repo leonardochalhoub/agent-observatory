@@ -190,9 +190,29 @@ test("CA-9: o aviso para voltar à ordem automática fica legível e dentro da t
       expect(caixa.altura, `${largura}: o aviso cabe em uma linha na coluna ${id}`).toBeLessThanOrEqual(32);
       expect(caixa.branco, `${largura}: o texto não quebra na coluna ${id}`).toBe("nowrap");
       expect(caixa.quebra, `${largura}: não quebra entre letras na coluna ${id}`).toBe("normal");
-      if (id === "concluida") await page.screenshot({ path: `/tmp/painel-v1-quadro-${largura}.png` });
       await page.keyboard.press("Escape");
       await expect(aviso).toBeHidden();
+
+      await icone.click();
+      const volta = col.locator(".quadro-selo-volta");
+      await expect(volta, `${largura}: opção de retorno na coluna ${id}`).toBeVisible();
+      await volta.click();
+      const selo = col.getByTestId("coluna-ordem");
+      await expect(selo, `${largura}: ordem automática aplicada na coluna ${id}`).toContainText("Ordem automática");
+      await expect(selo.getByRole("button", { name: "Desfazer", exact: true })).toBeVisible();
+      const titulo = await col.locator("h3").boundingBox();
+      const total = await col.getByTestId("coluna-total").boundingBox();
+      expect(titulo, `${largura}: título da coluna ${id}`).not.toBeNull();
+      expect(total, `${largura}: total da coluna ${id}`).not.toBeNull();
+      expect(titulo!.height, `${largura}: título da coluna ${id} fica em uma linha`).toBeLessThanOrEqual(30);
+      expect(total!.width, `${largura}: total da coluna ${id} continua visível`).toBeGreaterThan(0);
+      if (largura < 900) {
+        expect(Math.abs(titulo!.y - total!.y), `${largura}: título e total da coluna ${id} continuam juntos`).toBeLessThanOrEqual(5);
+        expect(titulo!.x + titulo!.width, `${largura}: título da coluna ${id} não encosta no total`).toBeLessThan(total!.x);
+      }
+      await page.screenshot({ path: `/tmp/painel-v1-quadro-automatico-${largura}-${id}.png` });
+      await selo.getByRole("button", { name: "Desfazer", exact: true }).click();
+      await expect(col.getByTestId("coluna-ordem").getByRole("button")).toHaveAccessibleName("Ordem sua. Voltar à ordem automática");
     }
   }
 });

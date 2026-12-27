@@ -79,7 +79,7 @@ test("LA-1: parado, o logo é um pouco maior e alinhado com as abas; o mouse ace
   }
 });
 
-test("LA-2: aceso, ele segue aceso em outra página, já no HTML do servidor; o clique apaga e leva ao Dashboard; e só volta a acender quando o mouse sai e passa de novo", async ({ browser, start }) => {
+test("LA-2: aceso, ele segue aceso em outra página; o clique só apaga, e só volta a acender quando o mouse sai e passa de novo", async ({ browser, start }) => {
   const app = await start();
   const page = await abre(browser, app, { viewport: LARGA });
   const parado = await giro(page);
@@ -87,12 +87,11 @@ test("LA-2: aceso, ele segue aceso em outra página, já no HTML do servidor; o 
   await calma.poll(() => estado(page), { message: "o mouse acende" }).toEqual(ACESO);
   await page.mouse.move(600, 600);
   const resposta = await page.goto(app.url("/finops"));
-  expect(await resposta!.text(), "o servidor já manda o logo aceso: não pisca ao trocar de página").toMatch(/<a [^>]*data-acesa/);
+  expect(await resposta!.text(), "o servidor já manda a marca acesa: não pisca ao trocar de página").toMatch(/<div [^>]*data-acesa/);
   await calma.poll(() => estado(page), { message: "outra página, sem o mouse" }).toEqual(DESCANSO);
 
-  await logo(page).click();
-  await calma(page).toHaveURL(app.url("/"));
-  await calma(page.getByRole("heading", { level: 1 })).toHaveText("Dashboard");
+  await page.getByTestId("marca-telescopio").click();
+  await calma(page).toHaveURL(app.url("/finops"));
   await calma.poll(() => estado(page), { message: "o clique apaga" }).toEqual(PARADO);
   expect(await giro(page), "apagado, tudo volta ao lugar").toEqual(parado);
   const c = (await logo(page).boundingBox())!;
@@ -100,12 +99,12 @@ test("LA-2: aceso, ele segue aceso em outra página, já no HTML do servidor; o 
   await page.keyboard.press("Shift");
   expect(await espia(page), "nem o mouse que ficou em cima nem uma tecla acendem de novo").toEqual(PARADO);
 
-  // já no Dashboard o clique só apaga: o endereço e o período escolhido continuam
-  await page.getByTestId("periodo-mes").click();
-  await calma(page).toHaveURL(/\?periodo=mes$/);
+  // no Dashboard o clique também só apaga: o endereço e o período escolhido continuam
+  await page.goto(app.url("/?periodo=mes"));
+  await expect(page.getByTestId("periodo-mes")).toHaveAttribute("aria-pressed", "true");
   await logo(page).hover();
   await calma.poll(() => estado(page), { message: "acende no Dashboard" }).toEqual(ACESO);
-  await logo(page).click();
+  await page.getByTestId("marca-telescopio").click();
   await calma.poll(() => estado(page), { message: "o clique apaga no Dashboard" }).toEqual(PARADO);
   await expect(page).toHaveURL(/\?periodo=mes$/);
   await expect(page.getByTestId("periodo-mes")).toHaveAttribute("aria-pressed", "true");
@@ -117,7 +116,7 @@ test("LA-2: aceso, ele segue aceso em outra página, já no HTML do servidor; o 
   // apagar no meio do caminho, várias vezes: nenhuma estrela perdida
   for (let k = 0; k < 4; k++) {
     await logo(page).hover();
-    await logo(page).click();
+    await page.getByTestId("marca-telescopio").click();
     await page.mouse.move(600, 600);
   }
   await calma.poll(() => estado(page), { message: "acendendo e apagando rápido, tudo volta" }).toEqual(PARADO);
@@ -126,15 +125,17 @@ test("LA-2: aceso, ele segue aceso em outra página, já no HTML do servidor; o 
   await page.context().close();
 });
 
-test("LA-3: com o teclado só a estrela acende e o Enter leva ao Dashboard; com movimento reduzido acende na hora, sem girar; no toque nada fica aceso; até 379 px não há constelação", async ({ browser, start }) => {
+test("LA-3: com o teclado só a estrela acende e Enter apaga sem navegar; com movimento reduzido acende na hora, sem girar; no toque nada fica aceso; até 379 px não há constelação", async ({ browser, start }) => {
   const app = await start();
   let page = await abre(browser, app, { viewport: LARGA });
   await page.mouse.move(600, 600);
   await page.keyboard.press("Tab");
-  await calma(logo(page)).toBeFocused();
+  await calma(page.getByTestId("marca-telescopio")).toBeFocused();
   await calma.poll(() => estado(page), { message: "teclado: a constelação cruzaria o anel do foco" }).toEqual({ ...PARADO, estrela: [1, 1] });
   await page.keyboard.press("Enter");
-  await calma(page).toHaveURL(app.url("/"));
+  await calma(page).toHaveURL(app.url("/ingestao"));
+  await calma(page.getByTestId("marca-telescopio")).toHaveAttribute("aria-pressed", "false");
+  await calma(logo(page)).not.toHaveAttribute("data-acesa");
   await page.context().close();
 
   page = await abre(browser, app, { viewport: LARGA, reducedMotion: "reduce" });
@@ -150,8 +151,10 @@ test("LA-3: com o teclado só a estrela acende e o Enter leva ao Dashboard; com 
 
   page = await abre(browser, app, { viewport: { width: 390, height: 780 }, isMobile: true, hasTouch: true });
   expect(await medida(page), "celular").toMatchObject({ icone: "24px", nome: "13px 600", rola: [0, 0, 0] });
-  await logo(page).evaluate((a) => a.addEventListener("click", (e) => e.preventDefault()));
-  await logo(page).tap();
+  await page.context().addCookies([{ name: "obs-logo", value: "1", url: app.url("/") }]);
+  await page.goto(app.url("/ingestao"));
+  await calma.poll(() => estado(page), { message: "toque: estado inicial aceso" }).toEqual(DESCANSO);
+  await page.getByTestId("marca-telescopio").tap();
   expect(await espia(page), "toque: nada fica aceso").toEqual(PARADO);
   await page.context().close();
 

@@ -225,6 +225,7 @@ export function SeloOrdem({ automatica, volta, desfaz }: { automatica: boolean; 
       ref={caixa}
       className="quadro-selo"
       data-testid="cartao-controle"
+      data-automatica={automatica ? "" : undefined}
       onBlur={(e) => saiu(e) && setAberto(false)}
       onKeyDown={(e) => {
         if (e.key !== "Escape" || !aberto) return;

@@ -30,7 +30,7 @@ const agora = Date.parse("2026-12-22T18:00:00.000Z");
 
 test("LT-1: a aba Tarefas vem depois de Factories e antes de Execuções, tem rota própria, e Execuções abre em /execucoes", async ({ page, start }) => {
   await abrir(page, start, [tarefa(101, agora - HORA)]);
-  await expect(page.locator("header.top nav a")).toHaveText(["Dashboard", "Factories", "Agile", "Tarefas", "Execuções", "Traces", "FinOps", "Tokenomics"]);
+  await expect(page.locator("header.top nav a")).toHaveText(["FactoryOps Dashboard", "Agile", "Factories", "Tarefas", "Execuções", "Traces", "FinOps", "Tokenomics"]);
   await expect(page.locator('header.top nav a[aria-current="page"]')).toHaveText("Tarefas");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tarefas");
   await page.locator("header.top nav a", { hasText: "Execuções" }).click();

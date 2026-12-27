@@ -198,7 +198,7 @@ test("QP-5 os dois quadros dão as mesmas tarefas nas mesmas situações, e o li
   await item(page, 101).getByRole("link", { name: "Ver nas tarefas: LAU-101" }).click();
   await expect(page).toHaveURL(/\/\?(.*&)?historia=101/);
   await expect(link(page, 101)).toBeFocused();
-  await expect(page.locator('nav a[aria-current="page"]').first()).toHaveText("Dashboard");
+  await expect(page.locator('nav a[aria-current="page"]').first()).toHaveText("FactoryOps Dashboard");
   expect(await situacoes(page)).toEqual(noProjeto);
   const caixa = async (id: string) => (await item(page, 101).getByTestId(id).boundingBox())!;
   const l = await caixa("link-projeto");

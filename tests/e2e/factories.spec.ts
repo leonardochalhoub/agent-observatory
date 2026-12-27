@@ -52,7 +52,7 @@ test("FT-1: a aba Factories vem depois do Dashboard, fica marcada na lista e den
   const app = await start();
   for (const caminho of ["/factories", "/factories/horta"]) {
     const { page } = await abre(browser, app, { caminho });
-    await expect(page.locator("header.top nav a")).toHaveText(["Dashboard", "Factories", "Agile", "Tarefas", "Execuções", "Traces", "FinOps", "Tokenomics"]);
+    await expect(page.locator("header.top nav a")).toHaveText(["FactoryOps Dashboard", "Agile", "Factories", "Tarefas", "Execuções", "Traces", "FinOps", "Tokenomics"]);
     expect(await page.locator("header.top nav a[aria-current=page]").allTextContents(), caminho).toEqual(["Factories"]);
   }
   for (const largura of [390, 360]) {

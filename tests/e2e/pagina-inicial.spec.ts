@@ -12,19 +12,22 @@ const titulo = (page: Page) => page.getByRole("heading", { level: 1 });
 const ativa = (page: Page) => page.locator('header.top nav a[aria-current="page"]');
 const semRolagem = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 
-test("PI-1: a raiz abre o Dashboard, o nome do site leva a ele, e os endereços antigos seguem valendo", async ({ page, start }) => {
+test("PI-1: a raiz abre o Dashboard, a marca fica sem link e os endereços antigos seguem valendo", async ({ page, start }) => {
   const app = await start();
   await page.goto(app.url("/finops"));
-  await page.locator("header.top").getByRole("link", { name: "Agent Observatory" }).click();
+  await expect(page.locator("header.top .marca a")).toHaveCount(0);
+  await page.getByTestId("marca-telescopio").click();
+  await expect(page).toHaveURL(app.url("/finops"));
+  await page.locator("header.top nav a", { hasText: "FactoryOps Dashboard" }).click();
   await expect(page).toHaveURL(/:\d+\/$/);
   await expect(titulo(page)).toHaveText("Dashboard");
-  await expect(page.locator("header.top nav a")).toHaveText(["Dashboard", "Factories", "Agile", "Tarefas", "Execuções", "Traces", "FinOps", "Tokenomics"]);
-  await expect(ativa(page)).toHaveText(["Dashboard"]);
+  await expect(page.locator("header.top nav a")).toHaveText(["FactoryOps Dashboard", "Agile", "Factories", "Tarefas", "Execuções", "Traces", "FinOps", "Tokenomics"]);
+  await expect(ativa(page)).toHaveText(["FactoryOps Dashboard"]);
   // a execução aberta mora na raiz com ?run= e marca Execuções; a aba Dashboard sai dela
   await page.goto(app.url(`/?run=${app.runId("tree-main")}`));
   await expect(ativa(page)).toHaveText(["Execuções"]);
   await expect(page.getByTestId("tab-arquitetura")).toBeVisible();
-  await page.locator("header.top nav a", { hasText: "Dashboard" }).click();
+  await page.locator("header.top nav a", { hasText: "FactoryOps Dashboard" }).click();
   await expect(titulo(page)).toHaveText("Dashboard");
   // o endereço antigo da lista filtrada leva à lista
   await page.goto(app.url("/?tarefa=102"));

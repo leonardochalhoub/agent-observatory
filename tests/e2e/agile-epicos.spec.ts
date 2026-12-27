@@ -16,9 +16,9 @@ const ALTURA = 649;
 const LARGURAS = [360, 375, 390, 414, 480, 600, 720, 721, 764, 800, 820, 899, 900, 984, 1024, 1099, 1100, 1140, 1180, 1220, 1248, 1272, 1280, 1366, 1440, 1600, 1920];
 const IDIOMAS = ["pt", "es", "en"] as const;
 const ABAS: Record<(typeof IDIOMAS)[number], string[]> = {
-  pt: ["Dashboard", "Factories", "Agile", "Tarefas", "Execuções", "Traces", "FinOps", "Tokenomics"],
-  es: ["Panel", "Factories", "Agile", "Tareas", "Ejecuciones", "Traces", "FinOps", "Tokenomics"],
-  en: ["Dashboard", "Factories", "Agile", "Tasks", "Runs", "Traces", "FinOps", "Tokenomics"],
+  pt: ["FactoryOps Dashboard", "Agile", "Factories", "Tarefas", "Execuções", "Traces", "FinOps", "Tokenomics"],
+  es: ["FactoryOps Dashboard", "Agile", "Factories", "Tareas", "Ejecuciones", "Traces", "FinOps", "Tokenomics"],
+  en: ["FactoryOps Dashboard", "Agile", "Factories", "Tasks", "Runs", "Traces", "FinOps", "Tokenomics"],
 };
 const FATORES_PT = ["Padaria", "Correio", "Horta", "Oficina", "Ateliê", "Biblioteca", "Sem factory"];
 

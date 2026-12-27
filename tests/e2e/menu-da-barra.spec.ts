@@ -12,39 +12,39 @@ const IDIOMAS: Idioma[] = ["pt", "es", "en"];
 
 // A-1: as seis abas de todo dia, na ordem do pedido
 const ABAS: Record<Idioma, string[]> = {
-  pt: ["Dashboard", "Factories", "Agile", "Tarefas", "Execuções", "Traces", "FinOps", "Tokenomics"],
-  es: ["Panel", "Factories", "Agile", "Tareas", "Ejecuciones", "Traces", "FinOps", "Tokenomics"],
-  en: ["Dashboard", "Factories", "Agile", "Tasks", "Runs", "Traces", "FinOps", "Tokenomics"],
+  pt: ["FactoryOps Dashboard", "Agile", "Factories", "Tarefas", "Execuções", "Traces", "FinOps", "Tokenomics"],
+  es: ["FactoryOps Dashboard", "Agile", "Factories", "Tareas", "Ejecuciones", "Traces", "FinOps", "Tokenomics"],
+  en: ["FactoryOps Dashboard", "Agile", "Factories", "Tasks", "Runs", "Traces", "FinOps", "Tokenomics"],
 };
 
 // A-2, A-4 e A-6: textos do anexo B, nos três idiomas
 const TEXTOS: Record<Idioma, { botao: string; pagina: (nome: string) => string; desempenho: string; ingestao: string; frases: [string, string]; vigia: [string, string]; nomes: string[] }> = {
   pt: {
-    botao: "Mais páginas: Desempenho, Ingestão, Agentes, Bots, Tipos de Tarefas, Linhagem e Vigia",
-    pagina: (nome) => `${nome}. Mais páginas: Desempenho, Ingestão, Agentes, Bots, Tipos de Tarefas, Linhagem e Vigia`,
+    botao: "Mais páginas: Desempenho, Ingestão, Agentes, Bots, Tipos de Tarefas, Linhagem e Vigia, Teste Simples",
+    pagina: (nome) => `${nome}. Mais páginas: Desempenho, Ingestão, Agentes, Bots, Tipos de Tarefas, Linhagem e Vigia, Teste Simples`,
     desempenho: "Desempenho",
     ingestao: "Ingestão",
     frases: ["Quanto cada tarefa passou do previsto, e por quê.", "Os arquivos foram lidos? O que ficou de fora?"],
     vigia: ["Vigia", "Atividade, efeitos, custos e propostas do Vigia, com o que fica sem dado."],
-    nomes: ["Desempenho", "Ingestão", "Agentes", "Bots", "Tipos de Tarefas", "Linhagem", "Vigia"],
+    nomes: ["Desempenho", "Ingestão", "Agentes", "Bots", "Tipos de Tarefas", "Linhagem", "Vigia", "Teste Simples"],
   },
   es: {
-    botao: "Más páginas: Desempeño, Ingesta, Agentes, Bots, Tipos de Tareas, Linaje y Vigía",
-    pagina: (nome) => `${nome}. Más páginas: Desempeño, Ingesta, Agentes, Bots, Tipos de Tareas, Linaje y Vigía`,
+    botao: "Más páginas: Desempeño, Ingesta, Agentes, Bots, Tipos de Tareas, Linaje y Vigía, Prueba simple",
+    pagina: (nome) => `${nome}. Más páginas: Desempeño, Ingesta, Agentes, Bots, Tipos de Tareas, Linaje y Vigía, Prueba simple`,
     desempenho: "Desempeño",
     ingestao: "Ingesta",
     frases: ["Cuánto pasó cada tarea de lo previsto, y por qué.", "¿Se leyeron los archivos? ¿Qué quedó fuera?"],
     vigia: ["Vigía", "Actividad, efectos, costos y propuestas de Vigia, con lo que queda sin datos."],
-    nomes: ["Desempeño", "Ingesta", "Agentes", "Bots", "Tipos de Tareas", "Linaje", "Vigía"],
+    nomes: ["Desempeño", "Ingesta", "Agentes", "Bots", "Tipos de Tareas", "Linaje", "Vigía", "Prueba simple"],
   },
   en: {
-    botao: "More pages: Performance, Ingestion, Agents, Bots, Task Types, Lineage and Vigia",
-    pagina: (nome) => `${nome}. More pages: Performance, Ingestion, Agents, Bots, Task Types, Lineage and Vigia`,
+    botao: "More pages: Performance, Ingestion, Agents, Bots, Task Types, Lineage and Vigia, Simple Test",
+    pagina: (nome) => `${nome}. More pages: Performance, Ingestion, Agents, Bots, Task Types, Lineage and Vigia, Simple Test`,
     desempenho: "Performance",
     ingestao: "Ingestion",
     frases: ["How far each task went over the estimate, and why.", "Were the files read? What was left out?"],
     vigia: ["Vigia", "Vigia activity, effects, costs, and proposals, including what has no data."],
-    nomes: ["Performance", "Ingestion", "Agents", "Bots", "Task Types", "Lineage", "Vigia"],
+    nomes: ["Performance", "Ingestion", "Agents", "Bots", "Task Types", "Lineage", "Vigia", "Simple Test"],
   },
 };
 

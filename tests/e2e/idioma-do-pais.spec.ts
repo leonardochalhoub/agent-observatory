@@ -82,10 +82,12 @@ test("IC-2: o ícone de 24 px fica 8 px à esquerda do nome, na cor do texto e c
   const app = await start();
   for (const colorScheme of ["light", "dark"] as const) for (const largura of [1248, 984, 768, 390, 360]) {
     const page = await abre(browser, app.url("/ingestao"), [largura, 790], {}, colorScheme);
-    const marca = page.locator("header.top").getByRole("link", { name: "Agent Observatory", exact: true });
+    const marca = page.locator("header.top .marca");
     await expect(marca).toBeVisible();
+    await expect(marca.locator("a")).toHaveCount(0);
+    await expect(marca.locator(".marca-nome")).toHaveText("Agent Observatory");
     const m = await marca.evaluate((a) => {
-      const svg = a.querySelector("svg")!, nome = [...a.children].find((e) => e !== svg)!;
+      const svg = a.querySelector(".marca-icone")!, nome = a.querySelector(".marca-nome")!;
       const [i, n, l] = [svg, nome, a].map((e) => e.getBoundingClientRect());
       return {
         icone: [i!.width, i!.height], vao: Math.round(n!.left - i!.right), centro: Math.abs((i!.top + i!.bottom) / 2 - (n!.top + n!.bottom) / 2) <= 1, nome: n!.width > 40, alvo: l!.width >= 24 && l!.height >= (innerWidth <= 600 ? 44 : 32),
@@ -94,7 +96,7 @@ test("IC-2: o ícone de 24 px fica 8 px à esquerda do nome, na cor do texto e c
     });
     const comum = { icone: [24, 24], alvo: true, traco: true, estrela: CORES[colorScheme], enfeite: "true" };
     if (largura === 360) expect(m, `${colorScheme} ${largura}`).toMatchObject({ ...comum, nome: false });
-    else expect(m, `${colorScheme} ${largura}`).toEqual({ ...comum, vao: 8, centro: true, nome: true });
+    else expect(m, `${colorScheme} ${largura}`).toEqual({ ...comum, vao: largura <= 600 ? 14 : 8, centro: true, nome: true });
     await page.context().close();
   }
 });

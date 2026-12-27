@@ -5,9 +5,9 @@ import { abrirEm } from "./idiomas";
 
 const caminhos = (page: Page, seletor: string) => page.locator(seletor).evaluateAll((es) => es.map((e) => new URL((e as HTMLAnchorElement).href).pathname));
 const ABAS = {
-  pt: ["/", "/factories", "/agile", "/tarefas", "/execucoes", "/traces", "/finops", "/tokenomics"],
-  es: ["/", "/factories", "/agile", "/tareas", "/ejecuciones", "/traces", "/finops", "/tokenomics"],
-  en: ["/", "/factories", "/agile", "/tasks", "/runs", "/traces", "/finops", "/tokenomics"],
+  pt: ["/", "/agile", "/factories", "/tarefas", "/execucoes", "/traces", "/finops", "/tokenomics"],
+  es: ["/", "/agile", "/factories", "/tareas", "/ejecuciones", "/traces", "/finops", "/tokenomics"],
+  en: ["/", "/agile", "/factories", "/tasks", "/runs", "/traces", "/finops", "/tokenomics"],
 };
 const MAIS = {
   pt: ["/desempenho", "/ingestao", "/agentes", "/bots", "/tipos-de-tarefas", "/linhagem", "/vigia"],

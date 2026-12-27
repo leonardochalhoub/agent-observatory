@@ -187,15 +187,15 @@ test("FD-6 (B-6, R-11, D3): a escolha fica no endereço, passa pelas abas, sobre
   // recarregar mantém a factory
   await page.reload();
   await expect(nome(page)).toContainText(primeira.nome);
-  // as abas do menu levam a factory: Dashboard, FinOps, Execuções e Traces (Ingestão fica no menu de três pontos)
-  for (const aba of ["Dashboard", "FinOps", "Execuções", "Traces"]) {
+  // as abas do menu levam a factory: FactoryOps Dashboard, FinOps, Execuções e Traces (Ingestão fica no menu de três pontos)
+  for (const aba of ["FactoryOps Dashboard", "FinOps", "Execuções", "Traces"]) {
     await abas(page).filter({ hasText: new RegExp(`^${aba}`) }).first().click();
     await expect(page).toHaveURL(new RegExp(`factory=${primeira.id}`));
   }
-  // o logo leva ao mesmo endereço da aba Dashboard
-  const logo = await page.locator("a.marca").getAttribute("href");
-  const dash = await abas(page).first().getAttribute("href");
-  expect(logo).toBe(dash);
+  // a marca não é link e o clique no telescópio não troca de página
+  await expect(page.locator(".marca a")).toHaveCount(0);
+  await page.getByTestId("marca-telescopio").click();
+  await expect(page).toHaveURL(new RegExp(`factory=${primeira.id}`));
   // o Voltar do navegador volta à página anterior, que ainda tem a factory
   await page.goBack();
   await expect(page).toHaveURL(new RegExp(`factory=${primeira.id}`));

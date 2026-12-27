@@ -1,6 +1,8 @@
 {
   "Principal": ["Principal", "Main"],
   "Dashboard": ["Panel", "Dashboard"],
+  "FactoryOps Dashboard": ["FactoryOps Dashboard", "FactoryOps Dashboard"],
+  "Telescópio": ["Telescopio", "Telescope"],
   "Factories": ["Factories", "Factories"],
   "Tarefas": ["Tareas", "Tasks"],
   "Execuções": ["Ejecuciones", "Runs"],

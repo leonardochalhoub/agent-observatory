@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./app";
 
 // endereço, nome da aba. As cinco últimas ficam no botão de três pontos.
-const ABAS = [["/", "Dashboard"], ["/factories", "Factories"], ["/agile", "Agile"], ["/tarefas", "Tarefas"], ["/execucoes", "Execuções"], ["/traces", "Traces"], ["/finops", "FinOps"], ["/tokenomics", "Tokenomics"]] as const;
+const ABAS = [["/", "Dashboard"], ["/agile", "Agile"], ["/factories", "Factories"], ["/tarefas", "Tarefas"], ["/execucoes", "Execuções"], ["/traces", "Traces"], ["/finops", "FinOps"], ["/tokenomics", "Tokenomics"]] as const;
 const MAIS = [["/desempenho", "Desempenho"], ["/ingestao", "Ingestão"], ["/agentes", "Agentes"], ["/bots", "Bots"], ["/tipos-de-tarefas", "Tipos de Tarefas"]] as const;
 
 // números grandes nas três abas recortadas, como no FB-4 (frase-e-barra): a resposta de /api/caminho é inventada
@@ -66,7 +66,7 @@ test("R1A-1 (B-1, B-2, A-1): só o item atual da barra em 700, na cor do texto e
       await page.goto(app.url(rota));
       const m = await itens();
       const atual = m.filter((i) => i.atual);
-      expect(atual.map((i) => [i.nome, i.peso, i.traco]), `${colorScheme} ${rota}: o item atual`).toEqual([[nome, 700, "2px"]]);
+      expect(atual.map((i) => [i.nome, i.peso, i.traco]), `${colorScheme} ${rota}: o item atual`).toEqual([[nome === "Dashboard" ? "FactoryOps Dashboard" : nome, 700, "2px"]]);
       expect(atual[0]!.tinta, `${colorScheme} ${rota}: na cor do texto`).toBe(true);
       expect(m.filter((i) => !i.atual && !i.botao && i.peso !== 400).map((i) => `${i.nome} ${i.peso}`), `${colorScheme} ${rota}: as outras em 400`).toEqual([]);
       expect(m.filter((i) => !i.atual && i.botao && i.peso >= 600), `${colorScheme} ${rota}: três pontos sem negrito`).toEqual([]);

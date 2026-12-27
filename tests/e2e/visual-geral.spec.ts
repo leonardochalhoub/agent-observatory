@@ -37,7 +37,7 @@ const razao = (a: string, b: string) => { const [x, y] = [luz(a), luz(b)].sort((
 test("V1: a fonte computada é Geist e o corpo tem 14 px ou mais, nas quatro telas", async ({ browser, start }) => {
   const app = await start();
   await cada(browser, app, async (page, r) => {
-    const s = await page.evaluate(() => ({ f: getComputedStyle(document.body).fontFamily, px: parseFloat(getComputedStyle(document.body).fontSize), h: getComputedStyle(document.querySelector("header.top strong")!).fontFamily }));
+    const s = await page.evaluate(() => ({ f: getComputedStyle(document.body).fontFamily, px: parseFloat(getComputedStyle(document.body).fontSize), h: getComputedStyle(document.querySelector("header.top .marca-nome")!).fontFamily }));
     expect(s.f, r).toMatch(/geist/i);
     expect(s.h, r).toMatch(/geist/i);
     expect(s.px, r).toBeGreaterThanOrEqual(14);
@@ -58,7 +58,7 @@ test("V3: foco visível nas abas e no Tema, com anel de 2 px e contraste de 3:1 
   await cada(browser, app, async (page, r, tela, w) => {
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     const barra = await page.evaluate(() => getComputedStyle(document.querySelector("header.top")!).backgroundColor);
-    for (const nome of ["Agent Observatory", "Dashboard", "Factories", "Agile", "Tarefas", "Execuções", "Traces", "FinOps", "Tokenomics", "Mais páginas: Desempenho, Ingestão, Agentes, Bots, Tipos de Tarefas e Linhagem", "Português (Brasil)", "Modo escuro"]) {
+    for (const nome of ["Telescópio", "FactoryOps Dashboard", "Agile", "Factories", "Tarefas", "Execuções", "Traces", "FinOps", "Tokenomics", "Mais páginas: Desempenho, Ingestão, Agentes, Bots, Tipos de Tarefas, Linhagem e Vigia, Teste Simples", "Português (Brasil)", "Modo escuro"]) {
       await page.keyboard.press("Tab");
       // o interruptor de tema desenha o anel no trilho, que é a forma que se vê (F28, SB-3)
       const o = await page.evaluate(() => { const e = document.activeElement!; const mais = e.classList.contains("mais"); const s = getComputedStyle(mais ? e.querySelector(".pontos")! : (e.querySelector(".tema-trilho") ?? e), mais ? "::before" : undefined); return { nome: mais ? e.getAttribute("aria-label") : e.textContent || e.getAttribute("aria-label"), w: parseFloat(s.outlineWidth), st: s.outlineStyle, c: s.outlineColor }; });
