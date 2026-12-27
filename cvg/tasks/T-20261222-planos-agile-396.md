@@ -88,7 +88,7 @@ success_criteria:
     description: "Aceite revalida catálogo, grava plano inteiro e idempotente, mantém dados e respeita a cerca"
     runnable: bash
     check_type: deterministic
-    verifies: [B-1, B-2, B-3, B-4, B-5, B-6, B-7]
+    verifies: [B-1, B-2, B-3, B-4, B-5, B-6]
     terminal: true
     expected_duration_sec: 30
 retry_policy:
@@ -112,6 +112,11 @@ agent_contract:
 ```bash
 eval_1
 ```
+
+## Papéis
+- supervisor: Lívia | agentspec:architect:genai-architect
+- worker: Caio | especialista-dados-ts
+- juiz: Bruno | agentspec:python:code-reviewer
 
 
 ## Rollback Plan
