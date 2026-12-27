@@ -58,6 +58,16 @@ test("A-1 hierarquia, cobertura e referências: três temas cobertos por histór
   ]));
 });
 
+test("A-1 cobertura por história: o trecho da tela no épico não substitui a referência da história", async () => {
+  const { proporDecomposicao } = await modulo();
+  const semCoberturaDaHistoria = { itens: respostaValida.itens.map((x: any) => x.id === "calcular"
+    ? { ...x, referencias: ["O servidor calcula totais."] }
+    : x) };
+  const r = await proporDecomposicao({ spec: SPEC, catalogo: CATALOGO }, executar(semCoberturaDaHistoria));
+  expect(r.ok).toBe(false);
+  expect(r.erro.codigo).toBe("cobertura_faltante");
+});
+
 test("A-2 reutiliza item do catálogo com justificativa, cobertura total e sem propor H-208", async () => {
   const { proporDecomposicao } = await modulo();
   const reaproveita = { itens: respostaValida.itens.map((x: any) => x.id === "totais"
@@ -67,6 +77,16 @@ test("A-2 reutiliza item do catálogo com justificativa, cobertura total e sem p
   expect(proposta(r)).toBeTruthy();
   expect(r.proposta.itens.filter((x: any) => x.id === "EP-41")).toHaveLength(1);
   expect(r.proposta.itens.some((x: any) => x.id === "H-208")).toBe(false);
+});
+
+test("A-2 história existente do catálogo não pode constar como item proposto", async () => {
+  const { proporDecomposicao } = await modulo();
+  const historiaExistente = { itens: respostaValida.itens.map((x: any) => x.id === "calcular"
+    ? { ...x, id: "H-208", titulo: "Calcular totais", resumo: "Soma lançamentos" }
+    : x) };
+  const r = await proporDecomposicao({ spec: SPEC, catalogo: CATALOGO }, executar(historiaExistente));
+  expect(r.ok).toBe(false);
+  expect(["catalogo_conflito", "id_duplicado", "titulo_duplicado"]).toContain(r.erro.codigo);
 });
 
 test("A-3 rejeita duplicata, ciclo, ordem inválida, escala inválida e referência inexistente", async () => {
