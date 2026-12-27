@@ -53,7 +53,7 @@ test("TC-1 (B-1, B-13): o bloco fica entre os gráficos e as Últimas operaçõe
 test("TC-2 (B-3, B-5): cada medida mostra típico, 9 em cada 10, média e quantidade; a média nunca é o número grande", async ({ page, start }) => {
   const app = await start();
   await comBloco(page);
-  await openFinops(page, app);
+  await openFinops(page, app, "/finops?periodo=mes");
   // Tempo: 10 tarefas. Típico = 60 min = 1,0 h. 9 em cada 10 = 240 min = 4,0 h. Média = 1.185 / 10 = 118,5 min = 2,0 h.
   await expect(grande(page, "tempo")).toHaveText("1,0 h");
   await expect(medida(page, "tempo")).toContainText("9 em cada 10 até 4,0 h");
@@ -76,7 +76,7 @@ test("TC-2 (B-3, B-5): cada medida mostra típico, 9 em cada 10, média e quanti
 test("TC-3 (B-4, B-10, B-11, B-2): o gasto nas dez mais caras e a conta; sem registro de tempo; a frase do tempo em Como contamos", async ({ page, start }) => {
   const app = await start();
   await comBloco(page);
-  await openFinops(page, app);
+  await openFinops(page, app, "/finops?periodo=mes");
   // 49,59 de 101,20 = 49%; a frase de execução que serve a duas tarefas aparece em Como contamos
   await expect(grande(page, "top10")).toHaveText("49%");
   await expect(medida(page, "top10")).toContainText("US$ 49,59 de US$ 101,20");
@@ -131,7 +131,7 @@ test("TC-4 (B-6, B-8, A-4): uma linha por factory, Sem factory por último, pouc
 test("TC-5 (B-7, A-5): abertas com a idade da mais antiga em dias; a tarefa aberta de 300 h não mexe no típico nem na média", async ({ page, start }) => {
   const app = await start();
   await comBloco(page);
-  await openFinops(page, app);
+  await openFinops(page, app, "/finops?periodo=mes");
   // 3 abertas; a mais antiga há 40 dias; a de 18.000 min (300 h) não entra em tempo: típico 1,0 h e média 2,0 h, como antes
   await expect(grande(page, "abertas")).toHaveText("3");
   await expect(medida(page, "abertas")).toContainText("a mais antiga há 40 dias");
