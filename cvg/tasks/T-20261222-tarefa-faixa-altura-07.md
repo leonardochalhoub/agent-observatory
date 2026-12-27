@@ -37,9 +37,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/pagina-ao-vivo.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Amélia
+signed_off_at: 2026-12-27T06:58:10Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:015b1761917d1a49299d56759cea2330a51e1de8e326706e0e4ccc55f35cee49
 ---
 Papel: worker Lia | especialista-telas.
 
