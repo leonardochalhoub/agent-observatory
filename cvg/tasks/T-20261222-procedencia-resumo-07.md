@@ -38,9 +38,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/procedencia.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Amélia
+signed_off_at: 2026-12-27T08:08:03Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:ef5006b224b18199cd8783687966463c4a0054b6a168471dac54f724f944ab4c
 ---
 Papel: worker Otto | especialista-telas.
 
