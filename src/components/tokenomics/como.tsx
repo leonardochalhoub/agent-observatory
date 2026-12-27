@@ -1,5 +1,6 @@
 // Bloco 8: como contamos. A conta, as premissas, a divergência, os limites e as fontes.
 import { mediana, soma, type Conta, type ContasJson, type Fonte } from "@/lib/tokenomics";
+import { medidas } from "@/lib/medidas";
 import { horasDePessoa, numero, tk } from "../format";
 import { obra, TextoDaFonte, type Janela } from "./saiu";
 
@@ -12,12 +13,17 @@ function divergencia(c: Conta): string | null {
     return finito(a) && finito(b) && a + b > 0;
   });
   if (!l.length) return null;
-  const dif = mediana(l.map((x) => (200 * Math.abs(x.pessoa!.a![1]! - x.pessoa!.b![1]!)) / (x.pessoa!.a![1]! + x.pessoa!.b![1]!)));
+  const amostra = l.map((x) => (200 * Math.abs(x.pessoa!.a![1]! - x.pessoa!.b![1]!)) / (x.pessoa!.a![1]! + x.pessoa!.b![1]!));
+  const medida = medidas(amostra);
+  if (medida === null) return null;
+  const resumo = medida.p90 !== null && medida.p99 !== null
+    ? tk("mediana {m}%; p90 {p}% e p99 {q}%, em {casos} casos", { m: numero(medida.mediana), p: numero(medida.p90), q: numero(medida.p99), casos: numero(medida.casos) })
+    : tk("mediana {m}%, maior {x}%, em {casos} casos", { m: numero(medida.mediana), x: numero(medida.maior), casos: numero(medida.casos) });
   return tk(
     l.length === 1
-      ? "Duas estimativas foram feitas em separado. No total provável de {n} tarefa, a primeira deu {a} e a segunda {b}. Na tarefa típica, elas diferem em {d}%."
-      : "Duas estimativas foram feitas em separado. No total provável de {n} tarefas, a primeira deu {a} e a segunda {b}. Na tarefa típica, elas diferem em {d}%.",
-    { n: numero(l.length), a: horasDePessoa(soma(l, (x) => x.pessoa?.a?.[1]).v), b: horasDePessoa(soma(l, (x) => x.pessoa?.b?.[1]).v), d: numero(dif) },
+      ? "Duas estimativas foram feitas em separado. No total provável de {n} tarefa, a primeira deu {a} e a segunda {b}. {resumo}"
+      : "Duas estimativas foram feitas em separado. No total provável de {n} tarefas, a primeira deu {a} e a segunda {b}. {resumo}",
+    { n: numero(l.length), a: horasDePessoa(soma(l, (x) => x.pessoa?.a?.[1]).v), b: horasDePessoa(soma(l, (x) => x.pessoa?.b?.[1]).v), resumo },
   );
 }
 
