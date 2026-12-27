@@ -2,6 +2,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { t, type Chave } from "@/lib/idioma";
 import type { Etapa, IdEtapa, RespostaFluxo } from "@/lib/fluxo";
+import { balaoAnda, estadoNaEtapa, ETAPAS_DO_PERCURSO, horaDeSaoPaulo, ligacaoProvada, type EstadoNaEtapa, type PassoDaPergunta } from "@/lib/percurso";
 import { useBusca, useLiveCalmo } from "./data";
 import { Estado } from "./Estado";
 import { dataCurta, int } from "./format";
@@ -73,20 +74,28 @@ const FICHAS: Ficha[] = [
   { id: "release", cor: "gate", x0: 1139, x1: 1292, y: 324, cheia: true, icone: "foguete", nome: "Release", sub: "fim do cycle time", unidade: ["no período", "no período"] },
 ];
 
-/** [cor, pontos "x,y", tracejada (e sem seta)] */
-const LINHAS: [Cor, string, boolean?][] = [
-  ["humano", "391,54 430,54 430,116"],
-  ["agente", "509,157 560,157 560,96"],
-  ["humano", "640,54 689,54 689,116"],
-  ["agente", "748,157 768,157"],
-  ["agente", "920,157 939,157"],
-  ["gate", "1004,198 1004,220"],
-  ["gate", "1103,261 1175,261 1175,96"],
-  ["humano", "1251,94 1251,322"],
-  ["harness", "430,198 430,329", true],
-  ["harness", "689,198 689,329", true],
-  ["harness", "845,198 845,329", true],
-  ["humano", "1216,406 1216,428 313,428 313,96"],
+/** Um trecho: a cor, os pontos "x,y", tracejada (e sem seta), e a etapa de origem e a de destino (sem destino: vai para a roda). */
+interface Trecho {
+  cor: Cor;
+  pontos: string;
+  tracejada?: boolean;
+  de: IdEtapa;
+  ate?: IdEtapa;
+}
+
+const LINHAS: Trecho[] = [
+  { cor: "humano", pontos: "391,54 430,54 430,116", de: "pedido", ate: "spec" },
+  { cor: "agente", pontos: "509,157 560,157 560,96", de: "spec", ate: "aprova" },
+  { cor: "humano", pontos: "640,54 689,54 689,116", de: "aprova", ate: "plano" },
+  { cor: "agente", pontos: "748,157 768,157", de: "plano", ate: "implementa" },
+  { cor: "agente", pontos: "920,157 939,157", de: "implementa", ate: "verifica" },
+  { cor: "gate", pontos: "1004,198 1004,220", de: "verifica", ate: "evidencia" },
+  { cor: "gate", pontos: "1103,261 1175,261 1175,96", de: "evidencia", ate: "pr" },
+  { cor: "humano", pontos: "1251,94 1251,322", de: "pr", ate: "release" },
+  { cor: "harness", pontos: "430,198 430,329", tracejada: true, de: "spec" },
+  { cor: "harness", pontos: "689,198 689,329", tracejada: true, de: "plano" },
+  { cor: "harness", pontos: "845,198 845,329", tracejada: true, de: "implementa" },
+  { cor: "humano", pontos: "1216,406 1216,428 313,428 313,96", de: "retorno", ate: "pedido" },
 ];
 
 const RODA: [Chave, Chave][] = [
@@ -99,8 +108,8 @@ const RODA: [Chave, Chave][] = [
 const horizontal = (x: number) => `${((x - 53) * 100) / 1239}%`;
 const largura = (de: number, ate: number) => `${((ate - de) * 100) / 1239}%`;
 
-/** Trechos retos em % (x) e px (y): a seta não se deforma quando a largura muda. */
-function Linhas({ base }: { base: string }) {
+/** Trechos retos em % (x) e px (y): a seta não se deforma quando a largura muda. Com `passos`, cada trecho diz se o percurso o prova (`data-provado`). */
+function Linhas({ base, passos }: { base: string; passos?: PassoDaPergunta[] }) {
   return (
     <svg className="fluxo-linhas" width="100%" height="100%" aria-hidden="true" focusable="false">
       <defs>
@@ -110,8 +119,9 @@ function Linhas({ base }: { base: string }) {
           </marker>
         ))}
       </defs>
-      {LINHAS.map(([c, pontos, tracejada]) => {
+      {LINHAS.map(({ cor: c, pontos, tracejada, de, ate }) => {
         const p = pontos.split(" ").map((s) => s.split(",").map(Number) as [number, number]);
+        const provado = passos && (ligacaoProvada(passos, de, ate) ? "sim" : "nao");
         return p.slice(1).map(([x, y], i) => (
           <line
             key={`${pontos}-${i}`}
@@ -123,6 +133,7 @@ function Linhas({ base }: { base: string }) {
             strokeWidth="1.5"
             strokeDasharray={tracejada ? "4 4" : undefined}
             markerEnd={!tracejada && i === p.length - 2 ? `url(#${base}-${c})` : undefined}
+            data-provado={provado}
           />
         ));
       })}
@@ -148,8 +159,21 @@ function Numero({ etapa, unidade }: { etapa: Etapa; unidade?: [Chave, Chave] }) 
   );
 }
 
-/** A lista de uma etapa, em partes de dez. */
-function Lista({ id, nome, etapa, fechar, siglas }: { siglas: Chaves; id: IdEtapa; nome: string; etapa: Etapa; fechar: () => void }) {
+/** A marca do percurso na ficha: o número da passagem onde a pergunta passou (sem ✓, que lê como aprovação), "Pergunta aqui" no último marco, "sem registro" na etapa pulada. */
+function Marca({ estado, passagem }: { estado: EstadoNaEtapa; passagem: number }) {
+  if (estado === "pulada") return <span className="fluxo-percurso-marca fluxo-sem">{t("pulada: sem registro")}</span>;
+  return (
+    <span className="fluxo-percurso-marca">
+      <span className="fluxo-passagem" data-passagem={passagem}>
+        {passagem}
+      </span>
+      {estado === "aqui" && ` ${t("Pergunta aqui")}`}
+    </span>
+  );
+}
+
+/** A lista de uma etapa, em partes de dez. No percurso, a hora em que a pergunta passou por ela; em "Só este teste", só isso. */
+function Lista({ id, nome, etapa, fechar, siglas, percurso }: { siglas: Chaves; id: IdEtapa; nome: string; etapa: Etapa; fechar: () => void; percurso?: { passo: PassoDaPergunta | null; soTeste: boolean } }) {
   const [quantos, setQuantos] = useState(PARTE);
   return (
     <>
@@ -159,7 +183,11 @@ function Lista({ id, nome, etapa, fechar, siglas }: { siglas: Chaves; id: IdEtap
           {t("Fechar")}
         </button>
       </h3>
-      {etapa.n === null ? (
+      {/* só as etapas com fonte no percurso dizem "sem registro"; as outras não têm como provar */}
+      {percurso && (percurso.passo || (ETAPAS_DO_PERCURSO as readonly string[]).includes(id)) && (
+        <p>{percurso.passo ? t("Passou às {hora}", { hora: horaDeSaoPaulo(percurso.passo.hora) }) : t("sem registro nesta pergunta")}</p>
+      )}
+      {!percurso?.soTeste && (etapa.n === null ? (
         <p>{t(id === "spec" || id === "aprova" || id === "plano" ? "sem dado: o painel não tem fonte para esta etapa" : "sem dado: a fonte desta etapa não foi lida")}</p>
       ) : (
         <>
@@ -187,13 +215,15 @@ function Lista({ id, nome, etapa, fechar, siglas }: { siglas: Chaves; id: IdEtap
             </button>
           )}
         </>
-      )}
+      ))}
     </>
   );
 }
 
-/** O fluxo da Factory ao vivo: as raias, as etapas com o que há em cada uma e a lista da etapa escolhida. */
-export function Fluxo({ factory }: { factory?: string }) {
+/** O fluxo da Factory ao vivo: as raias, as etapas com o que há em cada uma e a lista da etapa escolhida. Com `percurso`, mostra por onde a pergunta passou. */
+export function Fluxo({ factory, percurso }: { factory?: string; percurso?: { passos: PassoDaPergunta[]; soTeste: boolean } }) {
+  const passos = percurso?.passos ?? [];
+  const soTeste = percurso?.soTeste ?? false;
   const { escolha } = usePeriodo();
   const aoVivo = useLiveCalmo(AO_VIVO_MS);
   const { data, falhou, tentar } = useBusca<RespostaFluxo>(`/api/factories/fluxo?${pedidoDoPeriodo(escolha)}${factory ? `&factory=${encodeURIComponent(factory)}` : ""}`, aoVivo);
@@ -205,6 +235,7 @@ export function Fluxo({ factory }: { factory?: string }) {
   const idLista = `${base}-lista`;
 
   useAntesDePintar(() => {
+    if (percurso) return; // no percurso o mapa não recolhe: a escolha guardada não vale
     try {
       setRecolhido(localStorage.getItem(CHAVE_RECOLHIDO) === "1");
     } catch {
@@ -238,6 +269,9 @@ export function Fluxo({ factory }: { factory?: string }) {
   }, [aberta]);
 
   const etapas = data?.etapas;
+  // o balão fica na ficha do último marco
+  const ultimo = passos.at(-1);
+  const balao = ultimo && FICHAS.find((f) => f.id === ultimo.etapa);
   const botao = (id: IdEtapa) => ({
     type: "button" as const,
     "data-testid": `fluxo-etapa-${id}`,
@@ -246,6 +280,8 @@ export function Fluxo({ factory }: { factory?: string }) {
     onClick: () => setAberta(aberta === id ? null : id),
   });
   const nomeDaEtapa = (id: IdEtapa) => t(FICHAS.find((f) => f.id === id)?.nome ?? "Lições");
+  // no celular o percurso fica em pé: a ordem põe cada ligação e o balão logo depois da sua caixa (só no percurso)
+  const ordem = (n: number): CSSProperties => (percurso ? { order: n } : {});
 
   let desenho;
   if (!etapas) {
@@ -270,17 +306,39 @@ export function Fluxo({ factory }: { factory?: string }) {
                 <small>{t(r.sub)}</small>
               </div>
             ))}
-            <Linhas base={base} />
-            {FICHAS.map((f) => (
-              <button key={f.id} {...botao(f.id)} className={f.cheia ? "fluxo-no fluxo-cheio" : "fluxo-no"} style={{ ...cor(f.cor), left: horizontal(f.x0), width: largura(f.x0, f.x1), top: f.y }}>
-                <strong>
-                  <Icone nome={f.icone} />
-                  {t(f.nome)}
-                </strong>
-                <span className="fluxo-sub">{t(f.sub)}</span>
-                <Numero etapa={etapas[f.id]} unidade={f.unidade} />
-              </button>
-            ))}
+            <Linhas base={base} passos={percurso && passos} />
+            {FICHAS.map((f, i) => {
+              const estado = estadoNaEtapa(passos, f.id);
+              return (
+                <button
+                  key={f.id}
+                  {...botao(f.id)}
+                  data-percurso={estado === "aqui" || estado === "passou" ? estado : undefined}
+                  className={f.cheia ? "fluxo-no fluxo-cheio" : "fluxo-no"}
+                  style={{ ...cor(f.cor), left: horizontal(f.x0), width: largura(f.x0, f.x1), top: f.y, ...ordem(3 * i) }}
+                >
+                  <strong>
+                    <Icone nome={f.icone} />
+                    {t(f.nome)}
+                  </strong>
+                  <span className="fluxo-sub">{t(f.sub)}</span>
+                  {!soTeste && <Numero etapa={etapas[f.id]} unidade={f.unidade} />}
+                  {estado && <Marca estado={estado} passagem={passos.findIndex((p) => p.etapa === f.id) + 1} />}
+                </button>
+              );
+            })}
+            {/* o traço entre caixas vizinhas, que no celular liga as fichas em pé; a ordem de cada um sai da ficha de cima */}
+            {percurso &&
+              FICHAS.slice(0, -1).map((f, i) => (
+                <span
+                  key={`ligacao-${f.id}`}
+                  data-testid="percurso-ligacao"
+                  data-provado={ligacaoProvada(passos, f.id, FICHAS[i + 1]!.id) ? "sim" : "nao"}
+                  aria-hidden="true"
+                  className="fluxo-ligacao"
+                  style={ordem(3 * i + 2)}
+                />
+              ))}
             <span className="fluxo-portao" style={{ left: horizontal(490) }}>
               {t("Gate humano 1")}
             </span>
@@ -300,10 +358,23 @@ export function Fluxo({ factory }: { factory?: string }) {
                 </div>
               ))}
             </div>
-            <button {...botao("retorno")} className="fluxo-volta" style={{ left: horizontal(674), top: 401 }}>
+            <button {...botao("retorno")} className="fluxo-volta" style={{ left: horizontal(674), top: 401, ...ordem(3 * FICHAS.length) }}>
               {t("O que falhou e o que custou volta como ajuste de skill e de pipeline")}
-              <Numero etapa={etapas.retorno} unidade={["lição nova", "lições novas"]} />
+              {!soTeste && <Numero etapa={etapas.retorno} unidade={["lição nova", "lições novas"]} />}
             </button>
+            {balao && (
+              // encostado no canto de cima à direita da própria ficha: não sobe para o título nem sai do mapa
+              <span
+                data-testid="percurso-balao"
+                data-etapa={balao.id}
+                data-anda={balaoAnda(passos) ? "sim" : "nao"}
+                aria-hidden="true"
+                className="fluxo-balao"
+                style={{ left: horizontal(balao.x1), top: balao.y, ...ordem(3 * FICHAS.indexOf(balao) + 1) }}
+              >
+                ?
+              </span>
+            )}
           </div>
         </div>
         <div className="fluxo-pe">
@@ -322,7 +393,7 @@ export function Fluxo({ factory }: { factory?: string }) {
   }
 
   return (
-    <section ref={secao} data-testid="fluxo" className="fluxo" aria-label={t("Fluxo da Factory")}>
+    <section ref={secao} data-testid="fluxo" className={percurso ? `fluxo fluxo-percurso${soTeste ? " fluxo-so-teste" : ""}` : "fluxo"} aria-label={t("Fluxo da Factory")}>
       <p data-testid="fluxo-olho" className="fluxo-olho">
         {t("A fábrica · o fluxo, em alto nível")}
       </p>
@@ -330,13 +401,25 @@ export function Fluxo({ factory }: { factory?: string }) {
         <h2>
           {t("Humano")} <span>{t("nas pontas")}</span>. {t("Agentes")} <span>{t("no meio")}</span>.
         </h2>
-        <button type="button" className="fluxo-recolhe" aria-expanded={!recolhido} onClick={recolhe}>
-          {t(recolhido ? "Mostrar fluxo" : "Recolher fluxo")}
-        </button>
+        {!percurso && (
+          <button type="button" className="fluxo-recolhe" aria-expanded={!recolhido} onClick={recolhe}>
+            {t(recolhido ? "Mostrar fluxo" : "Recolher fluxo")}
+          </button>
+        )}
       </div>
       {!recolhido && desenho}
       <div id={idLista} data-testid="fluxo-lista" className="fluxo-lista" hidden={!aberta || !etapas || recolhido}>
-        {aberta && etapas && <Lista key={aberta} id={aberta} nome={nomeDaEtapa(aberta)} etapa={etapas[aberta]} fechar={fechar} siglas={siglas} />}
+        {aberta && etapas && (
+          <Lista
+            key={aberta}
+            id={aberta}
+            nome={nomeDaEtapa(aberta)}
+            etapa={etapas[aberta]}
+            fechar={fechar}
+            siglas={siglas}
+            percurso={percurso && { passo: passos.find((p) => p.etapa === aberta) ?? null, soTeste }}
+          />
+        )}
       </div>
     </section>
   );

@@ -3,8 +3,11 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useIdioma } from "./Idioma";
 import { t, type Chave } from "@/lib/idioma";
 import type { RegistroTesteSimples } from "@/server/teste-simples";
+import { PercursoPergunta } from "./PercursoPergunta";
 
 const frase = (chave: Chave) => t(chave);
+// prazo de uma pergunta em andamento: passado ele, sem envio em curso a tela para de reler; com envio, a espera é cancelada no mesmo prazo
+const PRAZO_EM_CURSO_MS = 16 * 60 * 1000;
 
 function estadoDo(estado: RegistroTesteSimples["estado"]): string {
   const chave: Record<RegistroTesteSimples["estado"], Chave> = {
@@ -19,6 +22,7 @@ export function TesteSimples() {
   const [historico, setHistorico] = useState<RegistroTesteSimples[]>([]);
   const [atual, setAtual] = useState<RegistroTesteSimples | null>(null);
   const [aguardando, setAguardando] = useState(false);
+  const [perguntaEnviada, setPerguntaEnviada] = useState("");
   const [erro, setErro] = useState("");
   const cancelador = useRef<AbortController | null>(null);
 
@@ -36,14 +40,35 @@ export function TesteSimples() {
     return () => controller.abort();
   }, [idioma]);
 
+  // com envio em curso, o percurso é só a pergunta enviada em "em andamento"; sem envio, a mais recente que não está "ocupado" (ocupado nunca é o percurso)
+  const percursoRegistro = aguardando
+    ? historico.find((registro) => registro.pergunta === perguntaEnviada && registro.estado === "em andamento") ?? null
+    : historico.find((registro) => registro.estado !== "ocupado") ?? (atual && atual.estado !== "ocupado" ? atual : null);
+  // com envio em curso, relê o histórico a cada 2 s. Sem envio, só relê uma pergunta "em andamento" dentro do prazo: uma linha presa não faz a tela reler para sempre.
+  const frescaEmAndamento = percursoRegistro?.estado === "em andamento" && Date.now() - Date.parse(percursoRegistro.em) <= PRAZO_EM_CURSO_MS;
+  const emCurso = aguardando || frescaEmAndamento;
+  useEffect(() => {
+    if (!emCurso) return;
+    const intervalo = window.setInterval(() => {
+      fetch("/api/teste-simples", { cache: "no-store" })
+        .then((response) => (response.ok ? response.json() : null))
+        .then((body) => {
+          if (body && Array.isArray(body.registros)) setHistorico(body.registros);
+        })
+        .catch(() => {});
+    }, 2000);
+    return () => window.clearInterval(intervalo);
+  }, [emCurso]);
+
   const enviar = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!pergunta.trim() || aguardando) return;
     const controller = new AbortController();
     cancelador.current = controller;
     setAguardando(true);
+    setPerguntaEnviada(pergunta.trim());
     setErro("");
-    const limite = window.setTimeout(() => controller.abort(), 16 * 60 * 1000);
+    const limite = window.setTimeout(() => controller.abort(), PRAZO_EM_CURSO_MS);
     try {
       const response = await fetch("/api/teste-simples", {
         method: "POST",
@@ -117,6 +142,7 @@ export function TesteSimples() {
         <button type="submit" disabled={aguardando || !pergunta.trim()}>{frase("Enviar")}</button>
         {aguardando && <button type="button" onClick={() => cancelador.current?.abort()}>{frase("Cancelar espera")}</button>}
       </form>
+      <PercursoPergunta registro={percursoRegistro} />
       {erro && <p role="alert">{erro}</p>}
       {atual && exibe(atual)}
       <section aria-labelledby="teste-simples-historico">
