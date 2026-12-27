@@ -32,7 +32,7 @@ const linhas = (page: Page) => page.getByTestId("grupo-linha");
 const botao = (page: Page, i: number) => linhas(page).nth(i).locator("button");
 async function comGrupo(page: Page, app: any) {
   await abrir(page, app, 8, 2);
-  await page.getByTestId("node-group").filter({ hasText: /juízes/ }).click();
+  await page.getByTestId("node-group").filter({ hasText: /JUÍZES/ }).click();
   await expect(linhas(page)).toHaveCount(8);
   await page.mouse.move(0, 0);
 }

@@ -1,3 +1,4 @@
+import { estadoDaCaixa, type NoCaixa } from "../../src/lib/caixa";
 import type { Page } from "@playwright/test";
 import { edges, edgesFrom, expect, expected, node, openRun, recolher, test, tipDefect } from "./app";
 
@@ -86,11 +87,6 @@ async function directed(page: Page, list: { from: string; to: string; kind: stri
 }
 const goldEdges = (...froms: string[]) => expected.edges.filter((e: any) => froms.includes(e.from));
 
-const STATUS: Record<string, RegExp> = {
-  // textos de TEXTO_ESTADO (src/lib/estado.ts); done deduzido (sem registro de fim) aparece como "Sem resultado"
-  done: /Conclu[ií]do|Sem resultado/, failed: /Com erro/, running: /Em andamento/, idle: /Ocioso/, unknown: /Sem sinal|Sem resultado/,
-};
-
 test("E-ARCH F-SOLO 1 nó; F-SUP 3 nós, 2 arestas cheias e 2 tracejadas; 6 iguais viram grupo que abre a lista; status em texto", async ({ page, start }) => {
   const app = await start();
 
@@ -100,11 +96,15 @@ test("E-ARCH F-SOLO 1 nó; F-SUP 3 nós, 2 arestas cheias e 2 tracejadas; 6 igua
 
   await openRun(page, app, "sup-main");
   await expect(page.getByTestId("node")).toHaveCount(3);
+  const { nodes } = await app.json(`/api/runs/${app.runId("sup-main")}/tree`);
   for (const id of ["sup-main", "agent-sup-a", "agent-sup-b"]) {
-    await expect(node(page, id)).toBeVisible();
-    const status = (await node(page, id).getAttribute("data-status"))!;
-    expect(Object.keys(STATUS), id).toContain(status);
-    await expect(node(page, id), `${id}: status escrito`).toContainText(STATUS[status]!);
+    const no = node(page, id);
+    await expect(no).toBeVisible();
+    const registro = (nodes as (NoCaixa & { externalId: string })[]).find((n) => n.externalId === id)!;
+    const estado = estadoDaCaixa(registro);
+    await expect(no).toHaveAttribute("data-status", registro.status);
+    await expect(no).toHaveAttribute("data-estado", estado.codigo);
+    await expect(no.getByTestId("node-estado"), `${id}: estado escrito`).toContainText(estado.texto);
   }
   await expect(node(page, "agent-sup-b")).toHaveAttribute("data-status", "failed");
   await expect(page.locator('[data-testid="edge"][data-kind="spawn"]')).toHaveCount(2);
