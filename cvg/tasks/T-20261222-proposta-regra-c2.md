@@ -30,9 +30,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-27T09:24:02Z
 evidence_refs: []
 
 tests:
@@ -42,6 +42,10 @@ signed_off: true
 signed_off_by: supervisor:Beatriz
 signed_off_at: 2026-12-27T09:15:28Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:0ddc40c68bc5a215b3d3ff4887ef6a86e35f2b0577f54e1dedc2c9bbb6ae0cda
+accepted_tier: 1
+accepted_attempt_id: 686f7116-a1e5-455f-9f9f-4f839b61eaa7
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:0ddc40c68bc5a215b3d3ff4887ef6a86e35f2b0577f54e1dedc2c9bbb6ae0cda
+acceptance_record_digest: sha256:396704f76e9c62ceaad2aa791c92de95f9215a15de305ef33bdf8ff44d27c303
 ---
 Papel: worker Contrato | especialista-dados-ts.
 
