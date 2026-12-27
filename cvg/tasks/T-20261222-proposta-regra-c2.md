@@ -14,6 +14,7 @@ supersedes: (none)
 
 touches_paths:
   - src/server/agile/proposta.ts
+  - tests/unit/proposta-regra-395.spec.ts
 creates_paths:
   - src/server/agile/proposta.ts
 source_note: "F18a proposta-regra"
@@ -37,10 +38,9 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/proposta-regra-395.spec.ts
-signed_off: true
-signed_off_by: supervisor:Beatriz
-signed_off_at: 2026-12-27T09:11:22Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:8be4e5eb9a0db384f655f103f29ecf4b0263bee527943209376d38c1cb24d63d
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Contrato | especialista-dados-ts.
 
