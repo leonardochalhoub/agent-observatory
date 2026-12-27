@@ -190,7 +190,10 @@ export function Fontes() {
   useIdioma();
   // o nome da aba mora na faixa, fora da linha do conteúdo
   const { mostraTitulo } = useCaminho();
+  // sem JavaScript a faixa não existe: o título vai no HTML inicial, e some depois que a faixa o leva (não repete)
+  const [naFaixa, setNaFaixa] = useState(false);
   useLayoutEffect(() => {
+    setNaFaixa(true);
     mostraTitulo("Ingestão");
     return () => mostraTitulo(null);
   }, [mostraTitulo]);
@@ -199,6 +202,7 @@ export function Fontes() {
   const l = data?.leitura;
   return (
     <main className="page fontes">
+      {!naFaixa && <h1 className="sr-only">{t("Ingestão")}</h1>}
       <div className="ao-cab">
         <AoVivo dados={certo} />
       </div>
