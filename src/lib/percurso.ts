@@ -15,6 +15,27 @@ export interface PassoDaPergunta {
 /** "aqui": o último marco · "passou": um marco anterior · "pulada": etapa antes do último marco que não tem marco. */
 export type EstadoNaEtapa = "aqui" | "passou" | "pulada";
 
+/** "andando": em andamento · "respondida": concluído com resposta medida · "parada": qualquer outro fim, ou ocupado. */
+export type SituacaoDoMapa = "andando" | "respondida" | "parada";
+
+/** O que a tela do mapa precisa de uma pergunta: os marcos, a situação, a hora da resposta e a chave (muda com a pergunta). */
+export interface PercursoDoMapa {
+  passos: PassoDaPergunta[];
+  soTeste: boolean;
+  situacao: SituacaoDoMapa;
+  /** ISO da resposta, ou `null` sem resposta medida */
+  respostaEm: string | null;
+  chave: string;
+}
+
+/** Um trecho do mapa: de uma etapa até outra; sem `ate`, vai para a roda. Tracejado não é caminho. */
+export interface LinhaDoMapa {
+  de: string;
+  ate?: string;
+  pontos: string;
+  tracejada?: boolean;
+}
+
 const HORA = new Intl.DateTimeFormat("en-GB", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
 
 /** HH:MM:SS no horário de São Paulo. */
@@ -43,8 +64,17 @@ export function horaDaResposta(registro: Pick<RegistroTesteSimples, "em" | "temp
   return new Date(inicio + ms).toISOString();
 }
 
-/** Um trecho do mapa está provado só quando liga duas etapas com marco, uma logo depois da outra. Sem destino (a roda, a volta), não está. */
-export function ligacaoProvada(passos: readonly PassoDaPergunta[], de: string, ate: string | undefined): boolean {
+/** A situação do mapa: em andamento é "andando"; concluído com `respostaMs` numérico é "respondida" (zero também); o resto é "parada". */
+export function situacaoDoMapa(registro: Pick<RegistroTesteSimples, "em" | "estado" | "tempos">): SituacaoDoMapa {
+  if (registro.estado === "em andamento") return "andando";
+  const ms = registro.tempos?.respostaMs;
+  if (registro.estado === "concluido" && typeof ms === "number" && Number.isFinite(ms)) return "respondida";
+  return "parada";
+}
+
+/** Um trecho do mapa está provado só quando liga duas etapas com marco, uma logo depois da outra. A resposta não tem marco na lista: o trecho até ela está provado quando a pergunta foi respondida e o último marco é Implementa. Sem destino (a roda, a volta), não está. */
+export function ligacaoProvada(passos: readonly PassoDaPergunta[], de: string, ate: string | undefined, respondida = false): boolean {
+  if (ate === "resposta") return respondida && passos.at(-1)?.etapa === de;
   const indice = passos.findIndex((p) => p.etapa === de);
   return ate !== undefined && indice >= 0 && passos[indice + 1]?.etapa === ate;
 }
@@ -59,9 +89,94 @@ export function estadoNaEtapa(passos: readonly PassoDaPergunta[], etapa: string)
   return indice >= 0 && indice < ordem.indexOf(ultimo.etapa) ? "pulada" : null;
 }
 
-/** O balão anda até a etapa de agora só quando nenhum marco anterior falta; com lacuna, ele salta. */
-export function balaoAnda(passos: readonly PassoDaPergunta[]): boolean {
-  const ultimo = passos.at(-1);
-  if (!ultimo) return false;
-  return ETAPAS_DO_PERCURSO.slice(0, ETAPAS_DO_PERCURSO.indexOf(ultimo.etapa)).every((e) => passos.some((p) => p.etapa === e));
+/** Os pontos do caminho de `de` até `ate` pelas setas (sem as tracejadas), na ordem; o ponto de junção entra uma vez. `[]` sem caminho ou quando `de` é `ate`. */
+export function trajeto(linhas: readonly LinhaDoMapa[], de: string, ate: string): [number, number][] {
+  if (de === ate) return [];
+  const setas = linhas.filter((l): l is LinhaDoMapa & { ate: string } => !l.tracejada && l.ate !== undefined);
+  // busca em largura: cada etapa guarda a seta que a alcançou pela primeira vez
+  const chegada = new Map<string, LinhaDoMapa>();
+  const vistas = new Set([de]);
+  const fila = [de];
+  for (let i = 0; i < fila.length; i++) {
+    for (const seta of setas) {
+      if (seta.de !== fila[i] || vistas.has(seta.ate)) continue;
+      vistas.add(seta.ate);
+      chegada.set(seta.ate, seta);
+      fila.push(seta.ate);
+    }
+  }
+  if (!chegada.has(ate)) return [];
+  const caminho: LinhaDoMapa[] = [];
+  for (let etapa = ate; etapa !== de; etapa = chegada.get(etapa)!.de) caminho.unshift(chegada.get(etapa)!);
+  return caminho.flatMap((seta, i) => {
+    const pontos = seta.pontos.split(" ").map((p) => p.split(",").map(Number) as [number, number]);
+    return i === 0 ? pontos : pontos.slice(1);
+  });
+}
+
+/** A altura de uma caixa do mapa, nas unidades do desenho (a mesma do `.fluxo-no`). */
+export const ALTURA_DA_CAIXA = 82;
+
+/** Uma caixa do mapa nas unidades do desenho: de `x0` a `x1`, e de `y` até `y + ALTURA_DA_CAIXA`. */
+export interface CaixaDoMapa {
+  x0: number;
+  x1: number;
+  y: number;
+}
+
+type Ponto = [number, number];
+
+// o canto de cima à direita: onde o balão fica
+const cantoDeCima = (c: CaixaDoMapa): Ponto => [c.x1, c.y];
+
+// o ponto mais perto da borda (um ponto de fora é encaixado na caixa antes)
+function naBorda(c: CaixaDoMapa, [px, py]: Ponto): Ponto {
+  const y1 = c.y + ALTURA_DA_CAIXA;
+  const x = Math.min(Math.max(px, c.x0), c.x1);
+  const y = Math.min(Math.max(py, c.y), y1);
+  const folgas: [number, Ponto][] = [
+    [x - c.x0, [c.x0, y]],
+    [c.x1 - x, [c.x1, y]],
+    [y - c.y, [x, c.y]],
+    [y1 - y, [x, y1]],
+  ];
+  return folgas.reduce((a, b) => (b[0] < a[0] ? b : a))[1];
+}
+
+// a distância, andando no sentido horário a partir do canto de cima à esquerda, até um ponto da borda
+function distanciaNaBorda(c: CaixaDoMapa, [x, y]: Ponto): number {
+  const w = c.x1 - c.x0;
+  const h = ALTURA_DA_CAIXA;
+  if (y === c.y) return x - c.x0;
+  if (x === c.x1) return w + (y - c.y);
+  if (y === c.y + h) return w + h + (c.x1 - x);
+  return 2 * w + h + (c.y + h - y);
+}
+
+// anda pela borda da caixa de `a` até `b`, pelo lado mais curto; os cantos no caminho entram, na ordem
+function pelaBorda(c: CaixaDoMapa, a: Ponto, b: Ponto): Ponto[] {
+  const ini = naBorda(c, a);
+  const fim = naBorda(c, b);
+  const w = c.x1 - c.x0;
+  const perimetro = 2 * (w + ALTURA_DA_CAIXA);
+  const sa = distanciaNaBorda(c, ini);
+  const frente = (distanciaNaBorda(c, fim) - sa + perimetro) % perimetro;
+  const sentido = frente <= perimetro - frente ? 1 : -1;
+  const trecho = sentido === 1 ? frente : perimetro - frente;
+  const cantos = [[c.x0, c.y], [c.x1, c.y], [c.x1, c.y + ALTURA_DA_CAIXA], [c.x0, c.y + ALTURA_DA_CAIXA]] as Ponto[];
+  const noCaminho = cantos
+    .map((q) => ({ q, andou: (sentido * (distanciaNaBorda(c, q) - sa) + perimetro) % perimetro }))
+    .filter(({ andou }) => andou > 0 && andou < trecho)
+    .sort((m, n) => m.andou - n.andou)
+    .map(({ q }) => q);
+  return [ini, ...noCaminho, fim];
+}
+
+/** O trajeto do balão nas unidades do mapa: sai do canto de cima à direita da caixa de origem, anda pela borda até o começo da seta, segue a seta e, na caixa de destino, anda pela borda até o canto de cima à direita. Sem seta, `[]`. Nenhum trecho passa por dentro da origem nem do destino. */
+export function trajetoDoBalao(de: CaixaDoMapa, ate: CaixaDoMapa, seta: readonly Ponto[]): Ponto[] {
+  if (seta.length === 0) return [];
+  const saida = pelaBorda(de, cantoDeCima(de), seta[0]!);
+  const chegada = pelaBorda(ate, seta[seta.length - 1]!, cantoDeCima(ate));
+  const pontos = [...saida, ...seta.slice(1, -1), ...chegada];
+  return pontos.filter((p, i) => i === 0 || p[0] !== pontos[i - 1]![0] || p[1] !== pontos[i - 1]![1]);
 }
