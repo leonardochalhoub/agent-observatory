@@ -59,7 +59,7 @@ Esta é a segunda folha S de 396, slug `planos-catalogo-396`. O serviço de plan
 
 O registro de catálogo deve descrever `planos/<impressao>.jsonl` e os campos do plano: `id`, `itens` (com `tipo`, `id`, `titulo`, `resumo`, `pontos`, `prontoQuando`, `pai`, `dependeDe`, `ordem`, `motivo`, `referencias`), `em` e `origem` (com `impressaoSpec`). O texto explica o que cada campo guarda, que o serviço de planos grava e que os registros só crescem. O teste fechado `catalogo-escritores.spec.ts` inclui exatamente um escritor. O teste de catálogo verifica a entrada e os campos da linha; a prova A-3 da folha anterior usa mock compatível com import nomeado.
 
-O contrato é folha S com `touches` exatamente `src/server/agile/planos.ts` e `src/server/catalogo.ts`, e `creates` vazio. Os testes são somente leitura para o executor e estão declarados por `tests.na`.
+O contrato é folha S com `touches` exatamente `src/server/agile/planos.ts` e `src/server/catalogo.ts`, e `creates` vazio. Os testes são somente leitura para o executor e estão declarados por `tests.na`. Lívia vai repor o patch xhigh guardado por `repor-patch.sh` assim que a tentativa abrir. O executor deve aguardar a entrada do catálogo e o import nomeado; então só confere e roda a prova, sem `git apply` nem reescrever o produto.
 
 ## Behavior
 - **B-1** [pedido: "src/server/agile/planos.ts só para imports nomeados de node:fs sem alterar a gravação"] `src/server/agile/planos.ts` usa imports nomeados de `node:fs`; a semântica e o fluxo da gravação permanecem inalterados.
