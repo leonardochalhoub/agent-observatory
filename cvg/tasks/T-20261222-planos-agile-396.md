@@ -5,7 +5,7 @@ titulo: "validar e persistir plano aceito"
 status: ready
 format_version: 3
 profile: standard
-effort: S
+effort: M
 budget_iterations: 5
 agent: any
 parent: (none)
@@ -13,9 +13,9 @@ depends_on: []
 supersedes: (none)
 
 touches_paths:
-  - src/server/agile/planos.ts
   - src/app/api/agile/proposta/route.ts
 creates_paths:
+  - src/server/agile/planos.ts
   - src/app/api/agile/planos/route.ts
   - tests/unit/planos-agile.spec.ts
 source_note: "F18a planos-agile-396"
