@@ -29,11 +29,14 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: false
+signed_off: true
 evidence_refs: []
 tests:
   paths:
     - tests/unit/teste-simples-race-resposta.spec.ts
+signed_off_by: supervisor:Nara
+signed_off_at: 2026-12-27T19:23:00Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:1d9428e793b325579c1be95425b8e9dc4a1cc704ce5e8d584aa39cedeba835d1
 ---
 Papel: worker Lia | especialista-dados-ts.
 
