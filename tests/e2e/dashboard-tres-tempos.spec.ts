@@ -314,7 +314,7 @@ test("TD-3 A-3 factory separa conversa ligada, zero real, sem vínculo global, p
     conversasVinculadas: { ...zeroBase.porFactory["fa-loja"].origens.conversasVinculadas, ms: 0, horas: 0, custoCentavos: 0, execucoes: 0 },
     total: { ...zeroBase.porFactory["fa-loja"].origens.total, ms: 546 * HORA, horas: 546, custoCentavos: zeroBase.porFactory["fa-loja"].origens.agentes.custoCentavos },
   } } } });
-  await page.getByTestId("periodo-dia").click();
+  await page.goto(app.url("/?factory=fa-loja&periodo=dia"));
   await expect(titulo(page)).toContainText("Tempo dos agentes");
   await expect(numero(page, "agentes")).toHaveText("546");
   await expect(numero(page, "conversas")).toHaveText("0");
@@ -453,6 +453,7 @@ test("TD-7 A-2 horas fracionárias de duas factories reconciliam com total e sem
   await cena(page, { dashboard: (p) => tresTemposDaTabela(p) });
   await page.setViewportSize({ width: 1272, height: 649 });
   await page.goto(app.url("/?factory=fa-loja"));
+  await expect(nome(page, "total")).toContainText("US$ 0,03");
   const totalFaLoja = Number((await numero(page, "total").innerText()).replace(/[^0-9]/g, ""));
   const agentesFaLoja = Number((await numero(page, "agentes").innerText()).replace(/[^0-9]/g, ""));
   const conversasFaLoja = Number((await numero(page, "conversas").innerText()).replace(/[^0-9]/g, ""));
@@ -460,11 +461,14 @@ test("TD-7 A-2 horas fracionárias de duas factories reconciliam com total e sem
   await expect(nome(page, "conversas")).toContainText("US$ 0,01");
   await expect(nome(page, "total")).toContainText("US$ 0,03");
   await page.goto(app.url("/?factory=fa-atelie"));
+  await expect(nome(page, "total")).toContainText("US$ 0,05");
   const totalFaAtelie = Number((await numero(page, "total").innerText()).replace(/[^0-9]/g, ""));
   const agentesFaAtelie = Number((await numero(page, "agentes").innerText()).replace(/[^0-9]/g, ""));
   await expect(nome(page, "agentes")).toContainText("US$ 0,05");
   await expect(nome(page, "total")).toContainText("US$ 0,05");
   await page.goto(app.url("/"));
+  await expect(nome(page, "total")).toContainText("US$ 0,09");
+  await expect(nome(page, "semVinculo")).toContainText("US$ 0,01");
   const totalGlobal = Number((await numero(page, "total").innerText()).replace(/[^0-9]/g, ""));
   const agentesGlobal = Number((await numero(page, "agentes").innerText()).replace(/[^0-9]/g, ""));
   const conversasGlobal = Number((await numero(page, "conversas").innerText()).replace(/[^0-9]/g, ""));
