@@ -66,6 +66,10 @@ Papel: worker Nina | especialista-telas.
 ## Context
 Provar conjuntamente as mudanças de quadro-altura-passo, barra-alvos-279-c2 e casca-movimento-alvo-d. Os guardas antigos observam a barra com contadores, Quadro com e sem faixa de atenção, larguras de transição e Trace com lista comprida. A base integrou r1-traces-d, que põe os passos no fluxo e prende o cartão do trabalho inteiro ao rolar. O teclado e o rodapé devem continuar alcançáveis.
 
+## Goal
+
+Fechar os desvios confirmados de Quadro e barra com uma prova integrada, preservando os contratos vigentes da navegação e do Trace.
+
 ## Behavior
 - **B-1** — Um cartão com passo e metadados tem a mesma altura que um equivalente sem passo, em desktop e celular, e o nome inteiro continua disponível. [pedido: "o dashboard main page deve caber na minha tela, sem barra de rolagem"]
 - **B-2** — A 1272 × 480 pode-se rolar o documento até um cartão inteiro em Planejada e em Concluída. Nas janelas do QT-7 mantêm-se a ordem da faixa, título e colunas e a quantidade de cartões inteiros. [pedido: "quando expandir, expanda tudo e a página se ajusta"]
@@ -99,6 +103,12 @@ eval_2() {
   npm run build 2>&1 | tail -40 || return
   flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/barra-e-menu.spec.ts tests/e2e/quadro-cabe.spec.ts tests/e2e/quadro-tela.spec.ts tests/e2e/visual-geral.spec.ts tests/e2e/agora-tela.spec.ts tests/e2e/agora-visual.spec.ts -g 'A-5:|A-5 nos outros idiomas:|A5-ALVOS:|BO-3:|CB-3:|QT-7:|V4:|V9:|AG-4 \(|AV-1 \(' --workers=1 2>&1 | tail -40
 }
+```
+
+## Exit Check
+
+```bash
+eval_1 && eval_2
 ```
 
 ## Validation Card
