@@ -10,11 +10,12 @@ import { contagem, dataCurta, dateTime, duration, int, usd } from "@/components/
 import { gravaNoQuadro } from "@/components/revisao";
 import { Estado } from "@/components/Estado";
 import { Graph } from "@/components/Graph";
+import { TempoDaArquitetura } from "@/components/TempoDaArquitetura";
 import { Spec, useSpec } from "@/components/Spec";
 import { useCaminho } from "@/components/Caminho";
 import { SeletorSupervisor, type ItemSupervisor } from "@/components/SeletorSupervisor";
 import { useIdioma } from "@/components/Idioma";
-import { dadosDoTempo, linhaAcima, type Dado, type Foto } from "@/components/foto";
+import { dadosDaJanela, dadosDoTempo, linhaAcima, type Dado, type Foto } from "@/components/foto";
 import { TextoDoItem } from "@/components/TextoDoItem";
 import { Sigla, useSiglas } from "@/components/Sigla";
 import { ICONE_ESTADO } from "@/lib/estado";
@@ -61,6 +62,7 @@ function fotoDaTarefa(t: Arquitetura["tarefa"], notas: string[], ctx: Contexto, 
     dados.push(["Equivalente em API", nanoUsd === null ? traducao("custo não calculado: falta o preço deste modelo") : usd(nanoUsd, missing)]);
     dados.push(["Total de tokens", tokens === null ? null : compacto(tokens)]);
   }
+  if (tempo) dados.push(...dadosDaJanela({ inicio: tempo.inicio, fim: tempo.fim, ms: tempo.decorridoMs }, true));
   dados.push(...dadosDoTempo(tempo));
   return {
     acima: linhaAcima(ctx.passos, ["Tarefa"]),
@@ -92,7 +94,7 @@ function fotoDoDespacho(t: Arquitetura["tarefa"], d: DespachoArquitetura, n: num
     situacao: { icone: estado.simbolo, texto: traduz(estado.rotulo), cor: estado.cor },
     dados: [
       ["Bot", t.bot],
-      ["Início", d.inicio === null ? null : dateTime(d.inicio)],
+      ...(d.tempo ? dadosDaJanela({ inicio: d.tempo.inicio, fim: d.tempo.fim, ms: d.tempo.decorridoMs }, true) : []),
       ["Tempo do despacho", janelaDeTempo(d)],
       ...dadosDoTempo(d.tempo),
       ["Duração das execuções", d.total.durationMs === null ? null : duration(d.total.durationMs)],
@@ -461,6 +463,7 @@ export default function Page() {
               />
             )}
           </div>
+          {aba === "arquitetura" && (todos ? ordem.map(({ d, n }) => <TempoDaArquitetura key={d.ref} tempo={d.tempo} grupo={traducao("grupo {n} de {total}", { n, total: despachos.length })} />) : atual && <TempoDaArquitetura tempo={atual.d.tempo} />)}
           <div role="tabpanel" id="painel-tarefa" aria-labelledby={`aba-${aba}`} className="tarefa-aba">
             {aba === "arquitetura" ? (
               sem ? (

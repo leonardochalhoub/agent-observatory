@@ -784,7 +784,7 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
       situacao: { icone: ICONE_ESTADO[estado.codigo], texto: estado.texto, cor: estado.codigo },
       dados: [
         ["Projeto", known.repo || null],
-        ...dadosDaJanela(janela, Boolean(tree.tempo)),
+        ...dadosDaJanela(janela, Boolean(tree.tempo), false),
         ["Equivalente em API", usd(nanoUsd, missing)],
         ["Total de tokens", tokens.total === null ? null : int(tokens.total)],
         ...dadosDoTempo(tree.tempo),

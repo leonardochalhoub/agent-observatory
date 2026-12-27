@@ -40,6 +40,11 @@
 /* faixa de números: uma lista, com 40 px de altura mínima; com vários supervisores, o seletor vem depois dela */
 .tarefa-faixa-linha { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; margin: 4px 0; }
 .tarefa-faixa { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; min-height: 40px; margin: 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
+.tarefa-tempo-grupo { display: grid; gap: 8px; min-width: 0; margin: 4px 0 8px; }
+.tarefa-tempo-janela { display: flex; flex-wrap: wrap; gap: 6px 16px; min-width: 0; font-size: 13px; font-variant-numeric: tabular-nums; }
+.tarefa-tempo-janela > span { min-width: 0; }
+.tarefa-tempo-resumo { min-width: 0; }
+.tarefa-tempo-resumo .cab-tempo-resumo { display: flex; flex-wrap: wrap; gap: 6px 16px; }
 
 /* seletor de supervisor: o lugar dele fica com a sobra da linha e nunca encolhe abaixo do botão; o botão diz só a contagem, e o nome fica na lista e no nome falado */
 .tarefa-faixa-linha:has(.supervisor-lugar) .tarefa-faixa { flex-grow: 0; }

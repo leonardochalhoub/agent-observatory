@@ -394,7 +394,7 @@ export type DespachoArquitetura = Despacho & {
   ultimoEvento: string | null;
   /** o mesmo estado da caixa do supervisor (`runTree`); sem sessão, `null` */
   estadoAgente: EstadoAgente | null;
-  /** o tempo do despacho: a janela dele (início e fim do Orca) e o trabalho das sessões dentro dela; `total` segue com a vida das sessões */
+  /** tempo de sessão do grupo; a duração do despacho permanece em `inicio`/`fim` */
   tempo: TempoDoGrupo;
 };
 export interface Arquitetura {
@@ -429,7 +429,9 @@ export function tarefaArquitetura(db: Db, numero: number, filtroTempo: FiltroCom
       total,
       ultimoEvento: total.endedAt,
       estadoAgente: supervisor === null ? null : (estados.get(supervisor) ?? null),
-      tempo: { ...tempoDoGrupo(trechosDasExecucoes(db, d.execucoes), janelaDoDespacho(d), vidasDasExecucoes(db, d.execucoes, clock()), perguntasDasExecucoes(db, d.execucoes)), comparacao },
+      // A janela do despacho mede o recado do Orca; as sessões podem ter começado antes.
+      // O resumo temporal deve ter o mesmo escopo da árvore, sem cortar trabalho prévio.
+      tempo: { ...tempoDoGrupo(trechosDasExecucoes(db, d.execucoes), { inicio: null, fim: null }, vidasDasExecucoes(db, d.execucoes, clock()), perguntasDasExecucoes(db, d.execucoes)), comparacao },
     };
   });
   // a mesma soma de `tarefasComTotais`: cada sessão uma vez, mesmo que dois despachos a alcancem

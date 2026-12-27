@@ -90,7 +90,7 @@ type Quem = "pausas" | "reinicios";
  * (em passar o mouse e em focar; o clique fixa; Esc fecha e devolve o foco). O cartão fica na árvore sempre: fechado, tem 0 px.
  * Tradeoff: um leitor de tela lê o conteúdo do cartão fechado; o teste E2E o confere depois de fechado.
  */
-function ResumoDoTempo({ tempo }: { tempo: TempoDoGrupo }) {
+export function ResumoDoTempo({ tempo }: { tempo: TempoDoGrupo }) {
   useIdioma();
   const sem = t("sem dado");
   const id = useId();
