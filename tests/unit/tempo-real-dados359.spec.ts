@@ -5,13 +5,17 @@ import { medidas } from "../../src/lib/medidas";
 import { duracaoUnida, trechosDe } from "../../src/server/contas-tarefas";
 import { desempenho } from "../../src/server/desempenho";
 import { openDb } from "../../src/server/db";
+import * as metricEntrypoints from "../../src/server/metrics";
 import { runTree } from "../../src/server/metrics";
 import { tarefaArquitetura } from "../../src/server/tarefas";
 import { tmp } from "./helpers";
 
 const db = openDb(join(tmp(), "tempo-real-dados359.db"));
 afterAll(() => db.close());
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
 const min = 60_000;
 
 const iso = (offsetMin: number, day = "2026-12-20") => new Date(Date.parse(`${day}T10:00:00.000Z`) + offsetMin * min).toISOString();
@@ -20,11 +24,11 @@ function runWithRequest(db: ReturnType<typeof openDb>, id: number, task: number,
   const start = Date.parse(`${day}T10:00:00.000Z`);
   const end = new Date(start + 20 * min).toISOString();
   db.raw.prepare("INSERT INTO run (id, external_id, source, name, role, started_at, ended_at, project, outcome) VALUES (?, ?, 'claude-code', ?, 'supervisor', ?, ?, 'fixture-sintetica', 'done')")
-    .run(id, `run-${task}`, `Tarefa sintética ${task}`, new Date(start).toISOString(), end);
+    .run(id, `run-${task}-${id}`, `Tarefa sintética ${task}`, new Date(start).toISOString(), end);
   db.raw.prepare("INSERT INTO event (run_id, ts, type, name, body, src_path, src_line, read_at, key) VALUES (?, ?, 'message', 'user', ?, 'fixture-sintetica.jsonl', 1, 'fixture', ?)")
-    .run(id, new Date(start).toISOString(), `You are working inside Orca.\n--task-id task_synthetic --dispatch-id ${dispatch}\n=== TASK ===\nFixture sintética ${task}`, `request-${task}`);
+    .run(id, new Date(start).toISOString(), `You are working inside Orca.\n--task-id task_synthetic --dispatch-id ${dispatch}\n=== TASK ===\nFixture sintética ${task}`, `request-${task}-${id}`);
   const uso = db.raw.prepare("INSERT INTO usage (source, message_id, run_id, ts, provider, model, input, output, src_path, src_line, read_at, origins) VALUES ('claude-code', ?, ?, ?, 'anthropic', 'claude-haiku-5-5', 10, 5, 'fixture-sintetica.jsonl', 1, 'fixture', '{}')");
-  for (const [i, offset] of [0, 2, 15, 17].entries()) uso.run(`usage-${task}-${i}`, id, new Date(start + offset * min).toISOString());
+  for (const [i, offset] of [0, 2, 15, 17].entries()) uso.run(`usage-${task}-${id}-${i}`, id, new Date(start + offset * min).toISOString());
 }
 
 function comparisonScene(eligible = 8) {
@@ -98,6 +102,42 @@ describe("Dados e intervalo: interfaces temporais de produção", () => {
       expect(despacho.tempo.comparacao).toEqual(arvore.tempo.comparacao);
       expect(arvore.total).toMatchObject({ durationMs: 20 * min });
       expect(despacho.total.durationMs).toBe(20 * min);
+    } finally {
+      coorte.close();
+    }
+  });
+
+  it("R-3 calcula a comparação uma vez por tarefa e compartilha entre despachos da mesma resposta", () => {
+    vi.stubEnv("FABRICA_DESEMPENHO_DIR", tmp());
+    const coorte = comparisonScene();
+    try {
+      const meta = coorte.raw.prepare("SELECT value FROM meta WHERE key = 'orca'").get() as { value: string };
+      const orca = JSON.parse(meta.value);
+      const ref = "ctx_f0000359";
+      orca.items.find((item: { number: number }) => item.number === 359).dispatches.push({
+        ref, latest: null, title: "Segundo despacho sintético", state: "completed", startedAt: iso(30), settledAt: iso(50), pr: null,
+      });
+      runWithRequest(coorte, 11, 359, ref, "2026-12-20");
+      coorte.raw.prepare("UPDATE meta SET value = ? WHERE key = 'orca'").run(JSON.stringify(orca));
+
+      const filtro = { periodo: "intervalo" as const, factory: null, intervalo: { from: "2026-12-20", to: "2026-12-20" } };
+      const entrada = vi.spyOn(metricEntrypoints, "comparacaoTempo");
+      const arquitetura = tarefaArquitetura(coorte, 359, filtro)!;
+      expect(arquitetura.despachos).toHaveLength(2);
+      expect(entrada).toHaveBeenCalledTimes(1);
+      expect(entrada).toHaveBeenCalledWith(coorte, 359, filtro);
+      const respostaSeguinte = tarefaArquitetura(coorte, 359, filtro)!;
+      expect(entrada).toHaveBeenCalledTimes(2);
+      const comparacao = {
+        casos: 8,
+        mediana: { trabalhoMs: 4 * min, esperaMs: 16 * min },
+        p90: null,
+        p99: null,
+        href: "/desempenho?periodo=intervalo&from=2026-12-20&to=2026-12-20",
+      };
+      expect(arquitetura.despachos.map((d) => d.tempo.comparacao)).toEqual([comparacao, comparacao]);
+      expect(arquitetura.despachos[0]!.tempo.comparacao).toBe(arquitetura.despachos[1]!.tempo.comparacao);
+      expect(respostaSeguinte.despachos[0]!.tempo.comparacao).toEqual(comparacao);
     } finally {
       coorte.close();
     }
