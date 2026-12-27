@@ -11,7 +11,7 @@
         "epoch_change"
       ]
     },
-    "epoch": "T-20261222-layout-final-279@ade8d2fcdab1",
+    "epoch": "T-20261222-layout-final-279@2da6f7798789",
     "grants": [
       {
         "capability": "fs.read",
@@ -315,7 +315,7 @@
     "id": "T-20261222-layout-final-279",
     "spec_ref": {
       "path": "cvg/tasks/T-20261222-layout-final-279.md",
-      "sha256": "ade8d2fcdab149fb005aa4be81e41c9474603dc9f3dff04e4f8ab6d297f8d29d"
+      "sha256": "2da6f77987891d447ee2d5a26f064eb068893f9ee2f9669e39bee7a621ff14bb"
     }
   },
   "topology": {

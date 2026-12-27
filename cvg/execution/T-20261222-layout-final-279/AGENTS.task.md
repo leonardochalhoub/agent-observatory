@@ -4,7 +4,7 @@
 
 - **Spec (canonical):** `cvg/tasks/T-20261222-layout-final-279.md`
 - **Contract:** `cvg/execution/T-20261222-layout-final-279/execution-profile.yaml`
-- **Epoch:** `T-20261222-layout-final-279@ade8d2fcdab1`
+- **Epoch:** `T-20261222-layout-final-279@2da6f7798789`
 - **Project conventions:** `CLAUDE.md` (read it once; it is the router)
 
 ## Goal
