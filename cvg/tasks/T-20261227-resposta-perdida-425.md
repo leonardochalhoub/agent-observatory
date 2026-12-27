@@ -58,6 +58,9 @@ Uma pergunta respondida pelo worker não vira falha por causa de 1,5 s.
 - falha: eval_1 — sem texto nunca, a falha é a mesma
 - real: n/a — transcrito simulado na forma real
 
+## Vermelho na base
+`tests/unit/teste-simples-race-resposta.spec.ts`: é o defeito que a folha conserta.
+
 ## Success Criteria
 
 ```bash
