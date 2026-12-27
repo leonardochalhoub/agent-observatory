@@ -47,8 +47,8 @@ tests:
     - tests/unit/tempo-zero.spec.ts
 signed_off: true
 signed_off_by: supervisor:Otávio
-signed_off_at: 2026-12-27T14:38:08Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:4efc72fe30d1ba4a372f893e482cb15272fde9a07c61954fe7f0bcfba422dc30
+signed_off_at: 2026-12-27T14:54:21Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:ec46c1fff1e90967b4b7777375c5aeef79d39b02dd9eb8c098577fca9d7cdb84
 ---
 Papel: worker Fio | especialista-telas.
 
