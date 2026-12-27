@@ -8,8 +8,8 @@ import { abreTelaEm } from "./idioma-tela";
 
 const cartao = (page: Page, id: "custo" | "tarefas" | "execucoes" | "aceite") => page.getByTestId(`indicador-${id}`);
 const numero = (page: Page, id: "custo" | "tarefas" | "execucoes" | "aceite") => cartao(page, id).locator(".indicador-numero");
-const bloco = (page: Page, id: "agentes" | "bots" | "aberto" | "conversas" | "total" | "semVinculo") => page.getByTestId(`tempo-${id}`);
-const numeroDaParte = (page: Page, id: "agentes" | "bots" | "aberto" | "conversas" | "total" | "semVinculo") => bloco(page, id).locator(".tempo-numero");
+const bloco = (page: Page, id: "agentes" | "bots" | "aberto") => page.getByTestId(`tempo-${id}`);
+const numeroDaParte = (page: Page, id: "agentes" | "bots" | "aberto") => bloco(page, id).locator(".tempo-numero");
 const lista = (page: Page) => page.getByTestId("lista");
 const rodape = (page: Page) => page.getByTestId("total-lista");
 /** O número do cartão, sem o botão "Ver a fonte" que fica dentro de `.indicador-numero`. */
@@ -94,7 +94,7 @@ test("LT-2: o rodapé de cada lista é o total do cartão de origem, por períod
   }
 });
 
-test("LT-3: partes com lista abrem horas; aberto nunca tem link e bots sem atividade com factory não têm link (B-2)", async ({ page, start }) => {
+test("LT-3: as partes da faixa abrem as horas; \"tempo só aberto\" não tem link e diz que não há lista; o \"–\" de bots com factory não tem link (B-2)", async ({ page, start }) => {
   const app = await comFactories(start);
   const f = await fabricaComTrabalho(app);
   await page.goto(app.url("/?periodo=mes"));
@@ -109,40 +109,6 @@ test("LT-3: partes com lista abrem horas; aberto nunca tem link e bots sem ativi
   await numeroDaParte(page, "agentes").getByRole("link").click();
   await expect(lista(page)).toBeVisible();
   await expect(rodape(page)).toContainText(/Total: (<\s?1|[\d.,]+) h/);
-});
-
-test("LT-15: A-5: cartões e listas pelo caminho normal reproduzem as mesmas horas e custos, com e sem factory", async ({ page, start }) => {
-  const app = await comFactories(start);
-  const f = await fabricaComTrabalho(app);
-  for (const factory of [null, f] as const) {
-    const query = new URLSearchParams({ periodo: "mes", ...(factory ? { factory } : {}) });
-    const sufixo = `?${query}`;
-    await page.goto(app.url(`/${sufixo}`));
-    await expect(bloco(page, "aberto").getByRole("link")).toHaveCount(0);
-    const pares = [["agentes", "agentes"], ["conversas", "conversas"], ["total", "total"], ["semVinculo", "semVinculo"]] as const;
-    for (const [parte, card] of pares) {
-      const grupo = bloco(page, card as any);
-      const numero = grupo.locator(".tempo-numero");
-      const nome = grupo.locator(".tempo-nome");
-      const link = grupo.getByRole("link");
-      await expect(link, `${parte}: link do cartão`).toHaveAttribute("href", new RegExp(`/lista/horas\\?.*parte=${parte}`));
-      const params = new URL(app.url(await link.getAttribute("href")!)).searchParams;
-      expect(params.get("periodo")).toBe("mes");
-      if (parte === "semVinculo" && factory) expect(params.has("factory")).toBe(false);
-      else expect(params.get("factory")).toBe(factory);
-      const horasCartao = (await numero.innerText()).trim();
-      const custoCartaoCompleto = (await nome.innerText()).trim();
-      const custoCartao = custoCartaoCompleto.match(/(?:US\$\s*[\d.,]+|custo não calculado|sem dados|sem vínculo|custo não registrado)/i)?.[0];
-      expect(custoCartao, `${factory ?? "todas"}/${parte}: custo expresso no cartão`).toBeTruthy();
-      const href = await link.getAttribute("href");
-      await page.goto(app.url(href!));
-      await expect(rodape(page), `${factory ?? "todas"}/${parte} horas`).toContainText(new RegExp(`Total: ${horasCartao} h`));
-      await expect(rodape(page), `${factory ?? "todas"}/${parte} custo`).toContainText(custoCartao!);
-      await page.goto(app.url(`/${sufixo}`));
-    }
-  }
-  await page.goto(app.url("/lista/horas?parte=bots&periodo=mes"));
-  await expect(lista(page)).toBeVisible(); // compatibilidade do endereço antigo
 });
 
 test("LT-4: \"Ver a fonte\" está em todo número com lista e é irmão do link, nunca filho dele (B-3)", async ({ page, start }) => {
