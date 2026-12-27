@@ -322,3 +322,27 @@ test("BL-4 (A-13, R-19): nos três idiomas e nas larguras 1272, 984 e 390, nada 
     }
   }
 });
+
+test("BL-E5252: abas e épicos usam o estilo do Agile no Backlog escuro", async ({ page, start }) => {
+  const app = await start();
+  await page.emulateMedia({ colorScheme: "dark" });
+  await prepara(page);
+  await abre(page, app, "/agile?visao=backlog");
+  await expect(linha(page, 503)).toBeVisible();
+  const abas = page.locator(".agile-visoes");
+  const epicos = abas.getByRole("button", { name: "Épicos", exact: true });
+  const selecionada = abas.getByRole("button", { name: "Backlog", exact: true });
+  const lado = page.locator("aside.bl-lado");
+  const epic = lado.getByRole("button", { name: EP1 });
+  await expect(selecionada).toHaveAttribute("aria-pressed", "true");
+  await expect(epicos).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await expect(selecionada).toHaveCSS("box-shadow", "none");
+  await expect(epic).toHaveCSS("border-top-width", "0px");
+  await expect(epic).toHaveCSS("padding-top", "6px");
+  await epic.click();
+  await expect(grupos(page)).toHaveText([EP1]);
+  await epicos.click();
+  await expect(lado).toHaveCount(0);
+  await expect(epicos).toHaveAttribute("aria-pressed", "true");
+  await expect(selecionada).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+});

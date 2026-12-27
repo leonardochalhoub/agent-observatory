@@ -1,7 +1,6 @@
+import { estadoDaCaixa } from "../../src/lib/caixa";
+import { ICONE_ESTADO } from "../../src/lib/estado";
 import { expect, node, test } from "./app";
-
-// o estado de hoje sem o servidor: terminar sem prova nunca é concluído (F18a)
-const LINHA = (n: any) => (n.status === "done" && !n.statusInferred ? "✓ Concluído" : n.status === "running" ? "● Em andamento" : n.status === "idle" ? "○ Ocioso" : n.status === "failed" ? "✕ Com erro" : "– Sem resultado");
 
 test("cada nó tem o status da execução, em atributo e em texto; cada ligação diz de quem, para quem e o tipo", async ({ page, start }) => {
   const app = await start();
@@ -18,9 +17,12 @@ test("cada nó tem o status da execução, em atributo e em texto; cada ligaçã
     for (const n of tree.nodes) {
       await expect(node(page, n.externalId)).toHaveAttribute("data-status", n.status);
       // F18a: o estado é uma linha só, ícone e texto, sem asterisco; o title traz o motivo ou a prova
-      const estado = node(page, n.externalId).getByTestId("node-estado");
-      await expect(estado).toHaveText(LINHA(n));
-      await expect(estado).toHaveAttribute("title", /./);
+      const no = node(page, n.externalId);
+      const { codigo, texto, motivo, prova } = estadoDaCaixa(n);
+      await expect(no).toHaveAttribute("data-estado", codigo);
+      const estado = no.getByTestId("node-estado");
+      await expect(estado).toHaveText(`${ICONE_ESTADO[codigo]} ${texto}`);
+      await expect(estado).toHaveAttribute("title", motivo ?? prova);
     }
     const ext = (i: number) => tree.nodes.find((n: any) => n.id === i).externalId;
     const judges = new Set(tree.nodes.filter((n: any) => n.role === "judge").map((n: any) => n.id));

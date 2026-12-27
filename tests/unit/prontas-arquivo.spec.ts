@@ -100,6 +100,13 @@ describe("arquivo das respostas prontas (respostas-arquivo.ts)", () => {
     expect(ignorados, "`data/` no .gitignore").toContain("data/");
   });
 
+
+  it("PA-P0: duas bases no mesmo diretório têm escopos de cache separados", () => {
+    const bancoA = join(dir, "aurora-a.db");
+    const bancoB = join(dir, "aurora-b.db");
+    expect(caminhoDoArquivo(bancoA)).not.toBe(caminhoDoArquivo(bancoB));
+  });
+
   it("PA-6: a versão é o conteúdo de `.next/BUILD_ID`; sem o arquivo, vazia", () => {
     mkdirSync(join(dir, ".next"), { recursive: true });
     writeFileSync(join(dir, ".next", "BUILD_ID"), "  abc123\n");

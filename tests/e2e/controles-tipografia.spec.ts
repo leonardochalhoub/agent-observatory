@@ -4,8 +4,9 @@ import { expect, test } from "./app";
 import { cada, razao, token } from "./telas";
 
 // controle "em repouso": input, select e botão secundário (fora o número de proveniência, o ghost "Voltar", o rótulo do cabeçalho da Tabela, checkbox e o item selecionado)
-// (os dois controles da barra são trilhos lisos, sem borda: o de tema é medido em tema-novo TN-2, e o botão de idioma em seletor-bonito SB-4 e idioma-seletor IS-9)
-const REPOUSO = 'button:not(.num):not(.ghost):not([role="switch"]):not(.idioma-botao):not(thead th button):not([aria-pressed="true"]):not([aria-selected="true"]):not([data-testid^="detail-tab-"]):not(.serie-legenda button), select, input:not([type="checkbox"]):not([type="radio"])';
+// (os trilhos do tema/idioma têm provas próprias TN-2, SB-4 e IS-9; os compostos transparentes excluídos abaixo têm provas A-6 e PE-9, ver comentário de REPOUSO)
+// Exclusões compostas de fundo transparente: button.mais (A-6 mede fundo/texto do cartão e contraste dos pontos); [data-testid="faixa-seta"] (FD-2 prova operação, V8 mede o anel em 3:1; o CSS aprovado define fundo none e ícone currentColor no estado fechado); .ao-vivo > button (PE-9 roda axe color-contrast sobre .ao-vivo, incluindo .ao-pilula). O wrapper AoVivo é o único botão excluído, não seus botões filhos do popover. Não há prova e2e separada para o contraste padrão do ícone faixa-seta; manter isso em triagem, sem ampliar exclusões.
+const REPOUSO = 'button:not(.faixa-volta):not(.fontes-ver):not(.mais):not([data-testid="faixa-seta"]):not(.ao-vivo > button):not(.num):not(.ghost):not([role="switch"]):not(.idioma-botao):not(thead th button):not([aria-pressed="true"]):not([aria-selected="true"]):not([data-testid^="detail-tab-"]):not(.serie-legenda button):not(.pdf-botao):not(.baixar-botao):not([data-testid="baixar-imagem"]), select, input:not([type="checkbox"]):not([type="radio"])';
 // F6g: as abas do detalhe (detail-tab-*) deixam o fundo ink e usam o sublinhado
 const SELECIONADO = 'button[aria-pressed="true"]:not(.serie-legenda button), button[aria-selected="true"]:not([data-testid^="detail-tab-"])';
 const visivel = `(e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== "hidden"; }`;
@@ -26,6 +27,68 @@ test("CT-1: input, select e botão secundário têm fundo --color-subtle e borda
     expect(achados.filter((a) => a.bg !== subtle).map((a) => `${a.quem} fundo ${a.bg}`), `${r}: fundo diferente de --color-subtle`).toEqual([]);
     expect(achados.filter((a) => a.largura < 1).map((a) => a.quem), `${r}: sem borda`).toEqual([]);
     expect(achados.filter((a) => razao(a.borda, a.bg) < 3).map((a) => `${a.quem} ${razao(a.borda, a.bg).toFixed(2)}`), `${r}: borda abaixo de 3:1`).toEqual([]);
+    // A seta Voltar é navegação compacta (FD-16). Ver arquivo e linha é uma ação sublinhada de revelação (B-8 de Ingestão).
+    const navegacao = await page.evaluate(() => {
+      return [...document.querySelectorAll("button.faixa-volta, button.fontes-ver")].flatMap((element) => {
+        const rect = element.getBoundingClientRect();
+        const estilo = getComputedStyle(element);
+        if (!rect.width || !rect.height || estilo.visibility === "hidden") return [];
+        return [{
+          volta: element.classList.contains("faixa-volta"),
+          rotulo: element.getAttribute("aria-label"),
+          expansao: element.getAttribute("aria-expanded"),
+          altura: rect.height,
+          largura: rect.width,
+          fundo: estilo.backgroundColor,
+          sublinhado: estilo.textDecorationLine,
+        }];
+      });
+    });
+    for (const controle of navegacao) {
+      expect(controle.fundo, `${r}: ação de navegação ou revelação sem fundo próprio`).toBe("rgba(0, 0, 0, 0)");
+      if (controle.volta) {
+        expect(controle.rotulo, `${r}: nome acessível de Voltar`).toBeTruthy();
+        expect(Math.min(controle.altura, controle.largura), `${r}: alvo da seta Voltar`).toBeGreaterThanOrEqual(44);
+      } else {
+        expect(controle.expansao, `${r}: estado acessível da revelação`).toMatch(/^(true|false)$/);
+        expect(controle.sublinhado, `${r}: ação de revelação sublinhada`).toContain("underline");
+      }
+    }
+    // Os testes de relatório e CSV exercitam a presença e a ação dos botões. Quando visíveis aqui, o fundo é transparente e a borda contrasta com a superfície atrás.
+    const excecoes = await page.evaluate(() => {
+      const transparente = (c: string) => c === "transparent" || /^rgba\([^)]*,\s*0(?:\.0+)?\)$/.test(c);
+      return [...document.querySelectorAll(".pdf-botao, .baixar-botao")]
+        .filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== "hidden"; })
+        .map((e) => {
+          const s = getComputedStyle(e);
+          let p = e.parentElement;
+          for (; p; p = p.parentElement) if (!transparente(getComputedStyle(p).backgroundColor)) break;
+          return { quem: `${e.tagName.toLowerCase()}.${(e as HTMLElement).className}`, bg: s.backgroundColor, borda: s.borderTopColor, largura: parseFloat(s.borderTopWidth), superficie: p ? getComputedStyle(p).backgroundColor : "" };
+        });
+    });
+    expect(excecoes.filter((a) => a.bg !== "rgba(0, 0, 0, 0)").map((a) => `${a.quem} ${a.bg}`), `${r}: exceção sem fundo transparente`).toEqual([]);
+    expect(excecoes.filter((a) => a.largura < 1).map((a) => a.quem), `${r}: exceção sem borda`).toEqual([]);
+    expect(excecoes.filter((a) => !a.superficie || razao(a.borda, a.superficie) < 3).map((a) => `${a.quem} superfície ${a.superficie}: ${razao(a.borda, a.superficie).toFixed(2)}`), `${r}: borda transparente abaixo de 3:1 contra superfície`).toEqual([]);
+    // A-108 / T-20261222-imagem-arquitetura: este botão não é transparente nem usa o fundo subtle puro.
+    // Prova explícita do fundo da série custo a 12% sobre subtle e da borda própria, sem retirar a checagem geral.
+    const imagem = await page.evaluate(() => {
+      const e = document.querySelector<HTMLElement>('[data-testid="baixar-imagem"]');
+      if (!e) return null;
+      const s = getComputedStyle(e);
+      const prova = document.createElement("span");
+      prova.style.backgroundColor = "color-mix(in srgb, var(--serie-custo) 12%, var(--color-subtle))";
+      document.body.append(prova);
+      const fundoEsperado = getComputedStyle(prova).backgroundColor;
+      prova.style.borderTop = "1px solid var(--serie-custo)";
+      const bordaEsperada = getComputedStyle(prova).borderTopColor;
+      prova.remove();
+      return { fundo: s.backgroundColor, fundoEsperado, borda: s.borderTopColor, bordaEsperada, largura: parseFloat(s.borderTopWidth) };
+    });
+    if (imagem) {
+      expect(imagem.fundo, `${r}: baixar-imagem usa fundo série custo 12% + subtle`).toBe(imagem.fundoEsperado);
+      expect(imagem.borda, `${r}: baixar-imagem usa borda da série custo`).toBe(imagem.bordaEsperada);
+      expect(imagem.largura, `${r}: baixar-imagem tem borda própria`).toBeGreaterThanOrEqual(1);
+    }
   });
   expect(vistos, "o teste avaliou controles").toBeGreaterThan(40);
 });
