@@ -59,7 +59,7 @@
 @media (max-width:899px){.fluxo .fluxo-rola{overflow-x:auto}.fluxo .fluxo-palco{min-width:860px}.fluxo .fluxo-pe .fluxo-frase{max-width:100%;flex:1 1 100%}.fluxo .fluxo-volta{min-height:44px}}
 .fluxo small{font-size:12px}
 /* o percurso da pergunta (Teste Simples): o balão anda até a etapa de agora; sem movimento se pedido ou se falta marco (data-anda="nao") */
-.fluxo .fluxo-balao{position:absolute;transform:translate(-50%,calc(-100% - 6px));width:22px;height:22px;border-radius:99px;background:var(--fluxo-humano);color:var(--fluxo-sobre);font-size:13px;font-weight:700;line-height:22px;text-align:center;transition:left .8s,top .8s;pointer-events:none;z-index:1}
+.fluxo .fluxo-balao{position:absolute;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:99px;background:var(--fluxo-humano);color:var(--fluxo-sobre);font-size:13px;font-weight:700;line-height:22px;text-align:center;transition:left .8s,top .8s;pointer-events:none;z-index:1}
 .fluxo .fluxo-balao[data-anda="nao"]{transition:none}
 @media (prefers-reduced-motion:reduce){.fluxo .fluxo-balao{transition:none}}
 .fluxo .fluxo-no[data-percurso]{border-width:2.5px}

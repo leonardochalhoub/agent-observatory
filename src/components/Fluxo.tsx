@@ -2,7 +2,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { t, type Chave } from "@/lib/idioma";
 import type { Etapa, IdEtapa, RespostaFluxo } from "@/lib/fluxo";
-import { balaoAnda, estadoNaEtapa, horaDeSaoPaulo, type EstadoNaEtapa, type PassoDaPergunta } from "@/lib/percurso";
+import { balaoAnda, estadoNaEtapa, ETAPAS_DO_PERCURSO, horaDeSaoPaulo, type EstadoNaEtapa, type PassoDaPergunta } from "@/lib/percurso";
 import { useBusca, useLiveCalmo } from "./data";
 import { Estado } from "./Estado";
 import { dataCurta, int } from "./format";
@@ -171,7 +171,10 @@ function Lista({ id, nome, etapa, fechar, siglas, percurso }: { siglas: Chaves; 
           {t("Fechar")}
         </button>
       </h3>
-      {percurso && <p>{percurso.passo ? t("Passou às {hora}", { hora: horaDeSaoPaulo(percurso.passo.hora) }) : t("sem registro nesta pergunta")}</p>}
+      {/* só as etapas com fonte no percurso dizem "sem registro"; as outras não têm como provar */}
+      {percurso && (percurso.passo || (ETAPAS_DO_PERCURSO as readonly string[]).includes(id)) && (
+        <p>{percurso.passo ? t("Passou às {hora}", { hora: horaDeSaoPaulo(percurso.passo.hora) }) : t("sem registro nesta pergunta")}</p>
+      )}
       {!percurso?.soTeste && (etapa.n === null ? (
         <p>{t(id === "spec" || id === "aprova" || id === "plano" ? "sem dado: o painel não tem fonte para esta etapa" : "sem dado: a fonte desta etapa não foi lida")}</p>
       ) : (
@@ -334,12 +337,14 @@ export function Fluxo({ factory, percurso }: { factory?: string; percurso?: { pa
               {!soTeste && <Numero etapa={etapas.retorno} unidade={["lição nova", "lições novas"]} />}
             </button>
             {balao && (
+              // encostado no canto de cima à direita da própria ficha: não sobe para o título nem sai do mapa
               <span
                 data-testid="percurso-balao"
                 data-etapa={balao.id}
                 data-anda={balaoAnda(passos) ? "sim" : "nao"}
+                aria-hidden="true"
                 className="fluxo-balao"
-                style={{ left: horizontal((balao.x0 + balao.x1) / 2), top: balao.y }}
+                style={{ left: horizontal(balao.x1), top: balao.y }}
               >
                 ?
               </span>
