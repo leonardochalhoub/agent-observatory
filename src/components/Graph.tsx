@@ -1,4 +1,5 @@
 "use client";
+import { ComparacaoDoGrupo } from "./ComparacaoDoGrupo";
 import "@xyflow/react/dist/style.css";
 import { BaseEdge, getSmoothStepPath, MarkerType, Position, ReactFlow, useViewportStore, type Edge, type EdgeProps, type ReactFlowInstance } from "@xyflow/react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -473,7 +474,7 @@ function larguraDaLegenda(legenda: HTMLElement | null | undefined): number {
   return itens.reduce((s, li) => s + li.getBoundingClientRect().width, 0) + gap * (itens.length - 1) + padding;
 }
 
-export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = false }: { run: string; abrir: Abrir; agente?: string | null; passos?: boolean; foto?: Foto; cabe?: boolean }) {
+export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = false, compararTempo = false }: { run: string; abrir: Abrir; agente?: string | null; passos?: boolean; foto?: Foto; cabe?: boolean; compararTempo?: boolean }) {
   // lista de grupo (grupo:...) e nada aberto: sem agente escolhido
   const escolhido = agente !== null && /^\d+$/.test(agente) ? Number(agente) : null;
   const box = useRef<HTMLDivElement>(null);
@@ -810,6 +811,7 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
   };
   return (
     <>
+      {compararTempo && <ComparacaoDoGrupo tarefa={tree.tarefaComparacao ?? null} trabalhoMs={tree.tempo?.trabalhoMs ?? null} desenhado={medido(nodes, heights)} />}
       <button type="button" className="abrir-grafo" aria-expanded={aberto} onClick={() => setAbertoEm(aberto ? null : run)}>
         {t("Abrir o grafo")}
       </button>

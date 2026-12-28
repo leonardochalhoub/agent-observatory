@@ -11,7 +11,7 @@ import { Graph } from "./Graph";
 import { Num } from "./Provenance";
 import { AoVivo } from "./AoVivo";
 import { useBusca } from "./data";
-import { contagem, dateTime, duration, int, numero, usd } from "./format";
+import { contagem, dateTime, duration, int, usd } from "./format";
 import { janelaDoGrupo, reinicioMaisRecente } from "./foto";
 import { useIdioma } from "./Idioma";
 import { Runs } from "./Runs";
@@ -195,41 +195,6 @@ export function ResumoDoTempo({ tempo }: { tempo: TempoDoGrupo }) {
   );
 }
 
-/**
- * A comparação com o mesmo grupo (Desempenho), dentro da aba Arquitetura. Abaixo de 8 casos, não aparece; sem a conta, diz por quê.
- * De 20 casos em diante, mostra também p90 e p99.
- */
-function ComparacaoDoGrupo({ run }: { run: string }) {
-  useIdioma();
-  const arvore = useBusca<ReturnType<typeof runTree>>(`/api/runs/${run}/tree`);
-  const tempo = arvore.data?.tempo;
-  if (!tempo) return null;
-  const c = tempo.comparacao;
-  if (c === null) return <p className="comparacao-grupo" data-testid="comparacao-grupo">{t("Comparação com o mesmo grupo: sem dado, o painel ainda não calcula essa comparação.")}</p>;
-  if (c.casos < 8) return null;
-  const razao = tempo.trabalhoMs !== null && c.mediana.trabalhoMs > 0 ? tempo.trabalhoMs / c.mediana.trabalhoMs : null;
-  return (
-    <section className="comparacao-grupo" data-testid="comparacao-grupo" aria-label={t("Comparação com o mesmo grupo")}>
-      <p className="comparacao-titulo">{t("Comparação com o mesmo grupo")}</p>
-      <p>{contagem(c.casos, "{n} caso", "{n} casos")}</p>
-      {razao !== null && <p>{t("Trabalho deste grupo: {razao}× a mediana", { razao: numero(razao, 1) })}</p>}
-      <ul>
-        <li>{t("Mediana trabalho: {tempo}", { tempo: duration(c.mediana.trabalhoMs) })}</li>
-        <li>{t("Mediana espera: {tempo}", { tempo: duration(c.mediana.esperaMs) })}</li>
-      </ul>
-      {c.casos >= 20 && c.p90 && c.p99 && (
-        <ul>
-          <li>{t("p90 trabalho: {tempo}", { tempo: duration(c.p90.trabalhoMs) })}</li>
-          <li>{t("p99 trabalho: {tempo}", { tempo: duration(c.p99.trabalhoMs) })}</li>
-          <li>{t("p90 espera: {tempo}", { tempo: duration(c.p90.esperaMs) })}</li>
-          <li>{t("p99 espera: {tempo}", { tempo: duration(c.p99.esperaMs) })}</li>
-        </ul>
-      )}
-      <a href={c.href}>{t("Ver no Desempenho ›")}</a>
-    </section>
-  );
-}
-
 /** Mesma busca da linha do tempo: só pede a árvore de um id que a lista mostra. */
 function TabelaDaExecucao({ run, abrir }: { run: string; abrir: Abrir }) {
   useIdioma();
@@ -246,14 +211,9 @@ function TabelaDaExecucao({ run, abrir }: { run: string; abrir: Abrir }) {
   return <Tabela nodes={tree.nodes} abrir={abrir} />;
 }
 
-/** A aba Arquitetura: a comparação com o mesmo grupo, e abaixo, o grafo. */
+/** A aba Arquitetura da execução. */
 function ArquiteturaDaExecucao({ run, abrir, agente }: { run: string; abrir: Abrir; agente?: string | null }) {
-  return (
-    <>
-      <ComparacaoDoGrupo run={run} />
-      <Graph run={run} abrir={abrir} agente={agente} />
-    </>
-  );
+  return <Graph run={run} abrir={abrir} agente={agente} compararTempo />;
 }
 
 export const TABS: { id: string; label: Chave; Panel: (props: { run: string; abrir: Abrir; agente?: string | null }) => ReactNode }[] = [
