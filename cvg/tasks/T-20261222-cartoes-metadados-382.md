@@ -37,9 +37,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-28T14:05:50Z
 evidence_refs: []
 
 tests:
@@ -53,6 +53,10 @@ signed_off: true
 signed_off_by: supervisor:Clara
 signed_off_at: 2026-12-28T13:11:30Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:6261a58a35323d6fde6a5a127948e43bea035be5645d8ac524892a0b82d73353
+accepted_tier: 1
+accepted_attempt_id: 09d79c88-b42d-49b8-adc2-5d75dc97b9d5
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:6261a58a35323d6fde6a5a127948e43bea035be5645d8ac524892a0b82d73353
+acceptance_record_digest: sha256:62f3af6d75f4e656a45e1a9a245c00301144fa2c0b4d2382683e677d0e9f9ea1
 ---
 Papel: worker Fio | especialista-telas.
 
