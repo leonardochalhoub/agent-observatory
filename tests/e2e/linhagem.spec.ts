@@ -28,6 +28,7 @@ test("LN-1 (B-1): o menu lista Linhagem antes de Vigia e leva a /linhagem", asyn
 test("LN-2 (B-2): a lista tem as doze tabelas do esquema, com colunas", async ({ page, start }) => {
   const app = await start();
   await ABRE(page, app.url("/linhagem"));
+  await page.getByRole("button", { name: "Lista", exact: true }).click();
   await expect(page.locator("ul.tabelas > li")).toHaveCount(TABELAS.length);
   for (const nome of TABELAS) await expect(page.locator("ul.tabelas .nome", { hasText: new RegExp(`^${nome}$`) })).toBeVisible();
 });
@@ -35,6 +36,7 @@ test("LN-2 (B-2): a lista tem as doze tabelas do esquema, com colunas", async ({
 test("LN-3 (B-3): uma tabela expande para os dois lados", async ({ page, start }) => {
   const app = await start();
   await ABRE(page, app.url("/linhagem"));
+  await page.getByRole("button", { name: "Lista", exact: true }).click();
   await page.locator("ul.tabelas button.tabela").filter({ has: page.locator(".nome", { hasText: /^run$/ }) }).click();
   await page.locator('[data-lado="d"] button.expande').click();
   await expect(page.locator('[data-lado="d"] .no-nome', { hasText: "event" }).first()).toBeVisible();

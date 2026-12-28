@@ -14,6 +14,7 @@ const tabela = (page: import("@playwright/test").Page, nome: string) =>
 test("A-1: grafo equivale exatamente ao mapa em toda tabela e nos dois sentidos", async ({ page, start }) => {
   const app = await start();
   await abrir(page, app.url("/linhagem"));
+  await page.getByRole("button", { name: "Grafo", exact: true }).click();
   const ligacoes = [
     ...MAPA.relacoes.map(({ de, coluna, para }) => ({ de, coluna, para })),
     ...MAPA.tabelas.flatMap((t) => t.colunas.flatMap((c) => c.origem ? [{ de: t.nome, coluna: c.nome, para: c.origem.de }] : [])),
@@ -41,6 +42,8 @@ test("A-1: grafo equivale exatamente ao mapa em toda tabela e nos dois sentidos"
 test("A-2: escolhe coluna, troca o foco e reinicia por clique e teclado", async ({ page, start }) => {
   const app = await start();
   await abrir(page, app.url("/linhagem"));
+  await page.getByRole("button", { name: "Lista", exact: true }).click();
+  const focoInicial = await page.getByTestId("lineage-focus-table").getAttribute("data-table-id");
   const coluna = page.locator("table.colunas .botao-col").first();
   await coluna.click();
   await expect(page.locator(".escolha-txt")).not.toBeEmpty();
@@ -58,12 +61,13 @@ test("A-2: escolhe coluna, troca o foco e reinicia por clique e teclado", async 
   const inicio = page.getByTestId("lineage-home");
   await inicio.press("Enter");
   await expect(inicio).toBeFocused();
-  await expect(page.getByTestId("lineage-focus")).toContainText("run");
+  await expect(page.getByTestId("lineage-focus-table")).toHaveAttribute("data-table-id", focoInicial!);
 });
 
 test("A-3: lista e nó central preservam nome e contagem de colunas", async ({ page, start }) => {
   const app = await start();
   await abrir(page, app.url("/linhagem"));
+  await page.getByRole("button", { name: "Lista", exact: true }).click();
   for (const nome of ["run", "event", "usage", "decision", "judgment", "edge", "cost_state", "cursor", "ingest_issue", "meta", "item_evento", "mudanca_situacao"]) {
     const item = tabela(page, nome);
     const qtd = (await item.locator(".qtd").innerText()).match(/\d+/)?.[0];
@@ -74,9 +78,102 @@ test("A-3: lista e nó central preservam nome e contagem de colunas", async ({ p
   }
 });
 
+test("A-6: seletor de foco 36/40 px e modos próximos ao título e ao início das ligações", async ({ page, start }) => {
+  const app = await start();
+  await abrir(page, app.url("/linhagem"));
+  const foco = page.getByTestId("lineage-focus-select");
+  const modos = page.getByTestId("lineage-view-mode");
+  await expect(foco).toBeVisible();
+  await expect(modos).toBeVisible();
+  const proximidade = await page.evaluate(() => {
+    const h = document.querySelector("h1")!.getBoundingClientRect();
+    const f = document.querySelector('[data-testid="lineage-focus-select"]')!.getBoundingClientRect();
+    const m = document.querySelector('[data-testid="lineage-view-mode"]')!.getBoundingClientRect();
+    const lig = document.querySelector('[data-testid="lineage-graph"]')!.getBoundingClientRect();
+    return { titleGap: Math.abs(h.top - f.top), modeGap: Math.abs(f.right - m.left), graphGap: lig.top - Math.max(f.bottom, m.bottom) };
+  });
+  // A amostra põe título e controles na mesma faixa; toleramos até 28 px (gap do heading + margem).
+  expect(proximidade.titleGap).toBeLessThanOrEqual(28);
+  // A amostra reserva gap de 16 px entre controles; 24 px inclui bordas e arredondamento.
+  expect(proximidade.modeGap).toBeLessThanOrEqual(24);
+  // Na amostra, toolbar fica imediatamente antes do grafo; o limite 28 px cobre seu padding.
+  expect(proximidade.graphGap).toBeGreaterThanOrEqual(0);
+  expect(proximidade.graphGap).toBeLessThanOrEqual(28);
+  for (const [width, height, alvo] of [[1272, 649, 36], [390, 844, 40]] as const) {
+    await page.setViewportSize({ width, height });
+    const altura = await foco.evaluate((e) => e.getBoundingClientRect().height);
+    expect(Math.round(altura)).toBe(alvo);
+  }
+});
+
+test("A-7: escolhe o primeiro caminho declarado com dois lados e não desenha seta para coluna sem prova", async ({ page, start }) => {
+  const app = await start();
+  await abrir(page, app.url("/linhagem"));
+  const caminho = MAPA.tabelas.flatMap((t) => t.colunas.flatMap((c) => {
+    if (!c.origem) return [];
+    const consumo = MAPA.relacoes.find((r) => r.de !== r.para && r.para === t.nome && r.coluna === c.nome);
+    return consumo ? [{ tabela: t.nome, coluna: c.nome, origem: c.origem.de, destino: consumo.de, prova: c.origem.prova }] : [];
+  }))[0];
+  expect(caminho, "há um caminho com origem e consumo explícitos").toBeTruthy();
+  const foco = caminho!.tabela;
+  await expect(page.getByTestId("lineage-focus-table")).toHaveText(foco);
+  await expect(page.getByTestId("lineage-graph")).toBeVisible();
+  // O foco inicial deve chegar com a coluna de caminho selecionada e suas duas setas já visíveis.
+  await expect(page.locator(".escolha-txt")).toContainText(caminho!.coluna);
+  const setasIniciais = page.locator('[data-testid="lineage-edge"]');
+  await expect(setasIniciais).toHaveCount(2);
+  await expect(page.locator(`[data-testid="lineage-edge"][data-from-table="${caminho!.origem}"][data-to-table="${foco}"]`)).toHaveCount(1);
+  await expect(page.locator(`[data-testid="lineage-edge"][data-from-table="${foco}"][data-to-table="${caminho!.destino}"]`)).toHaveCount(1);
+  // Verifica a geometria ainda no estado inicial; desktop segue as três faixas, mobile as empilha.
+  await page.setViewportSize({ width: 1272, height: 649 });
+  const colunas = page.locator('[data-testid="lineage-graph-column"]');
+  const pos = await colunas.evaluateAll((els) => els.map((e) => { const r=e.getBoundingClientRect(); return {left:r.left,right:r.right,top:r.top}; }));
+  expect(pos).toHaveLength(3);
+  expect(pos[0]!.right).toBeLessThanOrEqual(pos[1]!.left + 1);
+  expect(pos[1]!.right).toBeLessThanOrEqual(pos[2]!.left + 1);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobile = await colunas.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().top));
+  expect(mobile).toHaveLength(3);
+  expect(mobile[0]).toBeLessThan(mobile[1]!);
+  expect(mobile[1]).toBeLessThan(mobile[2]!);
+  await page.setViewportSize({ width: 1272, height: 649 });
+  await page.getByRole("button", { name: "Lista", exact: true }).click();
+  await page.getByRole("button", { name: caminho!.coluna, exact: true }).click();
+  await page.getByRole("button", { name: "Grafo", exact: true }).click();
+  await expect(page.locator(".escolha-txt")).toContainText(caminho!.coluna);
+  const arestasColuna = page.locator('[data-testid="lineage-edge"]');
+  await expect(arestasColuna).toHaveCount(2);
+  await expect(page.locator(`[data-testid="lineage-edge"][data-from-table="${caminho!.origem}"][data-to-table="${foco}"]`)).toHaveCount(1);
+  await expect(page.locator(`[data-testid="lineage-edge"][data-from-table="${foco}"][data-to-table="${caminho!.destino}"]`)).toHaveCount(1);
+  const semProva = MAPA.tabelas.flatMap((t) => t.colunas.filter((c) => !c.origem && !MAPA.relacoes.some((r) => r.de !== r.para && r.para === t.nome && r.coluna === c.nome)).map((c) => ({ tabela: t.nome, coluna: c.nome })))[0];
+  expect(semProva, "o mapa tem coluna sem origem nem consumo comprovados").toBeTruthy();
+  await page.locator('[data-testid="lineage-focus-select"]').selectOption(semProva!.tabela);
+  await page.getByRole("button", { name: "Lista", exact: true }).click();
+  await page.getByRole("button", { name: semProva!.coluna, exact: true }).click();
+  await page.getByRole("button", { name: "Grafo", exact: true }).click();
+  await expect(arestasColuna).toHaveCount(0);
+  await expect(page.getByText(/nenhuma origem comprovada para esta coluna/i)).toBeVisible();
+  await page.getByRole("button", { name: "Lista", exact: true }).click();
+  await page.locator('[data-testid="lineage-focus-select"]').selectOption(foco);
+  await page.getByRole("button", { name: "Lista", exact: true }).click();
+  await page.getByRole("button", { name: caminho!.coluna, exact: true }).click();
+  await page.getByRole("button", { name: "Grafo", exact: true }).click();
+});
+
+test("A-8: catálogo fica disponível apenas na visualização Lista", async ({ page, start }) => {
+  const app = await start();
+  await abrir(page, app.url("/linhagem"));
+  await expect(page.getByRole("heading", { name: "Tabelas do banco" })).toBeHidden();
+  await page.getByRole("button", { name: "Lista", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Tabelas do banco" })).toBeVisible();
+  await page.getByRole("button", { name: "Grafo", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Tabelas do banco" })).toBeHidden();
+});
+
 test("A-4: extremos de colunas e ligações cabem em 390x844 e 1272x649 nos três idiomas", async ({ page, start }) => {
   const app = await start();
   await abrir(page, app.url("/linhagem"));
+  await page.getByRole("button", { name: "Lista", exact: true }).click();
   const idiomas = [
     { label: "Português (Brasil)", heading: "Linhagem" },
     { label: "Español (España)", heading: "Linaje" },

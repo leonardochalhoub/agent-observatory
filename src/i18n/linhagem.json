@@ -49,5 +49,12 @@
   "Limites desta leitura": ["Límites de esta lectura", "Limits of this reading"],
   "Não abri o banco real: volume, velocidade e qualidade dos dados não foram conferidos.": ["No abrí la base de datos real: no se comprobaron el volumen, la velocidad ni la calidad de los datos.", "I did not open the real database: data volume, speed and quality were not checked."],
   "Li o código que cria o banco, grava os dados, deduz as ligações e guarda as conversas; do código que faz as contas, só trechos.": ["Leí el código que crea la base de datos, graba los datos, deduce los vínculos y guarda las conversaciones; del código que hace los cálculos, solo fragmentos.", "I read the code that creates the database, saves the data, infers the links and stores the conversations; of the code that does the calculations, only excerpts."],
-  "Não li o código que lê cada fonte nem os arquivos que o painel guarda fora do banco.": ["No leí el código que lee cada fuente ni los archivos que el panel guarda fuera de la base de datos.", "I did not read the code that reads each source or the files the dashboard keeps outside the database."]
+  "Não li o código que lê cada fonte nem os arquivos que o painel guarda fora do banco.": ["No leí el código que lee cada fuente ni los archivos que el panel guarda fuera de la base de datos.", "I did not read the code that reads each source or the files the dashboard keeps outside the database."],
+  "Tabela em foco": ["Tabla en foco", "Focused table"],
+  "Modo de exibição": ["Modo de visualización", "Display mode"],
+  "Grafo": ["Grafo", "Graph"],
+  "Lista": ["Lista", "List"],
+  "Vai para {destino}.": ["Va a {destino}.", "Goes to {destino}."],
+  "nenhum destino comprovado para esta coluna": ["ningún destino comprobado para esta columna", "no destination proven for this column"],
+  "Nenhuma coluna tem origem e destino comprovados neste mapa: nenhuma seta é desenhada.": ["Ninguna columna tiene origen y destino comprobados en este mapa: no se dibuja ninguna flecha.", "No column has a proven origin and destination in this map: no arrow is drawn."]
 }

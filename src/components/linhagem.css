@@ -12,9 +12,24 @@
 .linhagem h3 { font-size: 14px; line-height: 20px; font-weight: 600; margin: 0; color: var(--color-ink); }
 .linhagem section { margin-top: 28px; min-width: 0; }
 
-/* cabeçalho da página: a frase tem 72 caracteres de largura */
-.linhagem .frase { margin: 4px 0 0; color: var(--color-muted); max-width: 72ch; }
+/* cabeçalho: título e controles na mesma faixa; abaixo de 900 px, o seletor e os modos quebram de linha */
+.linhagem .cabeca { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.linhagem .barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; }
+.linhagem .barra-rot { font-size: 13px; color: var(--color-muted); }
+.linhagem .barra select { height: 36px; max-width: 100%; font: inherit; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; color: var(--color-ink); background: var(--color-subtle); border: 1px solid var(--color-control-border); border-radius: 4px; padding: 0 8px; }
+.linhagem .modos { display: inline-flex; gap: 4px; }
+.linhagem .modos button { height: 36px; padding: 0 12px; }
+.linhagem .modos button[aria-pressed="true"] { border: 2px solid var(--color-ink); font-weight: 600; }
+@media (max-width: 899px) {
+  .linhagem .barra select, .linhagem .modos button { height: 40px; }
+}
+
+/* o grafo começa logo abaixo do cabeçalho: a frase, as ligações e o diagrama */
+.linhagem .grafo { margin-top: 12px; min-width: 0; }
+.linhagem .frase { margin: 0 0 8px; color: var(--color-muted); max-width: 72ch; }
 .linhagem .ajuda { margin: 4px 0 8px; color: var(--color-muted); max-width: 72ch; }
+/* título do catálogo na Grafo: mesma leitura do h2, sem ser cabeçalho */
+.linhagem .legenda { font-size: 16px; line-height: 24px; font-weight: 600; color: var(--color-ink); }
 
 /* lista das tabelas: uma linha por tabela; a escolhida tem fundo --color-subtle e contorno de 2 px na cor de tinta */
 .linhagem ul.tabelas { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
@@ -33,14 +48,14 @@
 .linhagem .ic-ok { color: var(--ok-t); }
 .linhagem .ic-alerta { color: var(--color-warn); }
 
-/* diagrama: três colunas a partir de 1200 px; abaixo, empilhadas */
+/* diagrama: origem, ligação, tabela em foco, ligação, destino. A partir de 1200 px são cinco faixas em linha (as ligações ficam nas faixas do meio); abaixo, uma pilha */
 .linhagem .diagrama { position: relative; margin-top: 12px; }
 .linhagem .escolha { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 32px; margin-bottom: 12px; }
 .linhagem .escolha-txt { color: var(--color-body); overflow-wrap: anywhere; }
 .linhagem .escolha .limpar, .linhagem .escolha .ir-inicio { min-height: 24px; }
 @media (max-width: 1199px) { .linhagem .escolha .limpar, .linhagem .escolha .ir-inicio { min-height: 44px; } }
-.linhagem .colunas-3 { display: grid; gap: 24px; align-items: start; }
-@media (min-width: 1200px) { .linhagem .colunas-3 { grid-template-columns: minmax(0, 1fr) 230px minmax(0, 1fr); column-gap: 88px; } }
+.linhagem .colunas-3 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+.linhagem .meio { min-width: 0; }
 .linhagem .lado { min-width: 0; }
 .linhagem .cab-lado { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin-bottom: 8px; }
 .linhagem .cab-lado .vem, .linhagem .cab-lado .conta { font-size: 12px; color: var(--color-muted); }
@@ -48,21 +63,40 @@
 .linhagem .raiz .rotulo { font-size: 12px; color: var(--color-muted); }
 .linhagem .raiz .nome-raiz { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 16px; font-weight: 600; color: var(--color-ink); overflow-wrap: anywhere; }
 .linhagem .raiz .funcao-raiz, .linhagem .raiz .qtd { color: var(--color-muted); }
+.linhagem .raiz .nome-raiz { justify-self: start; padding: 0 2px; background: transparent; border: 0; border-radius: 4px; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .linhagem .expande { min-height: 24px; margin-top: 4px; font-size: 13px; white-space: nowrap; }
 @media (max-width: 1199px) { .linhagem .expande { min-height: 44px; } }
 .linhagem .vazio { margin: 4px 0; color: var(--color-muted); }
+
+/* ligações: a seta é traço e texto (a coluna), para não depender só de cor */
+.linhagem .ligacao { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.linhagem .seta { display: flex; flex-direction: column; align-items: center; gap: 2px; max-width: 100%; color: var(--color-ink); }
+.linhagem .seta-ic { width: 32px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.linhagem .seta-txt { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; color: var(--color-muted); text-align: center; overflow-wrap: anywhere; max-width: 100%; }
+@media (min-width: 1200px) {
+  .linhagem .colunas-3 { grid-template-columns: minmax(0, 1fr) minmax(120px, 160px) 230px minmax(120px, 160px) minmax(0, 1fr); gap: 0 12px; }
+  .linhagem .ligacao { align-self: start; margin-top: 12px; }
+}
+@media (max-width: 1199px) {
+  .linhagem .ligacao:empty { display: none; }
+  .linhagem .seta-ic { transform: rotate(90deg); }
+}
+/* modo Lista: a mesma relação em pilha, sem setas nas faixas */
+.linhagem.lista .colunas-3 { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.linhagem.lista .ligacao { display: none; }
 
 /* árvore: cada nível 16 px à direita; o nó é uma linha com nome, selo e a coluna que liga */
 .linhagem ul.arvore { list-style: none; margin: 4px 0 0; padding: 0; }
 .linhagem ul.arvore ul { list-style: none; margin: 0 0 0 16px; padding: 0; }
 .linhagem li.no { margin-top: 6px; min-width: 0; }
 .linhagem .no-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 36px; padding: 4px 8px; background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+/* o caminho da coluna escolhida tem contorno de 2 px na cor de tinta */
+.linhagem .no-linha.caminho { border: 2px solid var(--color-ink); }
 .linhagem .no-nome { font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
 .linhagem .no-nome.tab { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 600; color: var(--color-ink); }
 /* a tabela que troca o foco é botão sem caixa: o sublinhado mostra que se clica; abaixo de 1200 px, alvo de 44 px */
-.linhagem button.no-nome.tab, .linhagem .raiz button.nome-raiz { padding: 0 2px; background: transparent; border: 0; border-radius: 4px; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.linhagem .raiz button.nome-raiz { justify-self: start; }
-@media (max-width: 1199px) { .linhagem button.no-nome.tab, .linhagem .raiz button.nome-raiz { display: inline-flex; align-items: center; min-height: 44px; } }
+.linhagem button.no-nome.tab { padding: 0 2px; background: transparent; border: 0; border-radius: 4px; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+@media (max-width: 1199px) { .linhagem button.no-nome.tab { display: inline-flex; align-items: center; min-height: 44px; } }
 .linhagem .no-det { font-size: 12px; color: var(--color-muted); }
 .linhagem .selo { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; line-height: 16px; padding: 1px 6px; border: 1px solid var(--color-border); border-radius: 4px; color: var(--color-body); background: var(--color-canvas); }
 
