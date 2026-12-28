@@ -82,7 +82,7 @@ eval_2() {
   npm run build || return $?
   export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
   set -o pipefail
-  timeout 180s flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tempos-sem-vinculo.spec.ts tests/e2e/dashboard-tres-tempos.spec.ts --workers=1 --grep '^(TSV-1|TD-6|TD-4|TD-1) '
+  timeout 180s flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tempos-sem-vinculo.spec.ts tests/e2e/dashboard-tres-tempos.spec.ts --workers=1 --grep '(TSV-1|TD-6|TD-4|TD-1) '
 }
 ```
 
