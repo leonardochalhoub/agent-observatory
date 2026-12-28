@@ -488,7 +488,8 @@ function Datas({ h }: { h: HistoriaDaConversa }) {
           const p = dataDoPasso(m.em, m.passo, agora);
           const anterior = marcos[i - 1];
           const depois = anterior ? t("{tempo} depois", { tempo: intervaloDeMarcos(anterior.em, m.em) }) : null;
-          const levou = m.passo === "concluida" && comecou && concluida ? t("levou {tempo} do começo ao fim", { tempo: intervaloDeMarcos(comecou, concluida) }) : null;
+          // sem execução registrada (início e fim iguais, ou menos de 1 min) a frase sumiria com "0 min": ela não sai
+          const levou = m.passo === "concluida" && comecou && concluida && Date.parse(concluida) - Date.parse(comecou) >= 60_000 ? t("levou {tempo} do começo ao fim", { tempo: intervaloDeMarcos(comecou, concluida) }) : null;
           return (
             <li key={m.passo} data-passo={m.passo.replace(/[A-Z]/g, (letra) => `-${letra.toLowerCase()}`)} title={p.dica}>
               {p.rotulo} {p.texto}
