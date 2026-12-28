@@ -51,8 +51,7 @@ function BlocoDeTempo({ id, valor, nome, carregando, lista, detalhe }: { id: Id;
   else numero = lista ? <a className="abre" href={lista}>{int(valor)}</a> : int(valor);
   return (
     <div className="tempo-bloco" data-testid={`tempo-${id}`}>
-      <span className={`tempo-marca ${id}`} aria-hidden="true" />
-      <span className="tempo-medida"><span className="tempo-numero">{numero}</span>{!carregando && valor !== null && <span className="tempo-unidade">h</span>}</span>
+      <span className="tempo-medida"><span className={`tempo-marca ${id}`} aria-hidden="true" /><span className="tempo-numero">{numero}</span>{!carregando && valor !== null && <span className="tempo-unidade">h</span>}</span>
       <span className="tempo-nome">{nome}</span>
       {detalhe}
     </div>
@@ -78,18 +77,29 @@ export function TempoDosAgentes({ dados, listas = {}, periodo, factory, fontesHr
 
   // os nomes: o custo do FinOps no rótulo; sem custo calculado, diz por que falta; carregando, só o nome da parte
   const nomeAgentes = !dados ? t("agentes trabalhando") : comCusto(dados.agentes, (u) => t("agentes trabalhando · custa {usd}", { usd: u }), t("agentes trabalhando · custo não calculado"));
-  const nomeConversas = !dados ? t("conversas") : comCusto(dados.conversas, (u) => t("conversas · custa {usd}", { usd: u }), t("conversas · custo não calculado"));
+  const nomeConversas = !dados ? t("conversas") : comCusto(dados.conversas, (u) => t("conversas · custa {usd}", { usd: daFactory ? u : u.replace("US$ ", "US$\u00a0") }), t("conversas · custo não calculado"));
   const nomeSemVinculo = !dados
     ? t("sem vínculo")
     : daFactory
       ? comCusto(dados.semVinculo, (u) => t("sem vínculo · fora desta factory · custa {usd}", { usd: u }), t("sem vínculo · fora desta factory · custo não calculado"))
-      : comCusto(dados.semVinculo, (u) => t("sem vínculo · custa {usd}", { usd: u }), t("sem vínculo · custo não calculado"));
+      : dados.semVinculo.horas === null
+        ? t("sem dado neste período")
+        : dados.semVinculo.centavos === null
+          ? t("sem vínculo · custo não calculado")
+          : <>{t("sem vínculo ·")}{" "}<span className="tempo-custo">{usdDeCentavos(dados.semVinculo.centavos)}</span></>;
   const nomeTotal = !dados ? t("total") : comCusto(dados.total, (u) => t("total · custa {usd}", { usd: u }), t("total · custo não calculado"));
   const nomeAberto = dados && dados.aberto === null ? t("sem dado neste período") : t("tempo só aberto · não custa");
-  const detalheSemVinculo = !carregando && (
-    <div className="tempo-sem-vinculo" data-testid="tempo-semVinculo">
+  const horasSemVinculo = dados?.semVinculo.horas ?? null;
+  const detalheSemVinculo = dados && (
+    <div className={daFactory ? "tempo-sem-vinculo" : "tempo-sem-vinculo tempo-sem-vinculo-global"} data-testid="tempo-semVinculo">
       <span className="tempo-marca semVinculo" aria-hidden="true" />
-      <span className="tempo-medida"><span className="tempo-sem-vinculo-valor">{dados?.semVinculo.horas === null ? t(NO_DATA) : listas.semVinculo ? <a className="abre" href={listas.semVinculo}>{int(dados?.semVinculo.horas ?? null)}</a> : int(dados?.semVinculo.horas ?? null)}</span>{dados?.semVinculo.horas !== null && <span className="tempo-unidade">h</span>}</span>
+      {!daFactory && horasSemVinculo !== null && <>{t("Dessas conversas,")}{" "}</>}
+      <span className="tempo-medida">
+        <span className="tempo-sem-vinculo-valor">
+          {horasSemVinculo === null ? t(NO_DATA) : listas.semVinculo ? <a className="abre" href={listas.semVinculo}>{int(horasSemVinculo)}</a> : int(horasSemVinculo)}
+        </span>
+        {horasSemVinculo !== null && <>{" "}<span className="tempo-unidade">h</span></>}
+      </span>{" "}
       <span className="tempo-sem-vinculo-texto">{nomeSemVinculo}</span>
     </div>
   );

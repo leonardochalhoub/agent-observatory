@@ -506,7 +506,7 @@ test("TD-6 A-4 espanhol e inglês traduzem parcelas e preservam contraste (A-4, 
     await expect(nome(page, "agentes")).toHaveText(rotulos[0]);
     // o custo entra no rótulo (B-5): "≈ US$ 2,00" com a vírgula ou o ponto do idioma
     await expect(nome(page, "conversas")).toContainText(rotulos[1]);
-    await expect(nome(page, "conversas")).toContainText(/US\$ 2[.,]00/);
+    await expect(nome(page, "conversas")).toContainText(/US\$[\u00a0 ]2[.,]00/);
     await expect(nome(page, "aberto")).toHaveText(rotulos[2]);
     await expect(numero(page, "agentes")).toHaveText("546");
     await expect(page.getByRole("button", { name: ajuda })).toBeVisible();
