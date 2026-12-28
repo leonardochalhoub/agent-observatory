@@ -73,6 +73,7 @@
 .conversa-detalhes summary svg { display: none; color: var(--fraco); }
 .conversa-detalhes dl { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 0 12px; margin: 6px 0 0; }
 .conversa-detalhes dl + dl { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--linha); }
+.conversa-detalhes [data-passo] { white-space: normal; overflow-wrap: anywhere; }
 .conversa-detalhes dt { padding: 7px 0 5px; font-size: 12px; line-height: 16px; color: var(--fraco); }
 .conversa-detalhes dd { min-width: 0; margin: 0; padding: 5px 0; font-size: 14px; line-height: 20px; color: var(--color-ink); overflow-wrap: anywhere; }
 .conversa-detalhes small { display: block; font-size: 12px; line-height: 16px; color: var(--fraco); }
@@ -109,7 +110,10 @@
   .conversa-espera { order: -2; }
   .conversa-detalhes { position: static; order: -1; padding: 0 16px; }
   .conversa-detalhes summary { min-height: 44px; cursor: pointer; }
-  .conversa-detalhes summary svg { display: block; }
+  .conversa-detalhes-titulo { display: grid; gap: 4px; min-width: 0; }
+  .conversa-detalhes-titulo:has(.conversa-detalhes-tempo) { padding-block: 8px; }
+  .conversa-detalhes-tempo { font-size: 14px; line-height: 20px; font-weight: 400; color: var(--color-ink); overflow-wrap: anywhere; }
+  .conversa-detalhes summary svg { display: block; flex: none; }
   .conversa-detalhes[open] summary svg { transform: rotate(90deg); }
   .conversa-detalhes[open] { padding-bottom: 10px; }
   .conversa-cartao { padding: 12px 14px 16px; }
