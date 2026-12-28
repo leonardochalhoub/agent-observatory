@@ -182,8 +182,8 @@ test("LT-4: \"Ver a fonte\" está no cartão e na lista de horas, fora do link (
   await expect(fonteTempos).toBeVisible();
   expect(await fonteTempos.evaluate((e) => e.parentElement?.closest("a") === null)).toBe(true);
   expect(await fonteTempos.evaluate((e) => e.previousElementSibling?.classList.contains("tempo-partes"))).toBe(true);
-  await cartao(page, "custo").getByTestId("ver-fonte").click();
-  await expect(page.getByTestId("provenance")).toContainText("Regra: Equivalente em API");
+  await cartao(page, "custo").locator(".indicador-info").click();
+  await expect(cartao(page, "custo").getByRole("region").locator("dd")).toContainText(["Equivalente em API"]);
   await page.goto(app.url("/lista/horas?parte=agentes&periodo=mes"));
   const fonteLista = lista(page).getByTestId("ver-fonte");
   await expect(fonteLista).toBeVisible();
@@ -237,13 +237,14 @@ test("LT-9: Tarefas e Aceitas têm \"Ver a fonte\" com a regra da amostra e a no
   const app = await comFactories(start);
   await page.goto(app.url("/?periodo=mes"));
   await expect(numero(page, "tarefas")).toHaveText(/\d/);
-  const regras = { tarefas: "Regra: Cartões da coluna Concluída com término no período", aceite: "Regra: Primeira tentativa de cada folha no período, aceita ou não" } as const;
+  const regras = { tarefas: "Cartões da coluna Concluída com término no período", aceite: "Primeira tentativa de cada folha no período, aceita ou não" } as const;
   for (const id of ["tarefas", "aceite"] as const) {
-    await cartao(page, id).getByTestId("ver-fonte").click();
-    await expect(page.getByTestId("provenance"), id).toContainText(regras[id]);
-    await expect(page.getByTestId("provenance"), id).toContainText("As linhas estão na lista");
+    await cartao(page, id).locator(".indicador-info").click();
+    const meta = cartao(page, id).getByRole("region");
+    await expect(meta.locator("dd"), id).toContainText([regras[id]]);
+    await expect(meta, id).toContainText("As linhas estão na lista");
     await page.keyboard.press("Escape");
-    await expect(page.getByTestId("provenance"), id).toHaveCount(0);
+    await expect(meta, id).toHaveCount(0);
   }
 });
 

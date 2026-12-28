@@ -165,19 +165,19 @@ test("IP-5: sem resposta do servidor, a mensagem e o botão saem no idioma, e o 
 
 test("IP-6: a janela da fonte de um número sai inteira no idioma, com a data na ordem dele", async ({ browser, start }) => {
   const app = await start();
-  for (const [i, fechar, regra, lido] of [
-    ["en", "Close", "Rule: API equivalent (estimate): tokens × the price in effect on the date of the call", /Read on: \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2}/],
-    ["es", "Cerrar", "Regla: Equivalente en API (estimación): tokens × precio vigente en la fecha de la llamada", /Leído el: \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2}/],
+  for (const [i, regra, lido] of [
+    ["en", "API equivalent (estimate): tokens × the price in effect on the date of the call", /\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2}/],
+    ["es", "Equivalente en API (estimación): tokens × precio vigente en la fecha de la llamada", /\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2}/],
   ] as const) {
     // os dados fictícios do servidor de verdade, para a fonte existir
     // o número do custo mantém a lista; os metadados expõem a fonte do cartão (A-1, A-4)
     const page = await abreTelaEm(browser, app.url("/?periodo=mes"), i, { pronta: (p) => expect(numero(p, "custo")).toHaveText(/\d/) });
-    const custo = page.getByTestId("indicador-custo").getByRole("link", { name: i === "en" ? /source/i : /fuente/i });
-    await custo.click();
-    const janela = page.getByRole("dialog", { name: i === "en" ? "Source of the number" : "Fuente del número", exact: true });
-    await expect(janela).toContainText(regra);
-    await expect(janela).toContainText(lido);
-    await janela.getByRole("button", { name: fechar, exact: true }).click();
+    const custo = page.getByTestId("indicador-custo");
+    await custo.locator(".indicador-info").click();
+    const janela = custo.getByRole("region");
+    await expect(janela.locator("dd")).toContainText([regra]);
+    await expect(janela.locator("dd").last()).toHaveText(lido);
+    await page.keyboard.press("Escape");
     await expect(janela).toHaveCount(0);
     await page.context().close();
   }
