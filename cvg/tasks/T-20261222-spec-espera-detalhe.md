@@ -38,9 +38,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/spec-espera-detalhe.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Davi
+signed_off_at: 2026-12-28T10:39:59Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:e31a2e374d57b27084bd3fed39f50270e96d2377a8defae15a40c05e597d0733
 ---
 Papel: worker Lina | especialista-telas.
 
