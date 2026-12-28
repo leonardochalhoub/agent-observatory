@@ -46,9 +46,10 @@ tests:
     - tests/e2e/tokenomics-graficos-legiveis.spec.ts
     - tests/e2e/tokenomics-24h.spec.ts
     - tests/unit/camadas-fundo.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Elisa
+signed_off_at: 2026-12-28T11:55:56Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:6259c38f01d219673fe4039aa22aa8ea46f799a5dc42172d75fe3e3771de3744
 ---
 Papel: worker Nina | task-architect.
 
