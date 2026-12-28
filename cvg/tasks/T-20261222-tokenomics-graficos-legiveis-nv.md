@@ -36,9 +36,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-28T12:48:02Z
 evidence_refs: []
 
 tests:
@@ -50,6 +50,10 @@ signed_off: true
 signed_off_by: supervisor:Elisa
 signed_off_at: 2026-12-28T11:55:56Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:6259c38f01d219673fe4039aa22aa8ea46f799a5dc42172d75fe3e3771de3744
+accepted_tier: 1
+accepted_attempt_id: 96f92578-9b86-4d8a-944f-6df8268a871b
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:6259c38f01d219673fe4039aa22aa8ea46f799a5dc42172d75fe3e3771de3744
+acceptance_record_digest: sha256:86f9cef3f29baf3cfdf7ac85b1448313587126b64de8676719cb260b86118762
 ---
 Papel: worker Nina | task-architect.
 
