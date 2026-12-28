@@ -312,13 +312,20 @@ const valor = (v: number | null) => (v === null ? SEM_REGISTRO : String(v));
 // estado como se lê: o texto da tela tem acento, o valor do registro não
 const ESTADO_TEXTO: Record<GiroResumo["estado"], string> = { "em andamento": "em andamento", concluido: "concluído", falhou: "falhou" };
 
-// colunas da linha do tempo; na tela estreita cada célula vira um bloco com o nome da coluna (nth-child no CSS)
-const COLUNAS = ["Estado", "Início", "Tempo (ms)", "Papel e especialista", "Modelo", "Chamadas", "Tokens", "Custo (US$)", "Registro"] as const;
+// colunas da linha do tempo; na tela estreita cada célula vira um bloco com o nome da coluna (nth-child no CSS). O registro vai na linha de detalhe.
+const COLUNAS = ["Estado", "Início", "Tempo (ms)", "Papel e especialista", "Modelo", "Chamadas", "Tokens", "Custo (US$)"] as const;
+
+// os cinco números de tokens de um agente, na ordem da composição
+const tokensDe = (a: UsoDoAgente): (number | null)[] => [a.tokens.entrada, a.tokens.escritaCurta, a.tokens.escritaLonga, a.tokens.leitura, a.tokens.saida];
+// o total do agente só existe se os cinco foram medidos
+const totalDeTokens = (a: UsoDoAgente): number | null => {
+  const medidos = tokensDe(a).filter((n): n is number => typeof n === "number");
+  return medidos.length === tokensDe(a).length ? medidos.reduce((soma, n) => soma + n, 0) : null;
+};
 
 function somaDosAgentes(giro: GiroResumo): { tokens: number | null; chamadas: number | null } {
   const agentes = giro.etapas.flatMap((e) => (e.agente ? [e.agente] : []));
   if (agentes.length === 0) return { tokens: null, chamadas: null };
-  const tokensDe = (a: UsoDoAgente) => [a.tokens.entrada, a.tokens.escritaCurta, a.tokens.escritaLonga, a.tokens.leitura, a.tokens.saida];
   const tokens = agentes.every((a) => tokensDe(a).every((n) => typeof n === "number"))
     ? agentes.reduce((soma, a) => soma + tokensDe(a).reduce<number>((x, n) => x + (n ?? 0), 0), 0)
     : null;
@@ -352,11 +359,14 @@ function linhaDaEtapa(e: EtapaResumo): string {
     a ? texto(`${a.papel} · ${a.especialista}`) : lacuna,
     a ? texto(a.modelo) : lacuna,
     a ? numero(valor(a.chamadas)) : lacuna,
-    a ? texto(`entrada ${valor(a.tokens.entrada)} · escrita curta ${valor(a.tokens.escritaCurta)} · escrita longa ${valor(a.tokens.escritaLonga)} · leitura ${valor(a.tokens.leitura)} · saída ${valor(a.tokens.saida)}`) : lacuna,
+    a ? numero(valor(totalDeTokens(a))) : lacuna,
     a ? numero(a.usd === null ? SEM_REGISTRO : a.usd.toFixed(6)) : lacuna,
-    `<td class="registro">${registroDaEtapa(e)}</td>`,
   ];
-  return `<tr>${celulas.join("")}</tr>`;
+  // a composição dos tokens e o registro da etapa ficam numa linha de detalhe, larga, logo abaixo da etapa
+  const composicao = a
+    ? `<div class="composicao">${escapa(`entrada ${valor(a.tokens.entrada)} · escrita curta ${valor(a.tokens.escritaCurta)} · escrita longa ${valor(a.tokens.escritaLonga)} · leitura ${valor(a.tokens.leitura)} · saída ${valor(a.tokens.saida)}`)}</div>`
+    : DE_AGENTE.includes(e.id) ? `<div class="composicao">${SEM_REGISTRO}</div>` : "";
+  return `<tr>${celulas.join("")}</tr>\n<tr class="detalhe"><td colspan="9">${composicao}<div class="registro">${registroDaEtapa(e)}</div></td></tr>`;
 }
 
 /** O que o PR e o release simulados registraram, escapado; o que não foi registrado aparece como "sem registro". */
@@ -417,6 +427,9 @@ tbody th { font-weight: 600; white-space: nowrap; }
 td.quando, td.estado-etapa { white-space: nowrap; }
 td.quando { font-size: .75rem; }
 .registro { font-size: .8125rem; color: var(--suave); }
+/* a linha de detalhe ocupa as nove colunas; o texto quebra só onde não cabe, e um nome de arquivo não se parte no meio à toa */
+tr.detalhe td { padding: 0 12px 12px; overflow-wrap: break-word; }
+.composicao { margin-bottom: 4px; font-size: .8125rem; color: var(--suave); font-variant-numeric: tabular-nums; }
 .sobre { display: grid; gap: 8px; padding: 20px 24px; background: var(--cartao); border: 1px solid var(--borda); border-radius: 16px; }
 .sobre code { font-size: .9em; }
 tr.total th, tr.total td { border-top: 2px solid var(--texto); border-bottom: 0; font-weight: 700; }
@@ -443,7 +456,8 @@ tr.total th, tr.total td { border-top: 2px solid var(--texto); border-bottom: 0;
   td:nth-child(7)::before { content: "Chamadas"; }
   td:nth-child(8)::before { content: "Tokens"; }
   td:nth-child(9)::before { content: "Custo (US$)"; }
-  td:nth-child(10)::before { content: "Registro"; }
+  tr.detalhe { margin-top: -12px; padding-top: 0; border-top: 0; border-radius: 0 0 12px 12px; }
+  tr.detalhe td { display: block; padding: 0 0 4px; }
   .vazio { display: none; }
   .numeros dd { font-size: 1.25rem; }
 }
@@ -460,7 +474,7 @@ export function htmlDoGiro(giro: GiroResumo): string {
   const medido = (texto: string | null) => (texto === null ? SEM_REGISTRO : `${escapa(texto)}${parcial}`);
   const soma = somaDosAgentes(giro);
   const rotuloTotal = concluiu ? "Total" : "Total (parcial)";
-  const total = `<tr class="total"><th scope="row">${rotuloTotal}</th><td class="estado-etapa">${escapa(ESTADO_TEXTO[giro.estado])}</td><td class="vazio"></td><td class="num">${giro.totalMs}</td><td class="vazio"></td><td class="vazio"></td><td class="num">${valor(soma.chamadas)}</td><td>${valor(soma.tokens)}</td><td class="num">${giro.totalUsd === null ? SEM_REGISTRO : giro.totalUsd.toFixed(6)}</td><td class="vazio"></td></tr>`;
+  const total = `<tr class="total"><th scope="row">${rotuloTotal}</th><td class="estado-etapa">${escapa(ESTADO_TEXTO[giro.estado])}</td><td class="vazio"></td><td class="num">${giro.totalMs}</td><td class="vazio"></td><td class="vazio"></td><td class="num">${valor(soma.chamadas)}</td><td>${valor(soma.tokens)}</td><td class="num">${giro.totalUsd === null ? SEM_REGISTRO : giro.totalUsd.toFixed(6)}</td></tr>`;
   const numeros = [
     ["Tempo total", medido(`${giro.totalMs} ms`)],
     ["Custo total", medido(giro.totalUsd === null ? null : `US$ ${giro.totalUsd.toFixed(6)}`)],

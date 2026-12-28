@@ -148,6 +148,7 @@ export function GiroCompleto() {
   return (
     <section className="giro">
       <p className="giro-intro">{t("Uma palavra passa pelas nove etapas da esteira. O que não foi medido aparece como sem registro.")}</p>
+      <p data-testid="giro-aviso" className="giro-aviso">{t("Neste giro ninguém aprova: a spec é aprovada automaticamente, e o PR e o release são simulados.")}</p>
       <form className="giro-form" onSubmit={envia}>
         <label htmlFor="giro-palavra">{t("Uma palavra")}</label>
         <div className="giro-linha">

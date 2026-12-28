@@ -25,5 +25,11 @@
   "Resumo do giro": ["Resumen del giro", "Run summary"],
   "Tokens totais": ["Tokens totales", "Total tokens"],
   "{n} chamadas": ["{n} llamadas", "{n} calls"],
-  "Ao terminar, sai o relatório em HTML.": ["Al terminar, sale el informe en HTML.", "When it finishes, the HTML report comes out."]
+  "Ao terminar, sai o relatório em HTML.": ["Al terminar, sale el informe en HTML.", "When it finishes, the HTML report comes out."],
+  "Neste giro ninguém aprova: a spec é aprovada automaticamente, e o PR e o release são simulados.": ["En este giro nadie aprueba: la spec se aprueba automáticamente, y el PR y el release son simulados.", "In this run nobody approves: the spec is approved automatically, and the PR and the release are simulated."],
+  "automática neste giro": ["automática en este giro", "automatic in this run"],
+  "simulado, aprovação automática": ["simulado, aprobación automática", "simulated, automatic approval"],
+  "simulado": ["simulado", "simulated"],
+  "Gate 1 automático": ["Gate 1 automático", "Automatic gate 1"],
+  "Gate 2 automático": ["Gate 2 automático", "Automatic gate 2"]
 }
