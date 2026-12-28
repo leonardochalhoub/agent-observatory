@@ -67,15 +67,19 @@
 .linhagem .expande { min-height: 24px; margin-top: 4px; font-size: 13px; white-space: nowrap; }
 @media (max-width: 1199px) { .linhagem .expande { min-height: 44px; } }
 .linhagem .vazio { margin: 4px 0; color: var(--color-muted); }
+.linhagem .cab-lado h3 { min-height: 44px; padding: 8px 0; line-height: 16px; box-sizing: border-box; }
 
 /* ligações: a seta é traço e texto (a coluna), para não depender só de cor */
 .linhagem .ligacao { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.linhagem .seta { display: flex; flex-direction: column; align-items: center; gap: 2px; max-width: 100%; color: var(--color-ink); }
-.linhagem .seta-ic { width: 32px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.linhagem .seta-txt { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; color: var(--color-muted); text-align: center; overflow-wrap: anywhere; max-width: 100%; }
+.linhagem .seta { display: block; position: relative; width: 100%; max-width: none; color: var(--color-ink); }
+.linhagem .seta-ic { display: block; width: 100%; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.linhagem .seta-txt { position: absolute; right: 0; bottom: calc(100% + 4px); left: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; color: var(--color-muted); text-align: center; overflow-wrap: anywhere; max-width: 100%; }
 @media (min-width: 1200px) {
-  .linhagem .colunas-3 { grid-template-columns: minmax(0, 1fr) minmax(120px, 160px) 230px minmax(120px, 160px) minmax(0, 1fr); gap: 0 12px; }
-  .linhagem .ligacao { align-self: start; margin-top: 12px; }
+  .linhagem .seta-ic path { vector-effect: non-scaling-stroke; }
+  .linhagem .seta-txt { bottom: calc(50% + 5px); }
+  .linhagem .ligacao { align-self: center; margin-left: -12px; margin-right: -12px; width: calc(100% + 24px); }
+  .linhagem .colunas-3 { grid-template-columns: minmax(0, 1fr) minmax(120px, 160px) 230px minmax(120px, 160px) minmax(0, 1fr); gap: 0 12px; align-items: stretch; }
+  .linhagem .ligacao { align-self: center; margin-top: 0; }
 }
 @media (max-width: 1199px) {
   .linhagem .ligacao:empty { display: none; }
@@ -91,13 +95,13 @@
 .linhagem li.no { margin-top: 6px; min-width: 0; }
 .linhagem .no-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 36px; padding: 4px 8px; background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
 /* o caminho da coluna escolhida tem contorno de 2 px na cor de tinta */
-.linhagem .no-linha.caminho { border: 2px solid var(--color-ink); }
+.linhagem .no-linha.caminho { border: 2px solid var(--color-ink); min-height: 44px; padding: 8px; box-sizing: border-box; }
 .linhagem .no-nome { font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
 .linhagem .no-nome.tab { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 600; color: var(--color-ink); }
 /* a tabela que troca o foco é botão sem caixa: o sublinhado mostra que se clica; abaixo de 1200 px, alvo de 44 px */
 .linhagem button.no-nome.tab { padding: 0 2px; background: transparent; border: 0; border-radius: 4px; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 @media (max-width: 1199px) { .linhagem button.no-nome.tab { display: inline-flex; align-items: center; min-height: 44px; } }
-.linhagem .no-det { font-size: 12px; color: var(--color-muted); }
+.linhagem .no-det { font-size: 12px; line-height: 16px; color: var(--color-muted); overflow-wrap: anywhere; min-width: 0; max-width: 150px; }
 .linhagem .selo { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; line-height: 16px; padding: 1px 6px; border: 1px solid var(--color-border); border-radius: 4px; color: var(--color-body); background: var(--color-canvas); }
 
 /* faixa laranja: a tabela não tem nenhuma coluna com origem comprovada */
