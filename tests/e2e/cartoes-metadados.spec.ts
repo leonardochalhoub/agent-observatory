@@ -21,7 +21,7 @@ test("A-1: cinco indicadores abrem metadados e a fonte correspondente no mesmo c
   const tempo = page.getByTestId("tempos-faixa");
   await expect(tempo.getByTestId("ver-fonte")).toHaveCount(0);
   await tempo.locator(".indicador-info").click();
-  await expect(tempo.getByRole("region").getByRole("link", { name: "Abrir lista" })).toHaveAttribute("href", /\/lista\/horas\?parte=/);
+  await expect(tempo.getByRole("region").getByRole("link", { name: "Abrir lista" })).toHaveAttribute("href", /\/lista\/horas\?parte=agentes(?:&|$)/);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("link", { name: "Fontes dos Dados", exact: true })).toHaveCount(1);
 });
