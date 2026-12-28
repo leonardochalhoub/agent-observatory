@@ -1,6 +1,9 @@
 import { expect, test } from "./app";
+import { readFileSync } from "node:fs";
 import type { Browser } from "@playwright/test";
 import type { App } from "./app";
+
+const { version } = JSON.parse(readFileSync("package.json", "utf8")) as { version: string };
 
 // O autor do rodapé é o do projeto público; o teste só confere o rótulo e o destino, sem repetir o nome.
 const abrir = async (browser: Browser, app: App, width: number, height: number, path = "/", scheme: "light" | "dark" = "light") => {
@@ -39,7 +42,7 @@ test("B-3: nome da edição e data em dd/mm/aaaa HH:mm no português, no fuso de
   const app = await start();
   const page = await abrir(browser, app, 1248, 790, "/");
   const rodape = page.getByTestId("rodape");
-  await expect(rodape.locator(".rodape-versao > span").first()).toHaveText("v0.7.0 · 0.7 - Revisão dos Mestres");
+  await expect(rodape.locator(".rodape-versao > span").first()).toHaveText(`v${version} · 0.7 - Revisão dos Mestres`);
   const time = rodape.locator("time");
   await expect(time).toHaveText(`atualizado em ${noFuso((await time.getAttribute("datetime"))!, "dm")}`);
 });
@@ -51,7 +54,7 @@ test("B-3: em inglês a data sai em mm/dd/aaaa e os rótulos mudam", async ({ br
   const page = await ctx.newPage();
   await page.goto(app.url("/"));
   const rodape = page.getByTestId("rodape");
-  await expect(rodape.locator(".rodape-versao > span").first()).toHaveText("v0.7.0 · 0.7 - Masters' Review");
+  await expect(rodape.locator(".rodape-versao > span").first()).toHaveText(`v${version} · 0.7 - Masters' Review`);
   await expect(rodape).toContainText("Where the data comes from");
   const time = rodape.locator("time");
   await expect(time).toHaveText(`updated ${noFuso((await time.getAttribute("datetime"))!, "md")}`);
@@ -119,9 +122,9 @@ test("B-8: o texto cinza de 12 px tem contraste de 4,5:1 ou mais nos dois temas"
 test("RV-3: nome português da edição e altura nos três idiomas e nas duas telas", async ({ browser, start }) => {
   const app = await start();
   const idiomas = [
-    { codigo: "pt", origem: "De onde vêm os dados", data: "atualizado em", ordem: "dm", edicao: "v0.7.0 · 0.7 - Revisão dos Mestres" },
-    { codigo: "es", origem: "De dónde vienen los datos", data: "actualizado el", ordem: "dm", edicao: "v0.7.0 · 0.7 - Revisión de los Maestros" },
-    { codigo: "en", origem: "Where the data comes from", data: "updated", ordem: "md", edicao: "v0.7.0 · 0.7 - Masters' Review" },
+    { codigo: "pt", origem: "De onde vêm os dados", data: "atualizado em", ordem: "dm", edicao: `v${version} · 0.7 - Revisão dos Mestres` },
+    { codigo: "es", origem: "De dónde vienen los datos", data: "actualizado el", ordem: "dm", edicao: `v${version} · 0.7 - Revisión de los Maestros` },
+    { codigo: "en", origem: "Where the data comes from", data: "updated", ordem: "md", edicao: `v${version} · 0.7 - Masters' Review` },
   ] as const;
   const telas = [
     { width: 1272, height: 649, rodape: 49 },
