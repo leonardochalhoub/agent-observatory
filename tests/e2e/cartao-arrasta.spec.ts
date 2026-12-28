@@ -157,7 +157,7 @@ test("CA-4: o selo da pessoa abre o cartão de retorno; Desfazer restaura ordem 
   const retorno = coluna(page, "planejada").locator(".quadro-selo-volta");
   await expect(retorno).toBeVisible();
   expect(pedidos.at(-1), "a lista inteira sai na coluna Planejada").toEqual({ automatica: [503], coluna: "planejada" });
-  await expect(selo.getByRole("button")).toHaveAccessibleName(/Ordem dos bots/);
+  await expect(selo.getByRole("img", { name: "Ordem dos bots" })).toBeVisible();
   await expect.poll(() => ordemDaColuna(page, "planejada")).toEqual([501, 502, 503, 504]);
 
   await retorno.getByRole("button", { name: "Desfazer", exact: true }).click();
@@ -182,19 +182,30 @@ test("CA-9: o cartão de retorno fica legível e dentro da tela em todas as colu
       const cartao = col.locator(".quadro-selo-volta");
       await expect(cartao, `${largura}: cartão da ordem dos bots na coluna ${id}`).toBeVisible();
       await expect(cartao, `${largura}: identificação da ordem dos bots na coluna ${id}`).toContainText("Ordem dos bots");
-      const robo = selo.getByRole("button");
+      const robo = selo.getByRole("img", { name: "Ordem dos bots" });
       await expect(robo, `${largura}: robô no selo da coluna ${id}`).toHaveAccessibleName(/Ordem dos bots/);
       const desfazer = cartao.getByRole("button", { name: "Desfazer", exact: true });
       await expect(desfazer, `${largura}: Desfazer dentro do cartão na coluna ${id}`).toBeVisible();
       const caixa = await cartao.evaluate((e) => {
         const r = e.getBoundingClientRect();
         const s = getComputedStyle(e);
-        return { x: r.x, direita: r.right, largura: r.width, altura: r.height, branco: s.whiteSpace, quebra: s.overflowWrap };
+        return { x: r.x, y: r.y, direita: r.right, largura: r.width, altura: r.height, branco: s.whiteSpace, quebra: s.overflowWrap };
       });
       expect(caixa.x, `${largura}: o cartão começa dentro da tela na coluna ${id}`).toBeGreaterThanOrEqual(0);
       expect(caixa.direita, `${largura}: o cartão termina dentro da tela na coluna ${id}`).toBeLessThanOrEqual(largura);
       expect(caixa.largura, `${largura}: o cartão tem espaço para uma linha na coluna ${id}`).toBeGreaterThan(150);
-      expect(caixa.altura, `${largura}: o cartão cabe em uma linha na coluna ${id}`).toBeLessThanOrEqual(32);
+      if (largura < 900) {
+        const alvo = await desfazer.boundingBox();
+        expect(alvo, `${largura}: Desfazer tem caixa de toque visível na coluna ${id}`).not.toBeNull();
+        expect(alvo!.width, `${largura}: Desfazer tem 44 px de largura na coluna ${id}`).toBeGreaterThanOrEqual(44);
+        expect(alvo!.height, `${largura}: Desfazer tem 44 px de altura na coluna ${id}`).toBeGreaterThanOrEqual(44);
+        expect(alvo!.x, `${largura}: Desfazer fica dentro do aviso na coluna ${id}`).toBeGreaterThanOrEqual(caixa.x);
+        expect(alvo!.y, `${largura}: Desfazer fica dentro do aviso na coluna ${id}`).toBeGreaterThanOrEqual(caixa.y);
+        expect(alvo!.x + alvo!.width, `${largura}: Desfazer termina dentro do aviso na coluna ${id}`).toBeLessThanOrEqual(caixa.direita);
+        expect(alvo!.y + alvo!.height, `${largura}: Desfazer termina dentro do aviso na coluna ${id}`).toBeLessThanOrEqual(caixa.y + caixa.altura);
+      } else {
+        expect(caixa.altura, `${largura}: o cartão cabe em uma linha na coluna ${id}`).toBeLessThanOrEqual(32);
+      }
       expect(caixa.branco, `${largura}: o texto do cartão não quebra na coluna ${id}`).toBe("nowrap");
       expect(caixa.quebra, `${largura}: o texto não quebra entre letras na coluna ${id}`).toBe("normal");
       await robo.click();
@@ -224,7 +235,7 @@ test("CA-5: se a ordem não foi guardada, o cartão volta, a faixa diz o que aco
   await levaAoTopo(page, 503);
   await expect.poll(() => ordemDaColuna(page, "planejada")).toEqual([501, 502, 503, 504]);
   const selo = coluna(page, "planejada").getByTestId("coluna-ordem");
-  await expect(selo.getByRole("button"), "a falha mostra o robô sem autoria da pessoa").toHaveAccessibleName(/Ordem dos bots/);
+  await expect(selo.getByRole("img", { name: "Ordem dos bots" }), "a falha mostra o robô sem autoria da pessoa").toBeVisible();
 
   const falha = page.getByTestId("quadro-falha");
   await expect(falha).toHaveAttribute("role", "alert");

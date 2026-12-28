@@ -8,5 +8,12 @@
   "{de} → {ate} · {tempo}": ["{de} → {ate} · {tempo}", "{de} → {ate} · {tempo}"],
   "d": ["d", "d"],
   "h": ["h", "h"],
-  "min": ["min", "min"]
+  "min": ["min", "min"],
+  "sem execução registrada": ["sin ejecución registrada", "no execution registered"],
+  "Soma de 1 execução": ["Suma de 1 ejecución", "Sum of 1 execution"],
+  "Soma de {n} execuções": ["Suma de {n} ejecuciones", "Sum of {n} executions"],
+  "custo {valor}": ["costo {valor}", "cost {valor}"],
+  "custo parcial: {valor}": ["costo parcial: {valor}", "partial cost: {valor}"],
+  "depois do fecho": ["después del cierre", "after the close"],
+  "Dado posterior ao fecho, dado em {data}. Fica fora da comparação.":["Dato posterior al cierre, registrado el {data}. Queda fuera de la comparación.", "Entered after the close, recorded on {data}. It stays out of the comparison."]
 }

@@ -218,6 +218,8 @@
   "Ordem sua. Voltar à ordem automática": ["Orden manual. Volver al orden automático", "Your order. Back to automatic order"],
   "Ordem automática": ["Orden automático", "Automatic order"],
   "Ordem dos bots": ["Orden de los bots", "Bots' order"],
+  "Dos bots": ["De los bots", "Bots' order"],
+  "Sua ordem": ["Tu orden", "Your order"],
   "Desfazer": ["Deshacer", "Undo"],
   "Para o topo": ["Al principio", "Move to top"],
   "Subir uma posição": ["Subir una posición", "Move up one"],
