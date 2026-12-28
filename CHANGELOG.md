@@ -2,9 +2,13 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.19 — Revisão dos Mestres
+
+Versão atual. README ganha a seção Roteiro, com o que está em andamento e os próximos passos, nos três idiomas
+
 ## 0.7.18 — Revisão dos Mestres
 
-Versão atual. kit na Factory 2.11.4: a entrega só confere os clones da casa quando parte deles
+kit na Factory 2.11.4: a entrega só confere os clones da casa quando parte deles
 
 ## 0.7.17 — Revisão dos Mestres
 

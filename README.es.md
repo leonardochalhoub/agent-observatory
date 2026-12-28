@@ -20,6 +20,7 @@
 <p align="center">
   <a href="#cómo-ejecutarlo">🚀 Ejecutar en tu ordenador</a><br>
   <a href="#conocer-las-pantallas">🔍 Conocer las pantallas</a><br>
+  <a href="#hoja-de-ruta">🧭 Hoja de ruta</a><br>
   <a href="#preguntas">❓ Preguntas</a>
 </p>
 
@@ -423,7 +424,7 @@ La factory sigue este flujo:
 
 _Basado en el material de Luan Moreno._
 
-**<!-- horas -->1.113,12<!-- /horas --> horas** de trabajo de los agentes, hasta la versión <!-- versao -->0.7.18<!-- /versao --> (<!-- data -->28/12/2026<!-- /data -->).
+**<!-- horas -->1.134,46<!-- /horas --> horas** de trabajo de los agentes, hasta la versión <!-- versao -->0.7.19<!-- /versao --> (<!-- data -->28/12/2026<!-- /data -->).
 
 La cuenta: suma el trabajo de cada agente de esta factory, que es el tiempo de los tramos con señal de uso; una espera de más de 10 min sin señal queda fuera. Los agentes que trabajaron a la vez cuentan cada uno, por eso el total supera las horas del reloj. Quien decide si un agente es de esta factory es la misma regla de la pestaña Factories (primero vale la de quien lo llamó; si no la hay, la del repositorio). No son horas de personas. Se actualiza solo con cada versión nueva (`npm run horas`).
 
@@ -432,6 +433,37 @@ Historial de versiones: [CHANGELOG.md](CHANGELOG.md).
 ## Próximas versiones 🔭
 
 - 💸 **Coste de las conversaciones entre agentes**: punto a mejorar en versiones futuras.
+
+## Hoja de ruta
+
+### En curso
+
+Trabajo abierto; parte está pausada por ahora.
+
+- Factory instalable desde el repositorio: probarla en una computadora limpia, con un pull request real, y corregir las pruebas que todavía fallan
+- Tablero Kanban: ajustes en las tarjetas y en la pestaña Agentes, y encabezado compacto en las columnas
+- Flujo de la Factory en vivo, con el movimiento de cada tarea
+- Apertura inmediata del detalle de cada tarea
+- Capacidad del tablero y uso de la máquina en vivo
+- Visualización de traces y spans
+- Horas y costos separados por origen
+- Tokenomics más legible y contrastada
+- Indicadores con metadatos y fuentes, y agentes identificados en las listas
+- Factory más barata y con menos errores: rechazar temprano lo que fallaría al final, SUPERVISOR que solo coordina, WORKERS sin cola, especialistas y techo de costo
+
+### Próximos pasos
+
+- Reescribir en Rust
+- Módulo de RAG
+- Base de datos en la nube y conexión con plataformas de datos
+- Elección de modelos también entre Codex y Antigravity
+- Panel revisado por completo en PT-BR, EN-US y ES-ES
+- Cobertura total de pruebas, documentación de las funciones y gobernanza de las tablas
+- Área Agile: páginas de historias, indicadores de entrega, rol de Project Manager y vista por épica
+- Análisis de la duración de las tareas, de las esperas y de las estimaciones
+- Comparación entre un equipo y la operación con Factories
+- Alertas del Vigía mejores y tarjeta del JUEZ con lo que cambió en cada ronda
+- Clase de Factory School e historial de versiones de la Factory
 
 ## Preguntas
 

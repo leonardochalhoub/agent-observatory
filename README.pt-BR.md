@@ -20,6 +20,7 @@
 <p align="center">
   <a href="#como-rodar">🚀 Rodar no seu computador</a><br>
   <a href="#conhecer-as-telas">🔍 Conhecer as telas</a><br>
+  <a href="#roteiro">🧭 Roteiro</a><br>
   <a href="#perguntas">❓ Perguntas</a>
 </p>
 
@@ -423,7 +424,7 @@ A factory segue este fluxo:
 
 _Baseado no material de Luan Moreno._
 
-**<!-- horas -->1.113,12<!-- /horas --> horas** de trabalho dos agentes, até a versão <!-- versao -->0.7.18<!-- /versao --> (<!-- data -->28/12/2026<!-- /data -->).
+**<!-- horas -->1.134,46<!-- /horas --> horas** de trabalho dos agentes, até a versão <!-- versao -->0.7.19<!-- /versao --> (<!-- data -->28/12/2026<!-- /data -->).
 
 A conta: soma o trabalho de cada agente desta factory, que é o tempo dos trechos com sinal de uso; uma espera de mais de 10 min sem sinal fica de fora. Agentes que rodaram juntos contam cada um, por isso o total passa das horas do relógio. Quem decide se o agente é desta factory é a mesma regra da aba Factories (a de quem chamou vale primeiro; sem ela, a do repositório). Não são horas de pessoas. Atualiza sozinho a cada versão nova (`npm run horas`).
 
@@ -432,6 +433,37 @@ Histórico de versões: [CHANGELOG.md](CHANGELOG.md).
 ## Próximas versões 🔭
 
 - 💸 **Custo das conversas entre agentes**: ponto a melhorar em versões futuras.
+
+## Roteiro
+
+### Em andamento
+
+Trabalho aberto; parte está pausada no momento.
+
+- Factory instalável a partir do repositório: provar em um computador limpo, com pull request real, e corrigir os testes que ainda falham
+- Quadro Kanban: ajustes nos cartões e na aba Agentes, e cabeçalho compacto nas colunas
+- Fluxo da Factory ao vivo, com o movimento de cada tarefa
+- Abertura imediata do detalhe de cada tarefa
+- Capacidade do quadro e uso da máquina ao vivo
+- Visualização de traces e spans
+- Horas e custos separados por origem
+- Tokenomics mais legível e conferida
+- Indicadores com metadados e fontes, e agentes identificados nas listas
+- Factory mais barata e com menos erro: recusar cedo o que falharia no fim, SUPERVISOR que só coordena, WORKERS sem fila, especialistas e teto de custo
+
+### Próximos passos
+
+- Reescrever em Rust
+- Módulo de RAG
+- Banco de dados na nuvem e conexão com plataformas de dados
+- Escolha de modelos também entre Codex e Antigravity
+- Painel conferido por inteiro em PT-BR, EN-US e ES-ES
+- Cobertura integral de testes, documentação das funções e governança das tabelas
+- Área Agile: páginas de histórias, indicadores de entrega, papel de Project Manager e visão por épico
+- Análise da duração das tarefas, das esperas e das estimativas
+- Comparação entre uma equipe e a operação com Factories
+- Alertas do Vigia melhores e cartão do JUIZ com o que mudou em cada rodada
+- Aula da Factory School e histórico de versões da Factory
 
 ## Perguntas
 
