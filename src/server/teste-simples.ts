@@ -5,6 +5,8 @@ import { loadConfig } from "./config";
 
 const PRAZO_TOTAL_MS = 15 * 60 * 1000;
 const PRAZO_CLI_MS = 12_000;
+// worker-start e terminal create: o Orca pode demorar para abrir o supervisor (22 s depois de reiniciar a máquina).
+const PRAZO_INICIO_MS = 90_000;
 const TITULO_TERMINAL = "Teste Simples · prévia";
 const TERMINAL_RE = /^term_[A-Za-z0-9][A-Za-z0-9_.:@/-]{0,195}$/;
 const CODIGO_ORCA_RE = /^[a-z0-9_]{1,60}$/;
@@ -58,10 +60,20 @@ function codigoDoOrca(erro: unknown): string | null {
   }
 }
 
+/** Prazo do execFile estourado: vem como ETIMEDOUT ou como processo morto por SIGTERM (killed), sem cancelamento do painel. */
+function expirou(erro: unknown, signal?: AbortSignal): boolean {
+  return !signal?.aborted && objeto(erro) && (erro.code === "ETIMEDOUT" || erro.killed === true);
+}
+
+function estadoDeErro(erro: unknown, signal?: AbortSignal): RegistroTesteSimples["estado"] {
+  if (signal?.aborted) return "cancelado";
+  return expirou(erro) ? "timeout" : "falhou";
+}
+
 function erroDeCli(erro: unknown, fase: string, signal?: AbortSignal): string {
   if (signal?.aborted) return "espera cancelada pelo painel";
   const code = objeto(erro) && typeof erro.code === "string" ? erro.code : "";
-  if (code === "ETIMEDOUT") return `tempo limite aguardando Orca durante ${fase}`;
+  if (expirou(erro)) return `tempo limite aguardando Orca durante ${fase}`;
   if (code === "ENOENT") return "Orca indisponível no caminho configurado";
   if (code === "EACCES") return "sem permissão para chamar Orca";
   const codigoOrca = codigoDoOrca(erro);
@@ -268,7 +280,7 @@ async function terminalDaPasta(bin: string, pasta: string, signal?: AbortSignal)
   const terminais: Record<string, any>[] = Array.isArray(lista.result.terminals) ? lista.result.terminals.filter(objeto) : [];
   const vivo = terminais.find((t) => t.title === TITULO_TERMINAL && t.connected === true && t.writable === true && typeof t.handle === "string" && TERMINAL_RE.test(t.handle));
   if (vivo) return vivo.handle;
-  const criado = envelope(await chama(bin, ["terminal", "create", "--worktree", `path:${pasta}`, "--title", TITULO_TERMINAL, "--json"], undefined, PRAZO_CLI_MS, signal), "terminal do chamador");
+  const criado = envelope(await chama(bin, ["terminal", "create", "--worktree", `path:${pasta}`, "--title", TITULO_TERMINAL, "--json"], undefined, PRAZO_INICIO_MS, signal), "terminal do chamador");
   const handle = objeto(criado.result.terminal) ? criado.result.terminal.handle : undefined;
   if (typeof handle !== "string" || !TERMINAL_RE.test(handle)) throw new Error("Orca não devolveu o terminal do chamador");
   return handle;
@@ -320,7 +332,7 @@ export async function executaPergunta(p: {
       try {
         caller = await terminalDaPasta(config.orca_bin, pasta, p.signal);
       } catch (erro) {
-        return falha(erroDeCli(erro, "terminal do chamador", p.signal), p.signal?.aborted ? "cancelado" : objeto(erro) && erro.code === "ETIMEDOUT" ? "timeout" : "falhou");
+        return falha(erroDeCli(erro, "terminal do chamador", p.signal), estadoDeErro(erro, p.signal));
       }
     } else {
       const from = process.env.OBS_TESTE_SIMPLES_FROM;
@@ -332,9 +344,9 @@ export async function executaPergunta(p: {
     const args = ["orchestration", "worker-start", "--environment", "local", "--from", caller, "--worktree", worktree, "--spec-file", "-", "--agent", "codex", "--model", "gpt-6.2-sol", "--effort", "low", "--json"];
     let recibo: Envelope;
     try {
-      recibo = envelope(await chama(config.orca_bin, args, pedido, PRAZO_CLI_MS, p.signal), "worker-start do supervisor");
+      recibo = envelope(await chama(config.orca_bin, args, pedido, PRAZO_INICIO_MS, p.signal), "worker-start do supervisor");
     } catch (erro) {
-      return falha(erroDeCli(erro, "worker-start do supervisor", p.signal), p.signal?.aborted ? "cancelado" : objeto(erro) && erro.code === "ETIMEDOUT" ? "timeout" : "falhou");
+      return falha(erroDeCli(erro, "worker-start do supervisor", p.signal), estadoDeErro(erro, p.signal));
     }
     const supervisorId = dispatchDoInicio(recibo);
     if (!supervisorId) return falha("worker-start não devolveu o Dispatch do supervisor");
@@ -388,7 +400,7 @@ export async function executaPergunta(p: {
         try {
           child = envelope(await chama(config.orca_bin, ["orchestration", "worker-show", "--dispatch", workerId, "--json", "--full"], undefined, PRAZO_CLI_MS, p.signal), "worker-show do primeiro worker");
         } catch (erro) {
-          if (objeto(erro) && erro.code === "ETIMEDOUT") return falha(erroDeCli(erro, "worker-show do primeiro worker", p.signal), "timeout");
+          if (expirou(erro, p.signal)) return falha(erroDeCli(erro, "worker-show do primeiro worker", p.signal), "timeout");
           child = {};
         }
         if (objeto(child.result)) {
@@ -412,7 +424,7 @@ export async function executaPergunta(p: {
                   andou();
                 }
               } catch (erro) {
-                return falha(erroDeCli(erro, "worker-read do primeiro worker", p.signal), p.signal?.aborted ? "cancelado" : "falhou");
+                return falha(erroDeCli(erro, "worker-read do primeiro worker", p.signal), estadoDeErro(erro, p.signal));
               }
               if (respostaLida || releitura >= ESPERAS_RELEITURA_MS.length || Date.now() >= prazo) break;
               await new Promise((resolve) => setTimeout(resolve, Math.min(ESPERAS_RELEITURA_MS[releitura]!, prazo - Date.now())));
@@ -434,6 +446,6 @@ export async function executaPergunta(p: {
     }
     return falha("tempo limite de 15 minutos aguardando supervisor, worker e resposta", "timeout");
   } catch (erro) {
-    return falha(erroDeCli(erro, "preparação do fluxo", p.signal), p.signal?.aborted ? "cancelado" : "falhou");
+    return falha(erroDeCli(erro, "preparação do fluxo", p.signal), estadoDeErro(erro, p.signal));
   }
 }
