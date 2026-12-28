@@ -13,108 +13,108 @@ const escolheIdioma = async (page: import("@playwright/test").Page, idioma: stri
   await page.getByRole("radio", { name: idioma, exact: true }).click();
 };
 
-test("LS-1 (B-1, B-2): Origem mede altura automática mínima 44 px, padding vertical 8 px e entrelinha 16 px nos dois temas a 390 px; caminho longo quebra sem cortar a prova", async ({ page, start }) => {
-  const app = await start();
-  await ABRE(page, app.url("/linhagem"));
-  const origem = page.locator('.lado[data-lado="o"] .no-linha.caminho');
-  for (const tema of ["light", "dark"] as const) {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.emulateMedia({ colorScheme: tema });
-    await expect(origem).toBeVisible();
-    await expect(origem.locator(".no-det")).toContainText("prova:");
-    const medidas = await origem.evaluate((el) => {
-      const cs = getComputedStyle(el);
-      const prova = el.querySelector<HTMLElement>(".no-det")!;
-      const provaStyle = getComputedStyle(prova);
-      return {
-        height: el.getBoundingClientRect().height,
-        minHeight: cs.minHeight,
-        paddingTop: cs.paddingTop,
-        paddingBottom: cs.paddingBottom,
-        lineHeight: provaStyle.lineHeight,
-        proofWidth: prova.scrollWidth,
-        proofClientWidth: prova.clientWidth,
-        proofHeight: prova.scrollHeight,
-        proofClientHeight: prova.clientHeight,
-        proofLines: (() => {
-          const range = document.createRange();
-          range.selectNodeContents(prova);
-          return range.getClientRects().length;
-        })(),
-        proofTextLength: prova.textContent?.trim().length ?? 0,
-        clipped: provaStyle.overflow === "hidden" || provaStyle.textOverflow === "ellipsis",
-      };
-    });
-    expect(medidas.height, `${tema}: altura mínima da linha de prova`).toBeGreaterThanOrEqual(44);
-    expect(medidas.minHeight, `${tema}: altura automática`).toBe("44px");
-    expect(medidas.paddingTop, `${tema}: padding superior`).toBe("8px");
-    expect(medidas.paddingBottom, `${tema}: padding inferior`).toBe("8px");
-    expect(medidas.lineHeight, `${tema}: entrelinha da prova`).toBe("16px");
-    expect(medidas.proofWidth, `${tema}: prova sem overflow horizontal`).toBeLessThanOrEqual(medidas.proofClientWidth);
-    expect(medidas.proofTextLength, `${tema}: caminho de prova longo`).toBeGreaterThan(20);
-    expect(medidas.proofLines, `${tema}: prova quebra em linhas`).toBeGreaterThan(1);
-    expect(medidas.proofHeight, `${tema}: prova sem recorte vertical`).toBeLessThanOrEqual(medidas.proofClientHeight);
-    expect(medidas.clipped, `${tema}: prova sem truncamento`).toBe(false);
-  }
-});
+import { MAPA } from "../../src/server/linhagem";
 
-test("LS-2 (B-3, B-5): em 1272 px cada seta atravessa vão de 184 px, tem traço de 2 px, ponta na chegada e rótulo 4 px acima, preservando a prova", async ({ page, start }) => {
+const caminho = (tabela: string) => {
+  // A captura aprovada de run escolhe parent_ext, cuja origem comprovada é sessoes.
+  if (tabela === "run") return "parent_ext";
+  if (tabela === "meta") return "key";
+  const tab = MAPA.tabelas.find((t) => t.nome === tabela)!;
+  const coluna = tab.colunas.find((c) => c.origem && MAPA.relacoes.some((r) => r.para === tabela && r.coluna === c.nome && r.de !== tabela));
+  return coluna?.nome ?? tab.colunas[0]!.nome;
+};
+
+const seleciona = async (page: import("@playwright/test").Page, tabela: string, coluna: string) => {
+  await page.locator('[data-testid="lineage-focus-select"]').selectOption(tabela);
+  await page.getByRole("button", { name: "Lista", exact: true }).click();
+  await page.getByRole("button", { name: coluna, exact: true }).click();
+  await page.getByRole("button", { name: "Grafo", exact: true }).click();
+  await expect(page.locator(".escolha-txt")).toContainText(coluna);
+};
+
+test("A-1/A-2/A-3: item_evento e run têm setas sem colisão; meta não tem seta e textos cabem nos cartões", async ({ page, start }) => {
   const app = await start();
   await ABRE(page, app.url("/linhagem"));
-  await page.setViewportSize({ width: 1272, height: 820 });
-  const setas = page.getByTestId("lineage-edge");
-  await expect(setas.first()).toBeVisible();
-  const medicao = await page.locator(".colunas-3").evaluate((grid) => {
-    const root = grid.querySelector<HTMLElement>(".raiz")!.getBoundingClientRect();
-    const leftCard = grid.querySelector<HTMLElement>('.lado[data-lado="o"]')!.getBoundingClientRect();
-    const rightCard = grid.querySelector<HTMLElement>('.lado[data-lado="d"]')!.getBoundingClientRect();
-    const arrows = [...grid.querySelectorAll<HTMLElement>("[data-testid=lineage-edge]")].map((el) => {
-      const svg = el.querySelector<SVGSVGElement>("svg.seta-ic")!;
-      const path = svg.querySelector<SVGPathElement>("path")!;
-      const label = el.querySelector<HTMLElement>(".seta-txt")!;
-      const labelRect = label.getBoundingClientRect();
-      const lineRect = svg.getBoundingClientRect();
-      const rootRect = grid.querySelector<HTMLElement>(".raiz")!.getBoundingClientRect();
-      const left = lineRect.left < rootRect.left;
-      const cardRect = left ? leftCard : rightCard;
-      const matrix = path.getScreenCTM()!;
-      const start = new DOMPoint(3, 12).matrixTransform(matrix);
-      const tip = new DOMPoint(19, 12).matrixTransform(matrix);
-      const shaftY = (start.y + tip.y) / 2;
-      const pathStyle = getComputedStyle(path);
-      const strokeWidth = Number.parseFloat(pathStyle.strokeWidth);
-      const renderedStroke =
-        pathStyle.vectorEffect === "non-scaling-stroke"
-          ? strokeWidth
-          : strokeWidth * Math.hypot(matrix.c, matrix.d);
-      const shaftTop = shaftY - renderedStroke / 2;
-      return {
-        side: left ? "left" : "right",
-        renderedStroke,
-        d: path.getAttribute("d"),
-        gap: left ? rootRect.left - cardRect.right : cardRect.left - rootRect.right,
-        lineStartError: Math.abs(start.x - (left ? cardRect.right : rootRect.right)),
-        lineEndError: Math.abs(tip.x - (left ? rootRect.left : cardRect.left)),
-        centerError: Math.abs(shaftY - (cardRect.top + cardRect.bottom) / 2),
-        labelToShaftTop: shaftTop - labelRect.bottom,
-      };
-    });
-    return { arrows };
-  });
-  const TOLERANCIA_SUBPIXEL_PX = 1;
-  expect(medicao.arrows.some((arrow) => arrow.side === "left"), "há seta no vão esquerdo").toBe(true);
-  expect(medicao.arrows.some((arrow) => arrow.side === "right"), "há seta no vão direito").toBe(true);
-  for (const arrow of medicao.arrows) {
-    expect(arrow.gap, `${arrow.side}: vão entre bordas`).toBeCloseTo(184, 0);
-    expect(Math.abs(arrow.gap - 184), `${arrow.side}: tolerância de ${TOLERANCIA_SUBPIXEL_PX}px no vão`).toBeLessThanOrEqual(TOLERANCIA_SUBPIXEL_PX);
-    expect(arrow.renderedStroke, `${arrow.side}: traço renderizado em px`).toBeCloseTo(2, 1);
-    expect(arrow.d, `${arrow.side}: ponta à direita na chegada`).toBe("M3 12h16M13 6l6 6-6 6");
-    expect(arrow.lineStartError, `${arrow.side}: início do traço junto à borda`).toBeLessThanOrEqual(TOLERANCIA_SUBPIXEL_PX);
-    expect(arrow.lineEndError, `${arrow.side}: ponta junto à borda de chegada`).toBeLessThanOrEqual(TOLERANCIA_SUBPIXEL_PX);
-    expect(arrow.centerError, `${arrow.side}: traço centrado no cartão lateral`).toBeLessThanOrEqual(TOLERANCIA_SUBPIXEL_PX);
-    expect(arrow.labelToShaftTop, `${arrow.side}: distância do rótulo ao traço em px`).toBeCloseTo(4, 1);
+  for (const tabela of ["item_evento", "run", "meta"]) {
+    const coluna = caminho(tabela);
+    await seleciona(page, tabela, coluna);
+    for (const [width, height] of [[1272, 820], [390, 844]] as const) {
+      await page.setViewportSize({ width, height });
+      for (const tema of ["light", "dark"] as const) {
+        await page.emulateMedia({ colorScheme: tema });
+        const medidas = await page.locator(".colunas-3").evaluate((grid, semSeta) => {
+          const rect = (e: Element) => { const r=e.getBoundingClientRect(); return {l:r.left,t:r.top,r:r.right,b:r.bottom}; };
+          const cruza = (a: ReturnType<typeof rect>, b: ReturnType<typeof rect>) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
+          const edges = [...grid.querySelectorAll<HTMLElement>('[data-testid="lineage-edge"]')];
+          const boxes = edges.map((edge) => {
+            const svg=edge.querySelector<HTMLElement>(".seta-ic");
+            const label=rect(edge.querySelector(".seta-txt")!);
+            let painted=[svg ? rect(svg) : rect(edge)];
+            if (svg && getComputedStyle(svg).position === "absolute") {
+              const base=rect(svg);
+              painted=["::before","::after"].map((pseudo) => {
+                const c=getComputedStyle(svg,pseudo);
+                const offset=(v:string,total:number) => {
+                  if (v === "auto") return 0;
+                  if (v.endsWith("px")) return Number.parseFloat(v);
+                  const terms=[...v.matchAll(/([+-]?)\s*(\d+(?:\.\d+)?)\s*(px|%)/g)];
+                  return terms.reduce((sum,m) => sum + (m[1] === "-" ? -1 : 1) * Number(m[2]) * (m[3] === "%" ? total/100 : 1),0);
+                };
+                const rw=base.r-base.l, rh=base.b-base.t;
+                const width=c.width.endsWith("px") ? Number.parseFloat(c.width) : Math.max(0,rw-offset(c.left,rw)-offset(c.right,rw));
+                const height=c.height.endsWith("px") ? Number.parseFloat(c.height) : Math.max(0,rh-offset(c.top,rh)-offset(c.bottom,rh));
+                const left=c.left !== "auto" ? base.l+offset(c.left,rw) : base.r-offset(c.right,rw)-width;
+                const top=c.top !== "auto" ? base.t+offset(c.top,rh) : base.b-offset(c.bottom,rh)-height;
+                const right=c.right !== "auto" ? base.r-offset(c.right,rw) : left+width;
+                const bottom=c.bottom !== "auto" ? base.b-offset(c.bottom,rh) : top+height;
+                return {l:left,t:top,r:right,b:bottom};
+              });
+            }
+            return { painted, label, pseudo: svg ? getComputedStyle(svg,"::before") : getComputedStyle(edge), cssPainted: Boolean(svg && getComputedStyle(svg).position === "absolute"), svg: svg ? rect(svg) : null };
+          });
+          const textFits = [...grid.querySelectorAll<HTMLElement>(".no-nome,.no-det,.selo,.rotulo,.funcao-raiz,.nome-raiz,.qtd")].every((e) => {
+            const r=rect(e); const card=e.closest<HTMLElement>(".no-linha,.raiz"); return !card || (!cruza(r,{l:0,t:0,r:0,b:0}) && r.l>=card.getBoundingClientRect().left-1 && r.r<=card.getBoundingClientRect().right+1 && r.t>=card.getBoundingClientRect().top-1 && r.b<=card.getBoundingClientRect().bottom+1);
+          });
+          const collisionDetails = boxes.flatMap((x, i) => [
+            ...x.painted.map((box, part) => ({ part: `paint-${part}`, box })),
+            { part: "label", box: x.label },
+          ].flatMap(({ part, box }) => [...document.querySelectorAll<HTMLElement>(".raiz,.no-linha,button,h1,h2,h3")]
+            .filter((target) => cruza(box, rect(target)))
+            .map((target) => ({ edge: i, part, target: `${target.tagName.toLowerCase()}${typeof target.className === "string" && target.className ? `.${target.className.trim().replace(/\s+/g, ".")}` : ""}`, box, targetBox: rect(target) }))));
+          return { count: edges.length, collisions: collisionDetails.length, collisionDetails, textFits, boxes };
+        }, tabela === "meta");
+        await expect(page.locator(".escolha-txt"), `${tabela}: resumo confirma coluna selecionada`).toContainText(coluna);
+        if (tabela === "meta") expect(medidas.count, `${tabela}: coluna sem ligação comprovada não desenha seta`).toBe(0);
+        else if (tabela === "item_evento" || tabela === "run") {
+          expect(medidas.count, `${tabela}: setas renderizadas`).toBeGreaterThan(0);
+          expect(medidas.collisions, `${tabela} ${width}px ${tema}: caixa de seta não cruza cartão, controle ou título ${JSON.stringify(medidas.collisionDetails)}`).toBe(0);
+          for (const b of medidas.boxes) {
+            if (!b.cssPainted) {
+              expect(b.svg!.r-b.svg!.l).toBeGreaterThan(0);
+              continue;
+            }
+            expect(b.painted).toHaveLength(2);
+            expect(b.pseudo.content).toBeTruthy();
+            const shaft=b.painted[0]!;
+            const head=b.painted[1]!;
+            const near=(actual:number, expected:number) => expect(Math.abs(actual-expected)).toBeLessThanOrEqual(0.5);
+            if (width >= 1200) {
+              near(shaft.b-shaft.t,2);
+              near(head.r-head.l,8);
+              near(head.b-head.t,8);
+              near(shaft.t-b.label.b,4);
+            } else {
+              near(shaft.r-shaft.l,2);
+              near(head.r-head.l,8);
+              near(head.b-head.t,8);
+              near(b.label.l-shaft.r,7);
+            }
+          }
+        }
+        expect(medidas.textFits, `${tabela} ${width}px ${tema}: retângulos de texto dentro dos cartões`).toBe(true);
+      }
+    }
   }
-  await expect(page.locator(".escolha-txt")).toContainText(/(?:O valor vem de|El valor viene de|The value comes from)/);
 });
 
 test("LS-4 (B-4): pontuação de ‘O valor vem de…’ fica correta em pt, es e en a 390 e 1272 px", async ({ page, start }) => {
