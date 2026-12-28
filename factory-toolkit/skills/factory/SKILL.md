@@ -20,6 +20,7 @@ Use esta skill quando a pessoa pedir uma alteração de software ou uma tarefa d
 
 - Um contrato pequeno reduz ambiguidade: cada caminho escrito deve estar declarado.
 - A prova deve testar o comportamento descrito, não apenas a existência de arquivos.
+- Quem vai editar código precisa de um agente com ferramenta de edição; agente só de leitura serve para revisão. Confira antes de assinar, ou a execução termina sem mudar arquivo.
 - Falha, teste pulado e dado ausente permanecem explícitos.
 - Exemplos devem usar nomes, dados e diretórios inventados.
 - Não copie histórico, logs, conversas, catálogos ou conteúdo de terceiros sem autorização e licença verificável.

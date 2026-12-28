@@ -2,9 +2,18 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.2 — Revisão dos Mestres
+
+Versão atual. A `main` passa a ter as três fotos da aba Tokenomics e o kit público da Factory recebe duas lições.
+
+- Fotos `ceu`, `via` e `esteira` (CC0, Wikimedia Commons), com o crédito em `config/tokenomics.json`.
+- A tabela de commits abaixo já tinha um 0.7.2 (`4416dcbf9`), de uma numeração anterior; a versão atual é esta.
+- `factory-toolkit/`: 122 lições e a regra de usar agente que escreve para editar código.
+- `package.json`, `package-lock.json` e `docs/horas.json` em 0.7.2.
+
 ## 0.7.1 — Revisão dos Mestres
 
-Versão atual. Mantém a edição `0.7 - Revisão dos Mestres` e a medição publicada de 967,79 horas até 2026-12-27. A documentação apresenta a instalação curada da Factory pública e o fluxo inicial pelo ADE.
+Mantém a edição `0.7 - Revisão dos Mestres` e a medição publicada de 967,79 horas até 2026-12-27. A documentação apresenta a instalação curada da Factory pública e o fluxo inicial pelo ADE.
 
 - `package.json`, `package-lock.json` e `docs/horas.json` em 0.7.1; as horas e a data publicada foram preservadas.
 - Licença MIT para conteúdo próprio; licenças de terceiros registradas separadamente.
