@@ -6,3 +6,4 @@ src/components/Tabela.tsx
 src/components/Spans.tsx
 src/components/Fields.tsx
 src/lib/detalhe.ts
+src/components/ComparacaoDoGrupo.tsx
