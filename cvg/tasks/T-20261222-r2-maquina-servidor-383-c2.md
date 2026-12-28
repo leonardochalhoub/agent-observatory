@@ -1,12 +1,12 @@
 ---
-id: T-20261222-r2-maquina-servidor-383
+id: T-20261222-r2-maquina-servidor-383-c2
 title: "Uso da máquina na resposta do quadro"
 titulo: "CPU e RAM na leitura periódica do quadro"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -15,11 +15,8 @@ supersedes: (none)
 touches_paths:
   - src/app/api/quadro/route.ts
   - src/server/uso-maquina.ts
-  - tests/unit/uso-maquina.spec.ts
-  - tests/integration/respostas-prontas.spec.ts
 creates_paths:
   - src/server/uso-maquina.ts
-  - tests/unit/uso-maquina.spec.ts
 source_note: "F18a r2-maquina-servidor-383"
 created: 2026-12-28T11:58:25Z
 tags: []
@@ -39,18 +36,21 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/uso-maquina.spec.ts
-    - tests/integration/respostas-prontas.spec.ts
-signed_off: true
-signed_off_by: supervisor:Marcos
-signed_off_at: 2026-12-28T12:21:25Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:12335defb778a9f77ed2db5a451885ed9df65bedd66c8af3ec590f5a0eaae7e5
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Caio | especialista-dados-ts.
 
 ## Pedido do dono
 Na resposta periódica do quadro, medir CPU por delta de `os.cpus()` e RAM por `MemAvailable` no Linux ou `os.freemem` fora dele; expor só percentuais e total em GB, deixando ausente o que não estiver disponível. A medição deve custar até 5 ms e ocorrer fora da linha principal, sem timer, conexão, rota, cache persistente, pacote ou comando novo. Pedido sintético publicável: “Na atualização já existente do painel Loja Aurora, mostre CPU e memória em percentuais e RAM total em GB; omita medidas indisponíveis, sem adicionar infraestrutura.”
+
+## Ciclo anterior
+
+- causa: O RI-1 falhou por frescor de uma rota fora da folha. O Vitest terminou dentro do prazo.
+- correcao: Selecionar A-1/A-2 e RI-5 no eval_2 com 300 s para o Vitest. Rodar RI-1 e RI-6 no fechamento.
+- skill: factory-licoes
 
 ## Goal
 Adicionar leitura de uso de máquina à resposta de sucesso de `/api/quadro`, somente dentro do worker existente. `leUsoMaquina` retorna um objeto com `cpuPct?`, `ramPct?` e `ramTotalGb?`; retorna `undefined` quando todos os campos estão ausentes.
