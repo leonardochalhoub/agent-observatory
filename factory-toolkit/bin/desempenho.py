@@ -2165,6 +2165,67 @@ def grava_fechamento(a, causa=None, minutos=None, nota=None, licao=None, onde=No
     return como, causas, sem
 
 
+# --- a regra do git, conferida no `fecha` ---------------------------------------
+
+
+def git_da_pasta(*args):
+    """A saída do git na pasta atual; None se o comando falhou."""
+    try:
+        r = subprocess.run(["git", *args], capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return r.stdout.strip() if r.returncode == 0 else None
+
+
+def versao_no_commit(ref):
+    """A versão em `VERSION` ou `package.json` naquele commit; None se o projeto não tem."""
+    texto = git_da_pasta("show", f"{ref}:VERSION")
+    if texto is not None:
+        return texto
+    try:
+        return json.loads(git_da_pasta("show", f"{ref}:package.json") or "").get("version")
+    except (ValueError, AttributeError):
+        return None
+
+
+def falta_no_git():
+    """O que falta no ramo da pasta atual, com o comando. Só lê (e busca a main).
+
+    Pasta sem git passa. Sem remoto, só se cobra o commit."""
+    if git_da_pasta("rev-parse", "--is-inside-work-tree") != "true":
+        return []
+    falta = []
+    if git_da_pasta("status", "--porcelain"):
+        falta.append("arquivo sem commit: git status; git add <arquivos> && git commit")
+    if not git_da_pasta("remote"):
+        return falta
+    git_da_pasta("fetch", "--quiet", "origin", "main")  # sem rede, vale o que já se sabe
+    if git_da_pasta("rev-parse", "--verify", "--quiet", "origin/main") is None:
+        return falta
+    ramo = git_da_pasta("branch", "--show-current") or "HEAD"
+    na_main = git_da_pasta("merge-base", "--is-ancestor", "HEAD", "origin/main") is not None
+    if not na_main and git_da_pasta("rev-list", "HEAD", "--not", "--remotes"):
+        falta.append(f"commit sem envio: git push -u origin {shlex.quote(ramo)}")
+    if ramo == "main":
+        return falta
+    antes = depois = None
+    if na_main:  # já juntado: compara a main antes e depois da junção que o trouxe
+        linha = (git_da_pasta("rev-list", "--first-parent", "HEAD..origin/main") or "").split()
+        caminho = set((git_da_pasta("rev-list", "--ancestry-path", "HEAD..origin/main") or "").split())
+        juncao = next((c for c in reversed(linha) if c in caminho), None)
+        if juncao and git_da_pasta("merge-base", "--is-ancestor", "HEAD", f"{juncao}^1") is None:
+            antes, depois = f"{juncao}^1", juncao
+    else:
+        antes, depois = git_da_pasta("merge-base", "origin/main", "HEAD"), "HEAD"
+    entrega = f"python3 {shlex.quote(str(Path(__file__).resolve().with_name('entrega.py')))}"
+    entrega += " --bump patch --titulo '<título>' --corpo <arquivo>"
+    if antes and versao_no_commit(depois) is not None and versao_no_commit(antes) == versao_no_commit(depois):
+        falta.append(f"versão sem subir: {entrega}")
+    if not na_main:
+        falta.append(f"ramo {ramo} sem junção na main: {entrega}")
+    return falta
+
+
 def fecha(args):
     confere_anotacoes(args)
     a = analisa(args)
@@ -2172,6 +2233,12 @@ def fecha(args):
         raise Falha(
             f"não li o item {a['n']} no Orca: sem a espera pelo dono não há real. "
             "Nada gravado"
+        )
+    falta = falta_no_git()
+    if falta:
+        raise Falha(
+            f"a tarefa {a['n']} não fecha com o git pendente nesta pasta. Nada gravado\n- "
+            + "\n- ".join(falta)
         )
     como, causas, sem = grava_fechamento(
         a,

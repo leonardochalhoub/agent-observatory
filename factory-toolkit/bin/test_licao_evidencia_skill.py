@@ -66,6 +66,8 @@ class EvidenciaSkill(unittest.TestCase):
         with (self.project / "factory/runs.jsonl").open("w") as f:
             f.write(json.dumps({"task_id": "T-368", "supervisor_sessao": {"claude": "s-368"},
                                 "started_at": hora(0), "ended_at": hora(150), "accepted": True, "verify": "SKIPPED"}) + "\n")
+        self.git("add", "factory/runs.jsonl")
+        self.git("commit", "-qm", "medidor")
         (self.session_dir / "s-368.jsonl").write_text("".join(json.dumps({"timestamp": hora(m)}) + "\n" for m in range(0, 151, 5)))
 
     def fecha_com_licao(self, onde):
@@ -74,6 +76,8 @@ class EvidenciaSkill(unittest.TestCase):
 
     def test_fecha_recusa_arquivo_avulso_sem_alterar_ledger(self):
         (self.project / "anotacao.md").write_text("Registrar a causa medida no procedimento da Factory\n")
+        self.git("add", "anotacao.md")
+        self.git("commit", "-qm", "anotação avulsa")
         antes = self.ledger()
         result = self.fecha_com_licao("anotacao.md")
         self.assertEqual(self.ledger(), antes)

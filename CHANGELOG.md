@@ -2,9 +2,13 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.21 — Revisão dos Mestres
+
+Versão atual. Recópia do kit (Factory 2.13.0): o fecho da tarefa recusa git pendente.
+
 ## 0.7.20 — Revisão dos Mestres
 
-Versão atual. Kit da Factory 2.12.0: o instalador liga os dois serviços de usuário (Vigia e trava de WORKER), o confere diz se estão ativos e um comando os desliga e remove.
+Kit da Factory 2.12.0: o instalador liga os dois serviços de usuário (Vigia e trava de WORKER), o confere diz se estão ativos e um comando os desliga e remove.
 
 ## 0.7.19 — Revisão dos Mestres
 
