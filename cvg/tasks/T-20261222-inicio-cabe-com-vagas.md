@@ -60,12 +60,12 @@ A altura atual observada é 657 px, oito pixels acima da viewport de 649 px. A a
 - **B-5** [pedido: "Com o resumo de vagas visível, a página inicial mede 657 px em 1272×649 e tem de caber sem rolar; leve p[data-testid=vagas-resumo] à linha do título Quadro Kanban sem quebrar em 390."] O teste verifica as condições de altura em 1272×649 nos dois temas e nos três idiomas suportados, usando os controles públicos da interface; verificar em eval_2.
 
 ## Bordas
-- entrada: [pedido: "Com o resumo de vagas visível, a página inicial mede 657 px em 1272×649 e tem de caber sem rolar; leve p[data-testid=vagas-resumo] à linha do título Quadro Kanban sem quebrar em 390."] (eval_1) 1272×649 e resumo visível; altura <=649 px.
-- legado: [pedido: "Com o resumo de vagas visível, a página inicial mede 657 px em 1272×649 e tem de caber sem rolar; leve p[data-testid=vagas-resumo] à linha do título Quadro Kanban sem quebrar em 390."] (eval_1) manter o resumo visível e conteúdo da página.
-- colisao: [pedido: "Com o resumo de vagas visível, a página inicial mede 657 px em 1272×649 e tem de caber sem rolar; leve p[data-testid=vagas-resumo] à linha do título Quadro Kanban sem quebrar em 390."] (eval_1) resumo na linha visual do título do Quadro Kanban.
-- tempo: [pedido: "Com o resumo de vagas visível, a página inicial mede 657 px em 1272×649 e tem de caber sem rolar; leve p[data-testid=vagas-resumo] à linha do título Quadro Kanban sem quebrar em 390."] (eval_1) asserção de dimensão determinística, sem cronômetro.
-- falha: [pedido: "Com o resumo de vagas visível, a página inicial mede 657 px em 1272×649 e tem de caber sem rolar; leve p[data-testid=vagas-resumo] à linha do título Quadro Kanban sem quebrar em 390."] (eval_1) conferir base vermelha antes da implementação.
-- real: [pedido: "Com o resumo de vagas visível, a página inicial mede 657 px em 1272×649 e tem de caber sem rolar; leve p[data-testid=vagas-resumo] à linha do título Quadro Kanban sem quebrar em 390."] (eval_1) prova e2e usa dados inventados e navegador contra a aplicação.
+- entrada: [pedido: "Com o resumo de vagas visível, a página inicial mede 657 px em 1272×649 e tem de caber sem rolar; leve p[data-testid=vagas-resumo] à linha do título Quadro Kanban sem quebrar em 390."] (eval_2) 1272×649 e resumo visível; altura <=649 px.
+- legado: [pedido: "Com o resumo de vagas visível, a página inicial mede 657 px em 1272×649 e tem de caber sem rolar; leve p[data-testid=vagas-resumo] à linha do título Quadro Kanban sem quebrar em 390."] (eval_2) manter o resumo visível e conteúdo da página.
+- colisao: [pedido: "Com o resumo de vagas visível, a página inicial mede 657 px em 1272×649 e tem de caber sem rolar; leve p[data-testid=vagas-resumo] à linha do título Quadro Kanban sem quebrar em 390."] (eval_2) resumo na linha visual do título do Quadro Kanban.
+- tempo: [pedido: "Com o resumo de vagas visível, a página inicial mede 657 px em 1272×649 e tem de caber sem rolar; leve p[data-testid=vagas-resumo] à linha do título Quadro Kanban sem quebrar em 390."] (eval_2) asserção de dimensão determinística, sem cronômetro.
+- falha: [pedido: "Com o resumo de vagas visível, a página inicial mede 657 px em 1272×649 e tem de caber sem rolar; leve p[data-testid=vagas-resumo] à linha do título Quadro Kanban sem quebrar em 390."] (eval_2) conferir base vermelha antes da implementação.
+- real: [pedido: "Com o resumo de vagas visível, a página inicial mede 657 px em 1272×649 e tem de caber sem rolar; leve p[data-testid=vagas-resumo] à linha do título Quadro Kanban sem quebrar em 390."] (eval_2) prova e2e usa dados inventados e navegador contra a aplicação.
 
 ## Success Criteria
 ```bash
@@ -77,16 +77,16 @@ eval_2() {
   npm run build && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/inicio-cabe-com-vagas.spec.ts -g IV-1
 }
 ```
-A prova de tipos usa `npm run typecheck`. Não há teste unitário pertinente existente; delegar `tests/unit/inicio-cabe-com-vagas.spec.ts` para cobrir sem navegador os tipos e a unidade da medição de layout. A prova de navegador cobre altura e alinhamento em 1272×649 nos dois temas e três idiomas e largura sem rolagem em 390 px. Executar build antes da prova Playwright; usar `flock` somente ao redor do comando Playwright. Não alterar a versão.
+A prova de tipos usa `npm run typecheck`. A prova de navegador cobre a geometria: altura e alinhamento em 1272×649 nos dois temas e três idiomas, e largura sem rolagem em 390 px. Executar build antes da prova Playwright; usar `flock` somente ao redor do comando Playwright. Não alterar a versão.
 
 ## Validation Card
 ```yaml
 success_criteria:
   - id: eval_1
-    description: "TypeScript via npm run typecheck; delegar tests/unit/inicio-cabe-com-vagas.spec.ts para provar tipos e unidade da medição de layout sem navegador"
+    description: "Verificação de tipos com npm run typecheck"
     runnable: bash
     check_type: deterministic
-    verifies: [B-1, B-2]
+    verifies: []
     terminal: false
     expected_duration_sec: 20
   - id: eval_2
