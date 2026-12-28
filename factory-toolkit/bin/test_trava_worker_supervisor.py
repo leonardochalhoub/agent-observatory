@@ -78,8 +78,8 @@ class Bot(unittest.TestCase):
         self.bot.mkdir(parents=True)
         self.excecoes = self.d / "excecoes.jsonl"
 
-    def recusa(self, spec, cwd=None, prefixo="", flag="--spec", pastas=()):
-        command = f"{prefixo}orca orchestration worker-start --agent claude --model sonnet --effort medium {flag} {shlex.quote(spec)}"
+    def recusa(self, spec, cwd=None, prefixo="", flag="--spec", pastas=(), orca="orca", fim="", modelo="sonnet"):
+        command = f"{prefixo}{orca} orchestration worker-start --agent claude --model {modelo} --effort medium {flag} {shlex.quote(spec)}{fim}"
         event = {"tool_name": "Bash", "tool_input": {"command": command}, "cwd": str(cwd or self.bot), "session_id": "s"}
         result = subprocess.run(
             [sys.executable, "-I", str(HOOK), *pastas], input=json.dumps(event), text=True, capture_output=True,
@@ -105,6 +105,17 @@ class Bot(unittest.TestCase):
 
     def test_supervisor_com_worker(self):
         self.assertIsNone(self.recusa(WORKER, cwd=self.d))
+
+    def test_formas_que_os_bots_escrevem(self):
+        formas = ('"${ORCA_CLI_COMMAND:-orca}"', "${ORCA_CLI_COMMAND:-orca}", "$O", '"$O"', "orca-ide", "'orca'",
+                  "O=orca; $O", "O=orca\n$O", "X=1 $O", "cd . && $O", "timeout 60 $O", "R=$($O")
+        for forma in formas:
+            with self.subTest(forma=forma):
+                fim = ")" if forma.startswith("R=$(") else ""
+                self.assertIn("Bot não abre WORKER", self.recusa(WORKER, orca=forma, fim=fim) or "")
+                self.assertIsNone(self.recusa(SUPERVISOR, orca=forma, fim=fim))
+                self.assertIsNone(self.recusa(WORKER, cwd=self.d, orca=forma, fim=fim))
+                self.assertIn("modelo não permitido", self.recusa(WORKER, cwd=self.d, orca=forma, fim=fim, modelo="opus") or "")
 
     def test_excecao_do_dono_fica_no_registro(self):
         self.assertIsNone(self.recusa(WORKER, prefixo="EXCECAO_DO_DONO='abre direto' "))

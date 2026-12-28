@@ -35,16 +35,16 @@ def resposta(motivo: str) -> dict:
     }
 
 
-def segmentos(command: str) -> list[list[str]]:
-    lexer = shlex.shlex(command, posix=True, punctuation_chars=";&|")
+def partes(command: str) -> list[list[str]]:
+    """Comandos separados por ; & | ou quebra de linha fora de aspas; dentro da spec ela fica."""
+    lexer = shlex.shlex(command.replace("\\\n", " "), posix=True, punctuation_chars=";&|\n")
+    lexer.whitespace = " \t\r"
     lexer.whitespace_split = True
-    lexer.commenters = "#"
-    tokens = list(lexer)
+    lexer.commenters = ""
     result: list[list[str]] = [[]]
-    for token in tokens:
-        if token and all(char in ";&|" for char in token):
-            if result[-1]:
-                result.append([])
+    for token in lexer:
+        if token and all(char in ";&|\n" for char in token):
+            result.append([])
         else:
             result[-1].append(token)
     return [part for part in result if part]
@@ -96,13 +96,15 @@ def specialist_is_known(spec: str | None) -> bool:
 
 
 def worker_start(tokens: list[str]) -> bool:
-    args = command_head(tokens)
-    if len(args) < 3:
+    """`orchestration worker-start` chamado por orca, orca-ide ou variável ($O, "${ORCA_CLI_COMMAND:-orca}")."""
+    if not tokens:
         return False
-    return (
-        Path(args[0]).name in {"orca", "orca-ide"}
-        and args[1:3] == ["orchestration", "worker-start"]
-    )
+    # `R=$(orca ...)` e `(orca ...)`: a abertura não esconde o comando.
+    primeiro = re.sub(r"^(?:[A-Za-z_]\w*=)?(?:\$\(|\(|`)+", "", tokens[0])
+    args = sem_envelope([primeiro, *tokens[1:]])
+    if len(args) < 3 or args[1:3] != ["orchestration", "worker-start"]:
+        return False
+    return args[0].startswith("$") or Path(args[0]).name in {"orca", "orca-ide"}
 
 
 def claude_command(tokens: list[str]) -> bool:
@@ -270,23 +272,13 @@ def bot_abre_worker(event: dict) -> str | None:
     if not isinstance(cwd, str) or not dentro_das_pastas(event, [str(bots)]) or Path(cwd).resolve() == bots.resolve():
         return None
     try:
-        # Quebra de linha fora de aspas também separa comandos; dentro da spec ela fica.
-        lexer = shlex.shlex(command.replace("\\\n", " "), posix=True, punctuation_chars=";&|\n")
-        lexer.whitespace = " \t\r"
-        lexer.whitespace_split = True
-        lexer.commenters = ""
-        tokens = [*lexer, ";"]
+        comandos = partes(command)
     except ValueError:
         return RECUSA_BOT
-    parte: list[str] = []
-    for token in tokens:
-        if not (token and all(char in ";&|\n" for char in token)):
-            parte.append(token)
+    for atual in comandos:
+        if not worker_start(atual) or {"--help", "-h"} & set(atual):
             continue
-        args, atual, parte = sem_envelope(parte), parte, []
-        if not worker_start(args) or {"--help", "-h"} & set(args):
-            continue
-        if spec_role(spec_from_tokens(args, cwd)) not in {None, "worker"}:
+        if spec_role(spec_from_tokens(atual, cwd)) not in {None, "worker"}:
             continue
         fala = next((t.split("=", 1)[1].strip() for t in atual if t.startswith("EXCECAO_DO_DONO=")), "")
         if not (fala and registra_excecao(event, fala)):
@@ -344,7 +336,7 @@ def checa(event: dict) -> str | None:
     if roda_suite(command) and sessao_de_supervisor(event):
         return RECUSA_SUPERVISOR
     try:
-        parts = segmentos(command)
+        parts = partes(command)
     except ValueError:
         return None
     for tokens in parts:

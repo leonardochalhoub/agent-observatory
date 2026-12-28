@@ -2,9 +2,13 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.13 — Revisão dos Mestres
+
+Versão atual. kit na Factory 2.11.2: a trava de worker reconhece o orca chamado por variável
+
 ## 0.7.12 — Revisão dos Mestres
 
-Versão atual. kit recopiado da Factory 2.11.1: travas novas de supervisor e de bot, escada de modelos atualizada
+kit recopiado da Factory 2.11.1: travas novas de supervisor e de bot, escada de modelos atualizada
 
 ## 0.7.11 — Revisão dos Mestres
 
