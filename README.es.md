@@ -423,7 +423,7 @@ La factory sigue este flujo:
 
 _Basado en el material de Luan Moreno._
 
-**<!-- horas -->967,79<!-- /horas --> horas** de trabajo de los agentes, hasta la versión <!-- versao -->0.7.1<!-- /versao --> (<!-- data -->27/12/2026<!-- /data -->).
+**<!-- horas -->983,38<!-- /horas --> horas** de trabajo de los agentes, hasta la versión <!-- versao -->0.7.2<!-- /versao --> (<!-- data -->28/12/2026<!-- /data -->).
 
 La cuenta: suma el trabajo de cada agente de esta factory, que es el tiempo de los tramos con señal de uso; una espera de más de 10 min sin señal queda fuera. Los agentes que trabajaron a la vez cuentan cada uno, por eso el total supera las horas del reloj. Quien decide si un agente es de esta factory es la misma regla de la pestaña Factories (primero vale la de quien lo llamó; si no la hay, la del repositorio). No son horas de personas. Se actualiza solo con cada versión nueva (`npm run horas`).
 
@@ -452,7 +452,7 @@ npm ci
 npm run dev
 ```
 
-El paquete incluye licencia MIT para contenido propio, 120/120 lecciones y 444 de 522 agentes; se excluyeron 78 durante la curación. La procedencia y las licencias de terceros están en `factory-toolkit/ORIGEM.md` y `LICENCAS-DE-TERCEIROS.md`. Task-spec 3.8.0 está incluido en `factory-toolkit/engines/task-spec/3.8.0/`; el ejecutable está en `bin/taskspec`. El inventario de agentes está en `factory-toolkit/agentes/INVENTARIO.md`; CVG se incluye como snapshot versionado. Bash, Python 3, Git y ShellCheck son herramientas explícitas del flujo. Esta Factory es un prototipo: las lecciones vienen de demandas específicas y se ajustaron durante las ejecuciones. A veces el SUPERVISOR trabajó sin especialista. Ejemplo explícitamente ficticio: coste estimado de US$ 9,87 frente a resultado real inventado de US$ 12,34; ningún valor es un dato medido del proyecto.
+El paquete incluye licencia MIT para contenido propio, 122/122 lecciones y 444 de 522 agentes; se excluyeron 78 durante la curación. La procedencia y las licencias de terceros están en `factory-toolkit/ORIGEM.md` y `LICENCAS-DE-TERCEIROS.md`. Task-spec 3.8.0 está incluido en `factory-toolkit/engines/task-spec/3.8.0/`; el ejecutable está en `bin/taskspec`. El inventario de agentes está en `factory-toolkit/agentes/INVENTARIO.md`; CVG se incluye como snapshot versionado. Bash, Python 3, Git y ShellCheck son herramientas explícitas del flujo. Esta Factory es un prototipo: las lecciones vienen de demandas específicas y se ajustaron durante las ejecuciones. A veces el SUPERVISOR trabajó sin especialista. Ejemplo explícitamente ficticio: coste estimado de US$ 9,87 frente a resultado real inventado de US$ 12,34; ningún valor es un dato medido del proyecto.
 
 ## Kit público de Factory
 

@@ -439,10 +439,10 @@ describe("tokenomics: casos de borda da lib", () => {
     expect(lib.avisos(lib.calc(d as any, cfgLib, filtro()) as any)).toEqual([]);
   });
 
-  test("TK-12 config pública: as chaves, e o arquivo é o mesmo da fixture (fotos ficam de fora: o pacote público pode não ter foto, ver tokenomics-historia)", () => {
+  test("TK-12 config pública: as chaves (inclui as fotos com autor, licença e página), e o arquivo é o mesmo da fixture", () => {
     const cfg = JSON.parse(readFileSync(FIX("../../config/tokenomics.json"), "utf8")) as Record<string, unknown>;
     expect(Object.keys(cfg).sort()).toEqual(["cambio", "codigo", "equipe", "fontes", "fotos", "lado"]);
-    expect({ ...cfg, fotos: undefined }).toEqual({ ...CFG, fotos: undefined });
+    expect(cfg).toEqual(CFG);
     expect((cfg.equipe as any).papeis.map((p: any) => p.id)).toEqual(["lider", "pleno", "junior", "gerente", "analista"]);
   });
 });

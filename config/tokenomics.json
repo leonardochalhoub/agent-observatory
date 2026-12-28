@@ -54,7 +54,23 @@
       "trecho": "a 26.08% increase (SE: 10.3%) in completed tasks among developers using the AI tool"
     }
   ],
-  "fotos": {},
+  "fotos": {
+    "ceu": {
+      "autor": "Bernard Spragg. NZ from Christchurch, New Zealand",
+      "licenca": "CC0",
+      "pagina": "https://commons.wikimedia.org/wiki/File:Mount_John_University_Observatory_(9618676129).jpg"
+    },
+    "via": {
+      "autor": "gjdonatiello",
+      "licenca": "CC0",
+      "pagina": "https://commons.wikimedia.org/wiki/File:Milky_Way_in_Cygnus_2025_-_54657597165.jpg"
+    },
+    "esteira": {
+      "autor": "falco",
+      "licenca": "CC0",
+      "pagina": "https://commons.wikimedia.org/wiki/File:Conveyor_system_in_a_factory.jpg"
+    }
+  },
   "codigo": {
     "de": "Pessoas-mês, expoentes e escala: COCOMO II (1997), equações 1 e 12 e Apêndice D. O fator 0,7 é hipótese nossa, sem fonte. E é o produto dos seis pesos de experiência 'alto' (0,83 × 0,87 × 0,89 × 0,88 × 0,91 × 0,86 = 0,4426), arredondado a 0,443. B = 1,01 + 0,01 × 14,30, a soma dos cinco pesos médios.",
     "pessoasMes": 2.45,

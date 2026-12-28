@@ -423,7 +423,7 @@ The factory follows this flow:
 
 _Based on material by Luan Moreno._
 
-**<!-- horas -->967.79<!-- /horas --> hours** of agent work, up to version <!-- versao -->0.7.1<!-- /versao --> (<!-- data -->2026-12-27<!-- /data -->).
+**<!-- horas -->983.38<!-- /horas --> hours** of agent work, up to version <!-- versao -->0.7.2<!-- /versao --> (<!-- data -->2026-12-28<!-- /data -->).
 
 How it is counted: the work of each agent of this factory, that is, the stretches with a usage signal, all added up; a wait of more than 10 min with no signal is left out. Agents that ran together each count, so the total is higher than the hours on the clock. The rule that decides whether an agent belongs to this factory is the same as in the Factories tab (the caller's factory comes first; without it, the repository's). These are not people's hours. It updates on its own with each new version (`npm run horas`).
 
@@ -452,7 +452,7 @@ npm ci
 npm run dev
 ```
 
-The package includes an MIT license for original content, 120/120 lessons and 444 of 522 agents; 78 were excluded during curation. Provenance and third-party licenses are in `factory-toolkit/ORIGEM.md` and `LICENCAS-DE-TERCEIROS.md`. Task-spec 3.8.0 is bundled at `factory-toolkit/engines/task-spec/3.8.0/`; its executable is `bin/taskspec`. The agent inventory is `factory-toolkit/agentes/INVENTARIO.md`; CVG is included as a versioned snapshot. Bash, Python 3, Git and ShellCheck are explicit workflow tools. This Factory is a prototype: lessons came from specific requests and were refined during runs. Sometimes the SUPERVISOR worked without a specialist. Fictional example only: estimated cost US$ 9.87 versus fictional actual result US$ 12.34; neither number is measured project data.
+The package includes an MIT license for original content, 122/122 lessons and 444 of 522 agents; 78 were excluded during curation. Provenance and third-party licenses are in `factory-toolkit/ORIGEM.md` and `LICENCAS-DE-TERCEIROS.md`. Task-spec 3.8.0 is bundled at `factory-toolkit/engines/task-spec/3.8.0/`; its executable is `bin/taskspec`. The agent inventory is `factory-toolkit/agentes/INVENTARIO.md`; CVG is included as a versioned snapshot. Bash, Python 3, Git and ShellCheck are explicit workflow tools. This Factory is a prototype: lessons came from specific requests and were refined during runs. Sometimes the SUPERVISOR worked without a specialist. Fictional example only: estimated cost US$ 9.87 versus fictional actual result US$ 12.34; neither number is measured project data.
 
 ## Public Factory toolkit
 
