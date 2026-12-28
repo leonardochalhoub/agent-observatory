@@ -423,7 +423,7 @@ A factory segue este fluxo:
 
 _Baseado no material de Luan Moreno._
 
-**<!-- horas -->1.113,12<!-- /horas --> horas** de trabalho dos agentes, até a versão <!-- versao -->0.7.6<!-- /versao --> (<!-- data -->28/12/2026<!-- /data -->).
+**<!-- horas -->1.113,12<!-- /horas --> horas** de trabalho dos agentes, até a versão <!-- versao -->0.7.7<!-- /versao --> (<!-- data -->28/12/2026<!-- /data -->).
 
 A conta: soma o trabalho de cada agente desta factory, que é o tempo dos trechos com sinal de uso; uma espera de mais de 10 min sem sinal fica de fora. Agentes que rodaram juntos contam cada um, por isso o total passa das horas do relógio. Quem decide se o agente é desta factory é a mesma regra da aba Factories (a de quem chamou vale primeiro; sem ela, a do repositório). Não são horas de pessoas. Atualiza sozinho a cada versão nova (`npm run horas`).
 
@@ -466,6 +466,6 @@ bash factory-toolkit/instala.sh
 HOME="$(mktemp -d)" bash factory-toolkit/instala.sh
 ```
 
-O que esta instalação não prova: bots, fila, automações, Teste Simples e uma tarefa de exemplo com agentes reais. O Converge vai no kit (`.agents` aponta para `ferramentas/cvg`): `cvg version` e `cvg init` rodaram numa pasta pessoal vazia; `cvg loop` e `cvg bind` não foram provados.
+O que esta instalação não prova: bots, fila, automações, Teste Simples e uma tarefa de exemplo com agentes reais. O kit leva em `.agents` o Converge que a Factory usa (o instalador mostra o `CVG_HOME`) e o índice dos 444 agentes públicos. Numa pasta pessoal vazia, `cvg init`, `cvg loop --help` e cinco suítes de teste do motor passaram; um `cvg bind` ou `cvg loop` de verdade não foi provado.
 
 Motores e licenças: `factory-toolkit/engines/`. Templates: `factory-toolkit/templates/`. Proveniência: `factory-toolkit/ORIGEM.md`.

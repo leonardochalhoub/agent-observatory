@@ -423,7 +423,7 @@ The factory follows this flow:
 
 _Based on material by Luan Moreno._
 
-**<!-- horas -->1,113.12<!-- /horas --> hours** of agent work, up to version <!-- versao -->0.7.6<!-- /versao --> (<!-- data -->2026-12-28<!-- /data -->).
+**<!-- horas -->1,113.12<!-- /horas --> hours** of agent work, up to version <!-- versao -->0.7.7<!-- /versao --> (<!-- data -->2026-12-28<!-- /data -->).
 
 How it is counted: the work of each agent of this factory, that is, the stretches with a usage signal, all added up; a wait of more than 10 min with no signal is left out. Agents that ran together each count, so the total is higher than the hours on the clock. The rule that decides whether an agent belongs to this factory is the same as in the Factories tab (the caller's factory comes first; without it, the repository's). These are not people's hours. It updates on its own with each new version (`npm run horas`).
 
@@ -466,6 +466,6 @@ bash factory-toolkit/instala.sh
 HOME="$(mktemp -d)" bash factory-toolkit/instala.sh
 ```
 
-Not proven by this install: bots, the queue, automations, Teste Simples and an example task run by real agents. Converge ships in the kit (`.agents` points to `ferramentas/cvg`): `cvg version` and `cvg init` ran in an empty home; `cvg loop` and `cvg bind` are not proven.
+Not proven by this install: bots, the queue, automations, Teste Simples and an example task run by real agents. The kit ships the Factory's own Converge in `.agents` (the installer prints `CVG_HOME`) and the index of the 444 public agents. In an empty home, `cvg init`, `cvg loop --help` and five engine test suites passed; a real `cvg bind` or `cvg loop` run is not proven.
 
 Engines and licenses: `factory-toolkit/engines/`. Templates: `factory-toolkit/templates/`. Provenance: `factory-toolkit/ORIGEM.md`.

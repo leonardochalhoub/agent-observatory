@@ -32,6 +32,9 @@ guarda() {
   mv "$1" "$COPIA/$2"
 }
 
+# .agents que é link (instalação antiga apontava para ferramentas/cvg): guarda antes, para não escrever através dele.
+if [ -L "$DESTINO/.agents" ]; then guarda "$DESTINO/.agents" kit/.agents; fi
+
 # Copia arquivo por arquivo: o que só existe no destino fica como está.
 while IFS= read -r -d '' origem; do
   rel="${origem#"$KIT"/}"
@@ -74,10 +77,6 @@ if [ -f "$TASKSPEC" ]; then
     chmod +x "$lancador"
   fi
 fi
-# folha.py e cvg procuram o Converge em .agents/: aponta para o que veio no kit (se não houver um .agents próprio).
-if [ -d "$DESTINO/ferramentas/cvg/skills" ] && [ ! -e "$DESTINO/.agents" ]; then
-  ln -s ferramentas/cvg "$DESTINO/.agents"
-fi
 if [ -f "$DESTINO/ferramentas/cvg/bin/cvg" ]; then
   liga "$DESTINO/ferramentas/cvg/bin/cvg" "$HOME/.local/bin/cvg"
 fi
@@ -85,8 +84,5 @@ fi
 echo "Factory instalada em $DESTINO"
 if [ -d "$COPIA" ]; then echo "o que foi trocado está em $COPIA"; fi
 echo "no seu shell: export FABRICA_PY=$PY PATH=\"\$HOME/.local/bin:\$PATH\""
-if [ -f "$DESTINO/.agents/skills/idea-to-brd/SKILL.md" ]; then
-  echo "                export CVG_HOME=$DESTINO/.agents"
-else
-  echo "aviso: o kit não traz as skills do Converge (.agents/); cvg loop e cvg bind precisam de um CVG_HOME seu."
-fi
+# folha.py e cvg procuram o Converge em .agents/, que vem no kit.
+echo "                export CVG_HOME=$DESTINO/.agents"

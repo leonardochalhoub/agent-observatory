@@ -13,6 +13,7 @@ As skills próprias foram redigidas para este pacote e apontam para os princípi
 - As lições em `skills/factory-licoes/licoes/` são as versões públicas limpas; as lições privadas não são copiadas.
 - A skill e o roteador públicos foram mantidos; as versões completas estão em `skills/factory/references/fluxo-completo.md` e `templates/AGENTS-factory.md`.
 - [Converge](https://github.com/leonardochalhoub/converge) (MIT) inteiro em `ferramentas/cvg/`, sem as imagens acima de 200 KB; URL e SHA em `ferramentas/cvg/ORIGEM.md`.
-- `agentes/` e `engines/` não mudaram.
+- `.agents/` é o Converge que o motor usa (com os ajustes da Factory), copiado pelo mesmo script e com a mesma limpeza; `ferramentas/cvg/` segue sendo o Converge público.
+- `agentes/indice.jsonl` lista só as 444 definições públicas de `agentes/def/`; `engines/` não mudou.
 - Configuração: `FABRICA_PY` (padrão `python3`), `CVG_HOME`, `FABRICA_BOTS` (nomes de bots separados por vírgula).
 - E-mails de autores de terceiros (Converge e Task-Spec) e segredos de mentira dos testes foram trocados por exemplos; os arquivos LICENSE ficam intactos.

@@ -14,13 +14,26 @@ F=$1 C=$2 TROCAS=$3 PADROES=$4 D=${5:-factory-toolkit}
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 
-for p in bin skills templates tipos config evaluator ferramentas; do mkdir -p "$TMP/$p"; cp -R "$F/$p/." "$TMP/$p/"; done
+for p in .agents bin skills templates tipos config evaluator ferramentas; do mkdir -p "$TMP/$p"; cp -R "$F/$p/." "$TMP/$p/"; done
 find "$TMP" -type d -name licoes -prune -exec rm -rf {} +   # só na cópia temporária
 mv "$TMP/skills/factory/SKILL.md" "$TMP/skills/factory/references/fluxo-completo.md"
 mv "$TMP/templates/AGENTS.md" "$TMP/templates/AGENTS-factory.md"
 rm "$TMP/skills/factory-licoes/SKILL.md"                     # é o índice das lições privadas
 # lições privadas citadas por número passam a apontar para o índice público
 sed -i 's#licoes/[0-9]\{3\}-[a-z0-9-]*\.md#licoes/README.md#g' "$TMP/skills/factory/references/fluxo-completo.md"
+
+# Índice dos especialistas: sem ele nenhum worker nasce. Entram só as definições públicas que o destino já traz.
+mkdir -p "$TMP/agentes"
+python3 -I - "$F/agentes/indice.jsonl" "$D/agentes/def" > "$TMP/agentes/indice.jsonl" <<'PY'
+import json, os, sys
+publicas = {"agentspec", "claude-code-best-practice", "claude-official", "understand-anything", "voltagent", "wshobson"}
+for linha in open(sys.argv[1], encoding="utf-8"):
+    e = json.loads(linha)
+    if e["fonte"] in publicas and os.path.isfile(os.path.join(sys.argv[2], e["arquivo"].removeprefix("def/"))):
+        for campo in ("tambem_em", "versoes"):  # também citam fontes; só as públicas ficam
+            e[campo] = [v for v in e.get(campo, []) if any(f in json.dumps(v) for f in publicas) and "repo-" not in json.dumps(v)]
+        print(json.dumps(e, ensure_ascii=False))
+PY
 
 # o .gitignore do repositório esconde data/; esta pasta do Converge entra
 printf '\n!apps/cockpit/src/data/\n' > "$TMP/.cvg-ignore"

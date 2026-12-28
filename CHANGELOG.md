@@ -2,9 +2,13 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.7 — Revisão dos Mestres
+
+Versão atual. O kit leva o Converge que a Factory usa (factory-toolkit/.agents) e o índice dos 444 especialistas públicos; o instala.sh instala e aponta o CVG_HOME.
+
 ## 0.7.6 — Revisão dos Mestres
 
-Versão atual. Kit da Factory ganha instalação por um comando (factory-toolkit/instala.sh), explicada nos três README.
+Kit da Factory ganha instalação por um comando (factory-toolkit/instala.sh), explicada nos três README.
 
 ## 0.7.5 — Revisão dos Mestres
 
