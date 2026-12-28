@@ -58,8 +58,8 @@ tests:
     - tests/fixtures/idioma/detalhe.arquivos
 signed_off: true
 signed_off_by: supervisor:Davi
-signed_off_at: 2026-12-28T09:19:33Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:dffd165564697c0986e4c4522f2d1380ff7d2d5259f18416e96f32cfa11c7e27
+signed_off_at: 2026-12-28T09:31:14Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:547e863202143774a26a872c75f1e093081f43003522379fc8a0a2b279f7e325
 ---
 Papel: worker Lina | especialista-telas.
 
