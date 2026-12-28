@@ -346,7 +346,7 @@ function linhaDaEtapa(e: EtapaResumo): string {
   const numero = (t: string) => `<td class="num">${escapa(t)}</td>`;
   const celulas = [
     `<th scope="row">${escapa(ROTULO[e.id])}</th>`,
-    texto(e.estado),
+    `<td class="estado-etapa">${escapa(e.estado)}</td>`,
     `<td class="quando">${e.em === null ? SEM_REGISTRO : escapa(e.em)}</td>`,
     numero(e.ms === null ? SEM_REGISTRO : String(e.ms)),
     a ? texto(`${a.papel} · ${a.especialista}`) : lacuna,
@@ -394,7 +394,7 @@ const ESTILO = `
 @media (prefers-color-scheme: dark) { :root { --fundo: #161615; --cartao: #1f1e1c; --texto: #efeee9; --suave: #b3afa4; --borda: #3d3b36; --destaque: #8cc4ea; --falha: #ff9b9b; } }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--fundo); color: var(--texto); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
-main { display: grid; gap: 24px; max-width: 1200px; margin: 0 auto; padding: 24px 16px 40px; overflow-wrap: anywhere; }
+main { display: grid; gap: 24px; max-width: 1320px; margin: 0 auto; padding: 24px 16px 40px; overflow-wrap: anywhere; }
 h1 { margin: 0; font-size: 1.25rem; font-weight: 650; }
 h2 { margin: 0 0 8px; font-size: 1.125rem; }
 p { margin: 0; }
@@ -413,6 +413,9 @@ th, td { padding: 10px 12px; border-bottom: 1px solid var(--borda); text-align: 
 thead th { font-size: .8125rem; font-weight: 600; color: var(--suave); white-space: nowrap; }
 tbody th { font-weight: 600; white-space: nowrap; }
 .num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* horário e estado numa linha só: sem quebra, o horário um pouco menor (cabe nos 390 px com a coluna de rótulo) */
+td.quando, td.estado-etapa { white-space: nowrap; }
+td.quando { font-size: .75rem; }
 .registro { font-size: .8125rem; color: var(--suave); }
 .sobre { display: grid; gap: 8px; padding: 20px 24px; background: var(--cartao); border: 1px solid var(--borda); border-radius: 16px; }
 .sobre code { font-size: .9em; }
@@ -457,7 +460,7 @@ export function htmlDoGiro(giro: GiroResumo): string {
   const medido = (texto: string | null) => (texto === null ? SEM_REGISTRO : `${escapa(texto)}${parcial}`);
   const soma = somaDosAgentes(giro);
   const rotuloTotal = concluiu ? "Total" : "Total (parcial)";
-  const total = `<tr class="total"><th scope="row">${rotuloTotal}</th><td>${escapa(ESTADO_TEXTO[giro.estado])}</td><td class="vazio"></td><td class="num">${giro.totalMs}</td><td class="vazio"></td><td class="vazio"></td><td class="num">${valor(soma.chamadas)}</td><td>${valor(soma.tokens)}</td><td class="num">${giro.totalUsd === null ? SEM_REGISTRO : giro.totalUsd.toFixed(6)}</td><td class="vazio"></td></tr>`;
+  const total = `<tr class="total"><th scope="row">${rotuloTotal}</th><td class="estado-etapa">${escapa(ESTADO_TEXTO[giro.estado])}</td><td class="vazio"></td><td class="num">${giro.totalMs}</td><td class="vazio"></td><td class="vazio"></td><td class="num">${valor(soma.chamadas)}</td><td>${valor(soma.tokens)}</td><td class="num">${giro.totalUsd === null ? SEM_REGISTRO : giro.totalUsd.toFixed(6)}</td><td class="vazio"></td></tr>`;
   const numeros = [
     ["Tempo total", medido(`${giro.totalMs} ms`)],
     ["Custo total", medido(giro.totalUsd === null ? null : `US$ ${giro.totalUsd.toFixed(6)}`)],
