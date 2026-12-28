@@ -1,0 +1,253 @@
+// Um banco e um vigia por processo. No globalThis porque instrumentation e cada rota são empacotados à parte.
+import { loadConfig, type Config } from "./config";
+import { openDb, type Db } from "./db";
+import { donasDe } from "./factories";
+import { aquece, BASE, criaProntas, type Corpo, type Prontas, type Pronta } from "./prontas";
+import { caminhoDoArquivo, gravaArquivo, leArquivo, versaoDoBuild } from "./respostas-arquivo";
+import { Worker } from "node:worker_threads";
+
+type Listener = (runIds: number[]) => void;
+interface Runtime {
+  db: Db;
+  config: Config;
+  listeners: Set<Listener>;
+  /** só no processo do servidor: dentro da linha à parte não há (ver `aquiMesmo`) */
+  prontas?: Prontas;
+  /** as da aba Desempenho e a tabela da lista de Traces, com fila e linha próprias */
+  naHora?: Prontas;
+}
+
+const store = globalThis as typeof globalThis & { observatory?: Runtime };
+
+/** As contas aquecidas ao ligar, nesta ordem. A tabela de Traces e as de DA_HORA têm a fila da hora. */
+const DESEMPENHO = "/api/desempenho";
+const AGILE = "/api/agile";
+const AGILE_TRABALHO = "/api/agile/trabalho";
+/** A página de uma tarefa não depende do número: toda `?tarefa=<n>` válida usa esta mesma resposta pronta. */
+export const PAGINA_DA_TAREFA = `${AGILE}?tarefa=0`;
+const CAMADAS = "/api/tokenomics/camadas";
+const DA_HORA = [DESEMPENHO, AGILE, AGILE_TRABALHO, CAMADAS];
+const TRACES = "/interno/traces";
+const OITO = [
+  "/api/dashboard?periodo=semana",
+  TRACES,
+  "/api/quadro?periodo=semana",
+  "/api/finops?period=mes",
+  "/api/runs?limit=50",
+  "/api/factories?periodo=mes",
+  `${DESEMPENHO}?periodo=mes`,
+  AGILE,
+  AGILE_TRABALHO,
+  "/api/tokenomics",
+  PAGINA_DA_TAREFA,
+];
+
+/**
+ * Os endereços da tela das camadas: o nível `tudo` dos três períodos e, em `semana` e `mes`, o de cada factory, na ordem dada.
+ * `periodo` vem antes de `camada` e não há `factory`: é a forma que a tela pede (src/components/tokenomics/camadas.tsx).
+ */
+export function urlsDeCamadas(ids: string[]): string[] {
+  const endereco = (periodo: string, camada: string) => `${CAMADAS}?periodo=${periodo}&camada=${camada}`;
+  const urls = [
+    ...["dia", "semana", "mes"].map((periodo) => endereco(periodo, "tudo")),
+    ...ids.flatMap((id) => ["semana", "mes"].map((periodo) => endereco(periodo, `f${id}`))),
+  ];
+  return [...new Set(urls)];
+}
+
+/** A fila que `aquece` usa para um endereço: a da hora (Traces e as de DA_HORA) ou a normal. */
+const ehDaHora = (alvo: string): boolean => alvo === TRACES || DA_HORA.some((p) => alvo.startsWith(p));
+
+/**
+ * As duas filas. Cada resposta 200 guardada regrava o arquivo ao lado do banco com as respostas das duas;
+ * `gravou()` diz se a última gravação deu certo.
+ */
+function criaFilas(dbPath: string, avisa: () => void) {
+  const caminho = caminhoDoArquivo(dbPath);
+  const versao = versaoDoBuild(process.cwd());
+  let gravado = false;
+  const grava = () => {
+    gravado = gravaArquivo(caminho, versao, [...prontas.guardadas(), ...naHora.guardadas()]);
+  };
+  const prontas = criaProntas(linhaPesada(dbPath), avisa, Date.now, false, grava);
+  const naHora = criaProntas(linhaPesada(dbPath), avisa, Date.now, true, grava);
+  return { caminho, versao, prontas, naHora, gravou: () => gravado };
+}
+
+/**
+ * A volta antes da troca (`OBS_SO_CONTAS=1`): sem ingestão, vigia nem `aquece`. Pede uma conta nova para cada endereço, uma por vez,
+ * na fila que `aquece` usaria; a conta que falha é pulada. Sai com 0 se alguma saiu e a última gravação deu certo; senão, com 1.
+ */
+async function voltaDasContas(alvos: string[], filaDo: (alvo: string) => Prontas, gravou: () => boolean): Promise<void> {
+  let saiu = 0;
+  for (const alvo of alvos) {
+    try {
+      if ((await filaDo(alvo).atualiza(BASE + alvo)).status === 200) saiu++;
+    } catch {
+      // a conta que falha é pulada; sem o erro: pode citar caminho ou conteúdo
+    }
+  }
+  process.exit(saiu > 0 && gravou() ? 0 : 1);
+}
+
+export function runtime(): Runtime {
+  if (!store.observatory) {
+    const volta = process.env.OBS_SO_CONTAS === "1";
+    const dbPath = process.env.OBS_DB || "data/obs.db";
+    let config: Config;
+    let db: Db;
+    try {
+      config = loadConfig();
+      db = openDb(dbPath, { readOnly: volta });
+    } catch (e) {
+      if (!volta) throw e;
+      // a volta sem banco sai com 1; sem o erro: pode citar caminho
+      process.exit(1);
+    }
+    const listeners = new Set<Listener>();
+    const avisa = () => listeners.forEach((l) => l([]));
+    const { caminho, versao, prontas, naHora, gravou } = criaFilas(dbPath, avisa);
+    store.observatory = { db, config, listeners, prontas, naHora };
+    // as camadas vêm depois das dez de OITO; `donasDe` roda uma vez, ao ligar. Se ele lançar, sobe só com OITO
+    let camadas: string[] = [];
+    try {
+      camadas = urlsDeCamadas(donasDe(db).declaradas.map((d) => d.id));
+    } catch {
+      // sem o erro: pode citar caminho
+      camadas = [];
+    }
+    const alvos = [...OITO, ...camadas];
+    const filaDo = (alvo: string): Prontas => (ehDaHora(alvo) ? naHora : prontas);
+    if (volta) {
+      void voltaDasContas(alvos, filaDo, gravou);
+      return store.observatory;
+    }
+    // o arquivo da mesma versão entra nas filas antes de aquecer: cada resposta vai para a fila que `aquece` usaria
+    for (const g of leArquivo(caminho, versao, Date.now())) {
+      if (g.url.startsWith(`${BASE}/`)) filaDo(g.url.slice(BASE.length)).semeia([g]);
+    }
+    let ending = false;
+    process.once("exit", () => (ending = true));
+    const start = () => {
+      const worker = new Worker(new URL("./ingest-worker.ts", import.meta.url), { workerData: { dbPath, config } });
+      worker.on("message", (ids: number[]) => {
+        // a mudança entra antes do aviso: quem pedir por causa dele já não recebe a resposta velha
+        prontas.mudou();
+        naHora.mudou();
+        listeners.forEach((l) => l(ids));
+      });
+      worker.unref();
+      let restarted = false;
+      const again = () => {
+        if (restarted || ending) return;
+        restarted = true;
+        // sem a mensagem do erro: pode citar caminho
+        console.error("ingestão parou; reiniciando");
+        setTimeout(start, 1_000).unref();
+      };
+      worker.on("error", again);
+      worker.on("exit", again);
+    };
+    start();
+    aquece(alvos.map((alvo) => ({ fila: filaDo(alvo), url: BASE + alvo })));
+  }
+  return store.observatory;
+}
+
+/** Dentro da linha à parte: só o banco. Sem respostas prontas e sem vigia, senão a linha abriria outro vigia e se chamaria em círculo. */
+export function aquiMesmo(db: Db, config: Config = loadConfig()): void {
+  store.observatory = { db, config, listeners: new Set<Listener>() };
+}
+
+// A linha à parte: um Worker que faz as contas pesadas, uma mensagem por vez, com a própria conexão do banco.
+interface Feita {
+  id: number;
+  status: number;
+  corpo: string;
+}
+/** Cada chamada é uma linha independente: a queda ou a demora de uma não chega à outra. */
+function linhaPesada(dbPath: string): (url: string) => Promise<Corpo> {
+  const aguardam = new Map<number, { ok: (c: Corpo) => void; falha: (e: unknown) => void }>();
+  let linha: Worker | undefined;
+  let seq = 0;
+
+  const criaLinha = (): Worker => {
+    const worker = new Worker(new URL("./respostas-worker.ts", import.meta.url), { workerData: { dbPath } });
+    worker.unref();
+    worker.on("message", ({ id, status, corpo }: Feita) => {
+      const quem = aguardam.get(id);
+      aguardam.delete(id);
+      quem?.ok({ status, corpo });
+    });
+    let caiu = false;
+    // se a linha sai no meio, as contas em curso falham (quem pediu faz a sua ali) e a próxima abre outra linha
+    const cai = () => {
+      if (caiu) return;
+      caiu = true;
+      if (linha === worker) linha = undefined;
+      for (const quem of aguardam.values()) quem.falha(new Error("linha das contas pesadas saiu"));
+      aguardam.clear();
+    };
+    worker.on("error", () => {
+      // sem a mensagem do erro: pode citar caminho ou conteúdo
+      console.error("linha das contas pesadas falhou; a conta segue na linha de sempre");
+      cai();
+    });
+    worker.on("exit", cai);
+    return worker;
+  };
+
+  return (url) =>
+    new Promise<Corpo>((ok, falha) => {
+      const worker = (linha ??= criaLinha());
+      const id = ++seq;
+      aguardam.set(id, { ok, falha });
+      worker.postMessage({ id, url });
+    });
+}
+
+/** A ordem ou a Revisão foi gravada: as respostas prontas ficam velhas e cada tela aberta é avisada. */
+export function avisaGravacao(): void {
+  const { prontas, naHora, listeners } = runtime();
+  prontas?.mudou();
+  naHora?.mudou();
+  listeners.forEach((l) => l([]));
+}
+
+export const now = () => new Date(process.env.OBS_NOW || Date.now());
+
+/** A resposta de hoje da rota. Erro inesperado nunca leva mensagem, que pode citar caminho ou conteúdo. */
+function responde(make: (db: Db) => unknown): Response {
+  try {
+    const body = make(runtime().db);
+    return body === undefined ? Response.json({ erro: "não encontrado" }, { status: 404 }) : Response.json(body);
+  } catch {
+    return Response.json({ erro: "falha interna" }, { status: 500 });
+  }
+}
+
+const pronta = (p: Pronta): Response =>
+  new Response(p.corpo, { status: p.status, headers: { "content-type": "application/json", "x-dados-de": new Date(p.em).toISOString() } });
+
+/**
+ * Resposta de rota. Com `pesada` (a Request da rota) e respostas prontas, a resposta é a última conta pronta, com a hora dela em `x-dados-de`;
+ * se essa via falhar, a conta é feita aqui mesmo. Sem `pesada`, a conta é feita aqui, como antes.
+ */
+export function reply(make: (db: Db) => unknown, pesada?: Request): Response | Promise<Response> {
+  if (!pesada) return responde(make);
+  const { pathname, search } = new URL(pesada.url);
+  const daHora = DA_HORA.includes(pathname);
+  const prontas = daHora ? runtime().naHora : runtime().prontas;
+  if (!prontas) return responde(make);
+  const em = Date.now();
+  return prontas.pede(BASE + pathname + search).then(pronta, () => {
+    const r = responde(make);
+    r.headers.set("x-dados-de", new Date(em).toISOString());
+    return r;
+  });
+}
+
+export const badRequest = () => Response.json({ erro: "parâmetro inválido" }, { status: 400 });
+
+/** Só dígitos; nenhum parâmetro vira caminho nem SQL. */
+export const runId = (raw: string | null) => (raw && /^\d{1,15}$/.test(raw) ? Number(raw) : null);

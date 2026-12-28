@@ -1,0 +1,12 @@
+{
+  "port": 4317,
+  "claude_projects": "~/.claude/projects",
+  "codex_roots": ["~/.codex/sessions", "~/.codex/archived_sessions"],
+  "factory_repos": [],
+  "orca_bin": "orca",
+  "default_project_filter": [],
+  "timezone": "America/Sao_Paulo",
+  "max_body_bytes": 32768,
+  "billing_override": {},
+  "avisar_bot": true
+}

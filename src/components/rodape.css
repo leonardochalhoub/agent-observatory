@@ -1,0 +1,32 @@
+/* rodapé (F33): réplica do Caixa Forte: filete em cima, fundo da página, 12/16 em cinza, 16 px em cima e embaixo. O filete vai de ponta a ponta; o texto alinha com o conteúdo das telas (.shell) */
+/* a altura dele numa linha só: a tela que preenche a janela (trace, listas) cede esse espaço. No celular as telas já rolam */
+:root { --rodape-alto: 0px; }
+@media (min-width: 768px) { :root { --rodape-alto: 49px; } }
+.rodape { flex: none; border-top: 1px solid var(--color-border); background: var(--color-canvas); color: var(--color-muted); font-size: 12px; line-height: 16px; }
+.rodape-linha { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: calc(100% - 32px); max-width: 1280px; margin: 0 auto; padding: 16px 0; }
+.rodape-lado { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
+.rodape-versao { gap: 8px; font-variant-numeric: tabular-nums; }
+.rodape-forte { color: var(--color-strong); }
+.rodape a { display: inline-flex; align-items: center; gap: 4px; color: inherit; text-decoration: none; }
+.rodape a:hover { color: var(--color-strong); }
+.rodape svg { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@media (min-width: 900px) { .rodape-linha { width: calc(100% - 48px); } }
+/* de 768 a 799 px os dois lados não cabem na linha com os vãos de sempre: eles encolhem; se o texto do idioma ainda passar, a linha quebra */
+@media (min-width: 768px) and (max-width: 799px) {
+  .rodape-linha { flex-wrap: wrap; gap: 4px; }
+  .rodape-lado { gap: 6px; }
+  .rodape-versao { gap: 4px; }
+}
+/* até 900 px a linha da versão quebra antes de passar da borda; a data e a hora não se separam */
+@media (min-width: 768px) and (max-width: 900px) {
+  .rodape-linha { flex-wrap: wrap; }
+  .rodape-versao { flex-wrap: wrap; min-width: 0; row-gap: 0; }
+  .rodape-versao time { white-space: nowrap; }
+}
+/* celular: empilha e centraliza, com alvos de 44 px */
+@media (max-width: 767px) {
+  .rodape-linha { flex-direction: column; gap: 4px; padding: 8px 0 16px; }
+  .rodape-lado { flex-wrap: wrap; justify-content: center; gap: 0 16px; }
+  .rodape-versao { gap: 0 8px; }
+  .rodape a { min-width: 44px; min-height: 44px; justify-content: center; }
+}

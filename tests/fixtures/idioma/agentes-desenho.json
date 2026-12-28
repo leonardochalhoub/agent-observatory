@@ -1,0 +1,34 @@
+{
+  "mil": [
+    "mil",
+    "K"
+  ],
+  "mi": [
+    "M",
+    "M"
+  ],
+  "bi": [
+    "MM",
+    "B"
+  ],
+  "equivalente em API": [
+    "equivalente en API",
+    "equivalent to API"
+  ],
+  "{n} chamada de modelo": [
+    "{n} llamada de modelo",
+    "{n} model call"
+  ],
+  "{n} chamadas de modelo": [
+    "{n} llamadas de modelo",
+    "{n} model calls"
+  ],
+  "+{n}": [
+    "+{n}",
+    "+{n}"
+  ],
+  "Medir por": [
+    "Medir por",
+    "Measure by"
+  ]
+}

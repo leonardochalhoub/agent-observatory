@@ -1,3 +1,442 @@
-# agent-observatory
+<p align="center">
+  <img src="docs/img/capa-neon-v1.jpg" alt="The dashboard on one screen, the work on another. Illustration in purple, pink and orange." width="720">
+</p>
 
-Painel local das arquiteturas e execuções de agentes.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/logo-escuro.svg">
+    <img src="docs/img/logo-claro.svg" alt="agent-observatory" width="360">
+  </picture>
+</p>
+
+<p align="center">
+  <img src="docs/img/bandeira-en.svg" alt="United States flag" width="28" height="20"> <strong>English</strong>
+  &nbsp;&nbsp;
+  <a href="README.pt-BR.md"><img src="docs/img/bandeira-pt.svg" alt="Brazil flag" width="28" height="20"></a> <a href="README.pt-BR.md">Português</a>
+  &nbsp;&nbsp;
+  <a href="README.es.md"><img src="docs/img/bandeira-es.svg" alt="Spain flag" width="28" height="20"></a> <a href="README.es.md">Español</a>
+</p>
+
+<p align="center">
+  <a href="#how-to-run">🚀 Run it on your computer</a><br>
+  <a href="#get-to-know-the-screens">🔍 Get to know the screens</a><br>
+  <a href="#questions">❓ Questions</a>
+</p>
+
+## What it is
+
+A dashboard that runs on your computer. It shows what your coding agents did, how long they took and what that would be worth in dollars.
+It is for people who use **Claude Code** or **Codex** and want to follow the work without opening file after file.
+
+## Project and human role
+
+This is an initial prototype, with the goal of becoming open source and helping the community advance AI engineering. It is specialized for a local database. Cloud database support is a natural candidate for suggested future work, with latency taken into account. The Factory does not run on its own: a person adjusts the task, specification and model along the way, and reviews the work.
+
+The learning behind this project draws on lessons from Luan Moreno and Rafael Rodrigues, professors at [Engenharia de Dados Academy](https://meuscursos.engenhariadedadosacademy.com.br/). This acknowledgment does not imply their review or approval of the project.
+
+![Each column is a task state. Tap the image to enlarge.](docs/img/quadro-en.png)
+
+_Each column is a task state. Tap the image to enlarge._
+
+## What you need
+
+- 🔀 **Git** (to download the project): `git --version`
+- 🟢 **Node.js 22.13 or newer** (to run the dashboard; the database uses `node:sqlite`, which comes inside Node): `node --version`
+- 📦 **npm** (to install the dependencies; it comes with Node): `npm --version`
+- 🤖 **Claude Code or Codex** (they are the sources; without their sessions, the dashboard opens empty): `claude --version` or `codex --version`
+- 🎛️ **Orca** (optional; tasks, board and links between agents): `orca --help`
+- 🐍 **python3** (optional; only for checking the numbers and the tests): `python3 --version`
+
+## How to run
+
+There are five steps. Run one command at a time.
+
+> [!WARNING]
+> **Systems:** it has been used on Linux (WSL2). The commands in `package.json` use the shell syntax of Linux and macOS. macOS has not been tested. On Windows, use WSL; the regular Windows terminal does not understand these commands.
+
+### 1. Download 📦
+
+```bash
+git clone https://github.com/leonardochalhoub/agent-observatory.git
+```
+
+**✅ What you should see**
+
+```text
+Cloning into 'agent-observatory'...
+```
+
+When it ends, the terminal goes back to normal and there is an `agent-observatory` folder.
+
+**🛠️ If you don't see it**
+
+- `git: command not found`: install Git.
+- `already exists and is not an empty directory`: you already downloaded it. Go into the folder or pick another place.
+- `Repository not found`: your account does not have access to the repository. Ask whoever maintains it to grant access, and run it again.
+
+### 2. Install 🔧
+
+```bash
+cd agent-observatory
+npm ci
+```
+
+**✅ What you should see**
+
+A line that starts with `added` and says how many packages went in. The number changes from one version to another.
+
+**🛠️ If you don't see it**
+
+- `npm: command not found`: install Node.js.
+- Network error: check your internet connection and run it again.
+- An `EBADENGINE` warning or a version error: update Node to 22.13 or newer.
+
+### 3. Read the sources 📥
+
+```bash
+npm run ingest
+```
+
+**✅ What you should see**
+
+Before the result line, two lines starting with `>` come out. That is npm repeating the command.
+
+Real output with folders that have nothing yet:
+
+```text
+arquivos: 0; linhas lidas: 0; registros novos: 0; ignoradas: 0
+```
+
+Real output with the made-up sessions that come with the tests:
+
+```text
+arquivos: 49; linhas lidas: 214; registros novos: 219; ignoradas: 2
+```
+
+Your numbers will be different. `ignoradas` are lines the dashboard did not understand; the Ingestion tab says which ones. Running it again reads only what is new.
+
+**🛠️ If you don't see it**
+
+| Message | Cause and fix |
+|---|---|
+| `ENOENT: no such file or directory, open '...'` | The configuration file was not found. Run inside the project folder or check `OBS_CONFIG` |
+| `Expected double-quoted property name in JSON at position ...` | The JSON has an error, usually an extra comma. Fix it |
+| `configuração inválida em ...: factory_repos` | The field named at the end has the wrong type. See the section Use other folders |
+| `No such built-in module: node:sqlite` | Node is too old. Update it |
+| All zeros | The folders have no sessions or the path is wrong. Check `claude_projects` and `codex_roots` in the section Use other folders |
+
+💡 **Want to see a full dashboard without using your data?** Generate the made-up sessions in a new folder and read only those. In step 5, repeat `OBS_CONFIG`, `OBS_DB` and `OBS_AGILE` in front of the command.
+
+```bash
+npx tsx tests/fixtures/make.ts /tmp/loja-aurora
+OBS_CONFIG=/tmp/loja-aurora/observatory.json OBS_DB=/tmp/loja-aurora/obs.db OBS_AGILE=/tmp/loja-aurora/agile npm run ingest
+```
+
+### 4. Build 🧱
+
+```bash
+npm run build
+```
+
+**✅ What you should see**
+
+Among other lines:
+
+```text
+▲ Next.js 16.5.1 (Turbopack)
+  Creating an optimized production build ...
+✓ Compiled successfully in 10.4s
+```
+
+The time changes. Warnings along the way (`warnings`, `deprecated`, `agentUpgrade`) are expected and there may be many. What counts is `Compiled successfully` and the list of pages at the end.
+
+**🛠️ If you don't see it**
+
+- `next: not found`: go back to step 2.
+- Out of memory or killed process: close other heavy programs and run it again.
+
+### 5. Open 🚀
+
+```bash
+npm run start
+```
+
+**✅ What you should see**
+
+```text
+▲ Next.js 16.5.1
+- Local:         http://127.0.0.1:4317
+- Network:       http://127.0.0.1:4317
+✓ Ready in 569ms
+```
+
+The time changes. Leave the terminal open and open `http://127.0.0.1:4317` in the browser. While the server is up, it keeps reading the sources on its own.
+
+The `Network` line is the same address, only from this computer. The dashboard opens on the current week. If it comes up at zero, your sessions are from before: click **Month** or **6 months**.
+
+**🛠️ If you don't see it**
+
+| What happened | Cause and fix |
+|---|---|
+| `Could not find a production build` | Step 4 is missing |
+| `Error: listen EADDRINUSE: address already in use 127.0.0.1:4317` | The port is taken. Use another one (below) |
+| The page shows `acesso recusado` | Use exactly `127.0.0.1` or `localhost`, with the right port |
+
+### Change the port and stop 🔌
+
+```bash
+PORT=4318 npm run start
+```
+
+Then open `http://127.0.0.1:4318`. To stop, go back to the server's terminal and press `Ctrl+C`.
+
+To develop without building, there is `npm run dev`, at the same address.
+
+## Use other folders 📁
+
+None of this is needed to start: the dashboard already looks in the default folders of Claude Code and Codex. When you want other folders, open the file `config/observatory.json` in your editor and change the value of the field. To leave the project file alone, make a copy and point to it with `OBS_CONFIG=path/to/file.json` in front of the commands.
+
+All accepted fields (`~` means your home folder):
+
+- `claude_projects`: Claude Code sessions. Default: `~/.claude/projects`. If it does not exist: nothing is read, no error.
+- `codex_roots`: list of Codex session folders. Default: `~/.codex/sessions` and `~/.codex/archived_sessions`. If it does not exist: nothing is read, no error.
+- `factory_repos`: list of repositories with records from a factory (`factory/`, `cvg/`, `docs/adr/`). Accepts `[]`. Default: `[]`, no folder. If it does not exist: the folder is skipped, no error.
+- `orca_bin`: Orca command. `null` turns it off. Default: `orca`. If it does not exist: reading goes on, and the Ingestion tab says that Orca is optional and was not found.
+- `orca_dados`: Orca data folder, used only to notice changes. `null` turns it off. Default: `~/.orca`. If it does not exist: no change notice, and Orca is read again every 10 seconds.
+- `nascimentos`: file that says which agent created which. `null` turns it off. Default: `~/.local/state/fabrica/nascimentos.jsonl`. If it does not exist: goes on without it.
+- `codex_state`: Codex state file, used only by `npm run reconcile`. Default: off (`null`). If it does not exist: that comparison is not made.
+- `default_project_filter`: is read and validated, but **nothing in the dashboard uses it today**. Accepts `[]`. Default: `[]`.
+- `port`: is validated, but **does not change the port**. Use `PORT` for that. Default: `4317`.
+- `timezone`: time zone of the dates. Only accepts `America/Sao_Paulo`. Default: `America/Sao_Paulo`. Any other value is an error.
+- `max_body_bytes`: maximum size of the text stored in each record. Default: `32768`.
+- `billing_override`: says whether a project is paid per use (`"api"`) or by subscription (`"subscription"`). E.g. `{ "loja-aurora": "api" }`. Default: `{}`. If it does not exist: an unknown project changes nothing.
+
+Even with `factory_repos` empty, the dashboard looks for `factory/runs.jsonl` in the repositories where you used Claude Code and, with Orca on, in Orca's repositories.
+
+## Declare your factories 🏭
+
+The Factories tab reads a `factories.yaml` file. By default it lives in `~/fabrica/factories.yaml`; the `OBS_FACTORIES` variable points to another place. Example of a made-up store:
+
+```yaml
+- id: loja-aurora
+  nome: Loja Aurora
+  resumo: Store website and inventory.
+  repos:
+    - loja-aurora-site
+    - loja-aurora-estoque
+```
+
+```bash
+OBS_FACTORIES=~/factories.yaml npm run start
+```
+
+- `id`: lowercase letters, numbers and hyphen. `nome` and `repos` are required. `resumo` is optional.
+- `repos` takes the **name** of the repository (the folder's name), not the path. A repository can belong to only one factory.
+- Without the file, the screen warns `Não encontrei o arquivo factories.yaml.` and everything goes under "No factory".
+- Above the cards, the Factory flow shows what is at each stage right now; click a stage to open its list. A stage with no source says "no data".
+
+## Queue slots 🎟️
+
+The Kanban board says how many queue slots are taken and, for each free one, since when and why. The reason comes from the text log written by the program that runs the queue (not part of this project); the dashboard only reads it.
+
+- `OBS_FILA`: path of the queue log. Default: `~/.local/state/professor/log/vaga-cheia.log`. Without the file, the reason shows as not recorded.
+- `OBS_VAGAS`: number of slots, a whole number above zero. Default: `7`.
+
+## Privacy 🔒
+
+- 👀 **Read only.** The source files are opened to read, never to change.
+- 🏠 **Only on your computer.** The server listens on `127.0.0.1`.
+- 🙅 **No account and no telemetry.** The commands also turn off Next.js telemetry.
+- 💾 **What is stored:** the `data/obs.db` database (change it with `OBS_DB`), readable only by your user. It keeps excerpts of conversations and tool calls, plus folder paths. `npm run reconcile` writes `data/reconcile.json`.
+- 🧽 **Cleanup before saving:** known keys and tokens, passwords in URLs or in `password` fields, private keys, CPF (Brazilian tax ID) and card numbers are replaced with `[REDIGIDO:...]`.
+
+The cleanup follows patterns and **is not a guarantee**. A secret in another format, a name or an email address can get through. Treat the `data/` folder as sensitive: do not send it or commit it.
+
+### Before any deploy
+
+⚠️ **Do not publish it as it is.** There is no authentication: anyone who can reach the port reads everything the dashboard shows. Listening on `127.0.0.1` and checking `Host` and `Origin` does not identify who is on the other side. Publishing requires, at the very least, authentication, an encrypted connection and a review of what the data exposes.
+
+## Tests 🧪
+
+| Command | What it proves | What it needs |
+|---|---|---|
+| `npm run typecheck` | The types check out | `npm ci` |
+| `npm test` | Calculations, reading and server | `npm ci`; some tests use `python3` |
+| `npm run e2e` | The screens in a real browser | `npm run build` and the Playwright browser |
+| `npm run reconcile` | Compares the database with a second, independent reader | `npm run ingest` first, and `python3` |
+
+To install the browser, only once:
+
+```bash
+npx playwright install chromium
+```
+
+If it does not open because a system library is missing (such as `libasound.so.2`), run `npx playwright install-deps chromium`.
+
+Real output of `npm run reconcile` with the made-up sessions:
+
+```text
+sessões: 43; divergências: 0; externas: 1 de 2; parciais ou sem dado: 0; relatório: /tmp/.../rep.json
+```
+
+With no mismatch between the two readers, the command ends successfully. That does not confirm the dollar values. `externas` are comparisons with other records, which only go to the report.
+
+## Get to know the screens
+
+### What each tab answers
+
+- 📊 **Dashboard**: what is happening now, and how did the period go? It shows the **Kanban board**, with one column for each task state.
+- 🧭 **Agile**: how are the epics, the stories and the sprints going?
+- 🏭 **Factories**: how much did each team of agents work and spend?
+  - The tab opens on **Epics**. A button switches the view: **Epics**, **Board**, **Backlog**, **Timeline**, **Reports**, **How we work**, **Calendar** and **People**.
+  - **People** keeps who does the work (name, role and optional contact) only on your computer. A story opened on the side accepts **subtasks** with name, due date, points, status and person; their points are not added to the story or the epic.
+- 📋 **Tasks**: what was asked, what state is it in and what is waiting for me?
+- 🚀 **Runs**: which agents ran and who called whom?
+- 🧵 **Traces**: what did the agent do, step by step?
+- 💰 **FinOps**: how much would this usage be worth, by model and by project?
+- 🪙 **Tokenomics**: how many hours of one person are worth the hours of your team of agents, and how much does that person spend on tokens?
+
+The three-dot button, at the end of the bar, holds the pages that do not fit in it:
+
+- ⏰ **Performance**: did each task take the estimated time? If it ran over, where and why?
+- 📥 **Ingestion**: were the files read? What was left out?
+- 👥 **Agents**: who they are, how much they work and how much they cost?
+- 🤖 **Bots**: which bots do we use, where, how, and what do they cost?
+- 🧩 **Task Types**: how long, how much and how many tests does each task type take, and what falls outside the norm?
+- 🔗 **Lineage**: where each table and column comes from, and how they connect.
+- 👁️ **Vigia**: what Vigia did, analyzed and proposed in the period, with the orders it watched, the cost of the calls and the proposals.
+- 🧪 **Simple Test**: ask a question through the current Factory flow and see the answer and timings.
+
+In the Simple Test, the **Full run** mode (the other is **Question**, the default) takes one word of 1 to 40 characters, with no spaces, through nine recorded steps: request, spec, automatic approval, plan, implementation, verification, evidence, simulated PR and simulated release. Nothing is opened or published. Two `claude-haiku-5-5` agents run without tools; time, tokens, calls and cost are measured, and what has no record shows as "no record". An HTML file is produced at the end. The history stays outside the repository, in `~/.local/state/agent-observatory/giro.jsonl`.
+
+### Inside a task and a trace
+
+**A task** opens with three tabs: **Architecture** (each agent in a card, and the lines show who called whom), **Spec** and **Conversation**. At the top is what is happening now.
+
+![Each card is an agent, with model, state and value; the lines show who called whom. Tap to enlarge.](docs/img/arquitetura-en.png)
+
+_Each card is an agent, with model, state and value; the lines show who called whom. Tap to enlarge._
+
+**Comment on a task.** Under the list in **Conversation**, the **Your comment** field keeps your note in the panel, and it is still there after a reload. With **Notify the bot** checked (it starts checked), the panel also sends the note to the bot responsible for the task through Orca. Uncheck the box to keep one comment from notifying the bot. To turn it off for good, set `avisar_bot` to `false` in `config/observatory.json`. The panel notifies at most 10 times an hour; past that, the comment is still saved and the screen says it was not notified.
+
+**Supervisor's draft.** `npm run rascunho -- <task number> <file or ->` saves a draft from the supervisor on the task. It reads the text from a file or from the standard input, never from an argument. A draft has at most 600 letters and needs at least one link `[name](address)`; only `http`, `https` or a path of this panel pass (anything else, such as `javascript:`, is refused, and on screen a link that does not pass shows as plain text). The draft waits in **Conversation** marked **Waiting for your OK**, with the buttons **Publish** and **Don't publish**. **Publish** puts the text in the conversation as the supervisor's message and notifies the bot responsible for the task with a short fixed message that does not include the draft's text; the 10-per-hour limit applies. **Don't publish** keeps the draft on hold and notifies no one. Nothing goes to Orca without your Publish.
+
+**A trace** shows the request and the response at a glance. The rest sits behind buttons, such as **More details**, and the whole trace comes out in **Download JSON**.
+
+![Each row is a step of the trace. Tap the image to enlarge.](docs/img/trace-en.png)
+
+_Each row is a step of the trace. Tap the image to enlarge._
+
+### Agile, FinOps and Tokenomics
+
+![The Agile tab opens on the epics tree. Tap the image to enlarge.](docs/img/agile-en.png)
+
+_The Agile tab opens on the epics tree. Tap the image to enlarge._
+
+![On top, the period's value; below, day by day. Tap to enlarge.](docs/img/finops-en.png)
+
+_On top, the period's value; below, day by day. Tap to enlarge._
+
+FinOps shows the estimated value of the period, how much came from the subscription and how much was paid per use, and the day by day. Further down the same screen comes the split by model and by project. The **Download PDF** button prints that screen as the FinOps report, in portrait or landscape.
+
+In FinOps (the Latest operations card) and in the Traces tab, the **Download CSV** button downloads every row of the chosen filter, data only, with no title, request or answer.
+
+### Words that appear here
+
+| Word | What it means |
+|---|---|
+| **Agent** | An AI program with a model that does a job for you |
+| **Session** | One conversation of an agent, from start to end |
+| **Factory** | A team of agents that works on the same repositories |
+| **Epic** | A group of work stories, which appears in the Agile tab |
+| **Sprint** | A work cycle of the Agile tab, with a start, an end and a review |
+| **Trace** | The record, step by step, of what the agent did |
+| **Token** | The piece of text that the model reads or writes, and that serves as a measure of usage |
+| **Ingestion** | Reading the session files into the dashboard's database |
+| **API equivalent** | What the usage would cost if paid through the API. It is an estimate |
+| **Orca** | A separate program that organizes tasks and agents. It is optional |
+| **SUPERVISOR, WORKER, JUDGE** | Who decides, who does the work and who evaluates |
+
+The Ingestion tab shows the files read and the lines that were left out. The Dashboard warning counts only files that could not be read or that have an invalid usage record; ignored lines are not counted.
+
+Tasks and the Kanban board depend on Orca. Without it, those areas have no tasks.
+
+The dashboard switches language at the top of the screen (português, español, English) and, on the first visit, picks by the country of the time zone of the computer where it runs. The screens follow the chosen language. Terminal messages come out in Portuguese.
+
+## Where each number comes from 📊
+
+| Number | Source | Calculation |
+|---|---|---|
+| **API equivalent** | Session tokens and `config/prices.json` | Tokens of each type times the model's price on the date of the call, added up |
+| **Tasks completed** | Orca | Tasks in the "Done" column in the period |
+| **Agents** | Sessions read | How many worked in the period; each session counts once |
+| **Agent time** | Start and end time of the sessions | Work of the agents in the factories and in No factory, added up. Agents that ran together count separately. What is left of the total is **open time only**, which costs nothing |
+| **Accepted on 1st try** | `factory/runs.jsonl` | Steps accepted on the first try over the total of steps in the period |
+| **By subscription** / **Pay as you go** | What the session records, or `billing_override` | Splits the equivalent by how it is paid |
+| **Actual time** | Agent sessions and the Orca item history | From the start to completion, not counting the wait for the person responsible for the project |
+| **Estimate, causes and lessons** | `~/.local/share/factory/desempenho.jsonl` (the `FABRICA_DESEMPENHO_DIR` variable points to another folder) | Estimated time, causes noted and lessons from the local Factory record |
+| **Ingestion** | The reader itself | Files, lines read and lines ignored |
+
+**Without this record, the Performance tab says: "There is no estimate log on this computer."** What was not recorded shows as "not recorded", never as zero.
+
+**The dollar value is an estimate.** It answers "how much it would cost if paid through the API, at the prices in the table". It is not a charge or an invoice, and it can be very different from what you pay on a subscription.
+
+When something is missing, the dashboard says so instead of showing zero. These texts come out in the language you chose:
+
+- `cost not calculated` or `not calculated`: the model's price or the token count is missing. For a new model, add its line to `config/prices.json`.
+- `partial (N without data)`: the sum left N calls out.
+- `no data`: the source did not record it.
+
+## How it works inside 🧩
+
+```mermaid
+flowchart TB
+  F["Sources<br>Claude Code, Codex,<br>factory, Orca"] --> L["Reading<br>and cleanup"]
+  L --> B[("Local database<br>data/obs.db")]
+  B --> S["Server<br>127.0.0.1"]
+  S --> T["Screens<br>in the browser"]
+```
+
+| Folder | What is in it |
+|---|---|
+| `config/` | Your configuration and the price table |
+| `scripts/` | The `ingest`, `reconcile`, `horas` and `rascunho` commands |
+| `src/server/` | Reading of the sources, database and calculations |
+| `src/app/` | Pages and API addresses |
+| `src/components/` | The screens |
+| `src/i18n/` | The texts in other languages |
+| `tests/` | Tests |
+| `factory/` | Records of the construction of the dashboard itself |
+
+## How this dashboard was built 🏗️
+
+It was built by a factory of agents: the SUPERVISOR decides what to do. The WORKERS write the code. An automatic check runs before each change goes in.
+
+The factory follows this flow:
+
+![Flow diagram: 1. Human: request. 2. Agents: spec; human gate 1 approves it. 3. Agents: plan, implementation, verification. 4. Gate: evidence (tests, judge, PR risk); human gate 2 decides the PR. 5. Release; what failed and what it cost goes back as skill and pipeline fixes.](docs/img/arquitetura-fluxo-en.svg)
+
+1. Human: request.
+2. Agents: spec; human gate 1 approves it.
+3. Agents: plan, implementation, verification.
+4. Gate: evidence (tests, judge, PR risk); human gate 2 decides the PR.
+5. Release; what failed and what it cost goes back as skill and pipeline fixes.
+
+_Based on material by Luan Moreno._
+
+**<!-- horas -->967.79<!-- /horas --> hours** of agent work, up to version <!-- versao -->0.7.0<!-- /versao --> (<!-- data -->2026-12-27<!-- /data -->).
+
+How it is counted: the work of each agent of this factory, that is, the stretches with a usage signal, all added up; a wait of more than 10 min with no signal is left out. Agents that ran together each count, so the total is higher than the hours on the clock. The rule that decides whether an agent belongs to this factory is the same as in the Factories tab (the caller's factory comes first; without it, the repository's). These are not people's hours. It updates on its own with each new version (`npm run horas`).
+
+Version history: [CHANGELOG.md](CHANGELOG.md).
+
+## Next versions 🔭
+
+- 💸 **Cost of the conversations between agents**: a point to improve in future versions.
+
+## Questions
+
+- **The dashboard opened with zeros. Did I break something?** No. Your sessions may be from before the current week. Click **Month** or **6 months**.
+- **The build showed many warnings. Is that normal?** Yes. Warnings such as `warnings` and `deprecated` are expected. What counts is `Compiled successfully`.
+- **`EADDRINUSE` appeared, port busy.** Use another port: `PORT=4318 npm run start`, and open `http://127.0.0.1:4318`.
+- **A value came out as `cost not calculated`.** The price of that model is missing. Add its line to `config/prices.json`.

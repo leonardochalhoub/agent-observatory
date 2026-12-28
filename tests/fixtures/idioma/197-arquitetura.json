@@ -1,0 +1,454 @@
+{
+  "delegou": [
+    "delegó",
+    "delegated"
+  ],
+  "retorno": [
+    "retorno",
+    "return"
+  ],
+  "avaliação": [
+    "evaluación",
+    "evaluation"
+  ],
+  "passou a tarefa": [
+    "pasó la tarea",
+    "handed off the task"
+  ],
+  "participou": [
+    "participó",
+    "took part"
+  ],
+  "equivalente não registrado": [
+    "equivalente no registrado",
+    "equivalent not recorded"
+  ],
+  "ocioso": [
+    "inactivo",
+    "idle"
+  ],
+  "{n} SUB-WORKERS": [
+    "{n} SUB-WORKERS",
+    "{n} SUB-WORKERS"
+  ],
+  "1 aceito": [
+    "1 aceptado",
+    "1 accepted"
+  ],
+  "{n} aceitos": [
+    "{n} aceptados",
+    "{n} accepted"
+  ],
+  "1 refutado": [
+    "1 rechazado",
+    "1 rejected"
+  ],
+  "{n} refutados": [
+    "{n} rechazados",
+    "{n} rejected"
+  ],
+  "{n} sem veredito": [
+    "{n} sin veredicto",
+    "{n} without a verdict"
+  ],
+  "{n} de código e SQL": [
+    "{n} de código y SQL",
+    "{n} code and SQL"
+  ],
+  "{n} de fidelidade dos números": [
+    "{n} de fidelidad de los números",
+    "{n} number accuracy"
+  ],
+  "JUIZ de código e SQL": [
+    "JUEZ de código y SQL",
+    "Code and SQL JUDGE"
+  ],
+  "JUIZ de fidelidade dos números": [
+    "JUEZ de fidelidad de los números",
+    "Number accuracy JUDGE"
+  ],
+  "JUIZ (tipo não registrado)": [
+    "JUEZ (tipo no registrado)",
+    "JUDGE (type not recorded)"
+  ],
+  "próprio:": [
+    "propio:",
+    "own:"
+  ],
+  "com os filhos:": [
+    "con los hijos:",
+    "with child agents:"
+  ],
+  "Ver os {n}": [
+    "Ver los {n}",
+    "See all {n}"
+  ],
+  "Esta execução não delegou a ninguém": [
+    "Esta ejecución no delegó en nadie",
+    "This run did not delegate to anyone"
+  ],
+  "WORKERS": [
+    "WORKERS",
+    "WORKERS"
+  ],
+  "Execução não encontrada.": [
+    "No se encontró la ejecución.",
+    "Run not found."
+  ],
+  "Voltar às execuções": [
+    "Volver a las ejecuciones",
+    "Back to runs"
+  ],
+  "Abrir o grafo": [
+    "Abrir el grafo",
+    "Open the graph"
+  ],
+  "Aproximar": [
+    "Acercar",
+    "Zoom in"
+  ],
+  "Afastar": [
+    "Alejar",
+    "Zoom out"
+  ],
+  "Nada em movimento": [
+    "Nada en movimiento",
+    "Nothing moving"
+  ],
+  "Centralizar tudo": [
+    "Centrar todo",
+    "Center all"
+  ],
+  "Ir ao SUPERVISOR": [
+    "Ir al SUPERVISOR",
+    "Go to SUPERVISOR"
+  ],
+  "Recolher os {n} WORKERS": [
+    "Contraer los {n} WORKERS",
+    "Collapse the {n} WORKERS"
+  ],
+  "Abrir os {n} WORKERS": [
+    "Abrir los {n} WORKERS",
+    "Expand the {n} WORKERS"
+  ],
+  "embutido do Claude Code": [
+    "integrado en Claude Code",
+    "built into Claude Code"
+  ],
+  "Converge/Factory": [
+    "Converge/Factory",
+    "Converge/Factory"
+  ],
+  "outro": [
+    "otro",
+    "other"
+  ],
+  "chamada direta": [
+    "llamada directa",
+    "direct call"
+  ],
+  "conversa direta": [
+    "conversación directa",
+    "direct conversation"
+  ],
+  "SUPERVISOR da Factory": [
+    "SUPERVISOR de la Factory",
+    "Factory SUPERVISOR"
+  ],
+  "aberto sem especialista": [
+    "abierto sin especialista",
+    "opened with no specialist"
+  ],
+  "chamada direta, aberta sem especialista": [
+    "llamada directa, abierta sin especialista",
+    "direct call, opened with no specialist"
+  ],
+  "conversa direta, sem especialista": [
+    "conversación directa, sin especialista",
+    "direct conversation, no specialist"
+  ],
+  "Criado": [
+    "Creado",
+    "Created"
+  ],
+  "Esperando WORKER": [
+    "Esperando a un WORKER",
+    "Waiting for a WORKER"
+  ],
+  "Ocioso": [
+    "Inactivo",
+    "Idle"
+  ],
+  "Concluído": [
+    "Completado",
+    "Done"
+  ],
+  "Sem resultado": [
+    "Sin resultado",
+    "No result"
+  ],
+  "Sem sinal": [
+    "Sin señal",
+    "No signal"
+  ],
+  "Sem sinal há {n} min": [
+    "Sin señal desde hace {n} min",
+    "No signal for {n} min"
+  ],
+  "Sem sinal há {n} h": [
+    "Sin señal desde hace {n} h",
+    "No signal for {n} h"
+  ],
+  "Sem sinal há {n} dias": [
+    "Sin señal desde hace {n} días",
+    "No signal for {n} days"
+  ],
+  "Aceito": [
+    "Aceptado",
+    "Accepted"
+  ],
+  "Refutado": [
+    "Rechazado",
+    "Rejected"
+  ],
+  "Esperando o teste do GitHub desde {hora}": [
+    "Esperando la prueba de GitHub desde las {hora}",
+    "Waiting for the GitHub test since {hora}"
+  ],
+  "o JUIZ não aceitou a entrega": [
+    "el JUEZ no aceptó la entrega",
+    "the JUDGE did not accept the delivery"
+  ],
+  "o JUIZ não aceitou o resultado": [
+    "el JUEZ no aceptó el resultado",
+    "the JUDGE did not accept the result"
+  ],
+  "a tentativa não foi aceita": [
+    "el intento no fue aceptado",
+    "the attempt was not accepted"
+  ],
+  "a tentativa foi substituída por outra": [
+    "el intento fue sustituido por otro",
+    "the attempt was replaced by another one"
+  ],
+  "o despacho terminou com falha": [
+    "el despacho terminó con un fallo",
+    "the dispatch ended in failure"
+  ],
+  "o despacho foi interrompido": [
+    "el despacho fue interrumpido",
+    "the dispatch was interrupted"
+  ],
+  "o pai recebeu erro deste agente": [
+    "el padre recibió un error de este agente",
+    "the parent received an error from this agent"
+  ],
+  "sem escrita há mais de 30 min": [
+    "sin escribir desde hace más de 30 min",
+    "nothing written for over 30 min"
+  ],
+  "terminou com erro": [
+    "terminó con error",
+    "ended with an error"
+  ],
+  "terminou, resultado não registrado": [
+    "terminó, resultado no registrado",
+    "ended, result not recorded"
+  ],
+  "o registro não diz como terminou": [
+    "el registro no dice cómo terminó",
+    "the record does not say how it ended"
+  ],
+  "registro da Factory": [
+    "registro de la Factory",
+    "Factory record"
+  ],
+  "veredito do JUIZ no registro da Factory": [
+    "veredicto del JUEZ en el registro de la Factory",
+    "JUDGE's verdict in the Factory record"
+  ],
+  "registro da Orca": [
+    "registro de Orca",
+    "Orca record"
+  ],
+  "resposta recebida por quem o chamou": [
+    "respuesta recibida por quien lo llamó",
+    "reply received by the caller"
+  ],
+  "transcrição da sessão": [
+    "transcripción de la sesión",
+    "session transcript"
+  ],
+  "dedução: sem registro de resultado; leitura de {origem}": [
+    "deducción: sin registro de resultado; lectura de {origem}",
+    "inferred: no result recorded; read from {origem}"
+  ],
+  "dedução do registro": [
+    "deducción del registro",
+    "inferred from the record"
+  ],
+  "registro da execução": [
+    "registro de la ejecución",
+    "run record"
+  ],
+  "veredito do JUIZ": [
+    "veredicto del JUEZ",
+    "JUDGE's verdict"
+  ],
+  "contexto máximo: {n}": [
+    "contexto máximo: {n}",
+    "peak context: {n}"
+  ],
+  "veredito: {v}": [
+    "veredicto: {v}",
+    "verdict: {v}"
+  ],
+  "passes: {n}": [
+    "pasadas: {n}",
+    "passes: {n}"
+  ],
+  "tipo: {tipo}": [
+    "tipo: {tipo}",
+    "type: {tipo}"
+  ],
+  "início: {quando}": [
+    "inicio: {quando}",
+    "start: {quando}"
+  ],
+  "Parado": [
+    "Parado",
+    "Stopped"
+  ],
+  "parado (sem evento registrado)": [
+    "parado (sin evento registrado)",
+    "stopped (no event recorded)"
+  ],
+  "parado há {tempo} (último evento em {quando})": [
+    "parado desde hace {tempo} (último evento: {quando})",
+    "stopped for {tempo} (last event: {quando})"
+  ],
+  "Sem registro da conversa deste SUPERVISOR": [
+    "Sin registro de la conversación de este SUPERVISOR",
+    "No record of this SUPERVISOR's conversation"
+  ],
+  "Execução →": [
+    "Ejecución →",
+    "Run →"
+  ],
+  "SUPERVISOR chamado": [
+    "SUPERVISOR llamado",
+    "SUPERVISOR called"
+  ],
+  "SUPERVISOR chamado às {hora}": [
+    "SUPERVISOR llamado a las {hora}",
+    "SUPERVISOR called at {hora}"
+  ],
+  "SUPERVISOR chamado em {dia} às {hora}": [
+    "SUPERVISOR llamado el {dia} a las {hora}",
+    "SUPERVISOR called on {dia} at {hora}"
+  ],
+  "Tarefa não encontrada": [
+    "No se encontró la tarea",
+    "Task not found"
+  ],
+  "Voltar às tarefas": [
+    "Volver a las tareas",
+    "Back to tasks"
+  ],
+  "Do primeiro início ao último fim dos agentes desta tarefa": [
+    "Del primer inicio al último fin de los agentes de esta tarea",
+    "From the first start to the last end of this task's agents"
+  ],
+  "Equivalente em API, inclusive os despachos parados": [
+    "Equivalente en API, incluidos los despachos parados",
+    "API equivalent, stopped dispatches included"
+  ],
+  "A arquitetura aparece aqui quando o SUPERVISOR for chamado.": [
+    "La arquitectura aparece aquí cuando se llame al SUPERVISOR.",
+    "The architecture appears here once the SUPERVISOR is called."
+  ],
+  "Na fila desde {hora}": [
+    "En la cola desde las {hora}",
+    "In the queue since {hora}"
+  ],
+  "Na fila desde {dia} às {hora}": [
+    "En la cola desde el {dia} a las {hora}",
+    "In the queue since {dia} at {hora}"
+  ],
+  "Em andamento na conversa de {bot}, sem SUPERVISOR até agora": [
+    "En curso en la conversación de {bot}, sin SUPERVISOR hasta ahora",
+    "In progress in {bot}'s conversation, no SUPERVISOR so far"
+  ],
+  "Esperando a sua resposta, sem SUPERVISOR até agora": [
+    "Esperando tu respuesta, sin SUPERVISOR hasta ahora",
+    "Waiting for your reply, no SUPERVISOR so far"
+  ],
+  "Esperando, sem SUPERVISOR até agora": [
+    "En espera, sin SUPERVISOR hasta ahora",
+    "Waiting, no SUPERVISOR so far"
+  ],
+  "Cancelada antes de chamar um SUPERVISOR": [
+    "Cancelada antes de llamar a un SUPERVISOR",
+    "Canceled before calling a SUPERVISOR"
+  ],
+  "Feita na conversa de {bot}, sem chamar SUPERVISOR": [
+    "Hecha en la conversación de {bot}, sin llamar a un SUPERVISOR",
+    "Done in {bot}'s conversation, without calling a SUPERVISOR"
+  ],
+  "Estado desconhecido, sem SUPERVISOR até agora": [
+    "Estado desconocido, sin SUPERVISOR hasta ahora",
+    "Unknown status, no SUPERVISOR so far"
+  ],
+  "o config do Codex não tem chave de temperatura, só model_reasoning_effort": [
+    "la configuración de Codex no tiene clave de temperatura, solo model_reasoning_effort",
+    "the Codex config has no temperature key, only model_reasoning_effort"
+  ],
+  "a API recusa outro valor (400)": [
+    "la API rechaza otro valor (400)",
+    "the API rejects any other value (400)"
+  ],
+  "a API recusa o parâmetro (400); não há valor público": [
+    "la API rechaza el parámetro (400); no hay valor público",
+    "the API rejects the parameter (400); there is no public value"
+  ],
+  "o Claude Code não envia temperatura": [
+    "Claude Code no envía temperatura",
+    "Claude Code does not send a temperature"
+  ],
+  "avaliador {modelo}": [
+    "evaluador {modelo}",
+    "evaluator {modelo}"
+  ],
+  "sem modelo registrado": [
+    "sin modelo registrado",
+    "no model recorded"
+  ],
+  "hora não registrada": [
+    "hora no registrada",
+    "time not recorded"
+  ],
+  "Em teste": [
+    "En prueba",
+    "In testing"
+  ],
+  "terminou, resultado não registrado: sucesso não confirmado": [
+    "terminó, resultado no registrado: éxito sin confirmar",
+    "ended, result not recorded: success not confirmed"
+  ],
+  "das {hora}": [
+    "de las {hora}",
+    "at {hora}"
+  ],
+  "de {dia} às {hora}": [
+    "del {dia} a las {hora}",
+    "on {dia} at {hora}"
+  ],
+  "sem horário registrado": [
+    "sin hora registrada",
+    "no time recorded"
+  ],
+  "Sem tarefa registrada": [
+    "Sin tarea registrada",
+    "No task recorded"
+  ]
+}

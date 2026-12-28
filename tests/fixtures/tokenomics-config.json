@@ -1,0 +1,148 @@
+{
+  "cambio": {
+    "brlPorUsd": 5.6568,
+    "data": "2026-12-23",
+    "fonte": 9
+  },
+  "fontes": [
+    {
+      "n": 4,
+      "titulo": "Developers spend most of their time not coding – IDC report (cobertura de imprensa)",
+      "quem": "InfoWorld, Paul Krill (cita IDC)",
+      "url": "https://www.infoworld.com/article/3831759/developers-spend-most-of-their-time-not-coding-idc-report.html",
+      "consulta": "2026-12-24",
+      "trecho": "Application development accounted for 16% of developers’ time in 2024, up from 15% the year before"
+    },
+    {
+      "n": 9,
+      "titulo": "PTAX, cotação do dólar (Banco Central, API Olinda)",
+      "quem": "Banco Central do Brasil",
+      "url": "https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoDolarPeriodo(dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)?@dataInicial='12-01-2026'&@dataFinalCotacao='12-24-2026'&$format=json",
+      "consulta": "2026-12-24",
+      "trecho": "cotacaoCompra 5.65620, cotacaoVenda 5.65680 (boletim de 23/12/2026)"
+    },
+    {
+      "n": 17,
+      "titulo": "How AI is transforming work at Anthropic (2 dez 2025)",
+      "quem": "Anthropic",
+      "url": "https://www.anthropic.com/research/how-ai-is-transforming-work-at-anthropic",
+      "consulta": "2026-12-24",
+      "trecho": "Employees self-report using Claude in 60% of their work and achieving a 50% productivity boost"
+    },
+    {
+      "n": 18,
+      "titulo": "Impact of Early-2025 AI on Experienced Open-Source Developer Productivity (10 jul 2025)",
+      "quem": "METR",
+      "url": "https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/",
+      "consulta": "2026-12-24",
+      "trecho": "Surprisingly, we find that when developers use AI tools, they take 19% longer than without—AI makes them slower."
+    },
+    {
+      "n": 19,
+      "titulo": "How much does AI impact development speed? (ensaio controlado, 96 engenheiros)",
+      "quem": "Google (arXiv 2410.12944)",
+      "url": "https://arxiv.org/html/2410.12944v2",
+      "consulta": "2026-12-24",
+      "trecho": "stands at about 21%, although our confidence interval is large."
+    },
+    {
+      "n": 20,
+      "titulo": "The Effects of Generative AI on High-Skilled Work (jun 2025)",
+      "quem": "Microsoft Research",
+      "url": "https://www.microsoft.com/en-us/research/?p=1148213",
+      "consulta": "2026-12-24",
+      "trecho": "a 26.08% increase (SE: 10.3%) in completed tasks among developers using the AI tool"
+    }
+  ],
+  "fotos": {
+    "ceu": {
+      "autor": "Bernard Spragg. NZ from Christchurch, New Zealand",
+      "licenca": "CC0",
+      "pagina": "https://commons.wikimedia.org/wiki/File:Mount_John_University_Observatory_(9618676129).jpg"
+    },
+    "via": {
+      "autor": "gjdonatiello",
+      "licenca": "CC0",
+      "pagina": "https://commons.wikimedia.org/wiki/File:Milky_Way_in_Cygnus_2025_-_54657597165.jpg"
+    },
+    "esteira": {
+      "autor": "falco",
+      "licenca": "CC0",
+      "pagina": "https://commons.wikimedia.org/wiki/File:Conveyor_system_in_a_factory.jpg"
+    }
+  },
+  "codigo": {
+    "de": "Pessoas-mês, expoentes e escala: COCOMO II (1997), equações 1 e 12 e Apêndice D. O fator 0,7 é hipótese nossa, sem fonte. E é o produto dos seis pesos de experiência 'alto' (0,83 × 0,87 × 0,89 × 0,88 × 0,91 × 0,86 = 0,4426), arredondado a 0,443. B = 1,01 + 0,01 × 14,30, a soma dos cinco pesos médios.",
+    "pessoasMes": 2.45,
+    "fator": 0.7,
+    "cenarios": {
+      "baixo": { "B": 1.01, "E": 0.443 },
+      "provavel": { "B": 1.153, "E": 0.443 },
+      "alto": { "B": 1.153, "E": 1 }
+    },
+    "fonte": {
+      "titulo": "COCOMO II Model Definition Manual, versão 1.4 (Universidade do Sul da Califórnia, 1997)",
+      "url": "https://www.cs.montana.edu/courses/spring2004/352/public/cocomo/modelman.pdf"
+    }
+  },
+  "equipe": {
+    "horasUteisDia": 6.5,
+    "diasMes": 21,
+    "papeis": [
+      { "id": "lider", "nome": "Sênior ou Lead", "salario": [16000, 17000, 18000], "rende": 1, "de": "dono (pedido: salário 16.000 a 18.000)" },
+      { "id": "pleno", "nome": "Pleno", "salario": [10000, 11000, 12000], "rende": 0.77, "de": "fonte fora do painel" },
+      { "id": "junior", "nome": "Júnior", "salario": [4000, 4000, 4000], "rende": 0.41, "de": "fonte fora do painel" },
+      { "id": "gerente", "nome": "Gerente de produto ou de projeto", "salario": [12000, 15000, 18000], "rende": 0, "de": "fonte fora do painel" },
+      { "id": "analista", "nome": "Analista de projetos", "salario": [8000, 8000, 8000], "rende": 0, "de": "fonte fora do painel" }
+    ],
+    "itens": {
+      "decimo": { "divisor": 12, "de": "lei" },
+      "terco": { "divisor": 36, "de": "lei" },
+      "fgts": { "taxa": 0.08, "de": "lei" },
+      "inss": { "taxa": 0.278, "de": "lei: 20% + 2% + 5,8%" },
+      "vale": { "valor": 1000, "de": "dono" },
+      "saude": { "porPessoa": 709.5, "de": "Marsh, 2025" },
+      "familia": { "fator": 2.79, "de": "IBGE, Censo 2022" },
+      "odonto": { "porPessoa": 20, "de": "hipótese" },
+      "ppr": { "mesesPorAno": 1, "de": "hipótese" }
+    },
+    "equipes": [
+      { "pessoas": 3, "quantos": { "lider": 1, "pleno": 1, "gerente": 1 } },
+      { "pessoas": 8, "quantos": { "lider": 2, "pleno": 3, "junior": 1, "gerente": 1, "analista": 1 } },
+      { "pessoas": 20, "quantos": { "lider": 4, "pleno": 8, "junior": 4, "gerente": 2, "analista": 2 } }
+    ],
+    "descontos": {
+      "ferias": { "num": 12, "den": 11, "de": "lei: CLT, art. 130" },
+      "contratar": { "meses": 1, "paga": false, "de": "hipótese" },
+      "rampa": { "meses": 3, "paga": true, "de": "hipótese: a pessoa leva 6 meses para render tudo e, nesse tempo, rende metade" },
+      "espera": { "texto": "não descontada, sem fonte; isso favorece a equipe" }
+    },
+    "referencias": [
+      { "id": "F2", "titulo": null, "url": null, "consulta": null, "nota": "não copiado nesta folha: a seção 8 da F93 está fora do repositório" },
+      { "id": "F3", "titulo": null, "url": null, "consulta": null, "nota": "não copiado nesta folha: a seção 8 da F93 está fora do repositório" },
+      { "id": "F4", "titulo": null, "url": null, "consulta": null, "nota": "não copiado nesta folha: a seção 8 da F93 está fora do repositório" },
+      { "id": "F5", "titulo": null, "url": null, "consulta": null, "nota": "não copiado nesta folha: a seção 8 da F93 está fora do repositório" },
+      { "id": "F6", "titulo": "Custo do funcionário CLT: encargos, provisões e quanto custa de verdade (2026)", "url": "https://valorfinal.com.br/guia/custo-funcionario", "consulta": "2026-12-24", "nota": "igual à fonte 6 de fontes (encargos); conferir com a seção 8 da F93" },
+      { "id": "F11", "titulo": null, "url": null, "consulta": null, "nota": "não copiado nesta folha: a seção 8 da F93 está fora do repositório" }
+    ]
+  },
+  "lado": {
+    "contratar": {
+      "dias": 90,
+      "fonte": { "titulo": "CLT, art. 445, parágrafo único", "url": "https://juridico.ai/leis/clt/art-445/", "consulta": "2026-12-24" }
+    },
+    "render": {
+      "meses": "6 a 7",
+      "grande": "12",
+      "fonte": { "titulo": "Zhou e Mockus, Developer Fluency, 2010", "url": "https://web.eecs.utk.edu/~audris/papers/fluency.pdf", "pagina": 2, "consulta": "2026-12-24" }
+    },
+    "sair": {
+      "salarios": "½ a 2",
+      "rotatividade": "33,64%",
+      "fontes": [
+        { "titulo": "Gallup, 2019", "url": "https://www.gallup.com/workplace/247391/fixable-problem-costs-businesses-trillion.aspx", "consulta": "2026-12-24" },
+        { "titulo": "Novo Caged, 2025", "url": "https://agenciagov.ebc.com.br/noticias/202601/novo-caged-brasil-encerra-2025-com-saldo-positivo-de-1-27-milhao-de-empregos-formais", "consulta": "2026-12-24" }
+      ]
+    }
+  }
+}

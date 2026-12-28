@@ -1,0 +1,414 @@
+{
+  "O ciclo da Factory: erro, lição, trava e ganho": [
+    "El ciclo de la Factory: error, lección, barrera y mejora",
+    "The Factory's cycle: error, lesson, guard and gain"
+  ],
+  "Erro": [
+    "Error",
+    "Error"
+  ],
+  "Trava": [
+    "Barrera",
+    "Guard"
+  ],
+  "Ganho": [
+    "Mejora",
+    "Gain"
+  ],
+  "de {n}": [
+    "de {n}",
+    "of {n}"
+  ],
+  "tarefa passou do previsto": [
+    "tarea pasó de lo previsto",
+    "task went over the estimate"
+  ],
+  "tarefas passaram do previsto": [
+    "tareas pasaron de lo previsto",
+    "tasks went over the estimate"
+  ],
+  "{tempo} a mais · só as estimadas antes": [
+    "{tempo} de más · solo las estimadas antes",
+    "{tempo} over · only those estimated before"
+  ],
+  "{tempo} a mais · inclui estimadas depois": [
+    "{tempo} de más · incluye estimadas después",
+    "{tempo} over · includes those estimated later"
+  ],
+  "{tempo} a mais · semana passada, {n} de {m}": [
+    "{tempo} de más · semana pasada, {n} de {m}",
+    "{tempo} over · last week, {n} of {m}"
+  ],
+  "nenhum minuto a mais": [
+    "ningún minuto de más",
+    "no extra time"
+  ],
+  "lição escrita": [
+    "lección escrita",
+    "lesson written"
+  ],
+  "lições escritas, todas nesta semana": [
+    "lecciones escritas, todas esta semana",
+    "lessons written, all this week"
+  ],
+  "lições escritas, {n} nesta semana": [
+    "lecciones escritas, {n} esta semana",
+    "lessons written, {n} this week"
+  ],
+  "lições escritas, nenhuma nesta semana": [
+    "lecciones escritas, ninguna esta semana",
+    "lessons written, none this week"
+  ],
+  "{n} tarefa muito acima ainda sem lição": [
+    "{n} tarea muy por encima sin lección",
+    "{n} far-over task still without a lesson"
+  ],
+  "{n} tarefas muito acima ainda sem lição": [
+    "{n} tareas muy por encima sin lección",
+    "{n} far-over tasks still without a lesson"
+  ],
+  "nenhuma tarefa muito acima sem lição": [
+    "ninguna tarea muy por encima sin lección",
+    "no far-over task without a lesson"
+  ],
+  "barra o erro sozinha": [
+    "frena el error por sí sola",
+    "stops the error on its own"
+  ],
+  "barram o erro sozinhas": [
+    "frenan el error por sí solas",
+    "stop the error on their own"
+  ],
+  "as {n} dependem de alguém ler": [
+    "las {n} dependen de que alguien lea",
+    "all {n} depend on someone reading"
+  ],
+  "{n} depende de alguém ler": [
+    "{n} depende de que alguien lea",
+    "{n} depends on someone reading"
+  ],
+  "{n} dependem de alguém ler": [
+    "{n} dependen de que alguien lea",
+    "{n} depend on someone reading"
+  ],
+  "nenhuma depende de alguém ler": [
+    "ninguna depende de que alguien lea",
+    "none depends on someone reading"
+  ],
+  "com prova de que ajudou": [
+    "con prueba de que ayudó",
+    "with proof it helped"
+  ],
+  "em {n} o erro voltou · em {m} é cedo": [
+    "en {n} el error volvió · en {m} es pronto",
+    "in {n} it came back · in {m} it is too early"
+  ],
+  "Ainda pesa:": [
+    "Aún pesa:",
+    "Still costs most:"
+  ],
+  "{tempo}, {pct}% do tempo a mais": [
+    "{tempo}, {pct}% del tiempo de más",
+    "{tempo}, {pct}% of the extra time"
+  ],
+  "tem lição, e o erro voltou em {n} de {m} tarefas": [
+    "con lección, y volvió en {n} de {m} tareas",
+    "has a lesson, and it came back in {n} of {m} tasks"
+  ],
+  "tem lição, e o erro não voltou em {m} tarefas": [
+    "con lección, y no volvió en {m} tareas",
+    "has a lesson, and it did not come back in {m} tasks"
+  ],
+  "tem lição, e ela ajudou: {n}% antes, {m}% depois": [
+    "con lección, y ayudó: {n}% antes, {m}% después",
+    "has a lesson, and it helped: {n}% before, {m}% after"
+  ],
+  "tem lição desde {data}, cedo para dizer": [
+    "con lección desde el {data}, pronto para decirlo",
+    "has a lesson since {data}, too early to tell"
+  ],
+  "ainda sem lição": [
+    "aún sin lección",
+    "no lesson yet"
+  ],
+  "Nada passou do previsto neste período.": [
+    "Nada pasó de lo previsto en este período.",
+    "Nothing went over the estimate in this period."
+  ],
+  "Do pedido à entrega:": [
+    "Del pedido a la entrega:",
+    "Request to delivery:"
+  ],
+  "semana passada, {tempo}": [
+    "semana pasada, {tempo}",
+    "last week, {tempo}"
+  ],
+  "Mostrar lições": [
+    "Mostrar lecciones",
+    "Show lessons"
+  ],
+  "O erro voltou": [
+    "El error volvió",
+    "The error came back"
+  ],
+  "Cedo para dizer": [
+    "Pronto para decirlo",
+    "Too early"
+  ],
+  "Ajudou": [
+    "Ayudó",
+    "Helped"
+  ],
+  "Entrou como": [
+    "Entró como",
+    "Entered as"
+  ],
+  "Tarefas com esse erro": [
+    "Tareas con ese error",
+    "Tasks with this error"
+  ],
+  "Leitura": [
+    "Lectura",
+    "Reading"
+  ],
+  "só texto": [
+    "solo texto",
+    "text only"
+  ],
+  "regra": [
+    "regla",
+    "rule"
+  ],
+  "trava": [
+    "barrera",
+    "guard"
+  ],
+  "receita": [
+    "receta",
+    "recipe"
+  ],
+  "desde {data}": [
+    "desde el {data}",
+    "since {data}"
+  ],
+  "{n} de {m} · {pct}%": [
+    "{n} de {m} · {pct}%",
+    "{n} of {m} · {pct}%"
+  ],
+  "não era medida": [
+    "no se medía",
+    "was not measured"
+  ],
+  "nenhuma ainda": [
+    "ninguna aún",
+    "none yet"
+  ],
+  "o erro voltou": [
+    "el error volvió",
+    "it came back"
+  ],
+  "não voltou": [
+    "no volvió",
+    "did not come back"
+  ],
+  "cedo para dizer": [
+    "pronto para decirlo",
+    "too early to tell"
+  ],
+  "ajudou": [
+    "ayudó",
+    "helped"
+  ],
+  "última vez em {data}": [
+    "última vez el {data}",
+    "last time {data}"
+  ],
+  "{n} de 15 tarefas depois": [
+    "{n} de 15 tareas después",
+    "{n} of 15 tasks after"
+  ],
+  "Voltou em {n} tarefa": [
+    "Volvió en {n} tarea",
+    "Came back in {n} task"
+  ],
+  "Voltou em {n} tarefas": [
+    "Volvió en {n} tareas",
+    "Came back in {n} tasks"
+  ],
+  "Ainda não voltou": [
+    "Aún no volvió",
+    "Has not come back yet"
+  ],
+  "Nenhuma tarefa começou depois desta lição. A conta precisa de 15.": [
+    "Ninguna tarea empezó después de esta lección. La cuenta necesita 15.",
+    "No task has started since this lesson. The math needs 15."
+  ],
+  "Só {n} tarefa começou depois desta lição. A conta precisa de 15.": [
+    "Solo {n} tarea empezó después de esta lección. La cuenta necesita 15.",
+    "Only {n} task has started since this lesson. The math needs 15."
+  ],
+  "Só {n} tarefas começaram depois desta lição. A conta precisa de 15.": [
+    "Solo {n} tareas empezaron después de esta lección. La cuenta necesita 15.",
+    "Only {n} tasks have started since this lesson. The math needs 15."
+  ],
+  "Sobre a lição": [
+    "Sobre la lección",
+    "About the lesson"
+  ],
+  "Guardada em": [
+    "Guardada en",
+    "Stored in"
+  ],
+  "lição {n} da Factory": [
+    "lección {n} de la Factory",
+    "Factory lesson {n}"
+  ],
+  "skill de lições da Factory": [
+    "skill de lecciones de la Factory",
+    "the Factory's lessons skill"
+  ],
+  "Escrita em": [
+    "Escrita el",
+    "Written on"
+  ],
+  "{data}, pela tarefa {n}": [
+    "{data}, por la tarea {n}",
+    "{data}, by task {n}"
+  ],
+  "Custou desde então": [
+    "Costó desde entonces",
+    "Cost since then"
+  ],
+  "{tempo}, somando a tarefa": [
+    "{tempo}, en esa tarea",
+    "{tempo}, in that task"
+  ],
+  "{tempo}, somando as {n} tarefas": [
+    "{tempo}, sumando las {n} tareas",
+    "{tempo}, adding up the {n} tasks"
+  ],
+  "{n} antes, {m} depois": [
+    "{n} antes, {m} después",
+    "{n} before, {m} after"
+  ],
+  "O que falta": [
+    "Lo que falta",
+    "What is missing"
+  ],
+  "virar trava, para barrar antes de gastar": [
+    "volverse barrera, para frenar antes de gastar",
+    "to become a guard and stop it before it costs"
+  ],
+  "Barras de 0 a {max}.": [
+    "Barras de 0 a {max}.",
+    "Bars from 0 to {max}."
+  ],
+  "Contam os últimos 6 meses. Antes e depois mostram o que mudou, não provam que a lição foi a causa.": [
+    "Cuentan los últimos 6 meses. Antes y después muestran lo que cambió, no prueban que la lección fue la causa.",
+    "Counts the last 6 months. Before and after show what changed; they do not prove the lesson was the cause."
+  ],
+  "Ver menos": [
+    "Ver menos",
+    "Show less"
+  ],
+  "Nenhuma lição tem prova de que ajudou ainda.": [
+    "Ninguna lección tiene aún prueba de que ayudó.",
+    "No lesson has proof that it helped yet."
+  ],
+  "A conta pede 15 tarefas de cada lado e menos tarefas com o erro do que antes, acima do que o acaso explica.": [
+    "La cuenta pide 15 tareas de cada lado y menos tareas con el error que antes, más allá de lo que explica el azar.",
+    "The math asks for 15 tasks on each side and fewer tasks with the error than before, beyond what chance explains."
+  ],
+  "Nenhuma lição virou trava ainda.": [
+    "Ninguna lección es barrera todavía.",
+    "No lesson has become a guard yet."
+  ],
+  "Trava é a conferência que recusa o erro antes de gastar. Hoje toda lição depende de alguém ler.": [
+    "Una barrera es la comprobación que rechaza el error antes de gastar. Hoy toda lección depende de que alguien lea.",
+    "A guard is a check that refuses the error before it costs anything. Today every lesson depends on someone reading it."
+  ],
+  "Nenhuma lição com essa leitura agora.": [
+    "Ninguna lección con esa lectura ahora.",
+    "No lesson with this reading right now."
+  ],
+  "Custou": [
+    "Costó",
+    "Cost"
+  ],
+  "do tempo a mais": [
+    "del tiempo de más",
+    "of the extra time"
+  ],
+  "sem lição": [
+    "sin lección",
+    "no lesson"
+  ],
+  "voltou em {n} de {m}": [
+    "volvió en {n} de {m}",
+    "came back in {n} of {m}"
+  ],
+  "Custo: só as {n} tarefas estimadas antes de começar. Lição: todas as que vieram depois dela.": [
+    "Coste: solo las {n} tareas estimadas antes de empezar. Lección: todas las que vinieron después.",
+    "Cost: only the {n} tasks estimated before starting. Lesson: every task that came after it."
+  ],
+  "Custo: as {n} tarefas comparadas, com estimativas feitas depois. Lição: todas as que vieram depois dela.": [
+    "Coste: las {n} tareas comparadas, con estimaciones hechas después. Lección: todas las que vinieron después.",
+    "Cost: the {n} compared tasks, with estimates made later. Lesson: every task that came after it."
+  ],
+  "A máquina estava cheia.": [
+    "La máquina estaba llena.",
+    "The machine was full."
+  ],
+  "Mais de 10 min sem ninguém nela.": [
+    "Más de 10 min sin nadie en ella.",
+    "Over 10 min with nobody on it."
+  ],
+  "Só podia seguir depois de outra.": [
+    "Solo podía seguir después de otra.",
+    "Could only go on after another."
+  ],
+  "Um JUIZ rodou sem haver risco.": [
+    "Un JUEZ corrió sin haber riesgo.",
+    "A JUDGE ran with no risk at stake."
+  ],
+  "Repetidos ou longos demais.": [
+    "Repetidas o demasiado largas.",
+    "Repeated or too long."
+  ],
+  "Contrato, teste ou ambiente errado.": [
+    "Contrato, prueba o entorno mal.",
+    "Wrong contract, test or setup."
+  ],
+  "O WORKER errou, e o ciclo voltou.": [
+    "El WORKER falló, y el ciclo volvió.",
+    "The WORKER failed; the cycle restarted."
+  ],
+  "Começou sem estimar ou ensaiar.": [
+    "Empezó sin estimar o ensayar.",
+    "Started with no estimate or rehearsal."
+  ],
+  "Nasceram partes depois de começar.": [
+    "Nacieron partes después de empezar.",
+    "Parts were added after it started."
+  ],
+  "Cada parte foi conferida sozinha.": [
+    "Cada parte se comprobó sola.",
+    "Each part was checked on its own."
+  ],
+  "Defeito da Factory ou da máquina.": [
+    "Fallo de la Factory o de la máquina.",
+    "A fault in the Factory or the machine."
+  ],
+  "{n} comparadas · {pct}% não passaram do previsto": [
+    "{n} comparadas · {pct}% no pasaron de lo previsto",
+    "{n} compared · {pct}% did not go over the estimate"
+  ],
+  "Todas": [
+    "Todas",
+    "All"
+  ],
+  "{n} tarefa": [
+    "{n} tarea",
+    "{n} task"
+  ]
+}

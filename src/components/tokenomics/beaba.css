@@ -1,0 +1,13 @@
+/* o beabá: três cartões de tokens, "viraram" e os dois do que saiu; empilham no celular */
+.tk .beaba-grade { display: grid; gap: 16px; }
+.tk .beaba-tokens { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.tk .beaba-saidas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* sem a margem de `.card + .card`: os cartões da linha começam no mesmo topo */
+.tk .beaba-grade > .card { margin-top: 0; container-type: inline-size; }
+/* número e rótulo à esquerda, como nos outros cartões; a letra encolhe com o cartão e o número nunca quebra */
+.tk .beaba-num { max-width: none; text-align: left; font-variant-numeric: tabular-nums; }
+.tk .beaba-num b { display: block; font-size: min(28px, 11cqi); line-height: 34px; font-weight: 600; white-space: nowrap; }
+.tk p.beaba-viraram { margin: 12px auto; text-align: center; color: var(--tk-muted); }
+@media (max-width: 760px) {
+  .tk .beaba-tokens, .tk .beaba-saidas { grid-template-columns: minmax(0, 1fr); }
+}

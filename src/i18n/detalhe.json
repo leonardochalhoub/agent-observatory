@@ -1,0 +1,358 @@
+{
+  "Contexto": [
+    "Contexto",
+    "Context"
+  ],
+  "E/S": [
+    "E/S",
+    "I/O"
+  ],
+  "E/S, entrada e saída": [
+    "E/S, entrada y salida",
+    "I/O, input and output"
+  ],
+  "Entrada e saída": [
+    "Entrada y salida",
+    "Input and output"
+  ],
+  "Pensamento": [
+    "Pensamiento",
+    "Thinking"
+  ],
+  "ver tudo": [
+    "ver todo",
+    "see all"
+  ],
+  "cortado no limite de 32 KiB": [
+    "cortado en el límite de 32 KiB",
+    "cut at the 32 KiB limit"
+  ],
+  "(cortado no limite de 32 KiB)": [
+    "(cortado en el límite de 32 KiB)",
+    "(cut at the 32 KiB limit)"
+  ],
+  "sem modelo": [
+    "sin modelo",
+    "no model"
+  ],
+  "esforço: {esforco}": [
+    "esfuerzo: {esforco}",
+    "effort: {esforco}"
+  ],
+  "Fonte:": [
+    "Fuente:",
+    "Source:"
+  ],
+  "sem veredito": [
+    "sin veredicto",
+    "no verdict"
+  ],
+  "Detalhe do grupo": [
+    "Detalle del grupo",
+    "Group detail"
+  ],
+  "Grupo": [
+    "Grupo",
+    "Group"
+  ],
+  "Grupo não encontrado.": [
+    "No se encontró el grupo.",
+    "Group not found."
+  ],
+  "Detalhe do agente": [
+    "Detalle del agente",
+    "Agent detail"
+  ],
+  "Voltar ao grupo": [
+    "Volver al grupo",
+    "Back to the group"
+  ],
+  "Abas do detalhe": [
+    "Pestañas del detalle",
+    "Detail tabs"
+  ],
+  "Nenhuma decisão registrada pela fonte": [
+    "Ninguna decisión registrada por la fuente",
+    "No decision recorded by the source"
+  ],
+  "Cartão do agente {nome}": [
+    "Tarjeta del agente {nome}",
+    "Card of agent {nome}"
+  ],
+  "especialista:": [
+    "especialista:",
+    "specialist:"
+  ],
+  "fonte da temperatura: {fonte}": [
+    "fuente de la temperatura: {fonte}",
+    "temperature source: {fonte}"
+  ],
+  "Só este agente": [
+    "Solo este agente",
+    "This agent only"
+  ],
+  "contexto máximo:": [
+    "contexto máximo:",
+    "peak context:"
+  ],
+  "Com os filhos": [
+    "Con los hijos",
+    "Including child agents"
+  ],
+  "duração: {tempo}": [
+    "duración: {tempo}",
+    "duration: {tempo}"
+  ],
+  "ligação: inferida": [
+    "vínculo: inferido",
+    "link: inferred"
+  ],
+  "Chamado por": [
+    "Llamado por",
+    "Called by"
+  ],
+  ", sem SUPERVISOR": [
+    ", sin SUPERVISOR",
+    ", no SUPERVISOR"
+  ],
+  "1 SUPERVISOR": [
+    "1 SUPERVISOR",
+    "1 SUPERVISOR"
+  ],
+  "{n} SUPERVISORES": [
+    "{n} SUPERVISORES",
+    "{n} SUPERVISORS"
+  ],
+  "1 WORKER": [
+    "1 WORKER",
+    "1 WORKER"
+  ],
+  "1 JUIZ": [
+    "1 JUEZ",
+    "1 JUDGE"
+  ],
+  "tokens: sem dado": [
+    "tokens: sin datos",
+    "tokens: no data"
+  ],
+  "Equivalente em API:": [
+    "Equivalente en API:",
+    "API equivalent:"
+  ],
+  "Linha do tempo": [
+    "Línea de tiempo",
+    "Timeline"
+  ],
+  "Tabela": [
+    "Tabla",
+    "Table"
+  ],
+  "Detalhe da execução": [
+    "Detalle de la ejecución",
+    "Run detail"
+  ],
+  "Início real": [
+    "Inicio real",
+    "Real start"
+  ],
+  "Decorrido": [
+    "Transcurrido",
+    "Elapsed"
+  ],
+  "Início:": [
+    "Inicio:",
+    "Start:"
+  ],
+  "Fim:": [
+    "Fin:",
+    "End:"
+  ],
+  "antes de": [
+    "antes de",
+    "before"
+  ],
+  "agora, {quando}": [
+    "ahora, {quando}",
+    "now, {quando}"
+  ],
+  "(inferido)": [
+    "(inferido)",
+    "(inferred)"
+  ],
+  "sem início registrado": [
+    "sin inicio registrado",
+    "no start recorded"
+  ],
+  "sem fim registrado": [
+    "sin fin registrado",
+    "no end recorded"
+  ],
+  "horários inconsistentes: fim antes do início": [
+    "horarios incoherentes: fin antes del inicio",
+    "inconsistent times: end before start"
+  ],
+  "Nome": [
+    "Nombre",
+    "Name"
+  ],
+  "Esforço": [
+    "Esfuerzo",
+    "Effort"
+  ],
+  "Equivalente": [
+    "Equivalente",
+    "Equivalent"
+  ],
+  "Tipo": [
+    "Tipo",
+    "Type"
+  ],
+  "Nome ou modelo": [
+    "Nombre o modelo",
+    "Name or model"
+  ],
+  "tokens não registrados": [
+    "tokens no registrados",
+    "tokens not recorded"
+  ],
+  "não registrada": [
+    "no registrada",
+    "not recorded"
+  ],
+  "não registrados": [
+    "no registrados",
+    "not recorded"
+  ],
+  "(cortada)": [
+    "(cortada)",
+    "(cut)"
+  ],
+  "(inferida)": [
+    "(inferida)",
+    "(inferred)"
+  ],
+  "Filtro ativo: grupos abertos": [
+    "Filtro activo: grupos abiertos",
+    "Filter on: groups open"
+  ],
+  "erro": [
+    "error",
+    "error"
+  ],
+  "status não registrado": [
+    "estado no registrado",
+    "status not recorded"
+  ],
+  "Passos da execução": [
+    "Pasos de la ejecución",
+    "Run steps"
+  ],
+  "Total das chamadas:": [
+    "Total de las llamadas:",
+    "Total calls:"
+  ],
+  "Subtotal das chamadas recebidas por handoff:": [
+    "Subtotal de las llamadas recibidas por handoff:",
+    "Subtotal of the calls received by handoff:"
+  ],
+  "Tipo de passo": [
+    "Tipo de paso",
+    "Step type"
+  ],
+  "todos": [
+    "todos",
+    "all"
+  ],
+  "ferramenta": [
+    "herramienta",
+    "tool"
+  ],
+  "modelo": [
+    "modelo",
+    "model"
+  ],
+  "julgamento": [
+    "evaluación",
+    "judging"
+  ],
+  "gate": [
+    "gate",
+    "gate"
+  ],
+  "contexto": [
+    "contexto",
+    "context"
+  ],
+  "decisão": [
+    "decisión",
+    "decision"
+  ],
+  "Só erros": [
+    "Solo errores",
+    "Errors only"
+  ],
+  "mostrando {n} de {total}": [
+    "mostrando {n} de {total}",
+    "showing {n} of {total}"
+  ],
+  "Nenhum passo com erro": [
+    "Ningún paso con error",
+    "No step with an error"
+  ],
+  "Nenhum passo com este filtro.": [
+    "Ningún paso con este filtro.",
+    "No step matches this filter."
+  ],
+  "Codex: estimado na tarifa Standard, com cache de escrita de trinta minutos (suposição).": [
+    "Codex: estimado con la tarifa Standard, con caché de escritura de treinta minutos (suposición).",
+    "Codex: estimated at the Standard rate, with a thirty-minute write cache (assumption)."
+  ],
+  "Escrita de cache de trinta min (suposição)": [
+    "Escritura de caché de treinta min (suposición)",
+    "Thirty-min cache write (assumption)"
+  ],
+  "acima de 200k": [
+    "más de 200k",
+    "over 200k"
+  ],
+  "Prompt de sistema": [
+    "Prompt del sistema",
+    "System prompt"
+  ],
+  "Skills e arquivos carregados": [
+    "Skills y archivos cargados",
+    "Loaded skills and files"
+  ],
+  "pensamento · protegido pelo provedor": [
+    "pensamiento · protegido por el proveedor",
+    "thinking · protected by the provider"
+  ],
+  "pensamento · texto omitido pelo provedor": [
+    "pensamiento · texto omitido por el proveedor",
+    "thinking · text left out by the provider"
+  ],
+  "sem título": [
+    "sin título",
+    "untitled"
+  ],
+  "delegou a {quem}: {oque}": [
+    "delegó en {quem}: {oque}",
+    "delegated to {quem}: {oque}"
+  ],
+  "deu veredito {v}": [
+    "dio el veredicto {v}",
+    "gave the verdict {v}"
+  ],
+  "pediu julgamento · veredito {v}": [
+    "pidió evaluación · veredicto {v}",
+    "asked for judging · verdict {v}"
+  ],
+  "modelo {modelo} · esforço {esforco}": [
+    "modelo {modelo} · esfuerzo {esforco}",
+    "model {modelo} · effort {esforco}"
+  ],
+  "compactou o contexto ({antes} → {depois})": [
+    "compactó el contexto ({antes} → {depois})",
+    "compacted the context ({antes} → {depois})"
+  ]
+}

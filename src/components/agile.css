@@ -1,0 +1,252 @@
+/* aba Agile: a árvore Factory > Épico > História. As cores das situações são as do quadro (globals.css); as dos épicos nascem aqui */
+.agile {
+  --fraco: light-dark(#5b5b64, #a1a1aa); --linha: light-dark(#d8d8dd, #2a2a2e); --contorno: light-dark(#c6c6cd, #2a2a2e);
+  --trilho: light-dark(#e4e4e7, #27272a); --passa: light-dark(rgb(0 0 0 / .05), rgb(255 255 255 / .06)); --realce: light-dark(#f4f4f6, #212125);
+  --dentro: light-dark(#fafafb, color-mix(in srgb, var(--color-subtle) 60%, var(--color-canvas)));
+  --cols: 24px minmax(0, 1fr) 220px 112px 72px 116px;
+  color: var(--color-body); font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums;
+}
+.agile button:where(:not(.quadro *), .agile-visoes *, .bl-lado *) { padding: 0; border: 0; background: none; box-shadow: none; }
+.agile p, .agile ul { margin: 0; padding: 0; list-style: none; }
+.agile svg { display: block; flex: none; }
+
+/* a cor de cada situação (`--cor`, a barra) e o tom do texto (`--tom`) */
+.agile [data-situacao="concluida"] { --cor: var(--ok); --tom: var(--ok-t); }
+.agile [data-situacao="andamento"] { --cor: var(--run-c); --tom: var(--run-t); }
+.agile [data-situacao="esperando"] { --cor: var(--espera); --tom: var(--espera-t); }
+.agile [data-situacao="erro"] { --cor: var(--erro); --tom: var(--erro-t); }
+.agile [data-situacao="planejada"] { --cor: var(--criado); --tom: var(--criado-t); }
+.agile [data-situacao="cancelada"] { --cor: var(--semres); --tom: var(--semres-t); }
+
+/* as oito cores de épico */
+.agile [data-cor-epico="terracota"] { --epico: light-dark(#a4482f, #d9826b); }
+.agile [data-cor-epico="petroleo"] { --epico: light-dark(#1f6f6a, #5fafa6); }
+.agile [data-cor-epico="ocre"] { --epico: light-dark(#8a6a00, #c9a24b); }
+.agile [data-cor-epico="ameixa"] { --epico: light-dark(#7a3d7a, #b58ab5); }
+.agile [data-cor-epico="oliva"] { --epico: light-dark(#5e7a2e, #9db06a); }
+.agile [data-cor-epico="ardosia"] { --epico: light-dark(#4a5f82, #8c9db8); }
+.agile [data-cor-epico="rosa"] { --epico: light-dark(#a34d5e, #d99aa6); }
+.agile [data-cor-epico="pedra"] { --epico: light-dark(#6b604c, #b8ad98); }
+
+/* linha do título */
+.agile-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.agile-busca { position: relative; display: inline-flex; align-items: center; color: var(--fraco); }
+@media (min-width: 701px) { .agile .agile-cab > .agile-busca { flex: 1 1 120px; max-width: 216px; } .agile .agile-cab .agile-busca input { width: 100%; } }
+/* na árvore, a busca não encolhe abaixo de 200 px; a base também é 200, porque é ela que decide se "Fechar todos" cai de linha */
+@media (min-width: 701px) { .agile .agile-cab:has(> .agile-todos) > .agile-busca { flex: 1 1 200px; min-width: 200px; max-width: 260px; } }
+.agile-busca > svg { position: absolute; left: 10px; pointer-events: none; }
+.agile .agile-busca input { width: 216px; height: 32px; padding: 0 30px 0 32px; border: 1px solid var(--contorno); border-radius: 8px; background: var(--color-subtle); color: var(--color-ink); }
+.agile-busca input::placeholder { color: var(--fraco); opacity: 1; }
+.agile-busca input::-webkit-search-cancel-button { display: none; }
+.agile .agile-busca button { position: absolute; right: 4px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; color: var(--fraco); }
+.agile .agile-busca button:hover { background: var(--passa); }
+.agile-medida { display: inline-flex; height: 32px; padding: 2px; border-radius: 16px; background: var(--trilho); }
+.agile .agile-medida button { height: 28px; padding: 0 12px; border-radius: 14px; font-size: 13px; line-height: 16px; font-weight: 600; color: var(--color-muted); }
+.agile .agile-medida button:hover { background: var(--passa); color: var(--color-ink); }
+.agile .agile-medida button[aria-pressed="true"] { background: light-dark(#18181b, #f4f4f5); color: light-dark(#fafafa, #18181b); }
+.agile .agile-todos { height: 32px; margin-left: auto; padding: 0 15px; border-radius: 8px; font-size: 13px; line-height: 16px; font-weight: 600; color: var(--color-ink); border: 1px solid var(--color-control-border); }
+.agile .agile-todos:hover { background: var(--passa); }
+
+/* o resumo do alto */
+.agile-resumo { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 32px; align-items: center; margin-bottom: 12px; padding: 12px 20px; }
+.agile-resumo, .agile-factory, .agile-vazio { border: 1px solid var(--contorno); border-radius: 12px; background: var(--color-subtle); box-shadow: light-dark(0 1px 2px rgb(0 0 0 / .06), 0 0 transparent); }
+.agile-porcento { font-size: 36px; line-height: 40px; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: normal; color: var(--color-ink); }
+.agile-conta { font-size: 13px; line-height: 18px; color: var(--fraco); }
+.agile-geral { display: flex; gap: 2px; height: 28px; }
+.agile-geral > span { display: flex; align-items: center; min-width: 6px; padding: 0 8px; overflow: hidden; border-radius: 4px; background: light-dark(var(--tom), var(--cor)); font-size: 12px; font-weight: 600; white-space: nowrap; color: light-dark(#fff, #0b0b0c); }
+.agile-legenda { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13px; line-height: 18px; color: var(--color-muted); }
+.agile .agile-legenda { margin-top: 8px; }
+.agile-legenda li { display: inline-flex; align-items: center; gap: 6px; }
+.agile-legenda svg { color: var(--tom); }
+.agile-legenda b { font-weight: 600; color: var(--color-ink); }
+
+/* a árvore */
+.agile-arvore { display: grid; gap: 6px; }
+.agile-colunas { display: grid; grid-template-columns: var(--cols); gap: 0 16px; margin-bottom: -4px; padding: 0 17px 0 9px; font-size: 12px; line-height: 16px; color: var(--fraco); }
+.agile-colunas > :nth-child(n + 4) { text-align: right; }
+.agile-factory { min-width: 0; overflow: clip; }
+.agile-factory-cab { position: sticky; top: 0; z-index: 2; display: grid; grid-template-columns: var(--cols); gap: 0 16px; align-items: center; min-height: 40px; padding: 0 16px 0 8px; border-radius: 12px; background: var(--color-subtle); cursor: pointer; }
+.agile-factory[data-aberta] > .agile-factory-cab { border-bottom: 1px solid var(--linha); border-radius: 12px 12px 0 0; }
+.agile .agile-abre { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; color: var(--fraco); }
+.agile .agile-abre:hover { background: var(--passa); color: var(--color-ink); }
+.agile-abre[aria-expanded="true"] svg { transform: rotate(90deg); }
+.agile-factory-nome { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.agile-factory-nome b { font-size: 14px; line-height: 20px; font-weight: 600; color: var(--color-ink); }
+.agile-factory-nome span { font-size: 12px; line-height: 16px; color: var(--fraco); }
+.agile-barra { display: flex; gap: 2px; width: 100%; height: 8px; overflow: hidden; border-radius: 4px; }
+.agile-barra > span { flex: 1 0 0; min-width: 3px; height: 100%; border-radius: 1px; background: var(--cor); }
+.agile-barra > [data-situacao="andamento"], .agile-geral > [data-situacao="andamento"] { min-width: 8px; }
+.agile-barra:empty { background: var(--trilho); }
+.agile-num { font-size: 13px; line-height: 18px; text-align: right; white-space: nowrap; color: var(--color-muted); }
+.agile-num b { font-weight: 600; color: var(--color-ink); }
+.agile-num small { display: block; font-size: 12px; line-height: 16px; color: var(--fraco); }
+.agile-estreito, .agile-celular { display: none; }
+
+.agile-epico-linha { position: relative; display: grid; grid-template-columns: var(--cols); gap: 0 16px; align-items: center; min-height: 64px; padding: 8px 16px 8px 8px; border-bottom: 1px solid var(--linha); cursor: pointer; }
+.agile-epico-linha::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 4px; border-radius: 0 3px 3px 0; background: var(--epico); }
+.agile-epico-linha:hover { background: var(--realce); }
+.agile-epico-nome { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 0 10px; align-items: center; min-width: 0; }
+.agile-marca { width: 14px; height: 14px; border-radius: 3px; background: var(--epico); }
+.agile-epico-nome b { display: inline-flex; flex-wrap: wrap; align-items: center; justify-self: start; gap: 10px; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--color-ink); }
+.agile-pronto { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ok-t); }
+.agile-epico-nome p { grid-column: 2; font-size: 12px; line-height: 16px; color: var(--fraco); }
+.agile-chave { font: 500 12px/16px var(--font-geist-mono), ui-monospace, monospace; white-space: nowrap; color: var(--fraco); }
+.agile-epico[data-sem] .agile-epico-linha::before { background: none; }
+.agile-epico[data-sem] .agile-marca { border: 1.5px dashed var(--fraco); background: none; }
+.agile-epico[data-sem] b { font-weight: 500; }
+.agile-epico[data-sem] .agile-epico-nome b { color: var(--color-muted); }
+
+.agile-historia { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; min-height: 44px; padding: 8px 16px 8px 48px; border-bottom: 1px solid var(--linha); background: var(--dentro); }
+.agile-historia:hover { background: var(--realce); }
+.agile-epico:last-child > :last-child { border-bottom: 0; }
+.agile-titulo { text-decoration: none; color: var(--color-ink); }
+.agile-titulo::after { content: ""; position: absolute; inset: 0; }
+.agile-titulo:focus-visible { outline: 0; }
+.agile-historia:has(.agile-titulo:focus-visible) { outline: 2px solid var(--color-strong); outline-offset: -2px; }
+.agile-lado { display: grid; grid-template-columns: 128px 40px 20px 44px 72px; gap: 12px; align-items: center; justify-items: start; }
+.agile-situacao { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; line-height: 16px; white-space: nowrap; color: var(--tom); }
+.agile-pontos { display: inline-flex; align-items: center; justify-content: center; justify-self: end; gap: 4px; min-width: 24px; height: 22px; padding: 0 6px; border-radius: 11px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--color-ink); }
+.agile-pontos[data-origem="estimado"] { border: 1.5px dashed light-dark(#5a6b73, #c9d3d8); }
+.agile-pontos[data-origem="medido"] { background: var(--trilho); }
+.agile-pontos[data-origem="medido"]::before { content: ""; width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
+.agile-bot { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; background: var(--trilho); box-shadow: inset 0 0 0 1px var(--contorno); font-size: 9px; line-height: 1; font-weight: 700; letter-spacing: .02em; color: var(--color-ink); }
+.agile-fala { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-size: 12px; line-height: 16px; color: var(--fraco); }
+.agile-quando { justify-self: end; font-size: 12px; line-height: 16px; white-space: nowrap; color: var(--fraco); }
+.agile-lado > [title] { position: relative; z-index: 1; }
+.agile-canceladas { padding: 8px 16px 8px 48px; border-bottom: 1px solid var(--linha); font-size: 13px; line-height: 20px; color: var(--fraco); }
+.agile .agile-canceladas button { min-height: 28px; font-weight: 600; text-decoration: underline; text-decoration-color: var(--semsin); text-underline-offset: 3px; color: inherit; }
+.agile-historia[data-cancelada] .agile-titulo { text-decoration: line-through; text-decoration-color: var(--semsin); color: var(--fraco); }
+.agile mark { border-radius: 3px; background: color-mix(in srgb, var(--run-b) 38%, transparent); color: inherit; }
+.agile-vazio { padding: 24px; text-align: center; color: var(--fraco); }
+.agile .agile-avisos { margin-top: 8px; font-size: 12px; line-height: 16px; color: var(--color-muted); }
+
+/* contraste no cartão em espera do quadro (A-13): o laranja e o cinza ficam abaixo de 4,5:1 sobre o fundo dele */
+.quadro-cartao[data-estado="esperando"] .qe-voce, .quadro-cartao[data-estado="esperando"] .agile-chave { color: var(--color-ink); }
+
+/* o quadro da aba Agile (A-13): alvos de 44 px até 1200 px. A pílula do ao vivo tem 32 px: a altura de 44 px com margem de −6 px dá o alvo sem empurrar o layout */
+@media (max-width: 1200px) {
+  .agile .qe-cab .ao-vivo > button { height: 44px; margin: -6px 0; }
+  .agile .quadro :is(.quadro-filtro, .quadro-selo) button { min-height: 44px; }
+  /* o Recolher do alto da coluna tem 44 px até 1200 px (B-13); acima disso, a pílula de 28 px */
+  .agile .quadro .quadro-coluna-cab .quadro-mais { min-height: 44px; }
+}
+/* até 900 px, a coluna não tem a folga de baixo: o primeiro cartão começa até 520 px do alto (AQ-9, 16 px a menos) */
+@media (max-width: 900px) {
+  .agile .qe-cabs, .agile .qe-cabs .quadro-coluna { padding-bottom: 0; }
+}
+
+/* quatro visões na linha do título: a 1272 cabe em uma linha; no celular a lista de visões tem a linha dela */
+.agile .agile-cab .agile-visoes button { padding: 0 8px; }
+@media (max-width: 374px) {
+  .agile-cab > select.agile-visao { grid-column: 1 / -1; }
+}
+/* até 700 px, no quadro e no backlog: a visão e o épico dividem a linha em duas colunas de mesmo tamanho; a pílula do ao vivo fica na linha de cima, por cima das duas */
+@media (max-width: 700px) {
+  .agile .agile-cab:has(> .qe-barra) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .agile .agile-cab:has(> .qe-barra) > .ao-vivo { grid-column: 1 / -1; }
+  .agile .agile-cab:has(> .qe-barra) > select, .agile .agile-cab .qe-barra select { width: 100%; min-width: 0; }
+}
+
+@media (max-width: 1200px) {
+  .agile { --cols: 24px minmax(0, 1fr) 180px 92px 68px; }
+  .agile-datas, .agile-colunas > :last-child { display: none; }
+  .agile-estreito { display: inline; }
+  .agile .agile-busca input, .agile .agile-todos { height: 44px; }
+  .agile .agile-busca button { width: 44px; height: 44px; right: 0; }
+  .agile-medida { height: 48px; border-radius: 24px; }
+  .agile .agile-medida button { height: 44px; border-radius: 22px; }
+  .agile-factory-cab { min-height: 44px; }
+  .agile .agile-abre { width: 28px; height: 28px; margin-left: -4px; }
+  .agile .agile-abre::before { content: ""; position: absolute; width: 44px; height: 44px; }
+  .agile-lado { grid-template-columns: 116px 40px 20px 40px 60px; gap: 8px; }
+  .agile .agile-canceladas button { min-height: 44px; }
+}
+@media (max-width: 700px) {
+  .agile { --cols: 28px minmax(0, 1fr); }
+  .agile-cab { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+  .agile-busca { grid-column: 1 / -1; order: 3; }
+  .agile .agile-busca input { width: 100%; font-size: 16px; }
+  .agile-medida { grid-column: 1 / -1; order: 4; }
+  .agile .agile-medida button { flex: 1; }
+  .agile-resumo { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 16px; }
+  .agile-legenda { gap: 6px 14px; }
+  .agile-geral > span { padding: 0 4px; }
+  .agile-colunas, .agile-largo, .agile-nhis { display: none; }
+  .agile-celular { display: inline; }
+  .agile .agile-num { display: none; }
+  .agile .agile-num.agile-his { display: block; grid-column: 2; text-align: left; }
+  .agile-factory-cab, .agile-epico-linha { gap: 6px 8px; padding: 10px 14px 10px 8px; }
+  .agile-epico-linha { gap: 8px; padding: 12px 14px 12px 8px; }
+  .agile-factory-nome { display: grid; gap: 0; }
+  .agile-barra { grid-column: 2; }
+  .agile-historia { grid-template-columns: minmax(0, 1fr); padding: 10px 14px 10px 36px; }
+  .agile-lado { display: flex; flex-wrap: wrap; gap: 6px 10px; }
+  .agile-quando { margin-left: auto; }
+  .agile-canceladas { padding-left: 36px; }
+}
+/* tarefa 305 (B-7): a nota do topo do Backlog ocupa a linha toda a 390 px, em vez de um terço */
+@media (max-width: 700px) {
+  .agile .bl-nota { grid-column: 1 / -1; }
+}
+/* tarefa 305 (AQ-4, AQ-9): nada novo acima das colunas. A barra da sprint fica na sua linha, antes da linha de filtros; o papel, o chip e os sinais, na linha de filtros */
+.agile .agile-cab > .agenda-topo { order: 1; flex: 1 1 100%; min-width: 0; margin: 0; }
+/* a barra da sprint ocupa a linha toda do quadro (B-4); de 701 px para cima, o nome da factory fica na mesma linha e o botão encosta à direita */
+.agile .agile-cab > .agenda-topo > .sprint-barra { flex: 1 1 auto; }
+@media (min-width: 701px) {
+  .agile .agile-cab > .agenda-topo .sprint-factory { flex: 0 0 auto; }
+  .agile .agile-cab > .agenda-topo .sprint-principal { margin-left: auto; }
+}
+.agile .qe-barra > .sq-sinais { margin: 0; }
+/* até 900 px a linha de filtros esconde o que não é o select do épico (quadro-epico.css); o papel, o chip e os sinais voltam */
+@media (max-width: 900px) {
+  .agile .qe-barra > :is(.sq-papeis, .sq-chip) { display: inline-flex; }
+  .agile .qe-barra > .sq-sinais { display: flex; }
+}
+/* até 700 px: a barra só com nome e pontos (sem as datas); o papel numa linha só; os sinais numa linha, com rolagem própria */
+@media (max-width: 700px) {
+  .agile .agile-cab > .agenda-topo { grid-column: 1 / -1; flex: 1 1 100%; order: 5; }
+  .agile .agenda-topo .sprint-datas { display: none; }
+  .agile .qe-barra > .sq-papeis { grid-column: 1 / -1; flex: 1 1 100%; order: 6; min-width: 0; }
+  .agile .qe-barra > .sq-papeis button { flex: 1 1 0; min-width: 0; }
+  .agile .qe-barra > .sq-chip { order: 7; }
+  .agile .qe-barra > .sq-sinais { grid-column: 1 / -1; flex: 1 1 100%; order: 8; min-width: 0; flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; }
+}
+@media (forced-colors: active) {
+  .agile-barra > span, .agile-geral > span, .agile-marca { forced-color-adjust: none; }
+}
+
+/* a história na gaveta, à direita, por cima da visão */
+.agile .gaveta { position: fixed; inset: 0 0 0 auto; margin: 0; padding: 0; border: 0; width: min(640px, 100vw); height: 100dvh; max-width: none; max-height: none; overflow-x: hidden; overflow-y: auto; background: var(--color-canvas); color: var(--color-body); box-shadow: 0 16px 48px rgb(0 0 0 / .3); animation: entra .22s ease-out; overscroll-behavior: contain; }
+.agile .gaveta:focus { outline: none; }
+.agile .gaveta::backdrop { background: rgb(0 0 0 / .4); }
+@keyframes entra { from { transform: translateX(48px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .agile .gaveta { animation: none; } }
+.agile .g-fita { height: 4px; background: var(--epico, var(--linha)); }
+.agile .g-topo { position: sticky; top: 0; z-index: 8; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 48px; padding: 0 12px 0 20px; background: var(--color-canvas); border-bottom: 1px solid var(--linha); }
+.agile .g-topo .fim { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px; margin-left: auto; font-size: 13px; line-height: 16px; }
+.agile .g-topo a, .agile .g-topo button { display: inline-flex; align-items: center; justify-content: center; min-height: 32px; min-width: 32px; padding: 0 8px; border-radius: 8px; color: var(--color-ink); }
+.agile .g-topo a.agile-chave { justify-content: flex-start; padding: 0; color: var(--fraco); }
+.agile .g-topo .g-acao { border: 1px solid var(--contorno); text-decoration: none; }
+.agile .g-topo :is(a, button):hover { background: var(--passa); }
+.agile .g-cab { padding: 12px 18px; }
+.agile .g-epico { display: flex; align-items: center; gap: 8px; font-size: 12px; line-height: 16px; color: var(--fraco); }
+.agile .g-titulo { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 4px; }
+.agile .g-titulo h2 { margin: 0; font-size: 22px; line-height: 28px; font-weight: 600; color: var(--color-ink); }
+.agile .gaveta .conversa { grid-template-columns: minmax(0, 1fr); padding: 0 18px 24px; }
+.agile .gaveta .conversa-coluna { display: contents; }
+.agile .gaveta .conversa-espera { order: -2; }
+.agile .gaveta .conversa-detalhes { position: static; order: -1; }
+.agile .gaveta .conversa-detalhes dl { grid-template-columns: 84px minmax(0, 1fr) 84px minmax(0, 1fr); gap: 0 14px; }
+.agile .gaveta .sec { min-width: 0; padding: 16px 18px; border: 1px solid var(--contorno); border-radius: 12px; background: var(--color-subtle); }
+.agile .gaveta .sec h3 { margin: 0 0 6px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--color-ink); }
+.agile .gaveta .sec * + h3 { margin-top: 16px; }
+.agile .gaveta .sec ul { padding-left: 20px; list-style: disc; }
+@media (max-width: 1199px) { .agile .g-topo a, .agile .g-topo button { min-height: 44px; min-width: 44px; } }
+@media (max-width: 700px) {
+  /* 24 px de fundo à esquerda, para o toque fora */
+  .agile .gaveta { width: calc(100vw - 24px); }
+  .agile .g-topo { min-height: 56px; padding-left: 14px; }
+  .agile .g-cab { padding: 12px 14px; }
+  .agile .gaveta .conversa { padding: 0 14px 20px; }
+  .agile .gaveta .conversa-detalhes dl { grid-template-columns: 96px minmax(0, 1fr); }
+}

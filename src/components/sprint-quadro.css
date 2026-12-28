@@ -1,0 +1,65 @@
+/* O quadro por papel na sprint (tarefa 305): só layout e tokens, claro e escuro. Sem cor fixa.
+   Onde cada parte fica (linha de filtros, linha das abas) é do agile.css; aqui, a aparência. */
+.sq-papeis { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.sq-papeis button,
+.sq-chip,
+.sq-pertence {
+  padding: 0 12px;
+  border: 1px solid var(--color-control-border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+/* na linha de filtros, a mesma altura dos controles que já estão ali (32 px, como o select do épico) */
+.sq-papeis button,
+.sq-chip { min-height: 32px; }
+/* o botão de pôr e tirar fica no cartão: 44 px de alvo em qualquer tamanho (B-6) */
+.sq-pertence { min-height: 44px; }
+/* até 1200 px, os botões da linha de filtros têm 44 px de alvo */
+@media (max-width: 1200px) {
+  .sq-papeis button,
+  .sq-chip { min-height: 44px; }
+}
+.sq-papeis button[aria-pressed="true"],
+.sq-chip[aria-pressed="true"] {
+  border-color: var(--color-ink);
+  font-weight: 600;
+}
+/* o papel ligado é cheio, como o chip ligado (B-3): fundo de tinta e letra de fundo claro */
+.sq-papeis button[aria-pressed="true"] { background: var(--color-ink); color: var(--color-canvas); }
+.sq-pertence:disabled { cursor: progress; color: var(--color-muted); }
+/* o chip ligado é cheio (B-1): o reset de `.agile button` zera a borda e o fundo, e este seletor, mais forte, devolve o fundo e a letra */
+.sq-chip[aria-pressed="true"] { background: var(--color-ink); color: var(--color-canvas); }
+/* a sprint vazia (B-2): a frase e o botão numa linha, acima das colunas; o botão tem 44 px de alvo */
+.sq-vazia { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 8px; font-size: 13px; line-height: 18px; color: var(--color-muted); }
+.sq-vazia p { margin: 0; }
+.sq-vazia button { min-height: 44px; padding: 0 14px; border: 1px solid var(--color-control-border); border-radius: 6px; background: var(--color-subtle); color: var(--color-ink); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.sq-sinais {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+/* a linha de dados do papel fica dentro da terceira linha do cartão (a do bot e de há quanto); quebra só se não couber */
+.quadro-cartao .qe-linha { flex-wrap: wrap; row-gap: 2px; }
+.quadro-cartao .sq-seu,
+.quadro-cartao .sq-depois {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+.quadro-cartao .sq-depois { font-style: italic; }
+/* até 700 px os três papéis numa linha só */
+@media (max-width: 700px) {
+  .sq-papeis { flex-wrap: nowrap; }
+  .sq-papeis button { font-size: 12px; padding: 0 6px; }
+}

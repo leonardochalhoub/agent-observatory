@@ -1,0 +1,159 @@
+/* F71 · cartão das tentativas (amostra aprovada). Medidas em px de código: o desenho escala por cima. */
+
+/* cor da pilha: um token só, nos dois temas */
+:root { --tent-folha: #71717a; }
+
+/* pilha: uma aba por anterior (--tent-pilha vem no style do nó, de Graph.tsx). É box-shadow no cartão (.react-flow__node), não
+   elemento: o nó do React Flow cria contexto de empilhamento, então um filho com z-index negativo pintaria por cima do fundo dele. */
+/* o brilho de cada situação é box-shadow (globals.css): a pilha se soma a ele */
+.react-flow__node.caixa-criado:has(.tent-faixa) { box-shadow: var(--tent-pilha), 0 0 10px var(--criado-g); }
+.react-flow__node.caixa-andamento:has(.tent-faixa) { box-shadow: var(--tent-pilha), 0 0 14px var(--run-g); }
+.react-flow__node.caixa-esperando:has(.tent-faixa) { box-shadow: var(--tent-pilha), 0 0 12px var(--espera-g); }
+.react-flow__node.caixa-ocioso:has(.tent-faixa) { box-shadow: var(--tent-pilha), 0 0 8px var(--ocioso-g); }
+.react-flow__node.caixa-concluido:has(.tent-faixa) { box-shadow: var(--tent-pilha), 0 0 8px var(--ok-g); }
+.graph[data-denso="true"] .react-flow__node.caixa-concluido:has(.tent-faixa) { box-shadow: var(--tent-pilha), 0 0 4px color-mix(in srgb, var(--ok) 12%, transparent); }
+.react-flow__node.caixa-falhou:has(.tent-faixa) { box-shadow: inset 0 3px 0 var(--erro), var(--tent-pilha), 0 0 12px var(--erro-g); }
+.react-flow__node.caixa-sem-resultado:has(.tent-faixa) { box-shadow: var(--tent-pilha), 0 0 6px var(--semres-g); }
+.react-flow__node.caixa-sem-sinal:has(.tent-faixa) { box-shadow: var(--tent-pilha); }
+
+/* a faixa e o botão, dentro do cartão: presos ao pé do nó. O padding do .grafo-no reserva o lugar, então eles entram na
+   altura medida. .grafo-no não pode ter position. */
+.grafo-no.tent-cartao { padding-bottom: 96px; }
+.grafo-no.tent-aberta { padding-bottom: 52px; }
+.tentativa { white-space: nowrap; }
+.tent-atual { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 10px; background: var(--color-ink); color: var(--color-canvas); font-size: 14px; font-weight: 600; }
+/* desaninhado: a anterior fica sem brilho (a faixa vermelha do alto não é brilho) */
+.graph .react-flow__node.react-flow__node.react-flow__node:has(.tent-antes) { box-shadow: none; }
+.graph .react-flow__node.react-flow__node.caixa-falhou:has(.tent-antes) { box-shadow: inset 0 3px 0 var(--erro); }
+/* a volta até a atual desaninhada: fora de .react-flow__edge-path, para a linha grossa ser só a ida */
+.tent-volta { fill: none; stroke: var(--muted); stroke-width: 1; }
+.tent-faixa {
+  box-sizing: border-box; position: absolute; left: 0; right: 0; bottom: 52px; display: flex; align-items: center;
+  justify-content: space-between; gap: 6px; width: 100%; min-height: 44px; margin: 0; padding: 0 12px; border: 0;
+  border-top: 1px solid var(--color-border); border-radius: 4px; background: none; color: var(--color-muted);
+  font: inherit; text-align: left; cursor: pointer;
+}
+.tent-faixa:hover { color: var(--color-ink); text-decoration: underline; }
+.tent-faixa[aria-expanded="true"] { color: var(--color-ink); }
+.tent-faixa:focus-visible { outline: 2px solid var(--color-ink); outline-offset: -3px; }
+.tent-desaninhar {
+  box-sizing: border-box; position: absolute; left: 0; bottom: 0; width: calc(100% - 16px); min-height: 44px; margin: 0 8px 8px;
+  padding: 0 8px; border: 1px solid var(--color-control-border); border-radius: 6px; background: none; color: var(--color-ink);
+  font: inherit; font-weight: 600; text-align: center; cursor: pointer;
+}
+.tent-desaninhar:hover { background: var(--color-ink); color: var(--color-canvas); }
+.tent-desaninhar:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+.tent-seta { transition: transform 120ms; }
+.tent-faixa[aria-expanded="true"] .tent-seta { transform: rotate(180deg); }
+.react-flow__node:has(.tent-faixa[aria-expanded="true"]) { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+
+/* a lista das anteriores: popover em camada de cima; nada empurra a página */
+.tent-lista {
+  box-sizing: border-box; position: fixed; inset: auto; margin: 0; width: 320px; max-width: calc(100vw - 16px);
+  flex-direction: column; text-align: left; line-height: 1.3; padding: 0; overflow: visible; /* a setinha fica fora da caixa; a rolagem é da .tent-itens */
+  border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-subtle);
+  color: var(--color-body); font-size: 13px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
+}
+.tent-lista:popover-open { display: flex; } /* display só quando aberta: não vence o esconder do popover */
+/* setinha de 8 px apontando para o cartão: ::before é a borda, ::after o fundo, 1 px para dentro */
+.tent-ponta { position: absolute; width: 8px; height: 16px; top: calc(var(--seta-y) - 8px); }
+.tent-ponta::before, .tent-ponta::after { content: ""; position: absolute; inset: 0; background: var(--color-border); }
+.tent-ponta::after { background: var(--color-subtle); }
+.tent-lista[data-lado="direita"] .tent-ponta { left: -9px; }
+.tent-lista[data-lado="direita"] .tent-ponta::after { left: 1px; right: -1px; }
+.tent-lista[data-lado="direita"] .tent-ponta::before, .tent-lista[data-lado="direita"] .tent-ponta::after { clip-path: polygon(100% 0, 100% 100%, 0 50%); }
+.tent-lista[data-lado="esquerda"] .tent-ponta { right: -9px; }
+.tent-lista[data-lado="esquerda"] .tent-ponta::after { left: -1px; right: 1px; }
+.tent-lista[data-lado="esquerda"] .tent-ponta::before, .tent-lista[data-lado="esquerda"] .tent-ponta::after { clip-path: polygon(0 0, 0 100%, 100% 50%); }
+.tent-itens { flex: 1 1 auto; min-height: 0; margin: 0; padding: 0; list-style: none; overflow-y: auto; }
+/* linha em grade: texto à esquerda, "Abrir o trace" à direita com 44 px de alvo. O ::after do botão cobre a linha toda */
+.tent-item {
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center; column-gap: 8px;
+  min-height: 44px; padding: 0 10px; border-bottom: 1px solid var(--color-border);
+}
+.tent-linha { all: unset; grid-column: 1; padding-top: 4px; cursor: pointer; color: var(--color-strong); }
+.tent-linha::after { content: ""; position: absolute; inset: 0; }
+.tent-sub { display: contents; }
+.tent-sub > span { grid-column: 1; padding-bottom: 4px; color: var(--color-muted); }
+.tent-trace {
+  position: relative; z-index: 1; grid-column: 2; grid-row: 1 / span 2; display: inline-flex; align-items: center;
+  min-width: 24px; min-height: 44px; color: var(--color-ink); text-decoration: underline; white-space: nowrap;
+}
+/* o anel da linha é o da linha inteira, não o do primeiro texto */
+.tent-linha:focus-visible { outline: none; }
+.tent-item:has(> .tent-linha:focus-visible), .tent-trace:focus-visible { outline: 2px solid var(--color-ink); outline-offset: -2px; }
+.tent-total { margin: 0; padding: 8px 10px; border-top: 1px solid var(--color-border); color: var(--color-strong); }
+
+/* menos de 900 px, com o desenho aberto: a mesma lista vira folha no pé da janela, 60% da altura, fundo escurecido */
+@media (max-width: 899px) {
+  .tent-lista { inset: auto 0 0 0; width: 100%; max-width: 100%; height: 60vh; max-height: 60vh; border-radius: 12px 12px 0 0; overflow: hidden; }
+  .tent-ponta { display: none; }
+  .tent-lista::backdrop { background: rgb(0 0 0 / 0.5); }
+}
+
+/* celular: a lista das anteriores é um details dentro da linha do agente */
+.tent-det summary { cursor: pointer; color: var(--color-muted); min-height: 44px; line-height: 44px; list-style: none; }
+.tent-det summary::after { content: "▾"; margin-left: 6px; } /* a lista do celular zera o marcador: a seta é a da faixa */
+.tent-det[open] > summary::after { content: "▴"; }
+.tent-det .tent-itens { max-height: none; }
+
+/* Celular: a barra do desenho em uma linha; "Mais" mostra o resto embaixo. Alvo de 44 px */
+.barra-mais, .graph-dica { display: none; }
+@media (max-width: 899px) {
+  .graph-bar { gap: 8px; padding: 8px; }
+  .graph-bar [data-testid="graph-controls"] { display: contents; }
+  .graph-bar button { flex: 1 1 auto; min-height: 44px; padding-inline: 10px; }
+  .graph-bar .barra-zoom { flex: 0 0 44px; padding: 0; }
+  .graph-bar .barra-mais { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: 0 0 auto; }
+  .barra-mais::after { content: "▾"; transition: transform 120ms; }
+  .barra-mais[aria-expanded="true"]::after { transform: rotate(180deg); }
+  .graph-bar:not([data-mais]) :is(.barra-resto, .workers-toggle, .baixar) { display: none; }
+  .graph-bar[data-mais] :is(.barra-resto, .workers-toggle, .baixar) { flex: 1 1 calc(50% - 4px); padding-inline: 6px; }
+  .graph-dica { display: block; flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 16px; color: var(--color-muted); }
+  /* "Abrir o grafo" é o cabeçalho do quadro; o desenho não tem uma segunda caixa dentro dele */
+  .despacho-corpo > .abrir-grafo { display: flex; align-items: center; width: 100%; min-height: 44px; margin: 0; padding: 0 12px; border: 0; border-radius: 0; background: none; font-weight: 600; }
+  .despacho-corpo .graph { border-width: 1px 0 0; border-radius: 0; }
+}
+/* A lista das anteriores: quando sobra linha embaixo (data-resta), o texto se apaga nos últimos 32 px; no fim da lista, não */
+.tent-lista[data-resta] .tent-itens { mask-image: linear-gradient(to top, transparent, #000 32px); }
+.tent-itens { scroll-padding-bottom: 40px; } /* a linha que recebe o foco sobe para fora do trecho apagado */
+.tent-item:last-child { border-bottom: 0; }
+.tent-topo { display: none; }
+@media (max-width: 899px) {
+  .tent-lista { height: auto; max-height: 85vh; }
+  .tent-topo { display: flex; align-items: center; justify-content: space-between; flex: none; padding-left: 10px; border-bottom: 1px solid var(--color-border); color: var(--color-ink); font-weight: 600; }
+  .tent-fechar { min-width: 44px; min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--color-ink); font-weight: 400; text-decoration: underline; }
+}
+/* 360 px de largura: a primeira linha continua uma só */
+@media (max-width: 379px) {
+  .graph-bar { gap: 6px; }
+  .graph-bar [data-testid="graph-controls"] button { padding-inline: 5px; }
+}
+/* A barra do desenho em uma linha quando a caixa é estreita (painel aberto): o resto atrás de "Mais" */
+.graph { container: desenho / inline-size; }
+@container desenho (max-width: 819px) {
+  .graph-bar .barra-mais { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  .barra-mais::after { content: "▾"; transition: transform 120ms; }
+  .barra-mais[aria-expanded="true"]::after { transform: rotate(180deg); }
+  .graph-bar:not([data-mais]) :is(.barra-resto, .workers-toggle, .baixar) { display: none; }
+}
+/* de 900 px para cima a barra fica em uma linha nos três idiomas, também com o painel aberto */
+@media (min-width: 900px) {
+  .graph .graph-bar { column-gap: 8px; }
+  .graph .graph-bar button { padding-inline: 5px; }
+}
+@media (min-width: 900px) and (pointer: coarse) {
+  .graph-bar button { min-height: 44px; }
+}
+/* Cartões fora da vista: quantos, no canto que estiver vazio (cantoLivre) */
+.graph-fora { position: absolute; top: 8px; right: 8px; z-index: 5; margin: 0; padding: 3px 10px; border: 1px solid var(--color-control-border); border-radius: 12px; background: var(--color-subtle); color: var(--color-body); font-size: 12px; line-height: 16px; white-space: nowrap; pointer-events: none; }
+.graph-fora[data-canto="alto-esq"] { top: 28px; right: auto; left: 8px; }
+.graph-fora[data-canto="base-dir"] { top: auto; bottom: 8px; }
+.graph-fora[data-canto="base-esq"] { top: auto; bottom: 8px; right: auto; left: 8px; }
+@media (max-width: 899px) { .graph-fora { display: none; } }
+/* A legenda na barra encosta na borda quando "Baixar imagem" está dentro de "Mais" */
+@container desenho (max-width: 819px) {
+  .tarefa-cabe .graph-bar:not([data-mais]) ~ .legenda[data-lugar="barra"] { right: 10px; }
+  /* com "Mais" aberto a barra tem duas linhas: a legenda sai para não cobrir botão (R-24) */
+  .tarefa-cabe .graph-bar[data-mais] ~ .legenda[data-lugar="barra"] { display: none; }
+}
