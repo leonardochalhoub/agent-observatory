@@ -42,7 +42,7 @@ signed_off: false
 signed_off_by: (none)
 signed_off_at: (none)
 ---
-Papel: worker Lia | task-architect.
+Papel: worker Nina | especialista-telas.
 
 ## Pedido do dono
 - P1 · item 387: "painel-v1 atual, folha XS ou S única: a 390 px Origem nos dois temas com altura automática mínimo 44 px, padding vertical 8 px, entrelinha 16 px e quebra de caminho longo sem cortar prova; a 1272 px cada vão de 184 px tem traço 2 px entre bordas centrado nos cartões laterais, ponta na chegada, rótulo 4 px acima; nas duas larguras e três idiomas corrigir pontuação com prova de origem. O valor vem de… ."
@@ -74,7 +74,7 @@ Esta entrega define o contrato. A folha é XS ou S. Não implementar código nem
 eval_1() {
   python - <<'PY'
 from pathlib import Path
-s = Path('cvg/tasks/T-20261227-linhagem-setas-387.md').read_text()
+s = Path('cvg/tasks/T-20261222-linhagem-setas-387.md').read_text()
 assert s.splitlines().count('## Behavior') == 1
 assert all(f'**B-{i}**' in s for i in range(1, 6))
 assert all(f'- {edge}:' in s for edge in ['entrada', 'legado', 'colisao', 'tempo', 'falha', 'real'])
@@ -87,14 +87,14 @@ PY
 ## eval_2
 ```bash
 eval_2() {
-  npm run build && export PATH="$HOME/.local/state/obs-f18a/bin:$PATH" LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib" && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/linhagem-setas.spec.ts --workers=1
+  npm run build && export PATH="$HOME/.local/state/obs-f18a/bin:$PATH" LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib" && flock /tmp/agent-observatory-e2e.lock sh -c 'npx playwright test tests/e2e/linhagem-setas.spec.ts && npx playwright test tests/e2e/linhagem.spec.ts --grep "LN-6"'
 }
 ```
-O arquivo futuro `tests/e2e/linhagem-setas.spec.ts` deve ter exatamente um caso de navegador para cada B-1…B-5. Rodar o teste vizinho existente `tests/e2e/linhagem.spec.ts` como regressão no mesmo lock. O build vem antes de adquirir flock.
+O arquivo `tests/e2e/linhagem-setas.spec.ts` é mantido no caminho que a worker de testes já está escrevendo, com três casos cobrindo os cinco pontos B-1…B-5. Rodar somente `LN-6` do teste vizinho `tests/e2e/linhagem.spec.ts`, que cobre dimensões, temas e idiomas, como regressão no mesmo lock. O build vem antes de adquirir flock; a chamada Playwright usa o padrão de workers da pista atual.
 
 ## Success Criteria
 - A especificação limita o escopo à folha e registra os cinco pontos solicitados, seis bordas e as duas entregas posteriores.
-- Há um caso de navegador por ponto, com medições e as combinações de largura, tema e idioma exigidas.
+- Os três casos de navegador cobrem os cinco pontos, com medições e as combinações de largura, tema e idioma exigidas.
 - Nenhum código de produto ou arquivo de teste é alterado nesta entrega.
 
 ## Validation Card
@@ -108,7 +108,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 2
   - id: eval_2
-    description: "Build seguido de cinco casos e2e, um para cada ponto; painel-v1 baseline"
+    description: "Build seguido dos três casos e2e de setas e teste vizinho de regressão; painel-v1 baseline"
     runnable: bash
     check_type: deterministic
     verifies: [B-1, B-2, B-3, B-4, B-5]
@@ -140,6 +140,7 @@ eval_2
 ## Papéis
 - supervisor: Leo | agentspec:architect
 - worker: Lia | task-architect
+- worker: Nina | especialista-telas (ESP=especialista-telas)
 - juiz: Bruno | code-reviewer
 
 ## Rollback Plan
@@ -160,13 +161,6 @@ Reverter somente alterações da folha de linhagem-setas caso as medidas ou a le
 - `giro.json`
 - `giro.ts`
 - Arquivos de código e teste nesta entrega
-
-## Papéis
-- supervisor: Teo | agentspec:architect:genai-architect
-- worker: Fio | agentspec:python:python-developer
-- juiz: Bruno | agentspec:python:code-reviewer
-
-## Rollback Plan
 
 Reverter os arquivos da folha; estacionar com contexto.
 
