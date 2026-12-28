@@ -2,9 +2,13 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.16 — Revisão dos Mestres
+
+Versão atual. kit na Factory 2.11.3: worker-start sem a linha Papel: vale como WORKER
+
 ## 0.7.15 — Revisão dos Mestres
 
-Versão atual. conferidor da instalação do kit, tabela de pontos e sequência do exemplo na skill pública
+conferidor da instalação do kit, tabela de pontos e sequência do exemplo na skill pública
 
 ## 0.7.14 — Revisão dos Mestres
 
