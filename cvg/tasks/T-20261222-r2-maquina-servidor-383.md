@@ -21,7 +21,7 @@ creates_paths:
   - src/server/uso-maquina.ts
   - tests/unit/uso-maquina.spec.ts
 source_note: "F18a r2-maquina-servidor-383"
-created: 2026-12-28T11:33:42Z
+created: 2026-12-28T11:35:35Z
 tags: []
 owner: (none)
 priority: P1
@@ -58,11 +58,11 @@ Adicionar leitura assíncrona de uso de máquina à resposta de sucesso de `/api
 A tarefa cobre somente a medição de sistema e a decoração da resposta periódica existente. A implementação de produto fica limitada a `src/server/uso-maquina.ts` e `src/server/respostas-worker.ts`. Os testes pertencem a outro worker: `tests/unit/uso-maquina.spec.ts` e `tests/integration/respostas-prontas.spec.ts`; considerar também os testes unitários de quadro e ordem como regressão. A comparação integral `toEqual` da integração é responsabilidade de FinOps e não deve mudar. A folha B aguarda a amostra do Designer.
 
 ## Behavior
-- B-1 [pedido: "medir CPU por delta de `os.cpus()`"] (eval_1) `leUsoMaquina` calcula CPU por delta de `os.cpus()` e opera assincronamente fora da linha principal.
-- B-2 [pedido: "RAM por `MemAvailable` no Linux ou `os.freemem` fora dele"] (eval_1) A RAM disponível usa a fonte determinada pela plataforma.
-- B-3 [pedido: "expor só percentuais e total em GB, deixando ausente o que não estiver disponível"] (eval_1) Resultado contém apenas `cpuPct?`, `ramPct?` e `ramTotalGb?`; se todos estiverem ausentes, retorna `undefined`, sem substituir ausência por zero.
-- B-4 [pedido: "Na resposta periódica do quadro"] (eval_2) `respostas-worker.ts` decora o sucesso de `/api/quadro` com `maquina` dentro do worker já existente.
-- B-5 [pedido: "até 5 ms e ocorrer fora da linha principal, sem timer, conexão, rota, cache persistente, pacote ou comando novo"] (eval_1) Medição e formatação respeitam o teto de 5 ms sem adicionar timer, conexão, rota, cache persistente, pacote ou comando.
+- **B-1** [pedido: "medir CPU por delta de `os.cpus()`"] (eval_1) `leUsoMaquina` calcula CPU por delta de `os.cpus()` e opera assincronamente fora da linha principal.
+- **B-2** [pedido: "RAM por `MemAvailable` no Linux ou `os.freemem` fora dele"] (eval_1) A RAM disponível usa a fonte determinada pela plataforma.
+- **B-3** [pedido: "expor só percentuais e total em GB, deixando ausente o que não estiver disponível"] (eval_1) Resultado contém apenas `cpuPct?`, `ramPct?` e `ramTotalGb?`; se todos estiverem ausentes, retorna `undefined`, sem substituir ausência por zero.
+- **B-4** [pedido: "Na resposta periódica do quadro"] (eval_2) `respostas-worker.ts` decora o sucesso de `/api/quadro` com `maquina` dentro do worker já existente.
+- **B-5** [pedido: "até 5 ms e ocorrer fora da linha principal, sem timer, conexão, rota, cache persistente, pacote ou comando novo"] (eval_1) Medição e formatação respeitam o teto de 5 ms sem adicionar timer, conexão, rota, cache persistente, pacote ou comando.
 
 ## Bordas
 - entrada: [pedido: "medir CPU por delta de `os.cpus()` e RAM por `MemAvailable` no Linux ou `os.freemem` fora dele"] (eval_1) Cobrir deltas de CPU e fonte de memória por plataforma.
