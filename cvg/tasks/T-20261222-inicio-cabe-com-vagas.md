@@ -14,9 +14,10 @@ supersedes: (none)
 
 touches_paths:
   - src/app/page.tsx
+  - tests/e2e/inicio-cabe-com-vagas.spec.ts
 creates_paths: []
 source_note: "F18a inicio-cabe-com-vagas"
-created: 2026-12-28T09:29:42Z
+created: 2026-12-28T09:32:08Z
 tags: []
 owner: (none)
 priority: P1
@@ -52,19 +53,19 @@ Fazer a página inicial caber na viewport de 1272×649 com o resumo de vagas vis
 A altura atual observada é 657 px, oito pixels acima da viewport de 649 px. A alteração deve tratar o layout responsivo existente, manter os temas e idiomas suportados e usar dados inventados nos cenários de tela. O teste novo deve provar o comportamento da página inicial e a base deve produzir falha antes da implementação.
 
 ## Behavior
-- **B-1** [pedido: “a página inicial mede 657 px em 1272×649 e tem de caber sem rolar”] Em viewport 1272×649, o documento não excede 649 px de altura e não apresenta rolagem vertical.
-- **B-2** [pedido: “com o resumo de vagas visível”] O teste mantém visível `p[data-testid=vagas-resumo]` durante a medição.
-- **B-3** [pedido: “leve p[data-testid=vagas-resumo] à linha do título Quadro Kanban”] Em 1272×649, o parágrafo de resumo e o título Quadro Kanban ficam na mesma linha visual.
-- **B-4** [pedido: “sem quebrar em 390”] Em viewport de 390 px, a página inicial não apresenta rolagem horizontal e o resumo continua legível.
-- **B-5** [pedido: “em dois temas e três idiomas”] O teste verifica as condições de altura em 1272×649 nos dois temas e nos três idiomas suportados, usando os controles públicos da interface.
+- **B-1** [pedido: “Com o resumo de vagas visível, a página inicial mede 657 px em 1272×649 e tem de caber sem rolar; leve p[data-testid=vagas-resumo] à linha do título Quadro Kanban sem quebrar em 390.”] Em viewport 1272×649, o documento não excede 649 px de altura e não apresenta rolagem vertical.
+- **B-2** [pedido: “Com o resumo de vagas visível, a página inicial mede 657 px em 1272×649 e tem de caber sem rolar; leve p[data-testid=vagas-resumo] à linha do título Quadro Kanban sem quebrar em 390.”] O teste mantém visível `p[data-testid=vagas-resumo]` durante a medição.
+- **B-3** [pedido: “Com o resumo de vagas visível, a página inicial mede 657 px em 1272×649 e tem de caber sem rolar; leve p[data-testid=vagas-resumo] à linha do título Quadro Kanban sem quebrar em 390.”] Em 1272×649, o parágrafo de resumo e o título Quadro Kanban ficam na mesma linha visual.
+- **B-4** [pedido: “Com o resumo de vagas visível, a página inicial mede 657 px em 1272×649 e tem de caber sem rolar; leve p[data-testid=vagas-resumo] à linha do título Quadro Kanban sem quebrar em 390.”] Em viewport de 390 px, a página inicial não apresenta rolagem horizontal e o resumo continua legível.
+- **B-5** [pedido: “Com o resumo de vagas visível, a página inicial mede 657 px em 1272×649 e tem de caber sem rolar; leve p[data-testid=vagas-resumo] à linha do título Quadro Kanban sem quebrar em 390.”] O teste verifica as condições de altura em 1272×649 nos dois temas e nos três idiomas suportados, usando os controles públicos da interface.
 
 ## Bordas
-- viewport: [pedido: “em 1272×649”] (eval_1) a altura do documento é no máximo 649 px.
-- resumo: [pedido: “com o resumo de vagas visível”] (eval_1) o elemento `p[data-testid=vagas-resumo]` está visível durante a asserção.
-- alinhamento: [pedido: “à linha do título Quadro Kanban”] (eval_1) resumo e título compartilham a mesma linha visual em 1272 px.
-- estreito: [pedido: “sem quebrar em 390”] (eval_1) largura do documento não excede 390 px.
-- temas: [pedido: “em dois temas”] (eval_1) ambos os temas são cobertos para altura e rolagem vertical.
-- idiomas: [pedido: “três idiomas”] (eval_1) os três idiomas são cobertos para altura e resumo visível.
+- entrada: [pedido: “Com o resumo de vagas visível, a página inicial mede 657 px em 1272×649 e tem de caber sem rolar; leve p[data-testid=vagas-resumo] à linha do título Quadro Kanban sem quebrar em 390.”] (eval_1) 1272×649 e resumo visível; altura <=649 px.
+- legado: [pedido: “Com o resumo de vagas visível, a página inicial mede 657 px em 1272×649 e tem de caber sem rolar; leve p[data-testid=vagas-resumo] à linha do título Quadro Kanban sem quebrar em 390.”] (eval_1) manter o resumo visível e conteúdo da página.
+- colisao: [pedido: “Com o resumo de vagas visível, a página inicial mede 657 px em 1272×649 e tem de caber sem rolar; leve p[data-testid=vagas-resumo] à linha do título Quadro Kanban sem quebrar em 390.”] (eval_1) resumo na linha visual do título do Quadro Kanban.
+- tempo: [pedido: “Com o resumo de vagas visível, a página inicial mede 657 px em 1272×649 e tem de caber sem rolar; leve p[data-testid=vagas-resumo] à linha do título Quadro Kanban sem quebrar em 390.”] (eval_1) asserção de dimensão determinística, sem cronômetro.
+- falha: [pedido: “Com o resumo de vagas visível, a página inicial mede 657 px em 1272×649 e tem de caber sem rolar; leve p[data-testid=vagas-resumo] à linha do título Quadro Kanban sem quebrar em 390.”] (eval_1) conferir base vermelha antes da implementação.
+- real: [pedido: “Com o resumo de vagas visível, a página inicial mede 657 px em 1272×649 e tem de caber sem rolar; leve p[data-testid=vagas-resumo] à linha do título Quadro Kanban sem quebrar em 390.”] (eval_1) prova e2e usa dados inventados e navegador contra a aplicação.
 
 ## Success Criteria
 ```bash
@@ -117,11 +118,6 @@ Reverter somente o ajuste de layout e o teste de tela se qualquer combinação d
 - Fazer asserção baseada apenas em duração de relógio ou em screenshots sem medir dimensões.
 - Usar dados reais ou caminhos pessoais nos cenários.
 - Alterar versão do projeto.
-
-## Do-Not-Touch
-- Dados e registros reais; usar somente dados inventados.
-- Arquivos de versão e metadados de versão.
-- Qualquer arquivo fora do escopo da página inicial e do teste novo.
 
 ## Open Questions
 (none)
