@@ -61,7 +61,7 @@ O quadro-textos.md registra os três casos A-1, A-2 e A-2b observados em #b3. A-
 - **B-2** [pedido: “a tela deve distinguir duração igual a zero de ausência”] Quando a duração medida for zero, exibir literalmente “0 min”; não trocar o valor por “nenhum” nem pelo estado de ausência.
 - **B-3** [pedido: “omite o motivo ‘Não há registro de tempo desta tarefa.’”] No período alternativo sem registro para a tarefa, exibir “sem dado” junto do motivo literal “Não há registro de tempo desta tarefa.”; não inferir duração zero.
 - **B-4** Os textos novos ou alterados aparecem corretamente nas localidades suportadas pela tela, preservando a distinção entre categoria, zero e ausência.
-- **B-5** A prova desta folha cobre os textos A-1, A-2 e A-2b com fixture sintética. Responsividade em três idiomas (critério A-3) fica coberta pelas folhas entregues e provas existentes da tela/localização; a prova desta folha não inventa nem duplica teste de responsividade.
+- **B-5** A prova desta folha cobre os textos A-1, A-2 e A-2b com fixture sintética. Os casos existentes `TH-12` e `TE-11` cobrem partes isoladas de A-3, mas nenhum prova a página filtrada a 390 e 1272 px em pt, es e en com texto sem corte e seções de hoje presentes. A-3 requer caso novo do worker de testes; não declarar coberto até haver essa evidência.
 
 ## Bordas
 - entrada: [pedido: "A-1 exige identificar a categoria no recorte global"] (eval_1) o agregado global inclui tarefas sem factory e mostra a categoria “Sem factory”.
@@ -90,7 +90,7 @@ eval_2() {
   export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib:${LD_LIBRARY_PATH:-}"
   npm run build 2>&1 | tail -40 || return 1
   test -f tests/e2e/tokenomics-textos-c2.spec.ts || return 1
-  flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tokenomics-textos-c2.spec.ts 2>&1 | tail -40
+  flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tokenomics-textos-c2.spec.ts tests/e2e/tokenomics-historia.spec.ts tests/e2e/tokenomics-equipe.spec.ts -g "A-1:|A-2:|A-2b |TH-12 |TE-11 " 2>&1 | tail -40
 }
 ```
 A prova cobre as condições específicas A-1 (categoria “Sem factory” e totais reconciliados nas APIs), A-2 (zero como “0 min”) e A-2b (ausência com o motivo literal no período alternativo). O critério A-3, responsividade em três idiomas, é coberto pelas folhas já entregues e suas provas existentes; não se declara cobertura nova nesta folha. O arquivo e2e permanece coordenado por mediação.
@@ -100,7 +100,7 @@ A prova cobre as condições específicas A-1 (categoria “Sem factory” e tot
 eval_1
 eval_2
 ```
-A-1 exige categoria explícita e totais reconciliados nas APIs; A-2 exige “0 min” para zero medido; A-2b exige o motivo literal quando o período alternativo não tem registro. A-3 é satisfeito pelas folhas entregues e provas existentes de responsividade/localização, sem inventar prova nova.
+A-1 exige categoria explícita e totais reconciliados nas APIs; A-2 exige “0 min” para zero medido; A-2b exige o motivo literal quando o período alternativo não tem registro. A-3 permanece pendente: `TH-12` e `TE-11` não cobrem juntos o cenário registrado. O worker de testes escreverá o caso correspondente e então a validação deve incluí-lo.
 
 ## Validation Card
 ```yaml
@@ -113,7 +113,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 120
   - id: eval_2
-    description: "Build e prova e2e dos textos de A-1, A-2 e A-2b"
+    description: "Build e textos A-1/A-2/A-2b; A-3 pendente de caso coordenado pelo worker de testes"
     runnable: bash
     check_type: deterministic
     verifies: [B-1, B-2, B-3, B-4, B-5]
