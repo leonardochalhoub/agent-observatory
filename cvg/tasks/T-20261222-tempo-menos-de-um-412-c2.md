@@ -39,9 +39,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/conversa-tempo-412.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Otávio
+signed_off_at: 2026-12-28T08:43:44Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:53f4913f190ba5cb502db37dd44cf2fe49451e37fafe21db5a1e75c736a60280
 ---
 Papel: worker Iara | task-architect.
 
