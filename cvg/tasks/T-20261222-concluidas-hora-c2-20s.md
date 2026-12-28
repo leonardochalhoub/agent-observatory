@@ -42,8 +42,8 @@ tests:
     - tests/e2e/quadro-concluidas-hora.spec.ts
 signed_off: true
 signed_off_by: supervisor:Aline
-signed_off_at: 2026-12-28T03:26:14Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:8fce52ccfb401635407ff3d6926339ee86aa73d5959f122ff20a111f93ac30a3
+signed_off_at: 2026-12-28T05:28:52Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:7bec2cf8e77c074a9379001b2c69af0ab80ab6ee731b5c9cbe7be324d176447d
 ---
 Papel: worker Fio | especialista-dados-ts.
 
