@@ -2,9 +2,13 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.5 — Revisão dos Mestres
+
+Versão atual. Regra de ramo e de versão escrita para os agentes: ramo novo a partir da main, um commit por modificação, versão nova em cada um e um PR no fim. Um teste falha se rodapé, README, CHANGELOG, lock ou horas divergirem do package.json.
+
 ## 0.7.4 — Revisão dos Mestres
 
-Versão atual. Junta no mesmo ramo o produto aceito no painel até o PR 736 e o kit da Factory 2.10.0.
+Junta no mesmo ramo o produto aceito no painel até o PR 736 e o kit da Factory 2.10.0.
 
 ## 0.7.3 — Revisão dos Mestres
 

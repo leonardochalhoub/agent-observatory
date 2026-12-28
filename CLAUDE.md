@@ -8,7 +8,8 @@ Antes de agir, leia `.claude/rules/limites.md`: escopo, o que exige a autorizaç
 ## Regras de trabalho
 
 - Código de produto só pela Factory, com o contrato (Task-Spec) assinado antes de escrever.
-- A base é `painel-v1`. `main` só recebe no fim, depois do julgamento final do painel.
+- Cada modificação é um commit num ramo novo `feature/<nome>`, criado a partir da `main`. Cada commit sobe o último dígito da versão e leva junto `package.json`, `package-lock.json`, `CHANGELOG.md`, os três README e o rodapé (que lê o `package.json`). Um PR só, no fim; a junção e o release usam a versão do último commit; a lição aprendida volta ao `factory-toolkit/`. Nunca um segundo ramo de trabalho de longa duração.
+- `main` só recebe pelo PR do fim, depois do julgamento final do painel.
 - Nada real em commit, teste, PR, log ou foto: nem conversa, nem nome de projeto, nem título de tarefa, nem custo, nem caminho pessoal. Invente ("Loja Aurora").
 - Teste antes de dizer que está pronto; falha se relata como falha.
 - Factory: plano, registro de execuções, lições e contratos ficam fora deste repositório público. O painel lê esses registros só das pastas configuradas em `config/observatory.json`.

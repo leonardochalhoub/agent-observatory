@@ -119,6 +119,19 @@ describe("documentação", () => {
     }
   });
 
+  test("E-DOC-VERSAO rodapé, README, CHANGELOG, lock e horas na versão do package.json", () => {
+    const versao = (JSON.parse(ler("package.json")) as { version: string }).version;
+    for (const nome of NOMES) expect(ler(nome).split("<!-- versao -->")[1]?.split("<!-- /versao -->")[0], nome).toBe(versao);
+    // o rodapé não tem número próprio: recebe o do package.json
+    const layout = ler("src/app/layout.tsx");
+    expect(layout).toMatch(/import pkg from "\.\.\/\.\.\/package\.json"/);
+    expect(layout).toContain("<Rodape versao={pkg.version}");
+    const lock = JSON.parse(ler("package-lock.json")) as { version: string; packages: Record<string, { version?: string }> };
+    expect([lock.version, lock.packages[""]?.version], "package-lock.json").toEqual([versao, versao]);
+    expect((JSON.parse(ler("docs/horas.json")) as { versao: string }).versao, "docs/horas.json").toBe(versao);
+    expect(/^## (\S+)/m.exec(ler("CHANGELOG.md"))?.[1], "CHANGELOG.md").toBe(versao);
+  });
+
   test("E-DOC-PASTA nenhum README traz caminho de pasta pessoal", () => {
     for (const nome of NOMES) expect(ler(nome), nome).not.toMatch(/\/(home|Users)\/[A-Za-z0-9_]/);
   });
