@@ -4,7 +4,7 @@
 
 - **Spec (canonical):** `cvg/tasks/T-20261222-linhagem-setas-387.md`
 - **Contract:** `cvg/execution/T-20261222-linhagem-setas-387/execution-profile.yaml`
-- **Epoch:** `T-20261222-linhagem-setas-387@82f961f0420d`
+- **Epoch:** `T-20261222-linhagem-setas-387@cdd66fc28110`
 - **Project conventions:** `AGENTS.md` (read it once; it is the router)
 
 ## Goal
@@ -20,8 +20,8 @@ Aprimorar somente a apresentação das setas, do rótulo de origem e da pontuaç
 
 **Never touch:**
 
-- `Arquivos de código e teste nesta entrega`
 - `GiroCompleto`
+- `Testes já comitados, execução gerada e arquivos de produto fora dos três listados em Context`
 - `giro.css`
 - `giro.json`
 - `giro.ts`

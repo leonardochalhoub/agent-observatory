@@ -11,7 +11,7 @@
         "epoch_change"
       ]
     },
-    "epoch": "T-20261222-linhagem-setas-387@82f961f0420d",
+    "epoch": "T-20261222-linhagem-setas-387@cdd66fc28110",
     "grants": [
       {
         "capability": "fs.read",
@@ -24,8 +24,8 @@
       {
         "capability": "fs.write",
         "deny_scope": [
-          "Arquivos de c\u00f3digo e teste nesta entrega",
           "GiroCompleto",
+          "Testes j\u00e1 comitados, execu\u00e7\u00e3o gerada e arquivos de produto fora dos tr\u00eas listados em Context",
           "giro.css",
           "giro.json",
           "giro.ts"
@@ -303,7 +303,7 @@
     "id": "T-20261222-linhagem-setas-387",
     "spec_ref": {
       "path": "cvg/tasks/T-20261222-linhagem-setas-387.md",
-      "sha256": "82f961f0420daf1d6ad485f817673b4bc31884aa8d972c3c8ef8f9822ccd31cc"
+      "sha256": "cdd66fc2811072120834934f4a5dcb4704e6ac6c8852e2b590085f812725c863"
     }
   },
   "topology": {
