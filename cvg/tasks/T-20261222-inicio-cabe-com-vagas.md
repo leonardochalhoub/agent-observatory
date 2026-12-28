@@ -37,9 +37,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/inicio-cabe-com-vagas.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Marina
+signed_off_at: 2026-12-28T10:44:27Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:eafe819367190eb6be54856b16aa51d2698396b890d231e25faf01a2eb93a64b
 ---
 Papel: worker Lia | especialista-telas.
 
