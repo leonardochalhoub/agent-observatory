@@ -423,7 +423,7 @@ La factory sigue este flujo:
 
 _Basado en el material de Luan Moreno._
 
-**<!-- horas -->1.113,12<!-- /horas --> horas** de trabajo de los agentes, hasta la versión <!-- versao -->0.7.5<!-- /versao --> (<!-- data -->28/12/2026<!-- /data -->).
+**<!-- horas -->1.113,12<!-- /horas --> horas** de trabajo de los agentes, hasta la versión <!-- versao -->0.7.6<!-- /versao --> (<!-- data -->28/12/2026<!-- /data -->).
 
 La cuenta: suma el trabajo de cada agente de esta factory, que es el tiempo de los tramos con señal de uso; una espera de más de 10 min sin señal queda fuera. Los agentes que trabajaron a la vez cuentan cada uno, por eso el total supera las horas del reloj. Quien decide si un agente es de esta factory es la misma regla de la pestaña Factories (primero vale la de quien lo llamó; si no la hay, la del repositorio). No son horas de personas. Se actualiza solo con cada versión nueva (`npm run horas`).
 
@@ -456,14 +456,16 @@ El paquete incluye licencia MIT para contenido propio, 122/122 lecciones y 444 d
 
 ## Kit público de Factory
 
-Instale ambas skills en una carpeta aislada con el mismo comando documentado en los tres idiomas:
+Instala la Factory con un comando. Comprueba los programas necesarios, copia el kit a `FACTORY_DIR` (por defecto `$HOME/fabrica`), enlaza las skills en `$HOME/.claude/skills` y guarda una copia con fecha de lo que reemplace; volver a ejecutarlo no rompe nada. El Python usado es el de `FABRICA_PY` (por defecto `python3`). El segundo comando lo prueba en una carpeta personal vacía y desechable.
 
 ```bash
-mkdir -p "$HOME/.agents/skills" "$HOME/.claude/skills" && cp -R factory-toolkit/skills/factory factory-toolkit/skills/factory-licoes "$HOME/.agents/skills/" && cp -R factory-toolkit/skills/factory factory-toolkit/skills/factory-licoes "$HOME/.claude/skills/"
+bash factory-toolkit/instala.sh
 ```
 
 ```bash
-factory_demo="$(mktemp -d)" && mkdir -p "$factory_demo/.agents/skills" && cp -R factory-toolkit/skills/factory factory-toolkit/skills/factory-licoes "$factory_demo/.agents/skills/" && HOME="$factory_demo" PYTHONDONTWRITEBYTECODE=1 bash factory-toolkit/engines/task-spec/3.8.0/bin/taskspec demo
+HOME="$(mktemp -d)" bash factory-toolkit/instala.sh
 ```
+
+Lo que esta instalación no demuestra: bots, cola, automatizaciones, Teste Simples y una tarea de ejemplo con agentes reales. Converge va en el kit (`.agents` apunta a `ferramentas/cvg`): `cvg version` y `cvg init` se ejecutaron en una carpeta personal vacía; `cvg loop` y `cvg bind` no están demostrados.
 
 Motores y licencias: `factory-toolkit/engines/`. Plantillas: `factory-toolkit/templates/`. Procedencia: `factory-toolkit/ORIGEM.md`.
