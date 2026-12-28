@@ -20,7 +20,6 @@ test("TR-1 execução usa primeiro início do grupo e fim coerente", async ({ pa
         esperaMs: 49_497_448,
         pausas: [],
         reinicios: [],
-        comparacao: { casos: 8, mediana: { trabalhoMs: 300_000, esperaMs: 600_000 }, href: "/desempenho?tarefa=359&periodo=6meses" },
       };
     },
   });
@@ -39,9 +38,11 @@ test("TR-3 resumo detalha pausas, motivo, reinícios e comparação via teclado 
   await page.setViewportSize({ width: 1272, height: 649 });
   await espia(page);
   await caminho(page);
+  await page.route("**/api/comparacao-tempo?tarefa=359", (r) => r.fulfill({ json: { comparacao: { casos: 8, mediana: { trabalhoMs: 300_000, esperaMs: 600_000 }, href: "/desempenho?tarefa=359&periodo=6meses" } } }));
   await arvore(page, 2, {
     chefe: ESTADOS[0]!,
     muda: (tree) => {
+      tree.tarefaComparacao = 359;
       tree.nodes.forEach((n: any, i: number) => {
         n.startedAt = i === 0 ? "2026-12-26T12:00:00.000Z" : "2026-12-26T12:10:00.000Z";
         n.endedAt = i === 0 ? "2026-12-26T12:30:00.000Z" : "2026-12-26T12:20:00.000Z";
@@ -51,7 +52,6 @@ test("TR-3 resumo detalha pausas, motivo, reinícios e comparação via teclado 
         trabalhoMs: 600_000, esperaMs: 69_620_876, agenteHorasMs: 87_667_000,
         pausas: [{ inicio: "2026-12-26T10:20:00.000Z", fim: "2026-12-26T10:40:00.000Z", duracaoMs: 1_200_000, motivo: "pergunta aberta do dono" }, { inicio: "2026-12-26T12:00:00.000Z", fim: "2026-12-26T13:15:00.000Z", duracaoMs: 4_500_000, motivo: "sem registro" }],
         reinicios: ["2026-12-26T13:15:00.000Z", "2026-12-26T02:00:00.000Z"],
-        comparacao: { casos: 8, mediana: { trabalhoMs: 300_000, esperaMs: 600_000 }, href: "/desempenho?tarefa=359&periodo=6meses" },
       };
     },
   });
@@ -95,13 +95,14 @@ test("TR-4 comparação aplica os cortes 7, 8, 19 e 20 com uma fixture mutável"
   await page.setViewportSize({ width: 1272, height: 649 });
   await caminho(page);
   let casos = 7;
+  await page.route("**/api/comparacao-tempo?tarefa=359", (r) => r.fulfill({ json: { comparacao: { casos, mediana: { trabalhoMs: 300_000, esperaMs: 600_000 }, p90: { trabalhoMs: 420_000, esperaMs: 900_000 }, p99: { trabalhoMs: 570_000, esperaMs: 1_100_000 }, href: "/desempenho?tarefa=359&periodo=6meses" } } }));
   await arvore(page, 2, {
     chefe: ESTADOS[0]!,
     muda: (tree) => {
+      tree.tarefaComparacao = 359;
       tree.tempo = {
         inicio: "2026-12-26T03:35:23.428Z", fim: "2026-12-26T17:30:20.876Z", decorridoMs: 50_097_448,
         trabalhoMs: 600_000, esperaMs: 49_497_448, pausas: [], reinicios: [],
-        comparacao: { casos, mediana: { trabalhoMs: 300_000, esperaMs: 600_000 }, p90: { trabalhoMs: 420_000, esperaMs: 900_000 }, p99: { trabalhoMs: 570_000, esperaMs: 1_100_000 }, href: "/desempenho?tarefa=359&periodo=6meses" },
       };
     },
   });
