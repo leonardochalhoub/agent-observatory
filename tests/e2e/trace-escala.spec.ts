@@ -20,7 +20,7 @@ test("A-1: dois traces, curto e longo, conservam escala, ordem/hierarquia e reco
     await expect(linhas.nth(0)).toHaveAttribute("data-id", nome);
     await expect(linhas.nth(1)).toHaveAttribute("data-nivel", "1");
     const barra = await linhas.first().getByTestId("passo-barra").boundingBox();
-    const pista = await linhas.first().getByTestId("passo-barra").locator("..").boundingBox();
+    const pista = await linhas.first().locator(".tno-pista").boundingBox();
     expect(barra && pista).not.toBeNull();
     expect(Math.abs(barra!.x - pista!.x - pista!.width * 0.1)).toBeLessThanOrEqual(1);
     expect(Math.abs(barra!.width - pista!.width * (duracao / janela))).toBeLessThanOrEqual(1);

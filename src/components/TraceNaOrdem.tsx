@@ -13,7 +13,7 @@ import { useCaminho } from "./Caminho";
 import { useBatida, useBusca } from "./data";
 import { dataCurta, dateTime, duration, int, modeloCurto, STATUS, usd } from "./format";
 import { useIdioma } from "./Idioma";
-import { fraseDoPasso, Icone, partesDoPasso, pastaDoPasso, PassoLinha } from "./PassoLinha";
+import { fraseDoPasso, Icone, partesDoPasso, pastaDoPasso, PassoLinha, tempoExato } from "./PassoLinha";
 import { Inteiro, type Parte } from "./PassoPainel";
 import { especialista, nomeNaTela, projeto, tarefa } from "./Traces";
 
@@ -31,7 +31,7 @@ header.tno-cab > .tno-acoes { grid-area: 1 / 2; align-self: end; }
   .tno-cab-dados { grid-row: 1 / 5; }
   .tno-cab-dados > [data-testid="cab-l2"] { grid-row: 3; }
   .tno-cab-dados > [data-testid="cab-l3"] { grid-row: 4; }
-  header.tno-cab > .tno-acoes { grid-area: 2 / 1; margin: 6px 0 0; }
+  header.tno-cab > .tno-acoes { grid-area: 2 / 1; margin: 0; }
   header.tno-cab > .tno-acoes > * { flex: 1 1 0; }
 }
 `;
@@ -143,13 +143,16 @@ function Par({ rotulo, valor }: { rotulo: string; valor: string }) {
 }
 
 function Detalhes({ d }: { d: Dados }) {
-  const { trace: x, filhos } = d;
+  const { trace: x, pai, filhos } = d;
   const b = x.tokensBy;
   const escrita = b.cacheWriteShort === null && b.cacheWriteLong === null ? null : (b.cacheWriteShort ?? 0) + (b.cacheWriteLong ?? 0);
   const num = (n: number | null) => (n === null ? t("não registrado") : int(n));
   const quando = (iso: string | null) => (iso ? dateTime(iso) : t("não registrado"));
   return (
     <section aria-label={t("Mais detalhes")} className="tno-detalhes" tabIndex={0}>
+      <p className="tno-detalhes-quem">
+        {t("Quem pediu")}: {pai ? <a href={`/traces/${pai.id}`}>{nomeNaTela(pai)}</a> : t("não registrado")}
+      </p>
       <dl>
         <Par rotulo={t("Especialista")} valor={x.especialista ?? especialista(x)} />
         <Par rotulo={t("Temperatura")} valor={traduz(x.temperature)} />
@@ -198,7 +201,12 @@ function itensDe(passos: PassoDoTrace[], passa: ((p: PassoDoTrace) => boolean) |
 }
 
 const doEndereco = () => new URLSearchParams(window.location.search).get("span");
-const guarda = (sel: string | null) => window.history.replaceState(null, "", `${window.location.pathname}${sel === null ? "" : `?span=${encodeURIComponent(sel)}`}`);
+const guarda = (sel: string | null) => {
+  const url = new URL(window.location.href);
+  if (sel === null) url.searchParams.delete("span");
+  else url.searchParams.set("span", sel);
+  window.history.replaceState(null, "", url);
+};
 
 function Trace({ id }: { id: string }) {
   const detalhe = usePedido<Dados>(`/api/traces/${encodeURIComponent(id)}`);
@@ -299,6 +307,9 @@ function Trace({ id }: { id: string }) {
   if (d === undefined) return <div className="tno" data-testid="trace-na-ordem"><h1>{t("Trace")}</h1><p className="muted">{t("Carregando…")}</p></div>;
   if (d === null) return <div className="tno" data-testid="trace-na-ordem"><h1>{t("Trace")}</h1><Falha texto={t("Não foi possível ler este trace.")} denovo={detalhe.denovo} /></div>;
 
+  const fim = todos.reduce<number | null>((max, p) => p.inicioMs === null ? max : Math.max(max ?? 0, p.inicioMs + (p.duracaoMs ?? 0)), null);
+  const escala = d.trace.durationMs !== null && d.trace.durationMs > 0 ? d.trace.durationMs : fim ?? d.trace.durationMs;
+  const numeros = new Map(todos.map((p, i) => [p.id, i + 1]));
   const q = busca.trim().toLowerCase();
   const passa = q || soErro ? (p: PassoDoTrace) => (!soErro || p.erro) && (!q || `${fraseDoPasso(p)} ${pastaDoPasso(p)}`.toLowerCase().includes(q)) : null;
   const itens = passos ? itensDe(passos.passos, passa, recolhidos) : [];
@@ -318,7 +329,7 @@ function Trace({ id }: { id: string }) {
     guarda(novo);
   };
   const abrir = (p: PassoDoTrace, partes: Parte[]) => {
-    const abriu = partes.length > abertasDe(p).length;
+    const abriu = partes.length > 0;
     setAbertas((a) => ({ ...a, [p.id]: partes }));
     escolher(abriu ? p.id : partes.length === 0 && sel === p.id ? null : sel);
   };
@@ -404,9 +415,12 @@ function Trace({ id }: { id: string }) {
               </button>
             )}
             <div className="tno-eixo" aria-hidden="true">
-              <span />
-              <span />
-              <div className="tno-eixo-pista"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
+              <div className="tno-eixo-pista">
+                {[0, 0.25, 0.5, 0.75, 1].map((f) => (
+                  <span key={f} style={{ left: `${f * 100}%` }}>{escala === null ? (f === 0 ? tempoExato(0) : "–") : tempoExato(escala * f)}</span>
+                ))}
+              </div>
+              <span className="tno-eixo-duracao">{t("Duração")}</span>
             </div>
             <ul ref={ul} aria-label={t("Passos")} data-testid="lista-passos" className="tno-lista">
               {itens.slice(inicio, inicio + PAGINA).map(({ p, nivel }) => (
@@ -415,12 +429,12 @@ function Trace({ id }: { id: string }) {
                   run={id}
                   p={p}
                   dados={passos}
-                  ordem={todos.findIndex((passo) => passo.id === p.id) + 1}
+                  ordem={numeros.get(p.id)!}
                   nivel={nivel}
                   abertas={abertasDe(p)}
                   escolhido={p.id === sel}
                   inicioTrace={d.trace.startedAt}
-                  duracaoTrace={d.trace.durationMs}
+                  escala={escala}
                   recolhido={passa ? null : !!recolhidos[p.id]}
                   recolher={() => setRecolhidos((r) => ({ ...r, [p.id]: !r[p.id] }))}
                   abrir={(partes) => abrir(p, partes)}

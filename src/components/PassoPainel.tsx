@@ -150,19 +150,19 @@ const quem = (m: IoMessage) =>
 /** O texto como a pessoa lê: a chamada sai arrumada, o resto como veio. */
 const visto = (m: IoMessage) => (m.role === "tool_call" ? chamadaLegivel(m.text) : m.text);
 
-function Bloco({ b, avisar }: { b: DadosDoBloco; avisar: () => void }) {
+function Bloco({ b, avisar, previa = false, inteiro = false }: { b: DadosDoBloco; avisar: () => void; previa?: boolean; inteiro?: boolean }) {
   const [aberto, setAberto] = useState(false);
   const [cortado, setCortado] = useState(false);
   const dentro = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = dentro.current;
     if (!el) return;
-    const medir = () => setCortado(el.getBoundingClientRect().height > ALTURA_FECHADA + 0.5);
+    const medir = () => setCortado(el.getBoundingClientRect().height > (previa ? 40 : ALTURA_FECHADA) + 0.5);
     medir();
     const ro = new ResizeObserver(medir);
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [previa]);
   const formatos = b.msgs.map((m) => formato(m, b.codigo));
   const unico = b.msgs.length <= 1;
   const primeiro = formatos[0];
@@ -177,7 +177,7 @@ function Bloco({ b, avisar }: { b: DadosDoBloco; avisar: () => void }) {
         <span data-testid="bloco-rotulo" className="tno-rotulo">{b.rotulo}</span>
         {unico && primeiro?.tipo === "codigo" && primeiro.lang && <span data-testid="bloco-linguagem" className="tno-papel">{primeiro.lang}</span>}
         <span className="tno-acoes">
-          {(cortado || aberto) && (
+          {!inteiro && (cortado || aberto) && (
             <button type="button" className="tno-btn" aria-expanded={aberto} onClick={() => setAberto((a) => !a)}>
               {aberto ? t("Mostrar menos") : t("Ver tudo ({n} caracteres)", { n: int(caracteres) })}
             </button>
@@ -189,12 +189,12 @@ function Bloco({ b, avisar }: { b: DadosDoBloco; avisar: () => void }) {
           )}
         </span>
       </div>
-      <div className="tno-caixa" data-caixa={b.nome} data-linha="20" data-aberto={aberto} data-testid={unico ? "bloco-texto" : undefined}>
+      <div className="tno-caixa" data-caixa={b.nome} data-linha="20" data-aberto={inteiro || aberto} data-previa={previa && !aberto} data-testid={unico ? "bloco-texto" : undefined}>
         <div ref={dentro}>
           {b.msgs.length === 0 ? (
             <span className="muted">{b.vazio}</span>
           ) : unico ? (
-            <Corpo f={primeiro!} fechado={!aberto} />
+            <Corpo f={primeiro!} fechado={!inteiro && !aberto} />
           ) : (
             b.msgs.map((m, i) => {
               const f = formatos[i]!;
@@ -205,7 +205,7 @@ function Bloco({ b, avisar }: { b: DadosDoBloco; avisar: () => void }) {
                     {f.tipo === "codigo" && f.lang && <span data-testid="bloco-linguagem"> {f.lang}</span>}
                   </p>
                   <div data-testid="bloco-texto" className="tno-msg">
-                    <Corpo f={f} fechado={!aberto} />
+                    <Corpo f={f} fechado={!inteiro && !aberto} />
                   </div>
                 </div>
               );
@@ -286,23 +286,28 @@ const literal = (msgs: IoMessage[]) => () => <div className="tno-gaveta-texto">{
 /** "O trabalho inteiro": o que o agente recebeu, o que entregou e o contexto. */
 export function Inteiro({ run, dados, emAndamento }: { run: string; dados: PassosDoTrace; emAndamento: boolean }) {
   const [aviso, setAviso] = useState("");
+  const [aberto, setAberto] = useState(false);
   const blocos: DadosDoBloco[] = [
     { nome: "recebeu-tarefa", rotulo: t("Recebeu a tarefa"), msgs: dados.recebeu ? [dados.recebeu] : [], vazio: t("não registrado") },
     { nome: "entregou", rotulo: emAndamento ? t("Última resposta") : t("Entregou"), msgs: dados.entregou ? [dados.entregou] : [], vazio: t("Sem resposta registrada.") },
   ];
   const contexto: Gaveta = { chave: "contexto", rotulo: t("Contexto do Orca"), caracteres: dados.contexto.reduce((n, c) => n + c.caracteres, 0), conteudo: () => <ContextoRemoto run={run} ids={dados.contexto.map((c) => c.id)} /> };
   return (
-    <section data-testid="inteiro" className="tno-inteiro" aria-label={t("O trabalho inteiro")} tabIndex={0}>
-      {/* sem nenhum passo, este é o único painel da página */}
-      <div data-testid={dados.passos.length === 0 ? "painel" : undefined} className="tno-inteiro-in">
-        <h2>{t("O trabalho inteiro")}</h2>
-        {blocos.map((b) => (
-          <Bloco key={b.nome} b={b} avisar={() => setAviso(t("Copiado"))} />
-        ))}
-        {dados.contexto.length > 0 && <Gavetas gavetas={[contexto]} />}
-        <div aria-live="polite" className="tno-aviso">{aviso}</div>
-      </div>
-    </section>
+    <div className="tno-trabalho">
+      <details onToggle={(e) => setAberto(e.currentTarget.open)}>
+        <summary aria-controls="tno-inteiro-corpo">{t("O trabalho inteiro")}</summary>
+      </details>
+      <section id="tno-inteiro-corpo" data-testid="inteiro" className="tno-inteiro" aria-label={t("O trabalho inteiro")} tabIndex={0}>
+        {/* sem nenhum passo, este é o único painel da página */}
+        <div data-testid={dados.passos.length === 0 ? "painel" : undefined} className="tno-inteiro-in">
+          {blocos.map((b) => (
+            <Bloco key={b.nome} b={b} previa={!aberto} inteiro={aberto} avisar={() => setAviso(t("Copiado"))} />
+          ))}
+          {dados.contexto.length > 0 && <Gavetas gavetas={[contexto]} />}
+          <div aria-live="polite" className="tno-aviso">{aviso}</div>
+        </div>
+      </section>
+    </div>
   );
 }
 

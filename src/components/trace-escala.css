@@ -1,83 +1,175 @@
-.tno-eixo {
+/* A cronologia rola com a página quando ultrapassa a altura disponível. */
+.tno {
+  min-height: min-content;
+}
+
+/* A régua e as linhas compartilham as colunas, inclusive com o inspetor aberto. */
+.tno-colunas {
+  grid-template-columns: minmax(0, 1fr);
+}
+.tno-esquerda {
+  --colunas-tempo: minmax(0, 1fr) minmax(0, 1.6fr) 80px;
+}
+.tno-barra-passos {
+  height: 36px;
+}
+.tno .tno-eixo, .tno .tno-passo {
   display: grid;
-  grid-template-columns: 24px 24px minmax(0, 1fr);
-  align-items: end;
-  padding: 2px 14px 4px 10px;
+  grid-template-columns: var(--colunas-tempo);
+  align-items: center;
+  column-gap: 12px;
+  padding: 0 12px;
+}
+.tno-eixo {
+  min-height: 24px;
+  border-bottom: 1px solid var(--color-border);
   color: var(--color-muted);
-  font-size: 12px;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
 .tno-eixo-pista {
-  display: flex;
-  justify-content: space-between;
-  min-width: 0;
-  margin-left: 6px;
+  position: relative;
+  grid-column: 2;
+  height: 20px;
+}
+.tno-eixo-pista span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.tno-eixo-duracao, .tno-duracao {
+  text-align: right;
+}
+.tno-eixo-duracao {
+  grid-column: 3;
+}
+.tno-passo {
+  grid-template-rows: 47px;
+}
+.tno-passo:first-child {
+  grid-template-rows: 48px;
 }
 .tno-passo[data-nivel="1"] {
   margin-left: 0;
   border-left: 0;
 }
+.tno-passo[data-nivel="1"] .tno-rotulo-passo {
+  padding-left: 16px;
+  background: linear-gradient(var(--color-border), var(--color-border)) 9px center / 1px 100% no-repeat;
+}
+.tno-passo[data-escolhido="true"] {
+  outline: 2px solid var(--color-strong);
+  outline-offset: -2px;
+}
+.tno-rotulo-passo {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  min-width: 0;
+}
 .tno-ordem {
-  display: inline-block;
+  flex: none;
   min-width: 22px;
-  margin-right: 6px;
+  margin-right: 4px;
   color: var(--color-muted);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
-.tno-passo[data-nivel="1"] .tno-nomes {
-  position: relative;
-  padding-left: 15px;
+.tno .tno-seta {
+  flex: none;
+  width: 32px;
+  height: 100%;
+  margin: 0;
 }
-.tno-passo[data-nivel="1"] .tno-nomes::before {
-  position: absolute;
-  top: 0;
-  bottom: 5px;
-  left: 3px;
-  width: 7px;
-  border-bottom: 1px solid var(--color-border);
-  border-left: 1px solid var(--color-border);
-  border-radius: 0 0 0 5px;
-  content: "";
+.tno-identificacao, .tno-identidade {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+}
+.tno-identidade {
+  gap: 4px;
+}
+.tno-rotulo-passo .tno-passo-botoes {
+  max-width: 72%;
+  gap: 2px;
+  margin-left: 4px;
+}
+.tno .tno-rotulo-passo .tno-parte-btn {
+  height: 22px;
+  min-width: 0;
+  padding-inline: 4px;
+}
+.tno-icone {
+  flex: none;
+}
+.tno-passo[data-erro="true"] .tno-icone, .tno-passo[data-erro="true"] .tno-subtitulo {
+  color: var(--erro-t);
+}
+.tno-nomes {
+  display: grid;
+}
+.tno-nome-passo, .tno-subtitulo {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tno-subtitulo {
+  color: var(--color-muted);
+  font-size: 12px;
 }
 .tno-pista {
   position: relative;
-  display: block;
-  flex: 1 0 100%;
-  box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
-  height: 20px;
-  margin: 3px 0 2px;
-  background: linear-gradient(90deg, var(--color-border) 1px, transparent 1px) 0 0 / 25% 100%;
+  height: 100%;
   box-shadow: inset -1px 0 var(--color-border);
+  background:
+    linear-gradient(var(--color-border), var(--color-border)) center / 100% 1px no-repeat,
+    linear-gradient(90deg, var(--color-border) 1px, transparent 1px) 0 0 / 25% 100%;
+}
+.tno-intervalo {
+  position: absolute;
+  top: 50%;
+  height: 0;
+  container-type: inline-size;
 }
 .tno-barra {
-  position: absolute;
-  top: 4px;
-  height: 12px;
-  min-width: 0;
-  border-radius: 3px;
-  background: var(--color-strong);
-}
-.tno-barra-filho {
-  top: 5px;
+  display: block;
   height: 10px;
-  border-radius: 2px;
+  border-radius: 3px;
+  background: var(--chart-1);
+  transform: translateY(-50%);
 }
-.tno-passo[data-escolhido="true"] .tno-barra {
-  outline: 1px solid var(--color-strong);
-  outline-offset: 2px;
+.tno-passo[data-nivel="1"] .tno-barra {
+  background: var(--chart-3);
 }
+.tno-passo[data-erro="true"] .tno-barra {
+  background: var(--erro);
+}
+@container (width < 2px) {
+  .tno-barra {
+    width: 6px;
+    height: 6px;
+    border-radius: 0;
+    transform: translate(-50%, -50%) rotate(45deg);
+  }
+}
+.tno-duracao {
+  white-space: nowrap;
+  color: var(--color-ink);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.tno-passo > .tno-painel { grid-column: 1 / -1; }
 .tno-span-detalhe {
-  grid-column: 3;
+  grid-column: 1 / -1;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
   gap: 8px 16px;
   min-width: 0;
-  margin: 8px 0 0 6px;
+  margin: 8px 0;
   padding: 12px;
   border: 1px solid var(--color-border);
   border-radius: 8px;
@@ -97,18 +189,140 @@
 .tno-span-detalhe a:focus-visible { outline: 2px solid var(--color-strong); outline-offset: 2px; }
 .tno-span-voltar { min-height: 36px; align-self: end; }
 
+.tno-trabalho {
+  min-width: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-subtle);
+}
+.tno-trabalho summary {
+  padding: 10px 12px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.tno-trabalho .tno-inteiro {
+  position: static;
+  max-height: none;
+  overflow: visible;
+  border: 0;
+}
+.tno-trabalho .tno-caixa[data-previa="true"] {
+  max-height: 40px;
+}
+@media (min-width: 900px) {
+  .tno-trabalho .tno-inteiro-in {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding-block: 0 8px;
+  }
+  .tno-trabalho .tno-inteiro-in > :not(.tno-bloco) {
+    grid-column: 1 / -1;
+  }
+}
+@media (min-width: 900px) and (max-width: 1099px) and (min-height: 600px) {
+  body:has(.tno-trabalho):not(:has(.tno-trabalho :is(details[open], [data-aberto="true"], button[aria-expanded="true"]))) {
+    height: 100svh;
+  }
+  .shell:has(.tno-trabalho):not(:has(.tno-trabalho :is(details[open], [data-aberto="true"], button[aria-expanded="true"]))) {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+  }
+  .shell:has(.tno-trabalho) > main {
+    width: 100%;
+  }
+  .tno:has(.tno-trabalho):not(:has(.tno-trabalho :is(details[open], [data-aberto="true"], button[aria-expanded="true"]))) {
+    height: 100%;
+    min-height: 0;
+  }
+  .tno .tno-detalhes {
+    max-height: min(calc(100svh - 150px), calc(100% - 34px));
+    padding-block: 6px;
+  }
+  .tno-colunas:has(.tno-trabalho) {
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .tno-esquerda {
+    max-height: 100%;
+  }
+  .tno-eixo {
+    flex: none;
+  }
+  .tno-lista {
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+}
 @media (max-width: 899px) {
-  .tno-eixo { grid-template-columns: 24px 24px minmax(0, 1fr); }
-  .tno-eixo-pista { margin-left: 6px; }
-  .tno-span-detalhe { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr); margin-left: 0; }
-  .tno-span-detalhe dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tno .tno-eixo, .tno .tno-passo {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 6px;
+  }
+  .tno-eixo-pista {
+    grid-column: 1 / -1;
+    margin-inline: 10px;
+  }
+  .tno-eixo-pista span:first-child { transform: none; }
+  .tno-eixo-pista span:last-child { transform: translateX(-100%); }
+  .tno-eixo-duracao {
+    display: none;
+  }
+  .tno-passo, .tno-passo:first-child {
+    grid-template-rows: 51px 12px;
+  }
+  .tno-passo:first-child { grid-template-rows: 52px 12px; }
+  .tno-rotulo-passo {
+    grid-area: 1 / 1;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+  }
+  .tno-identificacao {
+    flex: none;
+    height: 26px;
+  }
+  .tno-identificacao .tno-nomes {
+    line-height: 13px;
+  }
+  .tno-rotulo-passo .tno-passo-botoes {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    max-width: none;
+    margin-left: 0;
+  }
+  .tno .tno-rotulo-passo .tno-parte-btn {
+    height: 24px;
+    line-height: 10px;
+    white-space: normal;
+  }
+  .tno-duracao { grid-area: 1 / 2; }
+  .tno-pista { grid-area: 2 / 1 / 3 / -1; margin-inline: 10px; }
+  .tno .tno-seta { width: 44px; }
+  .tno .tno-barra-passos { height: auto; gap: 4px; padding: 2px 8px; }
+  .tno .tno-barra-passos .tno-trilho { flex: 0 0 auto; order: 0; }
+  .tno .tno-barra-passos .tno-busca { flex: 1 1 0; }
+  .tno .tno-trilho button { padding-inline: 6px; }
+  .tno .tno-barra-passos .tno-nome { font-size: 13px; }
+  .tno-trabalho summary { min-height: 44px; }
+  .tno-span-detalhe { grid-template-columns: minmax(0, 1fr); }
   .tno-span-detalhe a { display: inline-flex; align-items: center; min-height: 44px; }
   .tno-span-voltar { justify-self: start; }
 }
+
+.tno-detalhes-quem { display: none; }
 @media (max-width: 599px) {
-  .tno-eixo { padding-right: 10px; padding-left: 10px; }
-  .tno-pista { height: 18px; }
-  .tno-barra { top: 4px; height: 10px; }
-  .tno-barra-filho { top: 5px; height: 8px; }
-  .tno-span-detalhe dl { grid-template-columns: minmax(0, 1fr); }
+  .tno { gap: 4px; }
+  .tno-cab .tno-meta { column-gap: 8px; }
+  .tno-cab .tno-meta > :is([data-dado="especialista"], [data-dado="temperatura"], [data-dado="quem"]) { display: none; }
+  .tno-detalhes-quem { display: block; margin: 0 0 4px; overflow-wrap: anywhere; }
+  .tno .tno-detalhes dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px 12px;
+  }
+  .tno .tno-detalhes .trace-par { display: block; min-width: 0; line-height: 16px; }
+  .tno .tno-detalhes .trace-par :is(dt, dd) { text-align: start; overflow-wrap: anywhere; }
+}
+@media (min-width: 370px) and (max-width: 899px) {
+  .tno .tno-barra-passos { flex-wrap: nowrap; }
 }
