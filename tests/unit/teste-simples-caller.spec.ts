@@ -3,17 +3,19 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 type Reply = Record<string, unknown>;
 type Falha = { falha: true; corpo: Reply };
 
-const synthetic = vi.hoisted(() => ({ calls: [] as Array<{ args: string[] }>, replies: [] as Array<Reply | Falha> }));
+const synthetic = vi.hoisted(() => ({ calls: [] as Array<{ args: string[]; options: { timeout?: number } }>, replies: [] as Array<Reply | Falha | { morto: true }> }));
 
 // Resposta { falha, corpo } simula saída não zero: o erro chega com o JSON no stdout.
+// Resposta { morto: true } simula o prazo do execFile estourando: Node mata o processo com SIGTERM e não põe code ETIMEDOUT.
 vi.mock("node:child_process", () => ({
-  execFile: (_bin: string, args: string[], _options: unknown, callback: (error: Error | null, stdout: string) => void) => {
+  execFile: (_bin: string, args: string[], options: { timeout?: number }, callback: (error: Error | null, stdout: string) => void) => {
     const stdin = {
       on: () => stdin,
       end: () => {
-        synthetic.calls.push({ args: [...args] });
+        synthetic.calls.push({ args: [...args], options: { ...options } });
         const queued = synthetic.replies.shift() ?? { ok: false, result: {} };
-        if ("falha" in queued) callback(Object.assign(new Error("Command failed"), { code: 1 }), JSON.stringify(queued.corpo));
+        if ("morto" in queued) callback(Object.assign(new Error("Command failed"), { killed: true, signal: "SIGTERM", code: null }), "");
+        else if ("falha" in queued) callback(Object.assign(new Error("Command failed"), { code: 1 }), JSON.stringify(queued.corpo));
         else callback(null, JSON.stringify(queued));
       },
     };
@@ -96,4 +98,23 @@ test("falha ao listar terminais do chamador para antes do worker-start", async (
   expect(registro.motivo).toContain("terminal do chamador");
   expect(registro.motivo).toContain("selector_not_found");
   expect(chamada("orchestration", "worker-start")).toBeUndefined();
+});
+
+test("worker-start e terminal create esperam pelo menos 60 s", async () => {
+  vi.stubEnv("OBS_TESTE_SIMPLES_WORKTREE", PASTA);
+  synthetic.replies.push(terminais(), { ok: true, result: { terminal: { handle: "term_aurora-2" } } });
+
+  await executaPergunta(pergunta);
+
+  expect(chamada("terminal", "create")!.options.timeout).toBeGreaterThanOrEqual(60000);
+  expect(chamada("orchestration", "worker-start")!.options.timeout).toBeGreaterThanOrEqual(60000);
+});
+
+test("comando morto por prazo vira timeout", async () => {
+  synthetic.replies.push({ morto: true });
+
+  const registro = await executaPergunta(pergunta);
+
+  expect(registro.estado).toBe("timeout");
+  expect(registro.motivo).toContain("tempo limite");
 });
