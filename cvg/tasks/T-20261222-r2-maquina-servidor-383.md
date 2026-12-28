@@ -13,7 +13,7 @@ depends_on: []
 supersedes: (none)
 
 touches_paths:
-  - src/server/respostas-worker.ts
+  - src/app/api/quadro/route.ts
   - src/server/uso-maquina.ts
   - tests/unit/uso-maquina.spec.ts
   - tests/integration/respostas-prontas.spec.ts
@@ -21,7 +21,7 @@ creates_paths:
   - src/server/uso-maquina.ts
   - tests/unit/uso-maquina.spec.ts
 source_note: "F18a r2-maquina-servidor-383"
-created: 2026-12-28T11:35:35Z
+created: 2026-12-28T11:45:20Z
 tags: []
 owner: (none)
 priority: P1
@@ -52,23 +52,23 @@ Papel: worker Caio | especialista-dados-ts.
 Na resposta periódica do quadro, medir CPU por delta de `os.cpus()` e RAM por `MemAvailable` no Linux ou `os.freemem` fora dele; expor só percentuais e total em GB, deixando ausente o que não estiver disponível. A medição deve custar até 5 ms e ocorrer fora da linha principal, sem timer, conexão, rota, cache persistente, pacote ou comando novo. Pedido sintético publicável: “Na atualização já existente do painel Loja Aurora, mostre CPU e memória em percentuais e RAM total em GB; omita medidas indisponíveis, sem adicionar infraestrutura.”
 
 ## Goal
-Adicionar leitura assíncrona de uso de máquina à resposta de sucesso de `/api/quadro`, somente dentro do worker existente. `leUsoMaquina` aceita uma interface opcional com `cpuPct?`, `ramPct?` e `ramTotalGb?`; retorna `undefined` quando todos os campos estão ausentes.
+Adicionar leitura de uso de máquina à resposta de sucesso de `/api/quadro`, somente dentro do worker existente. `leUsoMaquina` retorna um objeto com `cpuPct?`, `ramPct?` e `ramTotalGb?`; retorna `undefined` quando todos os campos estão ausentes.
 
 ## Context
-A tarefa cobre somente a medição de sistema e a decoração da resposta periódica existente. A implementação de produto fica limitada a `src/server/uso-maquina.ts` e `src/server/respostas-worker.ts`. Os testes pertencem a outro worker: `tests/unit/uso-maquina.spec.ts` e `tests/integration/respostas-prontas.spec.ts`; considerar também os testes unitários de quadro e ordem como regressão. A comparação integral `toEqual` da integração é responsabilidade de FinOps e não deve mudar. A folha B aguarda a amostra do Designer.
+A tarefa cobre somente a medição de sistema e a decoração da resposta periódica existente. A implementação de produto fica limitada a `src/server/uso-maquina.ts` e `src/app/api/quadro/route.ts`. Os testes pertencem a outro worker: `tests/unit/uso-maquina.spec.ts` e `tests/integration/respostas-prontas.spec.ts`; considerar também os testes unitários de quadro e ordem como regressão. A comparação integral `toEqual` da integração é responsabilidade de FinOps e não deve mudar. A folha B aguarda a amostra do Designer.
 
 ## Behavior
-- **B-1** [pedido: "medir CPU por delta de `os.cpus()`"] (eval_1) `leUsoMaquina` calcula CPU por delta de `os.cpus()` e opera assincronamente fora da linha principal.
+- **B-1** [pedido: "medir CPU por delta de `os.cpus()`"] (eval_1) `leUsoMaquina` calcula CPU por delta de `os.cpus()` e opera fora da linha principal.
 - **B-2** [pedido: "RAM por `MemAvailable` no Linux ou `os.freemem` fora dele"] (eval_1) A RAM disponível usa a fonte determinada pela plataforma.
 - **B-3** [pedido: "expor só percentuais e total em GB, deixando ausente o que não estiver disponível"] (eval_1) Resultado contém apenas `cpuPct?`, `ramPct?` e `ramTotalGb?`; se todos estiverem ausentes, retorna `undefined`, sem substituir ausência por zero.
-- **B-4** [pedido: "Na resposta periódica do quadro"] (eval_2) `respostas-worker.ts` decora o sucesso de `/api/quadro` com `maquina` dentro do worker já existente.
+- **B-4** [pedido: "Na resposta periódica do quadro"] (eval_2) A rota usa `reply` para incluir `maquina` no sucesso de `/api/quadro` dentro do callback, com guarda `isMainThread` para omitir a leitura no fallback; preserve `x-dados-de` do cache existente.
 - **B-5** [pedido: "até 5 ms e ocorrer fora da linha principal, sem timer, conexão, rota, cache persistente, pacote ou comando novo"] (eval_1) Medição e formatação respeitam o teto de 5 ms sem adicionar timer, conexão, rota, cache persistente, pacote ou comando.
 
 ## Bordas
 - entrada: [pedido: "medir CPU por delta de `os.cpus()` e RAM por `MemAvailable` no Linux ou `os.freemem` fora dele"] (eval_1) Cobrir deltas de CPU e fonte de memória por plataforma.
 - legado: [pedido: "Na resposta periódica do quadro"] (eval_2) Campos atuais do payload permanecem preservados; o `toEqual` integral de FinOps não muda.
 - colisao: [pedido: "Na resposta periódica do quadro"] (eval_2) A decoração não altera outros resultados nem caminhos fora do sucesso do quadro.
-- tempo: [pedido: "até 5 ms e ocorrer fora da linha principal"] (eval_1) A prova verifica limite e execução assíncrona sem trocar asserts funcionais por tempo de parede.
+- tempo: [pedido: "até 5 ms e ocorrer fora da linha principal"] (eval_1) A prova verifica limite e execução sem trocar asserts funcionais por tempo de parede.
 - falha: [pedido: "deixando ausente o que não estiver disponível"] (eval_1) Campo ausente não recebe zero ou estimativa; se tudo estiver indisponível, o retorno é `undefined`.
 - real: [pedido: "Na resposta periódica do quadro"] (eval_2) Exercitar resposta e worker com fixture sintética; não usar dados privados.
 
@@ -115,7 +115,7 @@ agent_contract:
   required_tools: [git, bash]
   timeout_minutes: 180
   sandbox_type: host
-  output_artifacts: [src/server/uso-maquina.ts, src/server/respostas-worker.ts]
+  output_artifacts: [src/server/uso-maquina.ts, src/app/api/quadro/route.ts]
   mcp_dependencies: []
   emit: [pass, fail, retry_with_reason, parked_with_context]
   backend_metadata: {}
