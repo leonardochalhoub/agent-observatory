@@ -10,6 +10,7 @@ import { contagem, dataCurta, dateTime, duration, int, usd } from "@/components/
 import { gravaNoQuadro } from "@/components/revisao";
 import { Estado } from "@/components/Estado";
 import { Graph } from "@/components/Graph";
+import { ComparacaoDoGrupo } from "@/components/ComparacaoDoGrupo";
 import { TempoDaArquitetura } from "@/components/TempoDaArquitetura";
 import { Spec, useSpec } from "@/components/Spec";
 import { useCaminho } from "@/components/Caminho";
@@ -464,6 +465,7 @@ export default function Page() {
             )}
           </div>
           {aba === "arquitetura" && (todos ? ordem.map(({ d, n }) => <TempoDaArquitetura key={d.ref} tempo={d.tempo} grupo={traducao("grupo {n} de {total}", { n, total: despachos.length })} />) : atual && <TempoDaArquitetura tempo={atual.d.tempo} />)}
+          {aba === "arquitetura" && atual && <ComparacaoDoGrupo tarefa={t.numero} trabalhoMs={todos ? null : atual.d.tempo?.trabalhoMs ?? null} />}
           <div role="tabpanel" id="painel-tarefa" aria-labelledby={`aba-${aba}`} className="tarefa-aba">
             {aba === "arquitetura" ? (
               sem ? (

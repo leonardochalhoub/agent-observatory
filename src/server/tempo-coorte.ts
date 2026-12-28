@@ -1,4 +1,4 @@
-// Seleção da coorte de Desempenho: as tarefas que `desempenho()`, `runTree` e `tarefaArquitetura` comparam.
+// Seleção da coorte de Desempenho: as tarefas que `desempenho()` e `comparacaoTempo()` comparam.
 // Folha: não importa factories, recorte, metrics, tarefas nem desempenho (só o tipo de relogio, que some na compilação).
 // Quem chama lê o banco e passa tarefas, relógio e a factory de cada tarefa; a regra da coorte fica só aqui.
 import { readFileSync } from "node:fs";
