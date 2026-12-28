@@ -29,9 +29,9 @@ security_class: (none)
 source_action_item: 384
 tracker_ref: task/384
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-28T02:46:23Z
 evidence_refs: []
 
 tests:
@@ -41,6 +41,10 @@ signed_off: true
 signed_off_by: supervisor:Elisa
 signed_off_at: 2026-12-28T02:35:06Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:a6c9c270f0a31bda056377378d195a6eee642da8f4e1694ba679883522fbdc8c
+accepted_tier: 1
+accepted_attempt_id: f318d321-e628-41d6-ab35-e80c70ffac01
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:a6c9c270f0a31bda056377378d195a6eee642da8f4e1694ba679883522fbdc8c
+acceptance_record_digest: sha256:ec16e1818036ce63471e41086478e142a249827c9db9fcc686f76ef1a81da422
 ---
 Papel: worker Clara | especialista-telas.
 
