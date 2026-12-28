@@ -2,9 +2,13 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.10 — Revisão dos Mestres
+
+Versão atual. teste de idioma da página principal: cena em janela alta e data com hora na coluna Concluída
+
 ## 0.7.9 — Revisão dos Mestres
 
-Versão atual. Conserta o teste que varre o repositório: os links para pastas do kit não derrubam mais a leitura.
+Conserta o teste que varre o repositório: os links para pastas do kit não derrubam mais a leitura.
 
 ## 0.7.8 — Revisão dos Mestres
 

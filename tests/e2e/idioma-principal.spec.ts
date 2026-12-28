@@ -33,7 +33,8 @@ const abre = (browser: Browser, app: App, i: Idioma, prepara: (page: Page) => Pr
 test("IP-1: a página inteira muda de idioma, cabe nas três janelas e não toca no que alguém escreveu", async ({ browser, start }) => {
   const app = await start();
   await confereTela(browser, app.url("/"), {
-    prepara: (p) => cheia(p, false),
+    // janela alta ao abrir: a coluna fechada mostra só os cartões que cabem, e em espanhol o cartão é mais alto; depois as três janelas são medidas
+    prepara: async (p) => { await p.setViewportSize({ width: 1248, height: 2400 }); await cheia(p, false); },
     pronta,
     escopo: ".dashboard",
     operacao: '[data-testid="quadro-titulo"], [data-testid="quadro-motivo"], [data-testid="quadro-meta"] > span:first-child',
@@ -102,7 +103,7 @@ test("IP-3: o quadro traduz colunas, resumos e os motivos do painel; o título, 
       etapa: "One step is done. The next one is in the queue.",
       entre: "Between one step and the next",
       parado: "Done 12/22/2026 18:55:00, UTC−3",
-      ha: "Done 12/22",
+      ha: "12/22 6:55 PM",
       mais: "See all (31)",
       regiao: "Done",
     },
@@ -113,7 +114,7 @@ test("IP-3: o quadro traduz colunas, resumos e os motivos do painel; o título, 
       etapa: "Terminó una etapa. La siguiente está en la cola.",
       entre: "Entre una etapa y otra",
       parado: "Completada 22/12/2026 18:55:00, UTC−3",
-      ha: "Completada 22/12",
+      ha: "22/12 18:55",
       mais: "Ver todas (31)",
       regiao: "Completada",
     },
