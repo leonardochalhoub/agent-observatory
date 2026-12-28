@@ -1,0 +1,7 @@
+#!/usr/bin/env python3
+"""npx do registrador: roda o npx de verdade e anota o que passou (ver anota.py)."""
+import sys
+
+from anota import rodar
+
+sys.exit(rodar("npx", sys.argv[1:]))

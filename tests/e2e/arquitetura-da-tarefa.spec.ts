@@ -125,3 +125,39 @@ test("AT-6: tarefa desconhecida diz que não foi encontrada e leva de volta às 
   await expect(page.getByTestId("tarefa-nao-achada")).toContainText("Tarefa não encontrada");
   await expect(page.getByRole("link", { name: "Voltar às tarefas" })).toHaveAttribute("href", "/tarefas");
 });
+
+test("AT comparação mantém a mensagem e o espaço até a rota responder", async ({ page, start }) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  let liberar!: () => void;
+  const espera = new Promise<void>((resolve) => { liberar = resolve; });
+  await page.route("**/api/comparacao-tempo?tarefa=101", async (route) => {
+    await espera;
+    await route.fulfill({ json: {
+      comparacao: {
+        casos: 8,
+        mediana: { trabalhoMs: 300_000, esperaMs: 600_000 },
+        p90: null,
+        p99: null,
+        href: "/desempenho?periodo=6meses",
+      },
+    } });
+  });
+
+  const painel = page.getByTestId("comparacao-grupo");
+  const despacho = blocos(page).first();
+  let topoPendente: number;
+  try {
+    const { app } = await abrir(page, start);
+    expect(await app.json("/api/comparacao-tempo?tarefa=101")).toEqual({ comparacao: null });
+    await expect(despacho).toBeVisible();
+    await expect(painel).toHaveAttribute("aria-busy", "true");
+    await expect(painel).toHaveText("Calculando a comparação");
+    topoPendente = await despacho.evaluate((e) => e.getBoundingClientRect().top);
+  } finally {
+    liberar();
+  }
+  await expect(painel).toHaveAttribute("aria-busy", "false");
+  await expect(painel).toContainText("8 casos");
+  const topoResolvido = await despacho.evaluate((e) => e.getBoundingClientRect().top);
+  expect(Math.abs(topoResolvido - topoPendente)).toBeLessThan(1);
+});

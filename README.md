@@ -423,7 +423,7 @@ The factory follows this flow:
 
 _Based on material by Luan Moreno._
 
-**<!-- horas -->983.38<!-- /horas --> hours** of agent work, up to version <!-- versao -->0.7.2<!-- /versao --> (<!-- data -->2026-12-28<!-- /data -->).
+**<!-- horas -->1,113.12<!-- /horas --> hours** of agent work, up to version <!-- versao -->0.7.9<!-- /versao --> (<!-- data -->2026-12-28<!-- /data -->).
 
 How it is counted: the work of each agent of this factory, that is, the stretches with a usage signal, all added up; a wait of more than 10 min with no signal is left out. Agents that ran together each count, so the total is higher than the hours on the clock. The rule that decides whether an agent belongs to this factory is the same as in the Factories tab (the caller's factory comes first; without it, the repository's). These are not people's hours. It updates on its own with each new version (`npm run horas`).
 
@@ -456,14 +456,16 @@ The package includes an MIT license for original content, 122/122 lessons and 44
 
 ## Public Factory toolkit
 
-Install both skills in an isolated folder with the same command documented in all three languages:
+Install the Factory with one command. It checks the required programs, copies the kit to `FACTORY_DIR` (default `$HOME/fabrica`), links the skills into `$HOME/.claude/skills` and keeps a dated copy of anything it replaces; running it again is safe. The Python used is `FABRICA_PY` (default `python3`). The second command tries it in an empty, throwaway home.
 
 ```bash
-mkdir -p "$HOME/.agents/skills" "$HOME/.claude/skills" && cp -R factory-toolkit/skills/factory factory-toolkit/skills/factory-licoes "$HOME/.agents/skills/" && cp -R factory-toolkit/skills/factory factory-toolkit/skills/factory-licoes "$HOME/.claude/skills/"
+bash factory-toolkit/instala.sh
 ```
 
 ```bash
-factory_demo="$(mktemp -d)" && mkdir -p "$factory_demo/.agents/skills" && cp -R factory-toolkit/skills/factory factory-toolkit/skills/factory-licoes "$factory_demo/.agents/skills/" && HOME="$factory_demo" PYTHONDONTWRITEBYTECODE=1 bash factory-toolkit/engines/task-spec/3.8.0/bin/taskspec demo
+HOME="$(mktemp -d)" bash factory-toolkit/instala.sh
 ```
+
+Not proven by this install: bots, the queue, automations, Teste Simples and an example task run by real agents. The kit ships the Factory's own Converge in `.agents` (the installer prints `CVG_HOME`) and the index of the 444 public agents. In an empty home, `cvg init`, `cvg loop --help` and five engine test suites passed; a real `cvg bind` or `cvg loop` run is not proven.
 
 Engines and licenses: `factory-toolkit/engines/`. Templates: `factory-toolkit/templates/`. Provenance: `factory-toolkit/ORIGEM.md`.

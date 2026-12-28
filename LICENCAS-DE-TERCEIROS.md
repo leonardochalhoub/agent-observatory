@@ -561,5 +561,7 @@ Fonte: https://github.com/leonardochalhoub/rtk.git (HEAD `36dd8f24792b4d36af59a1
 
 - Task-Spec 3.8.0: MIT; aviso mantido em [`factory-toolkit/engines/task-spec/3.8.0/LICENSE`](factory-toolkit/engines/task-spec/3.8.0/LICENSE).
 - CVG: MIT; aviso mantido em [`factory-toolkit/engines/cvg-bundle/LICENSE`](factory-toolkit/engines/cvg-bundle/LICENSE).
+- Converge: MIT, Copyright (c) 2026 Luan Moreno Medeiros Maciel; cópia em `factory-toolkit/ferramentas/cvg/` e versão com os ajustes da Factory em `factory-toolkit/.agents/`, com o aviso em [`factory-toolkit/ferramentas/cvg/LICENSE`](factory-toolkit/ferramentas/cvg/LICENSE) e [`factory-toolkit/.agents/LICENSE`](factory-toolkit/.agents/LICENSE).
+- skill-creator (vem dentro do Converge): Apache-2.0; texto em [`factory-toolkit/.agents/skills/skill-creator/LICENSE.txt`](factory-toolkit/.agents/skills/skill-creator/LICENSE.txt) e [`factory-toolkit/ferramentas/cvg/skills/skill-creator/LICENSE.txt`](factory-toolkit/ferramentas/cvg/skills/skill-creator/LICENSE.txt).
 
 A proveniência e os limites da extração estão em [`factory-toolkit/ORIGEM.md`](factory-toolkit/ORIGEM.md).

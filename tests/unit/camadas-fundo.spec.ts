@@ -29,7 +29,7 @@ type Resposta = {
   quantas: number;
   pagina: number | null;
   paginas: number | null;
-  noTempo: { chave: string; entra: number; sai: number; chamadas: number }[];
+  noTempo: (Pick<Soma, "nova" | "gravada" | "relida" | "sai" | "chamadas"> & { chave: string; entra: number })[];
 };
 
 let db: Db;
@@ -238,8 +238,8 @@ describe("camadas-fundo: os níveis tarefa, agente e chamada (NV-1 a NV-9)", () 
     // 23/12: B2, C1, C2 (23h30 SP), E1 e H1 a H27 = 31 chamadas; entrou 30 × 11.000 + 11.500 (C1 com 500 gravados) = 341.500; saiu 31 × 100 = 3.100
     const r = nivel("fpadaria")!;
     expect(r.noTempo).toEqual([
-      { chave: "2026-12-22", entra: 33000, sai: 300, chamadas: 3 },
-      { chave: "2026-12-23", entra: 341500, sai: 3100, chamadas: 31 },
+      { chave: "2026-12-22", entra: 33000, nova: 3000, gravada: 0, relida: 30000, sai: 300, chamadas: 3 },
+      { chave: "2026-12-23", entra: 341500, nova: 31000, gravada: 500, relida: 310000, sai: 3100, chamadas: 31 },
     ]);
     // o gráfico fecha com o total do nível: entrou 374.500 e saiu 3.400 (34 chamadas)
     expect(r.noTempo.reduce((s, b) => s + b.entra, 0)).toBe(374500);
@@ -248,8 +248,8 @@ describe("camadas-fundo: os níveis tarefa, agente e chamada (NV-1 a NV-9)", () 
     // Hoje (24/12 em São Paulo): 24 baldes por hora; a G1 (00h30 SP) cai no primeiro, e os outros 23 estão zerados
     const hoje = nivel("fpadaria", { periodo: "dia" })!;
     expect(hoje.noTempo).toHaveLength(24);
-    expect(hoje.noTempo[0]).toEqual({ chave: expect.any(String), entra: 11000, sai: 100, chamadas: 1 });
-    expect(hoje.noTempo.slice(1).every((b) => b.chamadas === 0 && b.entra === 0 && b.sai === 0)).toBe(true);
+    expect(hoje.noTempo[0]).toEqual({ chave: expect.any(String), entra: 11000, nova: 1000, gravada: 0, relida: 10000, sai: 100, chamadas: 1 });
+    expect(hoje.noTempo.slice(1).every((b) => b.chamadas === 0 && b.entra === 0 && b.sai === 0 && b.nova === 0 && b.gravada === 0 && b.relida === 0)).toBe(true);
   });
 
   test("NV-7 (B-8): um período sem dado devolve o mesmo nível vazio, com o caminho; com dado, o nível traz as linhas", () => {
@@ -257,7 +257,7 @@ describe("camadas-fundo: os níveis tarefa, agente e chamada (NV-1 a NV-9)", () 
     const vazio = nivel("t101", { periodo: "intervalo", de: "2026-12-24", ate: "2026-12-24" })!;
     expect(vazio).toMatchObject({ nivel: "tarefa", linhas: [], quantas: 0, total: { chamadas: 0 } });
     expect(vazio.caminho.map((c) => c.nome)).toEqual(["Tudo", "Padaria Aurora", "Cardápio da semana"]);
-    expect(vazio.noTempo).toEqual([{ chave: "2026-12-24", entra: 0, sai: 0, chamadas: 0 }]);
+    expect(vazio.noTempo).toEqual([{ chave: "2026-12-24", entra: 0, nova: 0, gravada: 0, relida: 0, sai: 0, chamadas: 0 }]);
     // com 22 e 23/12, a mesma tarefa tem a execução 1 e duas chamadas (A1 e A2): 2 × 11.100 = 22.200 tokens
     expect(ids(nivel("t101")!)).toEqual([1]);
     expect(nivel("t101")!.total).toMatchObject({ chamadas: 2, nova: 2000, relida: 20000, sai: 200 });
@@ -385,7 +385,7 @@ describe("camadas-fundo: escala de tamanho real (NV-10 a NV-12)", () => {
     // o total é do agente inteiro, não da página: 130 × 1.000 novos; 130 × 10.000 relidos; 130 × 100 saídos
     expect(p1.total).toMatchObject({ chamadas: 130, nova: 130000, relida: 1300000, sai: 13000 });
     // o gráfico: um só dia (23/12), 130 chamadas; entrou 130 × 11.000 = 1.430.000
-    expect(p1.noTempo).toEqual([{ chave: "2026-12-23", entra: 1430000, sai: 13000, chamadas: 130 }]);
+    expect(p1.noTempo).toEqual([{ chave: "2026-12-23", entra: 1430000, nova: 130000, gravada: 0, relida: 1300000, sai: 13000, chamadas: 130 }]);
   });
 
   test("NV-13 (B-12): nome, papel e especialidade dos agentes do nível são os da aba Traces, montados em lote", () => {

@@ -4,7 +4,7 @@
 // Relógio: geradoEm = 24/12/2026 às 12h00 (-03:00), que é a janela de tokenomics-dados.ts. Janela da resposta: 18/12 a 24/12. A Semana (calendário, de segunda) é 21/12 a 24/12, porque 24/12 é quinta.
 import type { Page, Route } from "@playwright/test";
 import { expect, test, type App } from "./app";
-import { cena, quadroFalso } from "./dashboard-cena";
+import { quadroFalso } from "./dashboard-cena";
 import { DADOS } from "./tokenomics-dados";
 import { comFabricas, escolheNoTopo } from "./tokenomics-topo";
 
@@ -41,9 +41,15 @@ async function abre(page: Page, app: App, o: { largura?: number; altura?: number
   const janela = { ...DADOS.janela, ...(o.janelaDe ? { de: o.janelaDe } : {}) };
   await page.route(/\/api\/tokenomics(\?.*)?$/, (r) => r.fulfill({ json: { ...DADOS, janela, horasDoDia: HORAS, dias: ABERTA } }));
   await page.route(/\/api\/factories(\?.*)?$/, (r: Route) => r.fulfill({ json: fabricas(new URL(r.request().url()).searchParams.get("periodo") ?? "semana") }));
-  // /api/quadro vem da mesma cena do Dashboard (a forma da rota, em dashboard-cena.ts), como no seletor
-  await cena(page, { quadro: (p) => quadroFalso(p) });
-  await page.goto(app.url(o.caminho ?? "/tokenomics"));
+  // A prova é da posição do quadro. O resumo do painel vem do servidor de teste.
+  await page.route(/\/api\/quadro(\?.*)?$/, (r) => {
+    const periodo = new URL(r.request().url()).searchParams.get("periodo") ?? "semana";
+    return r.fulfill({ json: {
+      ...quadroFalso(periodo, { planejada: [], andamento: [], esperando: [], erro: [], concluida: [] }),
+      total: 0, canceladas: 0, concluidasFora: 0, concluidasAntes: 0,
+    } });
+  });
+  await page.goto(app.url(o.caminho ?? "/tokenomics?periodo=semana"));
   await expect(page.getByTestId("h24-titulo")).toBeVisible();
 }
 
@@ -117,7 +123,7 @@ test("T24-5 (B-5): duas contas lado a lado; com a factory do seletor do alto, a 
 
 test("T24-6 (B-6): sem rolagem para o lado em 1272 × 649, 984 × 662 e 390 × 844; o toque mostra o painel", async ({ page, start }) => {
   const app = await start();
-  await abre(page, app);
+  await abre(page, app, { caminho: INTERVALO });
   for (const [largura, altura] of [[1272, 649], [984, 662], [390, 844]] as const) {
     await page.setViewportSize({ width: largura, height: altura });
     const sobra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -141,6 +147,44 @@ test("T24-7 (B-7): Mês antes de 12/12 mostra 'sem registro' (não zero) e diz '
   await expect(page.locator('[data-dia="2026-12-10"][data-hora="5"]')).not.toHaveClass(/\bf0\b/);
 });
 
+test("B-4: mapa 24h mantém legenda única por faixa e a categoria sem registro separada em celular", async ({ page, start }) => {
+  const app = await start();
+  await abre(page, app, { largura: 390, altura: 844, janelaDe: "2026-12-10" });
+  await periodo(page, "Mês").click();
+  const legenda = page.locator(".h24-chave");
+  await expect(legenda.locator("i.f0")).toHaveCount(1);
+  await expect(legenda.locator("i.f1")).toHaveCount(1);
+  await expect(legenda.locator("i.f2")).toHaveCount(1);
+  await expect(legenda.locator("i.f3")).toHaveCount(1);
+  await expect(legenda.locator("i.f4")).toHaveCount(1);
+  await expect(legenda.locator("i.f5")).toHaveCount(1);
+  await expect(legenda.locator("i.fs")).toHaveCount(1);
+  await expect(legenda).toContainText("sem registro");
+  await expect(page.locator('[data-dia="2026-12-10"][data-hora="5"]')).toHaveClass(/\bfs\b/);
+  await expect(page.locator('[data-dia="2026-12-22"][data-hora="9"]')).toHaveClass(/\bf1\b/);
+  const box = await legenda.boundingBox();
+  expect(box).not.toBeNull();
+  expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+});
+
+test("B-5: em 390 px, eixo horário mostra rótulos completos e sem sobreposição horizontal", async ({ page, start }) => {
+  const app = await start();
+  await abre(page, app, { largura: 390, altura: 844 });
+  await periodo(page, "Hoje").click();
+  const labels = page.locator(".h24-eixo-barras span");
+  await expect(labels).toHaveText(["0 h", "6 h", "12 h", "18 h"]);
+  const boxes = await labels.evaluateAll((nodes) => nodes.map((n) => {
+    const r = n.getBoundingClientRect();
+    return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, text: n.textContent };
+  }));
+  for (const b of boxes) {
+    expect(b.left).toBeGreaterThanOrEqual(0);
+    expect(b.right).toBeLessThanOrEqual(390);
+    expect(b.bottom - b.top).toBeGreaterThan(0);
+  }
+  for (let i = 1; i < boxes.length; i++) expect(boxes[i]!.left).toBeGreaterThan(boxes[i - 1]!.left);
+});
+
 test("T24-8 (B-8): De e Até na barra; o endereço antigo com de e ate continua abrindo; data inválida cai para Semana", async ({ page, start }) => {
   const app = await start();
   await abre(page, app);
@@ -160,7 +204,8 @@ test("T24-8 (B-8): De e Até na barra; o endereço antigo com de e ate continua 
 
 test("T24-9 (B-9): a ordem é a cena, as 24 horas e o quadro", async ({ page, start }) => {
   const app = await start();
-  await abre(page, app);
+  await abre(page, app, { caminho: INTERVALO });
+  await expect(page.locator("#b2q")).toBeVisible();
   const ids = await page.evaluate(() => [...document.querySelectorAll("section[id]")].map((s) => s.id));
   expect(ids.indexOf("b1")).toBeGreaterThanOrEqual(0);
   expect(ids.indexOf("b2")).toBeGreaterThan(ids.indexOf("b1"));

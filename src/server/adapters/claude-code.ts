@@ -231,7 +231,19 @@ function parseLine(line: string, ctx: ParseCtx): Row[] {
     case "assistant": {
       run.outcome = message.stop_reason === "end_turn" ? "done" : null;
       const id = text(message.id);
-      (Array.isArray(message.content) ? message.content : []).forEach((raw: unknown, i: number) => {
+      const content: unknown[] = Array.isArray(message.content) ? message.content : [];
+      if (message.stop_reason === "end_turn") {
+        // Registra também o fim sem texto, para não herdar a prova de um turno anterior.
+        const comTexto = content.some((raw) => {
+          const bloco = obj(raw);
+          return bloco.type === "text" && Boolean(text(bloco.text)?.trim());
+        });
+        out.push({
+          kind: "event", runExternalId: externalId, type: "end_turn", at,
+          name: comTexto ? "com-texto" : "sem-texto", body: "", key: `claude-code:${uid}:end`,
+        });
+      }
+      content.forEach((raw, i) => {
         const b = obj(raw);
         // um message.id vem em várias linhas, cada uma com o seu uuid e um bloco
         if (b.type === "text") event(i, "message", "assistant", text(b.text) ?? "");

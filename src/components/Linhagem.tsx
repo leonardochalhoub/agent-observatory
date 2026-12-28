@@ -107,9 +107,7 @@ function Icone({ tipo }: { tipo: "ok" | "alerta" }) {
 function Seta({ de, para, coluna }: { de: string; para: string; coluna: string }) {
   return (
     <span className="seta" data-testid="lineage-edge" data-from-table={de} data-to-table={para}>
-      <svg className="seta-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-        <path d="M3 12h16M13 6l6 6-6 6" />
-      </svg>
+      <span className="seta-ic" aria-hidden="true" />
       <span className="seta-txt">{coluna}</span>
     </span>
   );
@@ -228,7 +226,7 @@ export function Linhagem({ dados }: { dados: DadosLinhagem | null }) {
   const visiveis = tab.colunas.filter((c) => visivel(c.nome)).length;
   const textoEscolha = colEscolhida
     ? [
-        t(origem ? "{tabela}.{coluna}: com prova de origem" : "{tabela}.{coluna}: sem prova de origem", { tabela: tab.nome, coluna: colEscolhida.nome }),
+        t(origem ? "{tabela}.{coluna}: com prova de origem." : "{tabela}.{coluna}: sem prova de origem.", { tabela: tab.nome, coluna: colEscolhida.nome }),
         origem ? t("O valor vem de {origem}.", { origem: nomeDe(origem.de) }) : null,
         setas.sai.length > 0 ? t("Vai para {destino}.", { destino: setas.sai.map((s) => nomeDe(s.para)).join(", ") }) : null,
       ]
@@ -298,7 +296,7 @@ export function Linhagem({ dados }: { dados: DadosLinhagem | null }) {
               {nos.length > 0 ? (
                 renderNos(nos)
               ) : (
-                <div className="faixa">
+                <div className="faixa-sem-ligacao">
                   <Icone tipo="alerta" />
                   <span className="faixa-txt">{t(l === "o" ? "nenhuma coluna desta tabela tem origem comprovada" : "nenhuma tabela aponta para esta")}</span>
                 </div>

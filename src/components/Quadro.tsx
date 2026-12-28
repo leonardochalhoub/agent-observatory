@@ -12,7 +12,8 @@ import { ICONE_ESTADO } from "@/lib/estado";
 import { chaveDoFiltro, guardaTexto, leTexto, procura, type Achado, type Campo, type CampoId, type Faixa } from "@/lib/filtro-quadro";
 import { curto, ha } from "@/lib/indicadores";
 import { aplicaOrdem } from "@/lib/ordem";
-import { t, traduz, type Chave } from "@/lib/idioma";
+import { formatDateTime } from "@/lib/period";
+import { t, traduz, type Chave, type Idioma } from "@/lib/idioma";
 import { livreDaColuna, quantosCabem } from "@/lib/quadro-cabe";
 import { AoVivo } from "./AoVivo";
 import { FiltroColuna } from "./FiltroColuna";
@@ -157,7 +158,39 @@ export function Marcado({ texto, faixas }: { texto: string; faixas?: Faixa[] }) 
   );
 }
 
-function Meta({ c, agora, marcas, passo }: { c: Item; agora: number; marcas: Achado["marcas"]; passo: Passo | undefined }) {
+/** A hora de um instante em Brasília, no formato do idioma: "13h14" (pt), "13:14" (es), "1:14 PM" (en). Com `comSegundos`, entram os segundos. */
+export function horaDaConclusao(iso: string, comSegundos: boolean, idioma: Idioma): string {
+  const completa = formatDateTime(new Date(iso)); // "dd/mm/aaaa hh:mm:ss", no relógio de São Paulo
+  const hora = completa.slice(11, 13);
+  const minuto = completa.slice(14, 16);
+  const segundos = comSegundos ? `:${completa.slice(17, 19)}` : "";
+  if (idioma === "pt") return `${hora}h${minuto}${segundos}`;
+  if (idioma === "es") return `${hora}:${minuto}${segundos}`;
+  // inglês: o próprio Intl escreve o relógio de 12 horas e o AM/PM, no fuso de São Paulo
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Sao_Paulo",
+    hour: "numeric",
+    minute: "2-digit",
+    ...(comSegundos && { second: "2-digit" }),
+    hour12: true,
+  }).format(new Date(iso));
+}
+
+/** Quem da coluna cai no mesmo minuto de Brasília que outro dela: só esses mostram os segundos (B-3). Sem data, fica de fora. */
+export function comSegundosNaColuna(itens: { numero: number; em: string | null }[]): Set<number> {
+  const minuto = (em: string): string => formatDateTime(new Date(em)).slice(0, 16);
+  const quantos = new Map<string, number>();
+  for (const { em } of itens) if (em) quantos.set(minuto(em), (quantos.get(minuto(em)) ?? 0) + 1);
+  return new Set(itens.filter(({ em }) => em && (quantos.get(minuto(em)) ?? 0) > 1).map(({ numero }) => numero));
+}
+
+/** A linha da Concluída: a data e a hora do fechamento (`marco`, de `closedAt`). Sem ela, o aviso; nunca a data de `desde`. */
+function marcoDaConclusao(marco: Item["marco"], agora: number, comSegundos: boolean, idioma: Idioma): { texto: string; dica: string } {
+  if (marco === null) return { texto: t("sem data de conclusão"), dica: t("sem data de conclusão") };
+  return { texto: `${diaDoMarco(marco.em, agora)} ${horaDaConclusao(marco.em, comSegundos, idioma)}`, dica: dicaDoMarco("concluida", marco.em) };
+}
+
+function Meta({ c, agora, marcas, passo, comSegundos }: { c: Item; agora: number; marcas: Achado["marcas"]; passo: Passo | undefined; comSegundos: boolean }) {
   // cada frase inteira na tabela: "Começou em {quando}" não é montada com pedaços
   const quando: Chave = c.estado.codigo === "andamento" ? "Começou em {quando}" : c.estado.codigo === "concluido" ? "Terminou em {quando}" : c.estado.codigo === "falhou" ? "Parou em {quando}" : "Última mudança em {quando}";
   const partes = [
@@ -167,9 +200,12 @@ function Meta({ c, agora, marcas, passo }: { c: Item; agora: number; marcas: Ach
     ["workers", textoDosWorkers(c)],
   ] as const;
   const linha = useRef<HTMLSpanElement>(null);
-  const semPasso = c.desde === null ? null : ha(c.desde, agora);
-  // o passo com o dia de Brasília ("Começou 22/12"); a hora e o fuso ficam na dica (folha datas-dos-passos, B-9)
-  const marco = c.marco === null ? null : { texto: `${t(ROTULO_DO_MARCO[c.marco.passo])} ${diaDoMarco(c.marco.em, agora)}`, dica: dicaDoMarco(c.marco.passo, c.marco.em) };
+  const { idioma } = useIdioma();
+  const concluida = c.estado.codigo === "concluido";
+  // na Concluída, o "há" vem da hora do fechamento (`marco`); sem ela, nada: `desde` é a última mudança, não a conclusão
+  const semPasso = concluida ? (c.marco === null ? null : ha(c.marco.em, agora)) : c.desde === null ? null : ha(c.desde, agora);
+  // o passo com o dia de Brasília ("Começou 22/12"); a hora e o fuso ficam na dica (folha datas-dos-passos, B-9). A Concluída põe a hora na linha (B-2)
+  const marco = concluida ? marcoDaConclusao(c.marco, agora, comSegundos, idioma) : c.marco === null ? null : { texto: `${t(ROTULO_DO_MARCO[c.marco.passo])} ${diaDoMarco(c.marco.em, agora)}`, dica: dicaDoMarco(c.marco.passo, c.marco.em) };
   const depois = passo ? cartaoDoPasso(passo, agora, t) : semPasso;
   // com o passo, a linha não passa da altura que teria sem ele: saem workers, duração e custo, nesta ordem, e por último a data (B-9), para a dica do cartão.
   // Sem lista de dependências: o texto muda com o dado e com o minuto.
@@ -184,11 +220,14 @@ function Meta({ c, agora, marcas, passo }: { c: Item; agora: number; marcas: Ach
       const piso = parseFloat(getComputedStyle(meta).minHeight) || 0;
       const todas = [...meta.querySelectorAll<HTMLElement>("[data-parte]")];
       for (const el of todas) el.hidden = false;
+      const separador = meta.querySelector<HTMLElement>("[data-sep]");
+      if (separador) separador.hidden = false;
       const desde = meta.querySelector<HTMLElement>(".quadro-desde")!;
       const icone = desde.querySelector<SVGElement>(".passo-icone");
       const marcoEl = parte("marco");
       // o molde: a própria linha escrita como sem o passo e sem a data, medida e desfeita antes de pintar
-      const texto = desde.lastChild instanceof Text ? desde.lastChild : null;
+      const textoDoRelativo = parte("relativo")?.firstChild ?? null;
+      const texto = textoDoRelativo instanceof Text ? textoDoRelativo : null;
       const comPasso = texto?.data ?? "";
       if (marcoEl) marcoEl.hidden = true;
       if (texto) texto.data = semPasso ?? "";
@@ -199,10 +238,13 @@ function Meta({ c, agora, marcas, passo }: { c: Item; agora: number; marcas: Ach
       if (icone) icone.style.display = "";
       desde.hidden = false;
       if (marcoEl) marcoEl.hidden = false;
-      for (const id of ["workers", "tempo", "custo", "marco"]) {
+      // na Concluída sai primeiro o tempo relativo, com o seu separador (B-5); depois, workers, duração e custo, e por último a data
+      const ordem = concluida ? ["relativo", "workers", "tempo", "custo", "marco"] : ["workers", "tempo", "custo", "marco"];
+      for (const id of ordem) {
         if (meta.offsetHeight <= teto) break;
         const el = parte(id);
         if (el) el.hidden = true;
+        if (id === "relativo" && separador) separador.hidden = true;
       }
       // a linha nunca fica mais baixa que o molde: com ou sem passo, o cartão tem a mesma altura (B-1; a 984 px, a sem passo ficava 2 px abaixo)
       meta.style.minHeight = `${Math.max(teto, piso)}px`;
@@ -218,7 +260,7 @@ function Meta({ c, agora, marcas, passo }: { c: Item; agora: number; marcas: Ach
     observa.observe(meta);
     return () => {
       observa.disconnect();
-      for (const el of meta.querySelectorAll<HTMLElement>("[data-parte]")) el.hidden = false;
+      for (const el of meta.querySelectorAll<HTMLElement>("[data-parte], [data-sep]")) el.hidden = false;
       meta.style.minHeight = "";
       cartao.removeAttribute("title");
     };
@@ -241,17 +283,17 @@ function Meta({ c, agora, marcas, passo }: { c: Item; agora: number; marcas: Ach
               <span data-testid="quadro-marco" title={marco.dica}>
                 {marco.texto}
               </span>
-              {depois && " · "}
+              {depois && <span data-sep="">{" · "}</span>}
             </span>
           )}
-          {depois}
+          {depois && <span data-parte="relativo">{depois}</span>}
         </span>
       )}
     </span>
   );
 }
 
-function CartaoQuadro({ c, agora, achado, confirmando, emAndamento, factory, chave }: { chave: string | undefined; c: Item; agora: number; achado?: Achado; confirmando: boolean; emAndamento: boolean; factory: string | null }) {
+function CartaoQuadro({ c, agora, achado, confirmando, emAndamento, factory, chave, comSegundos }: { chave: string | undefined; c: Item; agora: number; achado?: Achado; confirmando: boolean; emAndamento: boolean; factory: string | null; comSegundos: boolean }) {
   // o passo vivo mais antigo, só em Em andamento; a dica do cartão é escrita pela Meta (sem `title` aqui)
   const passo = emAndamento ? c.agora?.[0] : undefined;
   const motivo = textoDoMotivo(c);
@@ -294,7 +336,7 @@ function CartaoQuadro({ c, agora, achado, confirmando, emAndamento, factory, cha
           <Marcado texto={motivo} faixas={marcas.motivo} />
         </span>
       )}
-      {!confirmando && <Meta c={c} agora={agora} marcas={marcas} passo={passo} />}
+      {!confirmando && <Meta c={c} agora={agora} marcas={marcas} passo={passo} comSegundos={comSegundos} />}
     </Caixa>
   );
 }
@@ -1083,9 +1125,11 @@ function ColunaQuadro({ c: viva, factory, passa, semNada, periodo, agora, escolh
   // esperando aberta separa "Esperam você" de "Esperam outra coisa", quando há dos dois
   const separa = c.id === "esperando" && aberta && voce.length > 0 && outra.length > 0;
   const anel = temAnel(c) ? (gira(vista) ? "gira" : "parado") : undefined;
+  // na Concluída, quem cai no mesmo minuto de outro cartão da coluna mostra os segundos (B-3)
+  const segundos = comSegundosNaColuna(c.id === "concluida" ? daqui.map((i) => ({ numero: i.numero, em: i.marco?.em ?? null })) : []);
   const face = (emAndamento: boolean) => (i: Item, achado: Achado | undefined, confirmando: boolean) => (
     <>
-      <CartaoQuadro c={i} agora={agora} achado={achado} confirmando={confirmando} emAndamento={emAndamento} factory={factory} chave={siglas[i.numero]} />
+      <CartaoQuadro c={i} agora={agora} achado={achado} confirmando={confirmando} emAndamento={emAndamento} factory={factory} chave={siglas[i.numero]} comSegundos={segundos.has(i.numero)} />
       {!confirmando && siglas[i.numero] && (
         <a className="quadro-link" data-testid="link-projeto" data-na-sigla="" draggable={false} href={linkDoQuadro(`/agile?visao=quadro&historia=${i.numero}`, periodoDoLink, factory)} aria-label={`${t("Ver no projeto")}: ${siglas[i.numero]}`}>
           {t("Ver no projeto")}
@@ -1160,10 +1204,10 @@ function lugaresDe(caixa: HTMLElement | null): { els: Map<number, HTMLElement>; 
   return { els, lugares };
 }
 
-/** Resumo de ocupação da fila. */
+/** Resumo de ocupação da fila, na linha do título: a altura de linha é a do título (19 px), para as duas caixas começarem no mesmo y. */
 function VagasDoQuadro({ vagas }: { vagas: NonNullable<Dados["vagas"]> }) {
   return (
-    <div className="quadro-vagas" data-testid="quadro-vagas">
+    <div className="quadro-vagas" data-testid="quadro-vagas" style={{ lineHeight: "19px" }}>
       <p data-testid="vagas-resumo">{t("{n} de {total} vagas ocupadas", { n: int(vagas.ocupadas), total: int(vagas.limite) })}</p>
     </div>
   );
@@ -1298,12 +1342,12 @@ export function Quadro({ dados, factory, passa, semNada, pendente, falhou, tenta
         <a className="quadro-link" data-testid="ver-projeto" href={linkDoQuadro("/agile?visao=quadro", periodoDoLink, factory)}>
           {t("Ver no projeto")}
         </a>
+        {dados?.vagas && <VagasDoQuadro vagas={dados.vagas} />}
         <Vigia quadroFalhou={falhou} />
         <div className="quadro-cab-direita">
           <AoVivo />
         </div>
       </div>
-      {dados?.vagas && <VagasDoQuadro vagas={dados.vagas} />}
       {vistos && <AbasDoQuadro dados={vistos} aba={aba} setEscolhida={setEscolhida} />}
       {!dados && (
         <div className="quadro-grade" aria-hidden="true">

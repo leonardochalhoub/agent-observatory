@@ -709,6 +709,7 @@ function writeConfig(root: string, orcaBin: string | null): string {
     factory_repos: [join(root, "fabrica")],
     orca_bin: orcaBin,
     orca_dados: null, // os testes não olham o Orca de verdade
+    nascimentos: null,
     default_project_filter: ["*"],
     timezone: "America/Sao_Paulo",
     max_body_bytes: 32768,

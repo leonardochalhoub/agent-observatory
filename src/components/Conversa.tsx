@@ -487,7 +487,10 @@ function Datas({ h }: { h: HistoriaDaConversa }) {
         {marcos.map((m, i) => {
           const p = dataDoPasso(m.em, m.passo, agora);
           const anterior = marcos[i - 1];
-          const depois = anterior ? t("{tempo} depois", { tempo: intervaloDeMarcos(anterior.em, m.em) }) : null;
+          const intervalo = anterior ? Date.parse(m.em) - Date.parse(anterior.em) : 0;
+          const depois = anterior ? t("{tempo} depois", {
+            tempo: intervalo > 0 && intervalo < 60_000 ? t("menos de 1 min") : intervaloDeMarcos(anterior.em, m.em),
+          }) : null;
           // sem execução registrada (início e fim iguais, ou menos de 1 min) a frase sumiria com "0 min": ela não sai
           const levou = m.passo === "concluida" && comecou && concluida && Date.parse(concluida) - Date.parse(comecou) >= 60_000 ? t("levou {tempo} do começo ao fim", { tempo: intervaloDeMarcos(comecou, concluida) }) : null;
           return (
@@ -546,10 +549,16 @@ function Detalhes({ h, agile, item, gaveta }: { h: HistoriaDaConversa; agile: Bu
     m.addEventListener("change", muda);
     return () => m.removeEventListener("change", muda);
   }, []);
+  const total = !gaveta && celular && !aberto && h.criadaEm && h.terminadaEm
+    ? duration(Date.parse(h.terminadaEm) - Date.parse(h.criadaEm)).replace(/ \d+ s$/, "")
+    : null;
   return (
     <details className="conversa-detalhes" open={aberto} onToggle={(e) => setAberto(e.currentTarget.open)}>
       <summary tabIndex={celular ? undefined : -1} onClick={(e) => !celular && e.preventDefault()}>
-        {t("Detalhes")}
+        <span className="conversa-detalhes-titulo">
+          <span>{t("Detalhes")}</span>
+          {total && <span className="conversa-detalhes-tempo">{partes("Do pedido ao fim · Aberta há")[0]} · {total}</span>}
+        </span>
         <Icone d={IC.abre} />
       </summary>
       <DoAgile h={h} agile={agile} item={item} gaveta={gaveta} />

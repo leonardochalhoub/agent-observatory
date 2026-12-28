@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { calc, contaDaEquipe, dia, type Cambio, type ContasJson, type TokenomicsConfig } from "@/lib/tokenomics";
+import { calc, contaDaEquipe, dia, foraDe, type Cambio, type ContasJson, type TokenomicsConfig } from "@/lib/tokenomics";
 import { contaDoCodigo } from "@/lib/codigo";
 import { equipeDoConfig, type Equipe as Quantos } from "@/lib/equipe";
 import { IDIOMAS } from "@/lib/idioma";
@@ -142,6 +142,9 @@ export default function Page() {
   // a tarefa escolhida pode sair da resposta com a página aberta: volta a tudo
   const escolhida = e.t !== null && dados.tarefas.some((x) => chaveDaTarefa(x) === e.t) ? e.t : null;
   const c = calc(dados, CONFIG, { de, ate, f: e.f, t: escolhida });
+  const semFactoryForaDoFiltro = !!e.f && escolhida === null && e.f !== "sem-factory"
+    && calc(dados, CONFIG, { de, ate, f: "", t: null }).manut
+      .some((x) => x.factory !== e.f && foraDe(x, dados.factories) === "sem-factory");
   const eq = contaDaEquipe(c, CONFIG, quantos);
   const padrao = equipeDoConfig(CONFIG.equipe, tamanho);
   // trocar de tamanho põe a equipe da config daquele tamanho (e "Voltar" volta a ele)
@@ -248,7 +251,7 @@ export default function Page() {
       </section>
       <div className="tk">
         <section id="b3">
-          <Saiu c={c} factories={dados.factories} abre={abre} />
+          <Saiu c={c} factories={dados.factories} semFactoryForaDoFiltro={semFactoryForaDoFiltro} abre={abre} />
         </section>
         <CamadasEntraSai periodo={e.p} de={de} ate={ate} factory={e.f || null} camada={camada} mudaCamada={mudaCamada} irPara={escolheDatas} />
         <Centavo dados={dados} de={de} ate={ate} factory={e.f || null} />
