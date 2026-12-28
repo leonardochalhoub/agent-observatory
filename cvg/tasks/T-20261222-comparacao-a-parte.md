@@ -5,7 +5,7 @@ titulo: "comparação independente da tarefa"
 status: ready
 format_version: 3
 profile: standard
-effort: M
+effort: S
 budget_iterations: 5
 agent: any
 parent: (none)
