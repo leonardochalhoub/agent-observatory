@@ -1,0 +1,75 @@
+/* a página de um épico: /agile/epicos/EP-3. As cores, a linha da história e as barras são as de agile.css */
+.ep-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; min-height: 32px; }
+.ep-caminho { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 13px; line-height: 20px; color: var(--fraco); }
+.ep-caminho a { color: var(--color-body); text-decoration: none; }
+.ep-caminho a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.agile h1.ep-nome { margin: 8px 0 0; max-width: 34em; font-size: 26px; line-height: 32px; font-weight: 600; letter-spacing: -.015em; text-wrap: pretty; color: var(--color-ink); }
+.agile .ep-objetivo { max-width: 76ch; margin-top: 4px; font-size: 15px; line-height: 22px; color: var(--color-muted); }
+.ep-fita { height: 4px; margin: 12px 0 16px; border-radius: 2px; background: var(--epico); }
+.ep-grade { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
+.ep-principal { display: grid; gap: 12px; min-width: 0; }
+.ep-cartao { min-width: 0; border: 1px solid var(--contorno); border-radius: 12px; background: var(--color-subtle); box-shadow: light-dark(0 1px 2px rgb(0 0 0 / .06), 0 0 transparent); }
+.ep-cartao h2 { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--color-ink); }
+
+/* andamento: histórias e pontos, uma barra para cada */
+.ep-duas { display: grid; gap: 10px; padding: 14px 16px; }
+.ep-duas > div { display: grid; grid-template-columns: 76px minmax(0, 1fr) 84px; gap: 12px; align-items: center; font-size: 13px; line-height: 18px; color: var(--color-muted); }
+.ep-duas .agile-barra { height: 12px; border-radius: 6px; }
+.agile .ep-duas .agile-legenda { margin-top: 2px; }
+.ep-pronto { padding: 14px 16px; }
+.agile .ep-pronto p { margin-top: 4px; max-width: 76ch; color: var(--color-body); }
+
+/* as histórias, por situação: o nome do grupo diz a situação, e a linha não repete */
+.ep-grupo { overflow: clip; }
+.ep-grupo > h2 { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border-bottom: 1px solid var(--linha); font-size: 13px; color: var(--tom); }
+.ep-grupo > h2 > span { margin-left: auto; font-weight: 400; color: var(--fraco); }
+.ep-grupo .agile-historia { padding-left: 16px; background: none; }
+.ep-grupo .agile-historia:hover { background: var(--realce); }
+.ep-grupo .agile-situacao { display: none; }
+.ep-grupo .agile-lado { grid-template-columns: 40px 24px 44px 72px; }
+.ep .agile-bot { width: 24px; height: 24px; font-size: 12px; line-height: 16px; letter-spacing: -.02em; }
+.ep-grupo > :last-child { border-bottom: 0; }
+.agile .ep-mais { width: 100%; min-height: 36px; font-size: 13px; line-height: 16px; font-weight: 500; color: var(--color-muted); }
+.agile .ep-mais:hover { background: var(--passa); color: var(--color-ink); }
+
+/* os detalhes, ao lado */
+.ep-lado { padding: 14px 16px 16px; }
+.ep-lado dl { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 0 12px; margin: 6px 0 0; }
+.ep-lado dt { padding: 8px 0; font-size: 12px; line-height: 20px; color: var(--fraco); }
+.ep-lado dd { min-width: 0; margin: 0; padding: 8px 0; color: var(--color-ink); }
+.ep-lado dd small { display: block; font-size: 12px; line-height: 16px; color: var(--fraco); }
+.ep-gente { display: flex; flex-wrap: wrap; gap: 6px; }
+.ep .ep-gente .agile-bot { width: 28px; }
+.ep-vizinhos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.ep-vizinhos a { display: grid; place-items: center; min-height: 36px; padding: 0 8px; border: 1px solid var(--color-control-border); border-radius: 8px; font-size: 13px; line-height: 16px; font-weight: 600; text-decoration: none; color: var(--color-ink); }
+.ep-vizinhos a:hover { background: var(--passa); }
+.ep-vizinhos a:only-child { grid-column: 1 / -1; }
+
+@media (max-width: 1200px) {
+  /* uma coluna: o andamento, os detalhes e depois as histórias */
+  .ep-grade { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .ep-principal { display: contents; }
+  .ep-duas { order: -2; }
+  .ep-lado { order: -1; }
+  .ep-lado dl { grid-template-columns: 96px minmax(0, 1fr) 96px minmax(0, 1fr); }
+  .ep-grupo .agile-lado { grid-template-columns: 40px 24px 40px 60px; }
+  .ep-vizinhos { grid-template-columns: repeat(2, minmax(0, 200px)); }
+  .ep-vizinhos a, .agile .ep-mais { min-height: 44px; }
+  .ep-caminho a { padding: 12px 0; margin: -12px 0; }
+}
+@media (max-width: 700px) {
+  .agile h1.ep-nome { font-size: 22px; line-height: 28px; }
+  .ep-duas > div { grid-template-columns: 64px minmax(0, 1fr) 72px; gap: 8px; }
+  .agile .ep-duas .agile-num { display: block; }
+  .ep-lado dl { grid-template-columns: 96px minmax(0, 1fr); }
+  .ep-lado dt, .ep-lado dd { padding: 5px 0; }
+  .ep-vizinhos { grid-template-columns: 1fr 1fr; }
+  .ep-grupo .agile-historia { padding-left: 14px; }
+}
+
+/* na árvore, o nome do épico leva à página dele; o resto da linha continua abrindo e fechando */
+.agile-epico-nome a { color: inherit; text-decoration: none; }
+.agile-epico-nome a:hover { text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 1200px) {
+  .agile-epico-nome a { padding-block: 12px; margin-block: -12px; }
+}

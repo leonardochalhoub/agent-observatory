@@ -1,0 +1,19 @@
+{
+  "7 dias": ["7 días", "7 days"],
+  "Sem trabalho aberto": ["Sin trabajo abierto", "No open work"],
+  "O que aconteceu de fato. Aqui não há prazo.": ["Lo que pasó de verdad. Aquí no hay plazos.", "What actually happened. There are no deadlines here."],
+  "Ver as passagens de {nome}": ["Ver los pasos de {nome}", "See the stages of {nome}"],
+  "Tudo pronto em {data}": ["Todo terminado el {data}", "All done on {data}"],
+  "Nada aconteceu nos últimos 7 dias.": ["No pasó nada en los últimos 7 días.", "Nothing happened in the last 7 days."],
+  "{de} → {ate} · {tempo}": ["{de} → {ate} · {tempo}", "{de} → {ate} · {tempo}"],
+  "d": ["d", "d"],
+  "h": ["h", "h"],
+  "min": ["min", "min"],
+  "sem execução registrada": ["sin ejecución registrada", "no execution registered"],
+  "Soma de 1 execução": ["Suma de 1 ejecución", "Sum of 1 execution"],
+  "Soma de {n} execuções": ["Suma de {n} ejecuciones", "Sum of {n} executions"],
+  "custo {valor}": ["costo {valor}", "cost {valor}"],
+  "custo parcial: {valor}": ["costo parcial: {valor}", "partial cost: {valor}"],
+  "depois do fecho": ["después del cierre", "after the close"],
+  "Dado posterior ao fecho, dado em {data}. Fica fora da comparação.":["Dato posterior al cierre, registrado el {data}. Queda fuera de la comparación.", "Entered after the close, recorded on {data}. It stays out of the comparison."]
+}

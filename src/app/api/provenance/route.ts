@@ -1,0 +1,42 @@
+import { CHAVES_DE_PERIODO, type PeriodKey } from "@/lib/period";
+import { donasDe } from "@/server/factories";
+import { provenance, sources, type SourceQuery } from "@/server/metrics";
+import { badRequest, now, reply, runId } from "@/server/runtime";
+
+const PERIODS: readonly string[] = CHAVES_DE_PERIODO;
+
+export function GET(request: Request) {
+  const q = new URL(request.url).searchParams;
+  const field = q.get("field");
+  if (field === null) {
+    const id = runId(q.get("runId"));
+    return id === null ? badRequest() : reply((db) => ({ items: provenance(db, { runId: id }) }));
+  }
+  const query: SourceQuery = { field };
+  const [event, decision, runs, period] = [q.get("event"), q.get("decision"), q.get("runs"), q.get("period")];
+  const [call, step] = [q.get("call"), q.get("step")];
+  if (call !== null) {
+    const id = runId(call);
+    if (id === null || (field !== "total" && field !== "usd")) return badRequest();
+    query.call = id;
+  } else if (step !== null) {
+    if (!/^[mf][1-9]\d{0,14}$/.test(step) || field !== "duracao") return badRequest();
+    query.step = step;
+  } else if (event !== null || decision !== null) {
+    const id = runId(event ?? decision);
+    if (id === null) return badRequest();
+    query[event !== null ? "event" : "decision"] = id;
+  } else if (runs !== null) {
+    if (!/^\d{1,15}(,\d{1,15}){0,999}$/.test(runs)) return badRequest();
+    query.runs = runs.split(",").map(Number);
+  } else {
+    const get = (k: string) => q.get(k) ?? undefined;
+    const [from, to] = [get("from"), get("to")];
+    const day = (d?: string) => d === undefined || (/^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d)));
+    const factory = get("factory");
+    if (!period || !PERIODS.includes(period) || !day(from) || !day(to) || (period === "intervalo" && !(from && to))) return badRequest();
+    if (factory !== undefined && !/^[\w-]{1,64}$/.test(factory)) return badRequest();
+    query.finops = { period: period as PeriodKey, from, to, now: now(), project: get("project"), bucket: get("bucket"), model: get("model"), agent: get("agent"), billing: get("billing"), factory };
+  }
+  return reply((db) => sources(db, query, () => donasDe(db).dona));
+}

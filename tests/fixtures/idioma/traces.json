@@ -1,0 +1,602 @@
+{
+  "O trabalho inteiro": [
+    "El trabajo completo",
+    "The whole job"
+  ],
+  "Passos": [
+    "Pasos",
+    "Steps"
+  ],
+  "Todos": [
+    "Todos",
+    "All"
+  ],
+  "Recebeu a tarefa": [
+    "Recibió la tarea",
+    "Received the task"
+  ],
+  "Recebeu": [
+    "Recibió",
+    "Received"
+  ],
+  "Entregou": [
+    "Entregó",
+    "Delivered"
+  ],
+  "Última resposta": [
+    "Última respuesta",
+    "Latest reply"
+  ],
+  "Respondeu": [
+    "Respondió",
+    "Replied"
+  ],
+  "Voltou": [
+    "Devolvió",
+    "Returned"
+  ],
+  "Falhou": [
+    "Falló",
+    "Failed"
+  ],
+  "Recebeu para avaliar": [
+    "Recibió para evaluar",
+    "Received for judging"
+  ],
+  "Veredito": [
+    "Veredicto",
+    "Verdict"
+  ],
+  "Quem pediu": [
+    "Quién lo pidió",
+    "Requested by"
+  ],
+  "Ver tudo ({n} caracteres)": [
+    "Ver todo ({n} caracteres)",
+    "See all ({n} characters)"
+  ],
+  "Mais detalhes": [
+    "Más detalles",
+    "More details"
+  ],
+  "Baixar JSON": [
+    "Descargar JSON",
+    "Download JSON"
+  ],
+  "Copiar": [
+    "Copiar",
+    "Copy"
+  ],
+  "Copiado": [
+    "Copiado",
+    "Copied"
+  ],
+  "Contexto do Orca": [
+    "Contexto de Orca",
+    "Orca context"
+  ],
+  "Argumentos · JSON": [
+    "Argumentos · JSON",
+    "Arguments · JSON"
+  ],
+  "Dados brutos · JSON": [
+    "Datos en bruto · JSON",
+    "Raw data · JSON"
+  ],
+  "O que escreveu": [
+    "Lo que escribió",
+    "What it wrote"
+  ],
+  "Ir ao próximo erro": [
+    "Ir al siguiente error",
+    "Next error"
+  ],
+  "Buscar nos passos": [
+    "Buscar en los pasos",
+    "Search the steps"
+  ],
+  "Nenhum passo com esse filtro.": [
+    "Ningún paso con ese filtro.",
+    "No steps match this filter."
+  ],
+  "Sem resposta registrada.": [
+    "Sin respuesta registrada.",
+    "No reply recorded."
+  ],
+  "Este agente ainda não fez nenhum passo.": [
+    "Este agente aún no ha dado ningún paso.",
+    "This agent hasn't taken any steps yet."
+  ],
+  "Não foi possível ler os passos deste trace.": [
+    "No se pudieron leer los pasos de este trace.",
+    "Couldn't read this trace's steps."
+  ],
+  "← Passos": [
+    "← Pasos",
+    "← Steps"
+  ],
+  "+ {n} ferramentas": [
+    "+ {n} herramientas",
+    "+ {n} tools"
+  ],
+  "[segredo removido]": [
+    "[secreto eliminado]",
+    "[secret removed]"
+  ],
+  "Cortado no banco. O texto inteiro está em {fonte}.": [
+    "Cortado en la base. El texto completo está en {fonte}.",
+    "Cut in the database. The full text is in {fonte}."
+  ],
+  "Pediu {lista}": [
+    "Pidió {lista}",
+    "Asked for {lista}"
+  ],
+  "{a} e {b}": [
+    "{a} y {b}",
+    "{a} and {b}"
+  ],
+  "{n} leitura": [
+    "{n} lectura",
+    "{n} read"
+  ],
+  "{n} leituras": [
+    "{n} lecturas",
+    "{n} reads"
+  ],
+  "{n} edição": [
+    "{n} edición",
+    "{n} edit"
+  ],
+  "{n} edições": [
+    "{n} ediciones",
+    "{n} edits"
+  ],
+  "{n} arquivo novo": [
+    "{n} archivo nuevo",
+    "{n} new file"
+  ],
+  "{n} arquivos novos": [
+    "{n} archivos nuevos",
+    "{n} new files"
+  ],
+  "{n} comando": [
+    "{n} comando",
+    "{n} command"
+  ],
+  "{n} comandos": [
+    "{n} comandos",
+    "{n} commands"
+  ],
+  "{n} busca": [
+    "{n} búsqueda",
+    "{n} search"
+  ],
+  "{n} buscas": [
+    "{n} búsquedas",
+    "{n} searches"
+  ],
+  "{n} agente": [
+    "{n} agente",
+    "{n} agent"
+  ],
+  "{n} ferramenta": [
+    "{n} herramienta",
+    "{n} tool"
+  ],
+  "{n} ferramentas": [
+    "{n} herramientas",
+    "{n} tools"
+  ],
+  "Rodou: {texto}": [
+    "Ejecutó: {texto}",
+    "Ran: {texto}"
+  ],
+  "Rodou o comando: {texto}": [
+    "Ejecutó el comando: {texto}",
+    "Ran the command: {texto}"
+  ],
+  "Leu {arquivo}": [
+    "Leyó {arquivo}",
+    "Read {arquivo}"
+  ],
+  "Editou {arquivo}": [
+    "Editó {arquivo}",
+    "Edited {arquivo}"
+  ],
+  "Criou {arquivo}": [
+    "Creó {arquivo}",
+    "Created {arquivo}"
+  ],
+  "Buscou \"{texto}\" em {pasta}": [
+    "Buscó \"{texto}\" en {pasta}",
+    "Searched \"{texto}\" in {pasta}"
+  ],
+  "Procurou os arquivos {texto}": [
+    "Buscó los archivos {texto}",
+    "Looked for files {texto}"
+  ],
+  "Chamou {texto}": [
+    "Llamó a {texto}",
+    "Called {texto}"
+  ],
+  "Usou a skill {texto}": [
+    "Usó la skill {texto}",
+    "Used the {texto} skill"
+  ],
+  "Pesquisou na internet: {texto}": [
+    "Buscó en internet: {texto}",
+    "Searched the web: {texto}"
+  ],
+  "Abriu a página {texto}": [
+    "Abrió la página {texto}",
+    "Opened {texto}"
+  ],
+  "Usou {texto}": [
+    "Usó {texto}",
+    "Used {texto}"
+  ],
+  "Avaliou": [
+    "Evaluó",
+    "Judged"
+  ],
+  "Avaliou: {veredito}": [
+    "Evaluó: {veredito}",
+    "Judged: {veredito}"
+  ],
+  "Falhou: {texto}": [
+    "Falló: {texto}",
+    "Failed: {texto}"
+  ],
+  "Respondeu (texto não registrado)": [
+    "Respondió (texto no registrado)",
+    "Replied (text not recorded)"
+  ],
+  "aceito": [
+    "aceptado",
+    "accepted"
+  ],
+  "Agentes chamados": [
+    "Agentes llamados",
+    "Agents called"
+  ],
+  "Não foi possível ler a entrada e a saída deste passo.": [
+    "No se pudieron leer la entrada y la salida de este paso.",
+    "Couldn't read this step's input and output."
+  ],
+  "Total": [
+    "Total",
+    "Total"
+  ],
+  "Chamadas ao modelo": [
+    "Llamadas al modelo",
+    "Model calls"
+  ],
+  "Contexto máximo": [
+    "Contexto máximo",
+    "Peak context"
+  ],
+  "{n} caracteres": [
+    "{n} caracteres",
+    "{n} characters"
+  ],
+  "Raciocínio": [
+    "Razonamiento",
+    "Reasoning"
+  ],
+  "refutado": [
+    "rechazado",
+    "rejected"
+  ],
+  "{n} tokens": [
+    "{n} tokens",
+    "{n} tokens"
+  ],
+  "{n} passos": [
+    "{n} pasos",
+    "{n} steps"
+  ],
+  "{n} passo": [
+    "{n} paso",
+    "{n} step"
+  ],
+  "{n} erros": [
+    "{n} errores",
+    "{n} errors"
+  ],
+  "{n} erro": [
+    "{n} error",
+    "{n} error"
+  ],
+  "nenhum erro": [
+    "ningún error",
+    "no errors"
+  ],
+  "esforço {esforco}": [
+    "esfuerzo {esforco}",
+    "effort {esforco}"
+  ],
+  "temperatura {t}": [
+    "temperatura {t}",
+    "temperature {t}"
+  ],
+  "Não foi possível ler este trace.": [
+    "No se pudo leer este trace.",
+    "Couldn't read this trace."
+  ],
+  "Carregando…": [
+    "Cargando…",
+    "Loading…"
+  ],
+  "Mostrar passos anteriores": [
+    "Mostrar pasos anteriores",
+    "Show earlier steps"
+  ],
+  "Não foi possível ler o contexto.": [
+    "No se pudo leer el contexto.",
+    "Couldn't read the context."
+  ],
+  "Mensagem": [
+    "Mensaje",
+    "Message"
+  ],
+  "Instruções": [
+    "Instrucciones",
+    "Instructions"
+  ],
+  "Mais antigos": [
+    "Más antiguos",
+    "Oldest"
+  ],
+  "Mais demorados": [
+    "Más lentos",
+    "Slowest"
+  ],
+  "Mais rápidos": [
+    "Más rápidos",
+    "Fastest"
+  ],
+  "Mais tokens": [
+    "Más tokens",
+    "Most tokens"
+  ],
+  "Menos tokens": [
+    "Menos tokens",
+    "Fewest tokens"
+  ],
+  "Mais caros": [
+    "Más caros",
+    "Most expensive"
+  ],
+  "Mais baratos": [
+    "Más baratos",
+    "Cheapest"
+  ],
+  "Mais spans": [
+    "Más spans",
+    "Most spans"
+  ],
+  "Menos spans": [
+    "Menos spans",
+    "Fewest spans"
+  ],
+  "Mais ferramentas": [
+    "Más herramientas",
+    "Most tools"
+  ],
+  "Menos ferramentas": [
+    "Menos herramientas",
+    "Fewest tools"
+  ],
+  "Mais erros": [
+    "Más errores",
+    "Most errors"
+  ],
+  "Menos erros": [
+    "Menos errores",
+    "Fewest errors"
+  ],
+  "Nome (Z–A)": [
+    "Nombre (Z–A)",
+    "Name (Z–A)"
+  ],
+  "Inverter a ordem": [
+    "Invertir el orden",
+    "Reverse the order"
+  ],
+  "Tarefa / Projeto": [
+    "Tarea / Proyecto",
+    "Task / Project"
+  ],
+  "Modelo · esforço": [
+    "Modelo · esfuerzo",
+    "Model · effort"
+  ],
+  "duração": [
+    "duración",
+    "duration"
+  ],
+  "Custo": [
+    "Coste",
+    "Cost"
+  ],
+  "tokens": [
+    "tokens",
+    "tokens"
+  ],
+  "Atividade": [
+    "Actividad",
+    "Activity"
+  ],
+  "modelo não registrado": [
+    "modelo no registrado",
+    "model not recorded"
+  ],
+  "sem esforço": [
+    "sin esfuerzo",
+    "no effort set"
+  ],
+  "temperatura: {t}": [
+    "temperatura: {t}",
+    "temperature: {t}"
+  ],
+  "1,0 · padrão fixo da API": [
+    "1,0 · valor fijo de la API",
+    "1.0 · fixed by the API"
+  ],
+  "1,0 · padrão da API": [
+    "1,0 · valor por defecto de la API",
+    "1.0 · API default"
+  ],
+  "fixa · parâmetro removido pela API": [
+    "fija · parámetro retirado por la API",
+    "fixed · parameter removed by the API"
+  ],
+  "padrão do provedor · não ajustável no Codex": [
+    "la del proveedor · no ajustable en Codex",
+    "provider default · not adjustable in Codex"
+  ],
+  "sem especialista": [
+    "sin especialista",
+    "no specialist"
+  ],
+  "especialista: {nome}": [
+    "especialista: {nome}",
+    "specialist: {nome}"
+  ],
+  "sem tarefa": [
+    "sin tarea",
+    "no task"
+  ],
+  "tarefa não identificada": [
+    "tarea sin identificar",
+    "task not identified"
+  ],
+  "pasta temporária sem folha registrada": [
+    "carpeta temporal sin hoja registrada",
+    "temporary folder with no task on record"
+  ],
+  "{n} span": [
+    "{n} span",
+    "{n} span"
+  ],
+  "{n} spans": [
+    "{n} spans",
+    "{n} spans"
+  ],
+  "JUIZ de código e SQL · {tarefa}": [
+    "JUEZ de código y SQL · {tarefa}",
+    "Code and SQL JUDGE · {tarefa}"
+  ],
+  "JUIZ de código e SQL · tarefa não identificada": [
+    "JUEZ de código y SQL · tarea sin identificar",
+    "Code and SQL JUDGE · task not identified"
+  ],
+  "JUIZ de fidelidade dos números · {tarefa}": [
+    "JUEZ de fidelidad de los números · {tarefa}",
+    "Number accuracy JUDGE · {tarefa}"
+  ],
+  "JUIZ de fidelidade dos números · tarefa não identificada": [
+    "JUEZ de fidelidad de los números · tarea sin identificar",
+    "Number accuracy JUDGE · task not identified"
+  ],
+  "JUIZ (tipo não registrado) · {tarefa}": [
+    "JUEZ (tipo no registrado) · {tarefa}",
+    "JUDGE (type not recorded) · {tarefa}"
+  ],
+  "JUIZ (tipo não registrado) · tarefa não identificada": [
+    "JUEZ (tipo no registrado) · tarea sin identificar",
+    "JUDGE (type not recorded) · task not identified"
+  ],
+  "Estatísticas": [
+    "Estadísticas",
+    "Statistics"
+  ],
+  "Recorte atual": [
+    "Selección actual",
+    "Current selection"
+  ],
+  "Spans": [
+    "Spans",
+    "Spans"
+  ],
+  "Tempo total": [
+    "Tiempo total",
+    "Total time"
+  ],
+  "Taxa de erro": [
+    "Tasa de error",
+    "Error rate"
+  ],
+  "Filtros de traces": [
+    "Filtros de traces",
+    "Trace filters"
+  ],
+  "Todos os papéis": [
+    "Todos los roles",
+    "All roles"
+  ],
+  "Todos os projetos": [
+    "Todos los proyectos",
+    "All projects"
+  ],
+  "Todos os modelos": [
+    "Todos los modelos",
+    "All models"
+  ],
+  "Todo o período": [
+    "Todo el período",
+    "Any time"
+  ],
+  "Só com erro": [
+    "Solo con errores",
+    "With errors only"
+  ],
+  "{x} de {n} trace": [
+    "{x} de {n} trace",
+    "{x} of {n} trace"
+  ],
+  "{x} de {n} traces": [
+    "{x} de {n} traces",
+    "{x} of {n} traces"
+  ],
+  "Papel: {valor}": [
+    "Rol: {valor}",
+    "Role: {valor}"
+  ],
+  "Projeto: {valor}": [
+    "Proyecto: {valor}",
+    "Project: {valor}"
+  ],
+  "Modelo: {valor}": [
+    "Modelo: {valor}",
+    "Model: {valor}"
+  ],
+  "Período: {valor}": [
+    "Período: {valor}",
+    "Period: {valor}"
+  ],
+  "Busca: {valor}": [
+    "Búsqueda: {valor}",
+    "Search: {valor}"
+  ],
+  "Remover filtro {nome}": [
+    "Quitar el filtro {nome}",
+    "Remove the {nome} filter"
+  ],
+  "Tabela de traces": [
+    "Tabla de traces",
+    "Trace table"
+  ],
+  "Nenhum trace para estes filtros.": [
+    "Ningún trace con estos filtros.",
+    "No traces match these filters."
+  ],
+  "Nenhum trace neste recorte ainda.": [
+    "Aún no hay traces en esta selección.",
+    "No traces in this selection yet."
+  ],
+  "Mostrar mais {n}": [
+    "Mostrar {n} más",
+    "Show {n} more"
+  ]
+}

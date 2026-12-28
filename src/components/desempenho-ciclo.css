@@ -1,0 +1,148 @@
+/* aba Desempenho, primeira tela: ciclo, faixa, trilho e Lições; as cores vêm de desempenho.css */
+
+/* ciclo */
+.desempenho-ciclo { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); box-sizing: border-box; height: 106px; margin-top: 10px; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-subtle); }
+.desempenho .desempenho-ciclo .al-bloco { position: relative; display: grid; align-content: start; justify-items: start; box-sizing: border-box; min-width: 0; padding: 11px 20px 9px 18px; border: 0; border-radius: 0; background: none; box-shadow: none; text-align: left; }
+.desempenho .desempenho-ciclo .al-bloco:first-child { border-radius: 11px 0 0 11px; }
+.desempenho .desempenho-ciclo button:focus-visible { outline: 2px solid var(--color-ink); outline-offset: -2px; }
+.al-bloco .esqueleto { width: 70%; }
+.al-rotulo { display: flex; align-items: center; gap: 6px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--color-muted); }
+.al-rotulo svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.al-ordem { display: none; }
+.al-numero { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; }
+.al-numero b { font-size: 28px; line-height: 33px; font-weight: 700; color: var(--color-ink); }
+.al-numero small { font-size: 16px; line-height: 20px; font-weight: 600; color: var(--color-muted); }
+[data-testid="ciclo-erro"] .al-numero b { color: var(--passou); }
+.al-frase { font-size: 13px; line-height: 17px; color: var(--color-ink); }
+.al-apoio { font-size: 12px; line-height: 16px; color: var(--color-muted); }
+.al-frase b, .al-apoio b { font-weight: 600; }
+.desempenho-ciclo button + button::before { content: ""; position: absolute; z-index: 1; top: 50%; left: -5px; box-sizing: border-box; width: 9px; height: 9px; border: solid var(--color-muted); border-width: 1.5px 1.5px 0 0; background: var(--color-subtle); transform: translateY(-50%) rotate(45deg); }
+
+/* desenhos das Lições, das Causas e da faixa */
+.desempenho svg.al-desenho { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* faixa */
+.desempenho-pesa { display: flex; flex-wrap: wrap; align-items: center; align-content: center; column-gap: 14px; box-sizing: border-box; min-height: 44px; margin-top: 6px; font-size: 14px; line-height: 20px; color: var(--color-body); }
+.desempenho .desempenho-pesa button { min-height: 32px; padding: 0; border: 0; background: none; box-shadow: none; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; color: var(--color-ink); }
+.al-falta { display: flex; flex-wrap: wrap; align-items: center; }
+.al-falta > span + span::before { content: "·"; margin: 0 6px; color: var(--color-muted); }
+.al-volta svg { margin-right: 5px; vertical-align: -2px; }
+.al-m { color: var(--color-muted); }
+.al-prazo { margin-left: auto; }
+.desempenho-pesa b { font-weight: 600; color: var(--color-ink); }
+.al-prazo > span + span::before { content: "· "; color: var(--color-muted); }
+.al-esqueleto { width: 100%; }
+
+/* trilho: visões e filtros */
+.desempenho-trilho { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 16px; min-height: 36px; margin: 4px 0 8px; }
+.desempenho-filtros { display: flex; flex-wrap: wrap; gap: 6px; }
+.desempenho .desempenho-filtros button { display: inline-flex; align-items: center; box-sizing: border-box; height: 28px; padding: 0 10px; border: 1px solid var(--color-border); border-radius: 14px; background: transparent; box-shadow: none; font-size: 13px; font-weight: 500; color: var(--color-muted); }
+.desempenho .desempenho-filtros button[aria-pressed="true"] { border-color: var(--color-ink); color: var(--color-ink); }
+.desempenho-filtros small { margin-left: 5px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* Lições */
+.al-licoes ul { margin: 0; padding: 0; list-style: none; }
+.al-cab, .al-lin { display: grid; grid-template-columns: minmax(0, 1fr) 128px 330px 176px 32px; column-gap: 20px; box-sizing: border-box; padding: 0 12px 0 18px; }
+.al-cab { align-items: center; height: 28px; border-bottom: 1px solid var(--fio); font-size: 12px; line-height: 16px; font-weight: 500; color: var(--color-muted); }
+.al-escala { display: grid; grid-template-columns: 176px minmax(0, 1fr) auto; column-gap: 8px; font-variant-numeric: tabular-nums; }
+.al-lin { grid-template-areas: "txt tag ad selo seta"; align-items: center; align-content: center; min-height: 67px; padding-top: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--fio); cursor: pointer; }
+.al-lin[data-aberta] { background: var(--aberta); }
+.al-txt { grid-area: txt; min-width: 0; }
+.al-txt b { display: block; font-size: 14px; line-height: 18px; font-weight: 600; color: var(--color-ink); }
+.al-txt p { margin: 0; font-size: 13px; line-height: 17px; color: var(--color-body); overflow-wrap: anywhere; }
+.al-tag { grid-area: tag; display: grid; justify-items: start; }
+.al-tag span[data-forma] { display: inline-flex; align-items: center; gap: 5px; box-sizing: border-box; height: 20px; padding: 0 7px; border: 1px solid var(--color-border); border-radius: 5px; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--color-ink); }
+.al-tag small, .al-selo small { font-size: 12px; line-height: 16px; color: var(--color-muted); }
+.al-ad { grid-area: ad; display: grid; grid-template-columns: 50px 118px minmax(0, 1fr); align-items: center; column-gap: 8px; font-size: 12px; line-height: 18px; color: var(--color-muted); }
+.al-valor { font-size: 13px; line-height: 17px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.al-valor b { font-weight: 600; color: var(--color-ink); }
+.desempenho-barra { height: 8px; border-radius: 4px; background: var(--trilho); }
+.desempenho-barra i { display: block; height: 8px; border-radius: 4px; background: var(--tom-3); }
+.desempenho-barra.depois i { background: var(--color-ink); }
+.desempenho-barra.sem { box-sizing: border-box; border: 1px dashed var(--grafite); background: none; }
+.al-selo { grid-area: selo; display: grid; justify-items: start; }
+/* o selo da leitura, o mesmo nas Lições e em Causas */
+:is(.al-selo span[data-leitura], .dc-selo) { display: inline-flex; align-items: center; gap: 5px; box-sizing: border-box; min-height: 24px; padding: 0 9px 0 7px; border-radius: 12px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--color-ink); }
+:is(.al-selo span[data-leitura], .dc-selo)[data-leitura="voltou"] { box-shadow: inset 0 0 0 1.5px var(--passou); }
+:is(.al-selo span[data-leitura], .dc-selo)[data-leitura="cedo"] { border: 1px dashed var(--grafite); font-weight: 500; }
+:is(.al-selo span[data-leitura], .dc-selo)[data-leitura="ajudou"] { background: var(--trilho); }
+.al-lin > .desempenho-abre { grid-area: seta; }
+.al-det { display: grid; grid-column: 1 / -1; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; column-gap: 40px; min-width: 0; padding: 4px 0 14px; font-size: 13px; line-height: 18px; cursor: auto; }
+.al-det section { min-width: 0; }
+.desempenho .al-det h3 { margin: 8px 0 4px; font-size: 13px; font-weight: 600; color: var(--color-ink); }
+.al-det p { margin: 0; }
+.al-det li { display: flex; align-items: center; gap: 12px; }
+.al-det li + li { border-top: 1px solid var(--fio); }
+.al-det a { display: flex; flex: 1; align-items: center; min-width: 0; min-height: 28px; overflow-wrap: anywhere; color: var(--color-ink); }
+.al-det li span { flex: none; font-variant-numeric: tabular-nums; color: var(--color-muted); }
+.al-det dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; margin: 0; }
+.al-det dt { color: var(--color-muted); }
+.al-det dd { min-width: 0; margin: 0; overflow-wrap: anywhere; color: var(--color-ink); }
+.al-pe { display: flex; justify-content: space-between; align-items: center; gap: 2px 16px; min-height: 36px; padding: 0 12px 0 18px; }
+.al-pe p { margin: 0; font-size: 12px; line-height: 16px; color: var(--color-muted); }
+.al-pe .al-pe-escala { display: none; }
+.desempenho .al-pe .desempenho-todas { height: 28px; min-height: 28px; margin-left: auto; padding: 0; border: 0; background: none; box-shadow: none; font-size: 13px; font-weight: 600; color: var(--color-ink); }
+
+@media (min-width: 700px) {
+  .al-lin:not([data-aberta]) .al-txt p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+}
+/* a faixa em uma linha: a parte direita mostra "semana passada" inteira ou não mostra */
+@media (min-width: 1200px) {
+  .desempenho-pesa { flex-wrap: nowrap; height: 44px; }
+  .al-falta { flex: none; flex-wrap: nowrap; white-space: nowrap; }
+  .al-prazo { display: flex; flex-wrap: wrap; justify-content: flex-end; align-content: flex-start; column-gap: 4px; min-width: 0; height: 20px; overflow: hidden; }
+  .al-prazo > span { white-space: nowrap; }
+}
+@media (max-width: 1199.9px) {
+  .desempenho-ciclo { grid-template-columns: repeat(2, minmax(96px, max-content) minmax(0, 1fr)); grid-auto-rows: 72px; height: 146px; }
+  .desempenho .desempenho-ciclo .al-bloco { grid-column: span 2; grid-template-columns: subgrid; column-gap: 12px; grid-template-areas: "num rot" "num fra" "num apo"; padding: 9px 18px; }
+  .desempenho .desempenho-ciclo .al-bloco:nth-child(n + 3) { border-top: 1px solid var(--fio); }
+  .desempenho .desempenho-ciclo .al-bloco:first-child { border-radius: 11px 0 0; }
+  .al-bloco .esqueleto { grid-column: 1 / -1; }
+  .al-rotulo { grid-area: rot; }
+  .al-numero { grid-area: num; align-self: center; flex-wrap: nowrap; white-space: nowrap; column-gap: 5px; }
+  .al-numero small { font-size: 14px; }
+  .al-frase { grid-area: fra; }
+  .al-apoio { grid-area: apo; }
+  .al-ordem { display: inline; }
+  .desempenho-ciclo button + button::before { content: none; }
+  .desempenho-pesa { min-height: 52px; margin-top: 8px; }
+  .desempenho .desempenho-pesa button { min-height: 44px; margin: -6px 0; }
+  /* sem o ponto: a frase que quebra não começa a linha com ele */
+  .al-falta { column-gap: 14px; }
+  .al-falta > span + span::before { content: none; }
+  .desempenho-trilho { min-height: 44px; margin: 8px 0; }
+  .desempenho .desempenho-filtros button { height: 44px; border-radius: 22px; }
+  .al-cab, .al-lin { grid-template-columns: minmax(0, 1fr) 286px 156px 24px; }
+  .al-col-tag { display: none; }
+  .al-lin { grid-template-areas: "txt ad selo seta" "tag ad selo seta"; min-height: 96px; }
+  .al-tag { display: flex; align-items: center; gap: 8px; }
+  .desempenho .al-lin > .desempenho-abre { justify-self: center; width: 44px; height: 44px; }
+  .al-pe { min-height: 45px; }
+  .desempenho .al-pe .desempenho-todas { height: 44px; min-height: 44px; }
+  .al-det a { min-height: 44px; }
+}
+@media (max-width: 699.9px) {
+  .desempenho-ciclo { grid-template-columns: minmax(86px, max-content) minmax(0, 1fr); grid-auto-rows: minmax(72px, auto); height: auto; }
+  .desempenho .desempenho-ciclo .al-bloco { padding: 10px 14px; }
+  .desempenho .desempenho-ciclo .al-bloco:nth-child(n + 2) { border-top: 1px solid var(--fio); }
+  .desempenho .desempenho-ciclo .al-bloco:first-child { border-radius: 11px 11px 0 0; }
+  .desempenho-ciclo button + button::before { content: ""; top: -5px; left: 48px; transform: rotate(135deg); }
+  .desempenho-pesa { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; justify-content: center; min-height: 104px; margin-top: 12px; }
+  .al-falta { flex-direction: column; align-items: flex-start; }
+  .desempenho .desempenho-pesa button { min-height: 44px; margin: -10px 0; }
+  .al-prazo { margin-left: 0; }
+  /* cada pedaço em sua linha, sem o ponto */
+  .al-prazo > span { display: block; white-space: nowrap; }
+  .al-prazo > span + span::before { content: none; }
+  .desempenho-trilho { margin: 12px 0 10px; }
+  .desempenho-filtros { row-gap: 8px; }
+  .al-cab { display: none; }
+  .al-lin { position: relative; grid-template-columns: minmax(0, 1fr) 44px; grid-template-areas: "txt seta" "tag tag" "ad ad" "selo selo"; gap: 6px 8px; min-height: 183px; padding: 10px 14px; }
+  .desempenho .al-lin > .desempenho-abre { align-self: start; }
+  .al-det { grid-template-columns: minmax(0, 1fr); }
+  .al-selo { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+  .al-pe { flex-direction: column; align-items: stretch; justify-content: center; min-height: 105px; padding: 4px 14px; }
+  .al-pe .al-pe-escala { display: block; }
+  .desempenho .al-pe .desempenho-todas { margin: 0; }
+}

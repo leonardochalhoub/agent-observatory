@@ -1,0 +1,53 @@
+/* filtro de período (item 243, parte 1): o grupo com Personalizado, o aviso do link e o painel De e Até. Só tokens do tema. */
+
+/* o grupo mora na faixa (portal de Periodo.tsx); o aviso fica abaixo dele */
+.periodo { position: relative; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; max-width: 100%; }
+.periodo .dashboard-periodos { max-width: 100%; justify-content: flex-end; }
+.periodo .dashboard-periodos button:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+/* botões pequenos: 44 px de toque abaixo de 1200 px, 28 px daí para cima */
+.periodo .dashboard-periodos button { box-sizing: border-box; min-width: 44px; min-height: 44px; padding: 0 10px; border-radius: 8px; font-size: 12px; }
+@media (min-width: 1200px) {
+  .periodo .dashboard-periodos button { min-width: 0; min-height: 28px; height: 28px; }
+}
+.periodo-aviso { margin: 0; font-size: 12px; line-height: 16px; }
+/* texto do aviso na cor de corpo: o laranja do tema fica abaixo de 4,5:1 sobre o fundo claro (--color-canvas) */
+.periodo-aviso { color: var(--color-body); }
+
+/* o painel abre por baixo do grupo, por cima do conteúdo: fora do fluxo, então não empurra a página */
+.periodo-painel {
+  position: absolute; top: 100%; right: 0; z-index: 20; box-sizing: border-box; width: min(300px, calc(100vw - 32px)); margin-top: 4px;
+  padding: 12px; display: flex; flex-direction: column; gap: 8px; border-radius: var(--radius-md);
+  background: var(--color-subtle); box-shadow: inset 0 0 0 1px var(--color-border); color: var(--color-ink); font-size: 12px; line-height: 16px;
+}
+.periodo-campos { display: flex; gap: 8px; }
+.periodo-campo { display: flex; flex: 1 1 0; flex-direction: column; gap: 4px; min-width: 0; color: var(--color-ink); }
+.periodo-campo input {
+  box-sizing: border-box; width: 100%; min-height: 36px; margin: 0; padding: 0 8px; font: inherit; font-variant-numeric: tabular-nums;
+  border: 1px solid var(--color-control-border); border-radius: var(--radius-md); background: var(--color-subtle); color: var(--color-ink);
+}
+.periodo-campo input[aria-invalid="true"] { border-color: var(--color-expense); box-shadow: inset 0 0 0 1px var(--color-expense); }
+.periodo-erro { margin: 0; color: var(--color-expense); }
+.periodo-aplicar { align-self: flex-end; min-height: 36px; }
+.periodo-aplicar:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* até 1024 px o alvo de toque é de 44 px (a janela de 984 × 662 pede) */
+@media (max-width: 1024px) {
+  .periodo-campo input, .periodo-aplicar { min-height: 44px; }
+}
+
+/* na faixa do alto: o lugar não faz caixa, e o grupo é um item da faixa. De 1200 px para cima, tudo numa linha (factory, grupo, ao vivo);
+   abaixo, o grupo desce inteiro para uma linha à parte */
+.faixa-periodo { display: contents; }
+.faixa .periodo { flex: none; order: 1; margin-left: 12px; }
+@media (min-width: 1200px) {
+  .faixa .periodo .dashboard-periodos { flex-wrap: nowrap; }
+  .periodo-aviso { position: absolute; top: 100%; right: 0; margin-top: 4px; white-space: nowrap; }
+}
+@media (max-width: 1199px) {
+  .faixa:has(.periodo) { height: auto; flex-wrap: wrap; row-gap: 4px; }
+  .faixa .periodo { order: 3; flex: 0 0 100%; margin-left: 0; }
+}
+@media (max-width: 600px) {
+  .faixa .periodo { align-items: center; }
+  .faixa .periodo .dashboard-periodos { justify-content: center; }
+}

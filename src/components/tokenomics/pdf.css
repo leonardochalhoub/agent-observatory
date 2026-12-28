@@ -1,0 +1,102 @@
+/* Tokenomics em PDF: o botão na barra e a folha impressa. */
+.tk .barra > div:has(.pdf-folha) { flex-wrap: wrap; }
+.tk .barra .pdf-botao { min-height: 36px; }
+.tk .barra .pdf-folha { display: flex; gap: 8px; margin: 0; padding: 0; border: 0; }
+.tk .barra .pdf-folha label { min-height: 36px; cursor: pointer; }
+.tk .barra .pdf-folha input { width: 16px; height: 16px; min-height: 0; margin: 0; padding: 0; accent-color: var(--tk-ink); }
+@media (max-width: 1199px) {
+  .tk .barra .pdf-botao, .tk .barra .pdf-folha label { min-height: 44px; }
+}
+/* o aviso ganha uma linha própria só quando tem texto; vazio, não ocupa lugar */
+.tk .barra .pdf-aviso { flex-basis: 100%; max-width: none; margin: 0; text-align: center; font-size: 13px; }
+.tk .barra .pdf-aviso:empty { position: absolute; }
+.tk .pdf-cabecalho { display: none; }
+
+@media print {
+  /* o papel é sempre claro: os valores claros de globals.css (o fundo, branco), com especificidade acima de :root[data-theme="dark"] */
+  :root:root:root {
+    color-scheme: light;
+    --serie-custo: #1f6fd1; --serie-chamadas: #8a6a00; --serie-escrita: #0e8a66; --serie-saida: #c4540f; --serie-entrada: #6a55d6; --serie-leitura: #b3287e;
+    --color-canvas: #ffffff; --color-subtle: #ffffff; --color-border: #71717a; --color-muted: #3f3f46;
+    --color-body: #000000; --color-strong: #000000; --color-ink: #000000;
+    --color-income: #14532d; --color-expense: #7f1d1d; --color-warn: #b45309;
+  }
+  /* barras e cartões dependem do fundo: sem isto o navegador não os imprime */
+  body, main * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+  /* fora do papel: a casca do site, os filtros, o quadro, os diálogos e todo lugar com título de tarefa */
+  header.top, [data-testid="faixa"], [data-testid="rodape"], .stale, .provenance,
+  .tk .barra, .tk .vivo, #b2q, .tk dialog, .tk datalist, .tk details,
+  /* camadas abaixo de "tudo" (o caminho tem mais de um passo): as linhas e o caminho trazem títulos */
+  .tk .camadas:has(.camadas-caminho li + li) :is(.camadas-corpo, .camadas-faixa) { display: none !important; }
+
+  .shell:has(.tk) { margin: 0; }
+  /* "html" e a classe repetida: este arquivo carrega antes do tokenomics.css e perderia o empate */
+  html main:has(> .tk) { max-width: none; padding: 0; }
+  .tk .pdf-cabecalho { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
+  .tk .pdf-cabecalho p { max-width: none; margin: 0; }
+  .tk .pdf-nome { font-size: 20px; font-weight: 600; }
+
+  /* 10 pt (13,33 px) no mínimo: todo rótulo que na tela tem 12 ou 13 px */
+  .tk :is(.leg, figcaption, small, caption, sup, code, pre, .badge, .etq, .chave, .cena-cartao, .h24-chave, .h24-eixo-barras, .h24-rotulo),
+  .tk .h24-eixo-grade span, .tk .num u, .tk blockquote footer, .tk table.sal, .tk section sup button.ref,
+  .tk .centavo :is(.centavo-seg-pct, .centavo-ordem, .centavo-chamadas-cab),
+  .tk :is(.camadas-legenda, .camadas-meta, .camadas-faixa p, .camadas-faixa-linha, .camadas-grafico-titulo, .camadas-grafico-rotulo, .camadas-paginas p) { font-size: 13.34px !important; }
+
+  /* a estimativa continua tracejada, com a borda escura */
+  .tk .est.est { border-color: var(--tk-ink) !important; }
+
+  /* nenhum bloco é cortado ao meio; sem quebra de página fixa */
+  .tk :is(.card, .num[data-num], figure, table tr, article, .h24-grade, .h24-barras, .camadas-grafico-painel, .centavo-nivel) { break-inside: avoid; }
+}
+
+/* "Como trabalhamos" (tarefa 334): a mesma peça, no canto direito, acima do título */
+.ct-barra { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; margin: 8px 0 0; }
+.ct-barra + .ct { margin-top: 8px; }
+.agile .ct-barra .pdf-botao { min-height: 36px; padding: 0 14px; border: 1px solid var(--color-control-border); border-radius: 8px; background: var(--color-subtle); color: var(--color-ink); font-weight: 600; }
+.ct-barra .pdf-folha { display: flex; gap: 12px; margin: 0; padding: 0; border: 0; }
+.ct-barra .pdf-folha label { display: flex; gap: 6px; align-items: center; min-height: 36px; font-size: 13px; cursor: pointer; }
+.ct-barra .pdf-folha input { width: 16px; height: 16px; margin: 0; padding: 0; accent-color: var(--color-ink); }
+.ct-barra .pdf-aviso { flex-basis: 100%; margin: 0; text-align: right; font-size: 13px; }
+.ct-barra .pdf-aviso:empty { position: absolute; }
+@media (max-width: 1199px) {
+  .agile .ct-barra .pdf-botao, .ct-barra .pdf-folha label { min-height: 44px; }
+}
+
+/* o papel dela; ":root" em cada regra vence as de tela sem depender da ordem dos arquivos */
+body:has(.ct) main { page: como; }
+/* a margem vence a de 10 mm do PdfBotao sem tocar a Tokenomics; o aviso do pé vem do componente, no idioma da tela */
+@page como { margin: 15mm; @bottom-right { content: counter(page) " / " counter(pages); font: 10pt sans-serif; } @bottom-left { font: 10pt sans-serif; } }
+@media print {
+  /* os dois tons dos selos não usam light-dark(): sem isto, a tela escura os levaria claros para o papel branco (tokens do papel, acima) */
+  :root:root:root:has(.ct) { --ok-t: var(--color-income); --espera-t: var(--color-warn); }
+  :root :is(.agile-cab, .ct-barra, .ct-inteiro) { display: none !important; }
+  :root .shell:has(.ct) { margin: 0; width: 100%; max-width: none; }
+  :root main:has(.ct) { max-width: none; margin: 0; padding: 0; }
+  :root .ct-cabecalho-pdf { display: flex; justify-content: space-between; gap: 16px; padding-bottom: 6px; border-bottom: .5pt solid var(--contorno); font-size: 10pt; }
+  :root .ct-cabecalho-pdf p { margin: 0; }
+  /* o 1px à direita tira a borda do corte da folha */
+  :root .ct { max-width: none; margin: 10px 0 0; padding-right: 1px; font-size: 10.5pt; line-height: 1.45; }
+  :root .ct :is(small, .ct-selo, .ct-no, .ct-fonte, .ct-miudo, .ct-fontes), :root .ct .ct-prova small, :root .ct-dora dd > span:not([data-selo]) { font-size: 10pt !important; }
+  :root :is(.ct-placar, .ct-valores article, .ct-doze article, .ct-calms article, .ct-falta > div) { border-width: .5pt; background: none; box-shadow: none; }
+  /* lista longa não vira um bloco só: sem moldura externa, quebra entre as linhas */
+  :root .ct :is(.ct-cenas, .ct-dora) { padding: 0; border: 0; background: none; box-shadow: none; }
+  :root :is(.ct-cenas li, .ct-dora > div) { border-top: .5pt solid var(--contorno); }
+  :root :is(.ct-placar, .ct article, .ct-cenas > li, .ct-dora > div, .ct-falta > div) { break-inside: avoid; }
+  :root :is(.ct h2, .ct h3, .ct .ct-sub, .ct-bloco > .ct-corpo) { break-after: avoid; }
+  :root .ct-bloco { margin-top: 14px; }
+  :root .ct-bloco:has(> .ct-inteiro) > h2 { display: none; }
+  :root .ct-falta { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  :root .ct-pontos { gap: 4px 32px; }
+  :root .ct .ct-pontos button, :root .ct .ct-quais button { width: auto; min-width: 28px; height: auto; min-height: 24px; }
+  :root .ct-cenas li { padding: 9px 0; }
+  :root :is(.ct-valores, .ct-doze, .ct-valores article, .ct-doze article, .ct-calms article) { gap: 6px; }
+  :root :is(.ct-valores, .ct-doze) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :root :is(.ct-valores article, .ct-doze article, .ct-calms article, .ct-falta > div) { padding: 10px 12px; }
+  :root .ct-calms article { flex: 1 1 180px; }
+  :root .ct-dora > div { grid-template-columns: 160px minmax(0, 1fr) 90px; }
+  :root .ct-dora dd:last-child { justify-self: end; }
+  /* espaçamento regular; o selo a 12px do texto */
+  :root :is(.ct, .ct *, .ct-cabecalho-pdf *) { letter-spacing: 0 !important; word-spacing: 0 !important; text-rendering: geometricPrecision; font-kerning: normal; font-variant-numeric: normal; }
+  :root :is(.ct-valores, .ct-calms) .ct-selo { margin-top: 6px; }
+}

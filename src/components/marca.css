@@ -1,0 +1,53 @@
+/* o ícone e o nome no alto (F50, F59): ícone de 24 px na cor do texto, com a estrela dourada, a 8 px do nome. O mouse em cima acende o logo (`data-acesa`, em Marca.tsx) e ele fica aceso até o clique: a luneta sobe um pouco, a estrela brilha e a Cassiopeia (o "W") aparece acima do nome, uma estrela por vez; ao apagar, tudo volta em 200 ms. Com o foco do teclado fica só a estrela: a constelação cruzaria o anel. Só transições: quem apaga no meio volta do ponto em que está */
+header.top .marca { position: relative; gap: 4px; vertical-align: top; }
+header.top .marca-botao { box-shadow: none; display: inline-flex; flex: none; align-items: center; justify-content: center; width: 32px; min-width: 32px; height: 32px; margin: 0; padding: 4px; border: 0; border-radius: var(--radius-sm); background: transparent; color: inherit; cursor: pointer; }
+.marca-botao:focus-visible { outline: 2px solid var(--color-strong); outline-offset: 2px; }
+.marca-nome { font-weight: 600; }
+.marca-icone { display: block; flex: none; width: 24px; height: 24px; overflow: visible; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.marca .luneta { transform: rotate(-30deg); transform-origin: 14px 15px; }
+.marca .estrela { fill: light-dark(#b7791f, #ffd166); stroke: none; transform-origin: 27px 6px; }
+.marca .acesa { fill: url(#marca-miolo); stroke: light-dark(#8a5e00, transparent); stroke-width: .9; opacity: 0; }
+.marca .halo { stroke: none; opacity: 0; transform: scale(.4); transform-origin: 27px 6px; pointer-events: none; }
+.marca-ceu { position: absolute; left: 0; bottom: 50%; width: 160px; height: 24px; pointer-events: none; color: light-dark(#3f3f46, #f4f4f5); }
+.marca-ceu circle { fill: currentColor; opacity: 0; transform: scale(.6); transform-box: fill-box; transform-origin: center; }
+.marca-ceu path { fill: none; stroke: currentColor; opacity: 0; }
+.marca-ceu .mira { stroke-dasharray: 1.5 2; }
+/* cada tema tem o seu miolo e o seu halo; o halo do outro tema fica transparente */
+.marca .miolo-1 { stop-color: light-dark(#ffc21a, #fff); } .marca .miolo-2 { stop-color: light-dark(#ffc21a, #fffbe6); } .marca .miolo-3 { stop-color: light-dark(#ffc21a, #ffe89a); }
+.marca .noite-1 { stop-color: light-dark(transparent, rgb(255 246 200 / .95)); } .marca .noite-2 { stop-color: light-dark(transparent, rgb(255 214 102 / .55)); } .marca .noite-3 { stop-color: light-dark(transparent, rgb(127 216 255 / .2)); } .marca .noite-4 { stop-color: light-dark(transparent, rgb(127 216 255 / 0)); }
+.marca .dia-1 { stop-color: light-dark(rgb(255 171 0 / .85), transparent); } .marca .dia-2 { stop-color: light-dark(rgb(255 171 0 / .5), transparent); } .marca .dia-3 { stop-color: light-dark(rgb(255 171 0 / 0), transparent); }
+.marca:is([data-acesa], :has(.marca-botao:focus-visible)) .acesa { opacity: 1; }
+.marca:is([data-acesa], :has(.marca-botao:focus-visible)) .halo { opacity: 1; transform: none; }
+.marca[data-acesa]:not(:has(.marca-botao:focus-visible)) .marca-ceu path { opacity: .45; }
+.marca[data-acesa]:not(:has(.marca-botao:focus-visible)) .marca-ceu .mira { opacity: .4; }
+.marca[data-acesa]:not(:has(.marca-botao:focus-visible)) .marca-ceu circle { opacity: .92; transform: none; }
+/* aceso ele fica na tela o tempo todo: sem o mouse em cima, o halo e a constelação descansam mais fracos, e a estrela continua cheia */
+.marca[data-acesa]:not(:hover, :has(.marca-botao:focus-visible)) .halo { opacity: .6; }
+.marca[data-acesa]:not(:hover, :has(.marca-botao:focus-visible)) .marca-ceu { opacity: .7; }
+/* o movimento; com movimento reduzido, o brilho e as estrelas aparecem na hora, sem girar nem crescer */
+@media (prefers-reduced-motion: no-preference) {
+  .marca-icone, .marca :is(.luneta, .estrela, .acesa, .halo), .marca-ceu, .marca-ceu :is(circle, path) { transition: transform .2s ease-out, opacity .2s ease-out; }
+  .marca:is([data-acesa], :has(.marca-botao:focus-visible)) :is(.marca-icone, .luneta, .estrela, .acesa) { transition: transform .4s cubic-bezier(.3, .7, .2, 1), opacity .4s cubic-bezier(.3, .7, .2, 1); }
+  .marca:is([data-acesa], :has(.marca-botao:focus-visible)) .marca-icone { transform: scale(1.06); }
+  .marca:is([data-acesa], :has(.marca-botao:focus-visible)) .luneta { transform: rotate(-34deg); }
+  .marca:is([data-acesa], :has(.marca-botao:focus-visible)) .estrela { transform: translate(1.6px, -1.5px) scale(1.3) rotate(25deg); }
+  /* a curva passa do ponto e volta: é o pulso do brilho, uma vez só */
+  .marca:is([data-acesa], :has(.marca-botao:focus-visible)) .halo { transition: transform .75s cubic-bezier(.3, 2.6, .5, 1), opacity .4s ease-out; }
+  .marca[data-acesa]:not(:has(.marca-botao:focus-visible)) .marca-ceu :is(circle, path) { transition: opacity .22s ease-out var(--vez), transform .22s ease-out var(--vez); }
+}
+.marca-ceu .mira { --vez: .08s; } .marca-ceu .v1 { --vez: .12s; } .marca-ceu .v2 { --vez: .19s; } .marca-ceu .v3 { --vez: .26s; } .marca-ceu .v4 { --vez: .33s; } .marca-ceu .v5 { --vez: .4s; }
+/* no celular o nome segue com 13 px, senão o tema desce para outra linha */
+@media (min-width: 721px) { .marca-nome { font-size: 16px; } }
+/* onde não há lugar para o nome fica só o ícone, sem a constelação, e o nome continua para quem ouve a tela: até 379 px */
+@media (max-width: 379px) {
+  header.top .marca { justify-content: center; width: 44px; }
+  .marca-nome { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .marca-ceu { display: none; }
+}
+@media (max-width: 720px) { header.top .marca-botao { width: 44px; min-width: 44px; height: 44px; } }
+
+/* o ícone tomou lugar da barra: de 721 a 1240 px as abas ficam mais juntas, e onde ainda faltar lugar só elas rolam; o idioma e o tema nunca ficam cortados */
+@media (min-width: 721px) and (max-width: 1240px) {
+  header.top:has(.marca) { column-gap: 12px; }
+  header.top:has(.marca) nav { gap: 1px; min-width: 0; margin: 0 -4px; padding: 6px 4px; overflow-x: auto; scrollbar-width: none; }
+}

@@ -1,0 +1,6 @@
+{
+  "Backlog": ["Backlog", "Backlog"],
+  "Todos os épicos": ["Todas las épicas", "All epics"],
+  "pedida {quando}": ["pedida {quando}", "requested {quando}"],
+  "O número é o lugar de cada uma na fila. Quando abre uma vaga, entra a primeira que pode começar. A lista segue a sua ordem; depois, o que mudou por último.": ["El número es el lugar de cada una en la cola. Cuando queda un hueco libre, entra la primera que puede empezar. La lista sigue tu orden; después, lo que cambió por último.", "The number is each one’s place in the queue. When a slot opens, the first one that can start goes in. The list follows your order; then, whatever changed last."]
+}

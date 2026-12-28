@@ -1,0 +1,2 @@
+{"inputs": "supervisor da Fábrica com juiz chamado (linha do ledger: verify pass, passes 1, 600 s, sem judge_type)", "expectations": "nó do juiz mostra veredito, passes 1, início, duração e 'tipo: não registrado'; linha 'Juízes' separada do total; juiz não conta como worker"}
+{"inputs": "execução sem juiz (tree-main)", "expectations": "nenhum nó de juiz e nenhuma linha 'Juízes'"}

@@ -1,0 +1,99 @@
+/* a faixa abaixo da barra do topo: a factory, o título da página e o caminho. Só tokens do tema (--trilho e --pino vêm de idioma.css) */
+.faixa { position: relative; display: flex; align-items: center; box-sizing: border-box; height: 40px; width: calc(100% - 32px); max-width: 1280px; margin: 0 auto; border-bottom: 1px solid var(--color-border); font-size: 13px; }
+@media (min-width: 900px) {
+  .faixa { width: calc(100% - 48px); }
+}
+.faixa ~ .shell { margin-top: 8px; }
+
+.faixa-pilula { display: flex; align-items: center; flex: 0 1 auto; min-width: 0; height: 28px; border-radius: 14px; background: light-dark(var(--color-subtle), var(--trilho)); box-shadow: inset 0 0 0 1px light-dark(#d4d4d8, transparent); }
+.faixa-nome { display: flex; align-items: center; min-width: 0; max-width: 260px; height: 28px; padding: 0 12px; border-radius: 14px 0 0 14px; color: var(--color-ink); font-size: 14px; line-height: 20px; font-weight: 600; text-decoration: none; }
+.faixa-nome span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.faixa-nome:hover { text-decoration: underline; text-underline-offset: 3px; }
+.faixa-fio { flex: none; width: 1px; height: 16px; background: var(--color-border); }
+.faixa button.faixa-seta { display: grid; place-items: center; flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 0 14px 14px 0; background: none; color: var(--color-ink); }
+.faixa button.faixa-seta[aria-expanded="true"] { border-radius: 14px; background: var(--pino); color: var(--no-pino); }
+.faixa-seta svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.faixa-seta[aria-expanded="true"] svg { transform: rotate(180deg); }
+.faixa button.faixa-volta { display: none; }
+
+.faixa-todas { flex: none; font-size: 14px; font-weight: 600; color: var(--color-ink); }
+.faixa-nota { min-width: 0; margin-left: 12px; font-size: 12px; line-height: 16px; color: var(--color-muted); }
+
+/* com título: a aba em negrito já diz o nome, então o h1 fica só para o leitor de tela */
+.faixa-titulo { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* a lista, ancorada na faixa: uma rolagem só, a da própria lista */
+.faixa-caixa { position: absolute; z-index: 30; top: 36px; left: 0; display: flex; flex-direction: column; width: min(368px, 100%); max-height: min(100dvh - 120px, 440px); background: var(--color-subtle); border-radius: 12px; box-shadow: 0 0 0 1px light-dark(#d4d4d8, var(--color-border)), 0 8px 24px light-dark(rgb(0 0 0 / .15), rgb(0 0 0 / .35)); }
+.faixa-lista { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: 0; padding: 4px; list-style: none; border-radius: 12px; }
+.faixa-lista:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 0; }
+.faixa-lista li { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; border-radius: 8px; font-size: 14px; font-weight: 500; color: var(--color-ink); cursor: pointer; }
+.faixa-lista li[data-id="todas"] { font-weight: 600; }
+.faixa-lista li[data-id="sem-factory"] { color: var(--color-muted); }
+.faixa-lista li[data-id="todas"] { border-bottom: 1px solid var(--color-border); border-radius: 8px 8px 0 0; }
+.faixa-lista li[data-id="sem-factory"]:not(:first-child) { border-top: 1px solid var(--color-border); border-radius: 0 0 8px 8px; }
+.faixa-lista li[aria-selected="true"] { background: var(--trilho); box-shadow: none; }
+.faixa-lista li[data-ativo] { outline: 2px solid var(--color-ink); outline-offset: -2px; }
+.faixa-opcao { flex: 1 1 auto; min-width: 0; }
+/* o número de tarefas da linha: na mesma linha do nome, à direita; some só quando não há conta (carregando) */
+.faixa-numero { flex: none; font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--color-muted); }
+.faixa-certo { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; visibility: hidden; }
+.faixa-lista li[aria-selected="true"] .faixa-certo { visibility: visible; }
+.faixa-parada { flex: none; width: 12px; }
+.faixa-viva { flex: none; width: 12px; height: 12px; border: 2px solid color-mix(in srgb, var(--run-t) 25%, transparent); border-top-color: var(--run-t); border-radius: 50%; animation: giro 1.6s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .faixa-viva { animation: none; }
+}
+.faixa-caixa .faixa-busca { flex: none; min-height: 40px; margin: 4px 4px 0; }
+.faixa-recado { margin: 0; padding: 8px 16px; color: var(--color-muted); }
+
+/* o período do Dashboard está na faixa; a linha que sobra (o texto do período) sobe para o vão abaixo dela, sem cobri-la, para o conteúdo começar onde começava */
+@media (min-width: 900px) {
+  .faixa ~ .shell .dashboard-cab { min-height: 0; margin: -10px 0 0; }
+  .faixa ~ .shell .dashboard-periodo-texto { text-align: right; }
+}
+
+/* a faixa é 4 px mais alta que a linha do caminho de antes: as telas que preenchem a janela descontam */
+@media (min-width: 900px) {
+  .faixa ~ .shell .trace-pagina, .faixa ~ .shell .tno { height: calc(100svh - 112px - var(--rodape-alto)); }
+}
+@media (min-width: 900px) and (max-width: 1099px) {
+  .faixa ~ .shell .trace-pagina, .faixa ~ .shell .tno { height: calc(100svh - 156px - var(--rodape-alto)); }
+}
+
+/* celular: 48 px numa linha, com o voltar e alvos de 44 px */
+@media (max-width: 600px) {
+  .faixa { height: auto; min-height: 48px; gap: 4px; }
+  .faixa button.faixa-volta { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: none; font-size: 26px; line-height: 1; }
+  .faixa-pilula { flex: 1 1 0; height: auto; min-height: 44px; border-radius: 22px; }
+  .faixa-nome { flex: 1 1 auto; justify-content: center; text-align: center; max-width: none; height: auto; min-height: 44px; padding: 0 12px; border-radius: 22px 0 0 22px; font-size: 13px; line-height: 18px; }
+  /* o nome cabe em até duas linhas de 16 px (32 px, abaixo dos 36 px de teto) */
+  .faixa-nome span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; line-height: 16px; }
+  .faixa button.faixa-seta { width: 44px; height: 44px; border-radius: 0 22px 22px 0; }
+  .faixa button.faixa-seta[aria-expanded="true"] { border-radius: 22px; }
+  .faixa-nota { flex: 1 1 0; }
+  .faixa-caixa { top: 46px; }
+  .faixa-lista li { min-height: 48px; }
+}
+
+/* a pílula ao vivo mora na faixa, com a borda e a altura do seletor (28 px no desktop), à direita; na página da tarefa, logo depois do nome da factory */
+.faixa > .ao-vivo { flex: none; order: 2; margin-left: auto; padding-left: 12px; }
+.faixa[data-tarefa] > .ao-vivo { margin: 0 12px; padding: 0; }
+.faixa > .ao-vivo .ao-pilula { height: 28px; border-radius: 14px; background: light-dark(var(--color-subtle), var(--trilho)); box-shadow: inset 0 0 0 1px light-dark(#d4d4d8, transparent); }
+@media (max-width: 1199px) {
+  .faixa > .ao-vivo > button { min-height: 44px; }
+  .faixa:has(> .ao-vivo) { min-height: 45px; }
+  .faixa > .ao-vivo > button::before { inset-block: 0; }
+}
+
+/* celular: a faixa pode quebrar e a pílula mostra o nome. Na página da tarefa ela vira só o sinal e a seta, 44 px de área de toque; o sinal fica parado num anel visível (o pausado é outra forma); o nome acessível (aria-label) segue completo com estado e hora */
+@media (max-width: 600px) {
+  .faixa { flex-wrap: wrap; justify-content: center; }
+  .faixa-pilula { flex: 0 1 auto; max-width: calc(100vw - 32px); }
+  .faixa-nome { justify-content: center; max-width: min(260px, calc(100vw - 76px)); }
+  .faixa > .ao-vivo { padding-left: 0; }
+  .faixa[data-tarefa] > .ao-vivo { margin: 0 4px; }
+  .faixa[data-tarefa] > .ao-vivo .ao-pilula { width: 44px; height: 44px; padding: 0; gap: 0; justify-content: center; box-sizing: border-box; border-radius: 22px; }
+  .faixa[data-tarefa] > .ao-vivo .ao-rotulo, .faixa[data-tarefa] > .ao-vivo .ao-filete, .faixa[data-tarefa] > .ao-vivo .ao-texto { display: none; }
+  .faixa[data-tarefa] > .ao-vivo .ao-sinal .anel-v { animation: none; opacity: .6; transform: none; }
+  .faixa[data-tarefa] > .ao-vivo .ao-sinal .anel-v + .anel-v { display: none; }
+}

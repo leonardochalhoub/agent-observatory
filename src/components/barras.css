@@ -1,0 +1,53 @@
+/* FinOps (F19): modelo e projeto em barras. Lado a lado a partir de 900 px; um embaixo do outro abaixo. Regras que competem com globals.css começam por .finops. */
+.finops .barras-par { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-flow: row dense; gap: 16px; margin: 16px 0; }
+.finops .barras-par > .card, .finops .barras-par > .card + .card { min-width: 0; margin-top: 0; }
+@media (min-width: 900px) {
+  .finops .barras-par { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .finops .barras-par > .card.barras-fabrica { grid-column: 1 / -1; }
+}
+/* três lado a lado; abaixo disso, o de factory fica na linha de baixo */
+@media (min-width: 1200px) {
+  .finops .barras-par { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .finops .barras-par > .card.barras-fabrica { grid-column: auto; }
+}
+/* subgrid: título, lista e pé usam as mesmas três linhas nos cartões lado a lado, e os botões começam na mesma altura. Na grade as margens não se fundem: o respiro é só o row-gap */
+.finops .barras-par > .card { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 8px; }
+.finops .barras-par > .card > * { min-width: 0; margin: 0; align-self: start; }
+/* a lista em uma coluna de largura fixa: um nome comprido quebra em linhas, não alarga a página */
+.finops .barras { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; list-style: none; padding: 0; }
+.finops .barras li { min-width: 0; }
+.finops .barras-topo { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.finops .barras-nome { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; color: var(--color-strong); }
+.finops .barras-valor { flex: none; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
+.finops .barras-trilha { height: 6px; margin-top: 4px; border-radius: 3px; background: var(--color-border); }
+.finops .barras-barra { display: block; height: 100%; border-radius: 3px; background: color-mix(in srgb, var(--color-ink) 75%, transparent); }
+.finops .barras-outros .barras-barra { opacity: 0.45; }
+.finops .barras li + li.barras-fixa { padding-top: 12px; border-top: 1px solid var(--color-border); }
+/* a linha que não é de nenhuma factory: hachura cinza, sem a cor das outras, e a frase que diz o que ela junta */
+.finops .barras .barras-fixa .barras-barra { background: repeating-linear-gradient(45deg, var(--color-muted) 0 2px, transparent 2px 4px); }
+/* a frase é texto; só "Ver de onde vem" é link. Se não couber na linha, o link desce */
+.finops .barras-nota { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; margin-top: 4px; font-size: 12px; line-height: 16px; color: var(--muted); }
+.finops .barras-nota a { display: inline-flex; align-items: center; min-height: 24px; }
+.finops .barras-botao { justify-self: start; min-height: 28px; }
+@media (max-width: 899.98px) {
+  .finops .barras-nota a { flex-basis: 100%; min-height: 44px; }
+  .finops .barras-botao { min-height: 44px; }
+}
+/* a faixa: a lista inteira, na largura toda, sem rolagem própria */
+.finops .barras-par > .card.barras-faixa { grid-column: 1 / -1; grid-row: auto; display: block; }
+.finops .barras-faixa-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; max-width: 720px; }
+.finops .barras-faixa h3 { min-width: 0; margin: 0; scroll-margin-top: 16px; }
+.finops .barras-par > .barras-faixa > .scroll { margin: 8px 0; }
+.finops .barras-faixa table { width: 100%; max-width: 720px; font-size: 14px; line-height: 20px; }
+.finops .barras-faixa table :is(th, td) { height: 32px; padding: 5px 8px; border-width: 0 0 1px; vertical-align: middle; overflow-wrap: anywhere; }
+.finops .barras-faixa table thead th { font-size: 12px; font-weight: 500; color: var(--color-muted); }
+.finops .barras-faixa table thead th + th { width: 200px; }
+.finops .barras-faixa table tbody th { font-weight: 400; }
+/* no celular, cada linha em duas partes: nome e custo; embaixo, os tokens */
+@media (max-width: 600px) {
+  .finops .barras-faixa table, .finops .barras-faixa :is(thead, tbody) { display: block; }
+  .finops .barras-faixa tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; border-bottom: 1px solid var(--color-border); }
+  .finops .barras-faixa table :is(th, td) { height: auto; min-width: 0; border: 0; }
+  .finops .barras-faixa table thead th + th { width: auto; }
+  .finops .barras-faixa table tr > :nth-child(3) { grid-column: 1 / -1; padding-top: 0; font-size: 12px; text-align: left; }
+}

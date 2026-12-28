@@ -1,0 +1,374 @@
+[
+ {
+  "arquivo": "src/i18n/tokenomics.json",
+  "chave": "Só contam como ganho as tarefas pedidas e concluídas em factories que fazem produto.",
+  "coluna": 0,
+  "sugerida": "Solo cuentan como mejora las tareas pedidas y terminadas en factories que hacen producto."
+ },
+ {
+  "arquivo": "src/i18n/tokenomics.json",
+  "chave": "Quadro por situação",
+  "coluna": 0,
+  "sugerida": "Tablero por situación"
+ },
+ {
+  "arquivo": "src/i18n/tokenomics.json",
+  "chave": "Abrir o quadro",
+  "coluna": 0,
+  "sugerida": "Abrir el tablero"
+ },
+ {
+  "arquivo": "src/i18n/tokenomics.json",
+  "chave": "Fechar o quadro",
+  "coluna": 0,
+  "sugerida": "Cerrar el tablero"
+ },
+ {
+  "arquivo": "src/i18n/tokenomics.json",
+  "chave": "Custo em preço de tabela",
+  "coluna": 0,
+  "sugerida": "Coste a precio de tabla"
+ },
+ {
+  "arquivo": "src/i18n/tokenomics.json",
+  "chave": "Factory, custo desta tarefa (medido)",
+  "coluna": 0,
+  "sugerida": "Factory, coste de esta tarea (medido)"
+ },
+ {
+  "arquivo": "src/i18n/tokenomics.json",
+  "chave": "Custo = soma dos salários × encargos ÷ 21 × dias úteis.",
+  "coluna": 0,
+  "sugerida": "Coste = suma de salarios × cargas ÷ 21 × días hábiles."
+ },
+ {
+  "arquivo": "src/i18n/tokenomics.json",
+  "chave": "Esteiras de rolos em curva dentro de um galpão, sem pessoas.",
+  "coluna": 0,
+  "sugerida": "Cintas de rodillos en curva dentro de una nave, sin personas."
+ },
+ {
+  "arquivo": "src/i18n/finops.json",
+  "chave": "Tempo = relógio em que algum agente trabalhou na tarefa, com pausas de até 10 minutos; noite e dia parado não entram. Custo em US$ é estimativa em equivalente de API. Barra: de zero até onde ficam 9 em cada 10; círculo: o típico. O número grande e, na tela larga, a quantidade abrem a lista.",
+  "coluna": 0,
+  "sugerida": "Tiempo = reloj en que algún agente trabajó en la tarea, con pausas de hasta 10 minutos; la noche y el día parado no entran. Coste en US$ es una estimación en equivalente de API. Barra: de cero hasta donde quedan 9 de cada 10; círculo: el típico. El número grande y, en la pantalla ancha, la cantidad abren la lista."
+ },
+ {
+  "arquivo": "src/i18n/finops.json",
+  "chave": "Custo de uma tarefa",
+  "coluna": 0,
+  "sugerida": "Coste de una tarea"
+ },
+ {
+  "arquivo": "src/i18n/finops.json",
+  "chave": "Custo das mais caras ÷ custo de todas as tarefas concluídas.",
+  "coluna": 0,
+  "sugerida": "Coste de las más caras ÷ coste de todas las tareas terminadas."
+ },
+ {
+  "arquivo": "src/i18n/finops.json",
+  "chave": "Custo inteiro de cada tarefa concluída no período; estimativa em equivalente de API.",
+  "coluna": 0,
+  "sugerida": "Coste total de cada tarea terminada en el período; estimación en equivalente de API."
+ },
+ {
+  "arquivo": "src/i18n/finops.json",
+  "chave": "Custo típico",
+  "coluna": 0,
+  "sugerida": "Coste típico"
+ },
+ {
+  "arquivo": "src/i18n/principal.json",
+  "chave": "Esperando você",
+  "coluna": 0,
+  "sugerida": "Esperando tu respuesta"
+ },
+ {
+  "arquivo": "src/i18n/principal.json",
+  "chave": "1 espera você",
+  "coluna": 0,
+  "sugerida": "1 espera tu respuesta"
+ },
+ {
+  "arquivo": "src/i18n/principal.json",
+  "chave": "{n} esperam você",
+  "coluna": 0,
+  "sugerida": "{n} te esperan"
+ },
+ {
+  "arquivo": "src/i18n/principal.json",
+  "chave": "Esperam você",
+  "coluna": 0,
+  "sugerida": "Esperan tu respuesta"
+ },
+ {
+  "arquivo": "src/i18n/principal.json",
+  "chave": "Ordem sua",
+  "coluna": 0,
+  "sugerida": "Orden manual"
+ },
+ {
+  "arquivo": "src/i18n/principal.json",
+  "chave": "{n} na frente",
+  "coluna": 0,
+  "sugerida": "{n} por delante"
+ },
+ {
+  "arquivo": "src/i18n/principal.json",
+  "chave": "{pct}% sobre {rotulo}",
+  "coluna": 0,
+  "sugerida": "{pct}% vs. {rotulo}"
+ },
+ {
+  "arquivo": "src/i18n/principal.json",
+  "chave": "ainda sem custo",
+  "coluna": 0,
+  "sugerida": "aún sin coste"
+ },
+ {
+  "arquivo": "src/i18n/desempenho.json",
+  "chave": "Não há registro de estimativas neste computador.",
+  "coluna": 0,
+  "sugerida": "No hay registro de estimaciones en este ordenador."
+ },
+ {
+  "arquivo": "src/i18n/desempenho.json",
+  "chave": "Testes a mais",
+  "coluna": 0,
+  "sugerida": "Pruebas adicionales"
+ },
+ {
+  "arquivo": "src/i18n/desempenho.json",
+  "chave": "A máquina estava cheia e a tarefa ficou na fila.",
+  "coluna": 0,
+  "sugerida": "La máquina estaba llena y la tarea quedó en la cola."
+ },
+ {
+  "arquivo": "src/i18n/conversa.json",
+  "chave": "Mostrar tudo ({n} letras)",
+  "coluna": 0,
+  "sugerida": "Mostrar todo ({n} caracteres)"
+ },
+ {
+  "arquivo": "src/i18n/conversa.json",
+  "chave": "Espera você",
+  "coluna": 0,
+  "sugerida": "Espera tu respuesta"
+ },
+ {
+  "arquivo": "src/i18n/conversa.json",
+  "chave": "O que está esperando",
+  "coluna": 0,
+  "sugerida": "Lo que está esperando"
+ },
+ {
+  "arquivo": "src/i18n/conversa.json",
+  "chave": "{quem} abriu a tarefa",
+  "coluna": 0,
+  "sugerida": "Tarea abierta · {quem}"
+ },
+ {
+  "arquivo": "src/i18n/agile-muda.json",
+  "chave": "{quem} mudou os pontos de {de} para {para}",
+  "coluna": 0,
+  "sugerida": "Puntos cambiados de {de} a {para} · {quem}"
+ },
+ {
+  "arquivo": "src/i18n/agile-muda.json",
+  "chave": "{quem} mudou o épico de “{de}” para “{para}”",
+  "coluna": 0,
+  "sugerida": "Épica cambiada de “{de}” a “{para}” · {quem}"
+ },
+ {
+  "arquivo": "src/i18n/detalhe.json",
+  "chave": "Prompt de sistema",
+  "coluna": 0,
+  "sugerida": "Prompt del sistema"
+ },
+ {
+  "arquivo": "src/i18n/traces.json",
+  "chave": "refutado",
+  "coluna": 0,
+  "sugerida": "rechazado"
+ },
+ {
+  "arquivo": "src/i18n/traces.json",
+  "chave": "pasta temporária sem folha registrada",
+  "coluna": 0,
+  "sugerida": "carpeta temporal sin hoja registrada"
+ },
+ {
+  "arquivo": "src/i18n/casca.json",
+  "chave": "em construção",
+  "coluna": 1,
+  "sugerida": "under construction"
+ },
+ {
+  "arquivo": "src/i18n/casca.json",
+  "chave": "sem horário registrado",
+  "coluna": 1,
+  "sugerida": "no time recorded"
+ },
+ {
+  "arquivo": "src/i18n/conversa.json",
+  "chave": "{quem} ligou o pull request",
+  "coluna": 1,
+  "sugerida": "{quem} linked a pull request"
+ },
+ {
+  "arquivo": "src/i18n/fontes.json",
+  "chave": "Linha gravada pela metade",
+  "coluna": 1,
+  "sugerida": "Half-written line"
+ },
+ {
+  "arquivo": "src/i18n/finops.json",
+  "chave": "Equivalente em API (estimativa): tokens × preço de tabela. É ≈, não é cobrança.",
+  "coluna": 1,
+  "sugerida": "API equivalent (estimate): tokens × list price. It is approximate, not a charge."
+ },
+ {
+  "arquivo": "src/i18n/finops.json",
+  "chave": "soma de {n} modelos; veja cada um em Ver todos",
+  "coluna": 1,
+  "sugerida": "sum of {n} models; see each one under See all"
+ },
+ {
+  "arquivo": "src/i18n/finops.json",
+  "chave": "soma de {n} projetos; veja cada um em Ver todos",
+  "coluna": 1,
+  "sugerida": "sum of {n} projects; see each one under See all"
+ },
+ {
+  "arquivo": "src/i18n/principal.json",
+  "chave": "Ficou fora dos números.",
+  "coluna": 1,
+  "sugerida": "Left out of the numbers."
+ },
+ {
+  "arquivo": "src/i18n/principal.json",
+  "chave": "Ficaram fora dos números.",
+  "coluna": 1,
+  "sugerida": "Left out of the numbers."
+ },
+ {
+  "arquivo": "src/i18n/principal.json",
+  "chave": "O agente parou sem avisar.",
+  "coluna": 1,
+  "sugerida": "The agent stopped without warning."
+ },
+ {
+  "arquivo": "src/i18n/principal.json",
+  "chave": "Nenhum erro agora.",
+  "coluna": 1,
+  "sugerida": "No errors now."
+ },
+ {
+  "arquivo": "src/i18n/principal.json",
+  "chave": "Nenhum agente dela apareceu no painel ainda",
+  "coluna": 1,
+  "sugerida": "None of its agents has shown up on the panel yet."
+ },
+ {
+  "arquivo": "src/i18n/detalhe.json",
+  "chave": "Com os filhos",
+  "coluna": 1,
+  "sugerida": "Including child agents"
+ },
+ {
+  "arquivo": "src/i18n/detalhe.json",
+  "chave": "Total das chamadas:",
+  "coluna": 1,
+  "sugerida": "Total calls:"
+ },
+ {
+  "arquivo": "src/i18n/arquitetura.json",
+  "chave": "com os filhos:",
+  "coluna": 1,
+  "sugerida": "with child agents:"
+ },
+ {
+  "arquivo": "src/i18n/arquitetura.json",
+  "chave": "avaliação",
+  "coluna": 1,
+  "sugerida": "evaluation"
+ },
+ {
+  "arquivo": "src/i18n/traces.json",
+  "chave": "refutado",
+  "coluna": 1,
+  "sugerida": "rejected"
+ },
+ {
+  "arquivo": "src/i18n/traces.json",
+  "chave": "Recebeu para avaliar",
+  "coluna": 1,
+  "sugerida": "Received for judging"
+ },
+ {
+  "arquivo": "src/i18n/tokenomics.json",
+  "chave": "{n} constroem (preenchidas)",
+  "coluna": 1,
+  "sugerida": "{n} building (filled)"
+ },
+ {
+  "arquivo": "src/i18n/tokenomics.json",
+  "chave": "Ver com tudo junto",
+  "coluna": 1,
+  "sugerida": "See all together"
+ },
+ {
+  "arquivo": "src/i18n/desempenho.json",
+  "chave": "JUÍZES",
+  "coluna": 1,
+  "sugerida": "JUDGES"
+ },
+ {
+  "arquivo": "src/i18n/desempenho.json",
+  "chave": "JUIZ desnecessário",
+  "coluna": 1,
+  "sugerida": "Unneeded JUDGE"
+ },
+ {
+  "arquivo": "src/i18n/desempenho.json",
+  "chave": "Um JUIZ rodou numa tarefa sem risco.",
+  "coluna": 1,
+  "sugerida": "A JUDGE ran on a task with no risk."
+ },
+ {
+  "arquivo": "src/i18n/desempenho.json",
+  "chave": "Parada",
+  "coluna": 1,
+  "sugerida": "Stopped"
+ },
+ {
+  "arquivo": "src/i18n/desempenho.json",
+  "chave": "As causas saem quando a tarefa termina.",
+  "coluna": 1,
+  "sugerida": "Causes appear when the task ends."
+ },
+ {
+  "arquivo": "src/i18n/desempenho.json",
+  "chave": "Sem estimativa não dá para dizer o que passou.",
+  "coluna": 1,
+  "sugerida": "Without an estimate, there is no way to say what went over."
+ },
+ {
+  "arquivo": "src/i18n/desempenho.json",
+  "chave": "Ver menos",
+  "coluna": 1,
+  "sugerida": "Show less"
+ },
+ {
+  "arquivo": "src/i18n/desempenho.json",
+  "chave": "em teste desde {data}: {n} com ela, {m} sem",
+  "coluna": 1,
+  "sugerida": "in testing since {data}: {n} with it, {m} without"
+ },
+ {
+  "arquivo": "src/i18n/desempenho.json",
+  "chave": "O erro voltou",
+  "coluna": 1,
+  "sugerida": "The error came back"
+ }
+]

@@ -1,0 +1,14 @@
+src/components/Dashboard.tsx
+src/components/Agora.tsx
+src/components/Avisos.tsx
+src/components/Quadro.tsx
+src/components/FiltroColuna.tsx
+src/components/Estado.tsx
+src/components/Provenance.tsx
+src/components/Capped.tsx
+src/components/format.ts
+src/lib/indicadores.ts
+src/components/Tentativas.tsx
+src/components/TempoDosAgentes.tsx
+src/components/Sigla.tsx
+src/components/PercursoPergunta.tsx

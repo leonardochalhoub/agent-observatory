@@ -1,0 +1,45 @@
+/* Tokenomics, apresentação para baixar (tarefa 293, parte 5): só tokens --tk-*, nenhuma cor literal. */
+/* O botão: 36 px em telas largas e 44 px abaixo de 1200 px. A barra (.tk .barra button) põe 44 px e 8 px de padding; este vence por ter mais classes. */
+.tk .barra .apr-botao { min-height: 36px; padding: 0 12px; display: inline-flex; align-items: center; gap: 6px; }
+@media (max-width: 1199px) {
+  .tk .barra .apr-botao { min-height: 44px; }
+}
+.apr-seta { width: 14px; height: 14px; flex: none; }
+/* O diálogo fica dentro da barra no HTML: os seletores abaixo têm mais classes que `.tk .barra label` e `.tk .barra button`. */
+.tk .apr-dialogo { max-width: min(560px, calc(100vw - 24px)); }
+.tk .apr-dialogo h2 { font-size: 22px; line-height: 30px; margin: 0 0 16px; }
+.tk .apr-dialogo .apr-opcs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.tk .apr-dialogo .apr-opc {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border: 2px solid var(--tk-muted);
+  border-radius: 12px;
+  background: var(--tk-paper);
+  color: var(--tk-ink);
+  cursor: pointer;
+  text-align: center;
+  font-size: 14px;
+  line-height: 20px;
+  white-space: normal;
+}
+.tk .apr-dialogo .apr-opc[data-sel="true"] { border-color: var(--tk-ink); border-width: 3px; }
+.tk .apr-dialogo .apr-opc:focus-within { outline: 3px solid var(--tk-ink); outline-offset: 2px; }
+.tk .apr-dialogo .apr-opc input { position: absolute; opacity: 0; width: 1px; height: 1px; min-height: 0; padding: 0; border: 0; margin: 0; }
+.apr-mini { width: 150px; height: auto; }
+.apr-mini-em { width: 86px; }
+.apr-moldura { fill: var(--tk-paper); stroke: var(--tk-muted); }
+.apr-barra-t { fill: var(--tk-ink); }
+.apr-bloco-a { fill: var(--tk-me); }
+.apr-bloco-b { fill: var(--tk-fact); }
+.tk .apr-dialogo .apr-nota { font-size: 14px; line-height: 20px; color: var(--tk-muted); margin: 18px 0 8px; }
+.tk .apr-dialogo .apr-vai { font-size: 14px; line-height: 20px; margin: 0 0 22px; }
+.tk .apr-dialogo .apr-acoes { display: flex; justify-content: flex-end; gap: 12px; flex-wrap: wrap; }
+.tk .apr-dialogo .apr-acoes button { min-height: 44px; min-width: 44px; padding: 8px 16px; background: var(--tk-card); color: var(--tk-ink); border: 1px solid var(--tk-muted); border-radius: 8px; }
+.tk .apr-dialogo .apr-acoes .primario { background: var(--tk-ink); color: var(--tk-paper); border-color: var(--tk-ink); font-weight: 600; }
+@media (max-width: 600px) {
+  .tk .apr-dialogo .apr-opcs { grid-template-columns: 1fr; }
+}

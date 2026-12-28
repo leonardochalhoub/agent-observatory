@@ -1,0 +1,13 @@
+{
+  "Baixar CSV": ["Descargar CSV", "Download CSV"],
+  "Baixando…": ["Descargando…", "Downloading…"],
+  "Não foi possível gerar o CSV. Tente de novo.": ["No se pudo generar el CSV. Inténtalo de nuevo.", "Could not build the CSV. Try again."],
+  "Equivalente em US$": ["Equivalente en US$", "US$ equivalent"],
+  "Custo parcial": ["Costo parcial", "Partial cost"],
+  "Duração (s)": ["Duración (s)", "Duration (s)"],
+  "Erros": ["Errores", "Errors"],
+  "O CSV saiu com {x} de {n} linhas. Baixe de novo.": ["El CSV salió con {x} de {n} líneas. Descárgalo de nuevo.", "The CSV came out with {x} of {n} rows. Download it again."],
+  "Relatório de FinOps": ["Informe de FinOps", "FinOps report"],
+  "Gerado em {quando}": ["Generado el {quando}", "Generated on {quando}"],
+  "Sem filtro: o relatório leva os nomes de todos os projetos e factories.": ["Sin filtro: el informe lleva los nombres de todos los proyectos y factories.", "No filter: the report includes the names of all projects and factories."]
+}

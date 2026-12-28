@@ -1,0 +1,380 @@
+/* quadro ao vivo (F13a quadro-tela): só tokens do tema; o movimento é o do anel (CSS) e o do contorno e do deslize (Element.animate). */
+
+/* sem margem acima: a linha do título vem logo abaixo dos indicadores; as colunas começam até y 240 a 1248 px (com a linha de atenção, até 282) */
+.quadro { margin-top: 0; min-width: 0; }
+.quadro[aria-busy="true"] .quadro-grade { opacity: 0.45; }
+
+/* a linha do título tem a pílula de 32 px (B-2): a linha não é mais baixa que ela */
+.quadro-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; min-height: 32px; }
+.quadro-cab h2 { margin: 0; font-size: 14px; line-height: 19px; font-weight: 600; color: var(--color-ink); }
+.quadro-cab-direita { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
+
+/* as vagas da fila, logo abaixo do título; a lista quebra linha */
+.quadro-vagas { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; min-width: 0; font-size: 13px; line-height: 18px; color: var(--color-body); font-variant-numeric: tabular-nums; }
+.quadro-vagas p { margin: 0; font-weight: 600; color: var(--color-ink); }
+.quadro-vagas ul { display: flex; flex-wrap: wrap; gap: 2px 16px; min-width: 0; margin: 0; padding: 0; list-style: none; }
+.quadro-vagas li { min-width: 0; overflow-wrap: anywhere; }
+.quadro-vaga-atrasada { color: var(--erro); font-weight: 600; }
+
+/* cinco colunas; as bordas caem em múltiplos de 4 px (com o zoom do Windows em 150%, o anel que gira mostra um degrau), e a sobra se reparte entre as colunas.
+   Com erro vazia fica estreita, de 112 px, acima de 900 px */
+.quadro-grade {
+  --c: (100% - 48px) / 5;
+  display: grid; gap: 12px; margin-top: 2px; align-items: start;
+  grid-template-columns:
+    round(var(--c), 4px) calc(round(var(--c) * 2, 4px) - round(var(--c), 4px)) calc(round(var(--c) * 3, 4px) - round(var(--c) * 2, 4px))
+    calc(round(var(--c) * 4, 4px) - round(var(--c) * 3, 4px)) minmax(0, 1fr);
+}
+@media (min-width: 901px) {
+  .quadro-grade[data-erro="vazia"] {
+    --c: (100% - 160px) / 4.1;
+    grid-template-columns: round(var(--c), 4px) calc(round(var(--c) * 2, 4px) - round(var(--c), 4px)) calc(round(var(--c) * 3.1, 4px) - round(var(--c) * 2, 4px)) 112px minmax(0, 1fr);
+  }
+}
+/* as abas só aparecem até 900 px; a regra padrão vem antes da media, senão ela vence a de 900 px */
+.quadro-abas { display: none; }
+/* até 900 px: as cinco colunas numa faixa que passa com o dedo; os botões levam a cada uma */
+@media (max-width: 900px) {
+  /* a faixa vai até as bordas da tela; a coluna deixa à vista a ponta da seguinte, e o ::after dá rolagem para a última encaixar */
+  /* relative: o texto só do leitor de tela (absolute) fica preso na faixa e não alarga a página */
+  .quadro-grade { position: relative; display: flex;gap: 8px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; margin-inline: -16px; padding: 0 16px 4px; scroll-padding-inline: 16px; }
+  .quadro-grade > * { flex: 0 0 calc(100% - 32px); box-sizing: border-box; min-width: 0; scroll-snap-align: start; }
+  .quadro-grade::after { content: ""; flex: 0 0 24px; }
+  .quadro-abas { display: flex; flex-wrap: wrap; gap: 4px; }
+  .quadro-abas button { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; font-size: 12px; line-height: 16px; white-space: nowrap; }
+  /* tarefa 339, última etapa: cada linha de abas ocupa a largura toda, dividida entre as suas abas (3 em cima, 2 embaixo) */
+  .quadro:not(.qe) .quadro-abas button { flex: 1 1 auto; }
+  .quadro-abas svg { flex: none; color: var(--cor); }
+  /* marcada: contorno de 2 px na cor da situação e fundo tingido; o texto segue na cor do texto */
+  .quadro-abas button[aria-pressed="true"] { color: var(--color-ink); background: color-mix(in srgb, var(--cor) 16%, var(--color-subtle)); border-color: var(--cor); box-shadow: inset 0 0 0 1px var(--cor); }
+  /* o olho do Vigia (F297) divide a linha: o "ao vivo" passa a duas linhas de 14 px e deixa o lugar do custo, sem a linha crescer */
+  .quadro-cab:has(.vigia) { column-gap: 4px; }
+  /* com a pílula na linha, o olho e o custo descem para uma linha só deles, de largura inteira, depois do título e dos controles (B-1) */
+  .quadro-cab:has(.ao-pilula, .quadro-pausa, .desconectado) .vigia { order: 1; flex-basis: 100%; }
+}
+/* no celular, com o olho do Vigia e a pílula, o título "Quadro" sai só da vista (o leitor de tela ainda o lê): os dois cabem numa linha de 32 px */
+@media (max-width: 520px) {
+  .quadro-cab:has(.vigia):has(.ao-pilula) h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .quadro-cab:has(.vigia):has(.ao-pilula) .vigia { flex: 1 1 0; min-width: 144px; }
+  /* sem guardar lugar para "atualizando…", que em espanhol empurrava a pílula para a linha de baixo */
+  .quadro-cab:has(.vigia) .ao-texto::after { content: none; }
+}
+
+.quadro-coluna {
+  --cor: var(--color-border);
+  display: flex; flex-direction: column; gap: 8px; min-width: 0; box-sizing: border-box;
+  padding: 10px 10px 8px; background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: 14px;
+  box-shadow: inset 0 3px 0 var(--cor);
+}
+/* a mesma cor na coluna e na opção que leva a ela */
+:is(.quadro-coluna, .quadro-abas button)[data-coluna="planejada"] { --cor: var(--criado); }
+:is(.quadro-coluna, .quadro-abas button)[data-coluna="andamento"] { --cor: var(--run-a); }
+:is(.quadro-coluna, .quadro-abas button)[data-coluna="esperando"] { --cor: var(--espera); }
+:is(.quadro-coluna, .quadro-abas button)[data-coluna="erro"] { --cor: var(--erro); }
+:is(.quadro-coluna, .quadro-abas button)[data-coluna="concluida"] { --cor: var(--ok); }
+
+/* Em andamento e Com erro: o anel de 2 px em volta da coluna, com brilho. Com algo dentro ele gira (10 s por volta); sem nada fica parado, com o brilho em 60% */
+.quadro-coluna[data-anel] { position: relative; border-color: transparent; box-shadow: none; }
+.quadro-coluna[data-anel]::before { content: ""; position: absolute; inset: -1px; border-radius: 14px; box-shadow: 0 0 var(--raio) color-mix(in srgb, var(--brilho) var(--forca), transparent); pointer-events: none; }
+.quadro-coluna[data-anel="gira"] { --forca: 45%; }
+.quadro-coluna[data-anel="parado"] { --forca: 27%; }
+.quadro-coluna[data-coluna="andamento"] { --raio: 18px; --brilho: var(--run-g); --anel-a: var(--run-a); --anel-b: var(--run-b); --anel-c: var(--run-c); }
+.quadro-coluna[data-coluna="erro"] { --raio: 14px; --brilho: var(--erro-g); --anel-a: var(--erro); --anel-b: color-mix(in srgb, var(--erro) 60%, light-dark(var(--color-subtle), var(--color-ink))); --anel-c: var(--erro); }
+.quadro-coluna[data-coluna="erro"][data-vazia] { --brilho: var(--color-muted); --anel-a: var(--color-border); --anel-b: var(--color-muted); --anel-c: var(--color-border); }
+/* Com erro vazia: borda igual à das outras; o anel cinza parecia coluna selecionada */
+.quadro-coluna[data-coluna="erro"][data-anel][data-vazia] { border-color: var(--color-border); }
+.quadro-coluna[data-coluna="erro"][data-vazia]::before { opacity: 0; }
+.quadro-coluna[data-coluna="erro"][data-vazia] > .quadro-anel { visibility: hidden; }
+.quadro-anel { position: absolute; inset: -1px; container-type: size; overflow: hidden; border-radius: 14px; pointer-events: none; }
+.quadro-anel::before {
+  content: ""; position: absolute; left: 50%; top: 50%; width: calc(100cqw + 100cqh); height: calc(100cqw + 100cqh); translate: -50% -50%;
+  background: conic-gradient(from 135deg, var(--anel-a), var(--anel-b) 25%, var(--anel-c) 50%, var(--anel-a) 75%, var(--anel-a));
+}
+.quadro-anel::after { content: ""; position: absolute; inset: 2px; border-radius: 12px; background: var(--color-subtle); }
+.quadro-coluna[data-anel="gira"] > .quadro-anel::before { animation: quadro-gira 10s linear infinite; }
+.quadro[data-pausado] .quadro-anel::before { animation-play-state: paused; }
+.quadro-coluna[data-coluna="erro"][data-anel="gira"]::before { animation: quadro-acende 240ms ease-out; }
+.quadro-coluna[data-coluna="erro"][data-anel="gira"] > .quadro-anel::before { animation: quadro-acende 240ms ease-out, quadro-gira 10s linear infinite; }
+.quadro[data-pausado] .quadro-coluna[data-coluna="erro"] > .quadro-anel::before { animation-play-state: running, paused; }
+@keyframes quadro-acende { from { opacity: 0; } }
+:where(.quadro-coluna[data-anel] > :not(.quadro-anel)) { position: relative; }
+
+/* o cabeçalho gruda no alto enquanto a página rola a coluna aberta; a setinha fica no canto, ao lado do nome e do total */
+.quadro-coluna-cab { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 2px 4px; position: sticky; top: 0; z-index: 3; background: var(--color-subtle); container-type: inline-size; }
+/* aberta: 8 px de respiro quando gruda (a margem negativa devolve o lugar) e o fundo passa 1 px da direita dos cartões */
+.quadro-coluna[data-aberta] .quadro-coluna-cab { margin: -8px -1px 0 0; padding: 8px 1px 0 0; }
+/* a cabeça (B-1, B-9): nome e seta na linha 1; total e ordem na 2; resumo e filtro na 3. No Agile, sem resumo, o filtro fica na 3 */
+.quadro-coluna-cab > :is(h3, .quadro-total) { grid-column: 1; }
+/* a linha 1 tem 28 px, a da pílula: o nome fica centrado nela, e o cabeçalho não muda de altura quando a seta aparece */
+.quadro-coluna-cab > h3 { grid-row: 1; align-self: center; min-height: 28px; }
+.quadro-coluna-cab > .quadro-total { grid-row: 2; justify-self: start; }
+.quadro-coluna-cab > .quadro-resumo { grid-column: 1; grid-row: 3; }
+/* filtro na linha do resumo, à direita: parado é só a dica; em uso ou com texto ocupa a linha e cobre o resumo (B-2). A linha continua com 24 px */
+.quadro-filtro { grid-column: 2 / span 2; grid-row: 3; justify-self: end; align-self: center; position: relative; display: flex; align-items: center; height: 24px; min-width: 0; max-width: 100%; color: var(--color-muted); }
+.quadro-filtro:is(:focus-within, [data-texto]) { grid-column: 1 / -1; justify-self: stretch; background: var(--color-subtle); }
+.quadro-filtro-caixa { position: relative; display: flex; flex: 1; align-items: center; min-width: 0; }
+.quadro-filtro svg { position: absolute; left: 6px; pointer-events: none; }
+.quadro-filtro input { width: 9ch; min-width: 0; height: 28px; margin: -2px 0; padding: 0 4px 0 22px; font-size: 12px; background: transparent; border-color: transparent; cursor: text; }
+.quadro-filtro input::placeholder { color: var(--color-muted); opacity: 1; }
+.quadro-filtro input::-webkit-search-cancel-button { appearance: none; }
+.quadro-filtro:is(:focus-within, [data-texto]) input { width: 100%; color: var(--color-ink); background: var(--color-subtle); border-color: var(--color-control-border); }
+.quadro-filtro input:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 0; }
+.quadro-filtro[data-texto] input { padding-right: 84px; }
+.quadro-filtro-fim { position: absolute; right: 2px; display: flex; align-items: center; gap: 2px; }
+.quadro-filtro-contagem { font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.quadro-filtro button { min-width: 24px; min-height: 24px; padding: 0; border: 0; background: transparent; font-size: 16px; line-height: 1; }
+.quadro-filtro-linha { font-size: 12px; line-height: 16px; color: var(--color-muted); overflow-wrap: anywhere; }
+.quadro-filtro-nada { display: grid; gap: 8px; justify-items: start; min-width: 0; font-size: 12px; line-height: 16px; color: var(--color-muted); }
+.quadro-filtro-nada p { margin: 0; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.quadro-filtro-nada button { min-height: 28px; color: var(--color-ink); }
+.quadro mark { color: var(--color-ink); background: color-mix(in srgb, var(--espera) 30%, transparent); }
+@media (max-width: 900px) {
+  .quadro-filtro input { height: 44px; margin: -10px 0; font-size: 16px; }
+  .quadro-filtro[data-texto] input { padding-right: 112px; }
+  .quadro-filtro button, .quadro-filtro-nada button { min-width: 44px; min-height: 44px; }
+}
+/* no computador o campo em uso cabe na linha do número, a 4 px do nome */
+@media (min-width: 901px) {
+  .quadro-filtro input { height: 24px; margin: 0; }
+  .quadro-filtro:is(:focus-within, [data-texto]) { top: 2px; }
+  .quadro-filtro input:focus-visible { outline-offset: -2px; }
+}
+.quadro-coluna h3 { margin: 0; font-size: 14px; line-height: 19px; font-weight: 600; color: var(--color-ink); }
+.quadro-total { margin: 0; font-size: 20px; line-height: 24px; font-weight: 600; color: var(--color-ink); font-variant-numeric: tabular-nums; }
+.quadro-resumo { margin: 0; font-size: 12px; line-height: 16px; color: var(--color-muted); }
+.quadro-vazia, .quadro-vazia-geral { margin: 0; font-size: 12px; line-height: 16px; color: var(--color-muted); }
+.quadro-grupo { margin: 4px 0 0; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--color-muted); }
+.quadro-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; min-width: 0; }
+/* a seta é pílula de 28 px com raio total (B-5); o alvo de toque de 44 px é o ::after, com 8 px de cada lado */
+.quadro-mais { position: relative; grid-column: 3; grid-row: 1; justify-self: end; align-self: start; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 28px; min-width: 28px; padding: 0 10px; border-radius: 999px; font-size: 12px; white-space: nowrap; }
+.quadro-mais::after { content: ""; position: absolute; inset: -8px; }
+/* sem caixa própria: a medida das linhas do botão pega só o texto, não a caixa do span nem a da setinha */
+.quadro-mais-texto, .quadro-mais-seta { display: contents; }
+.quadro-mais svg { flex: none; }
+.quadro-mais[aria-expanded="true"] svg { transform: rotate(180deg); }
+/* coluna com menos de 220 px (198 por dentro): só a setinha; o nome do botão continua inteiro */
+@container (max-width: 197px) { .quadro-mais-texto { display: none; } }
+@media (max-width: 900px) { .quadro-mais { min-width: 44px; min-height: 44px; } }
+.quadro-coluna[data-aberta] .quadro-lista .quadro-cartao { content-visibility: auto; contain-intrinsic-height: auto 150px; }
+
+/* Com erro vazia, acima de 900 px: uma faixa estreita e baixa. O nome e o total ficam à vista; o resumo vai para o leitor de tela */
+@media (min-width: 901px) {
+  .quadro-coluna[data-coluna="erro"][data-vazia] { align-self: start; gap: 4px; min-height: 88px; }
+  .quadro-coluna[data-coluna="erro"][data-vazia] .quadro-coluna-cab { grid-template-columns: minmax(0, 1fr) auto; column-gap: 4px; }
+  .quadro-coluna[data-coluna="erro"][data-vazia] h3,
+  .quadro-coluna[data-coluna="erro"][data-vazia] .quadro-total { font-size: 15px; line-height: 20px; }
+  .quadro-coluna[data-coluna="erro"][data-vazia] .quadro-total { grid-column: 2; grid-row: 1; color: var(--color-muted); }
+  .quadro-coluna[data-coluna="erro"][data-vazia] .quadro-resumo {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+}
+
+/* cartão: a caixa do link; o anel de quem trabalha é um quadrado atrás dele, e o contorno é o do Element.animate */
+.quadro-cartao {
+  --fundo: var(--color-canvas);
+  position: relative; isolation: isolate; overflow: hidden; box-sizing: border-box;
+  display: flex; flex-direction: column; gap: 4px; min-width: 0; min-height: 44px; padding: 9px 12px;
+  border: 1px solid var(--cor); border-radius: 12px; background: var(--fundo); color: var(--color-body);
+  text-decoration: none; outline: 2px solid transparent; outline-offset: 2px;
+}
+.quadro-cartao:focus-visible { outline: 2px solid var(--color-strong); outline-offset: 2px; }
+.quadro-cartao[data-estado="criado"] { border-style: dashed; }
+.quadro-cartao[data-estado="ocioso"] { border-color: var(--ocioso); }
+.quadro-cartao[data-estado="concluido"] { box-shadow: inset 0 2px 0 var(--ok); }
+.quadro-cartao[data-estado="falhou"] { border: 2px solid var(--erro); }
+/* sem ninguém: a borda pontilhada é a forma, além da cor (nada depende só de cor) */
+.quadro-cartao[data-estado="sem-sinal"] { border: 2px dotted var(--semsin); }
+.quadro-cartao[data-espera] { border-left: 4px solid var(--espera); background: color-mix(in srgb, var(--espera) 12%, var(--color-canvas)); }
+
+/* a sigla em linha própria: a margem de lado é só de quem divide a linha com o título */
+.quadro-cartao > .sigla { margin: 0; }
+.quadro-cabeca { display: flex; align-items: flex-start; gap: 6px; min-width: 0; }
+/* o ícone mora na margem esquerda do cartão (os 12 px do padding): a largura que ele tomava do título é a do botão de tirar */
+.quadro-icone { position: absolute; left: 0; width: 12px; text-align: center; font-size: 12px; line-height: 19px; color: var(--cor); }
+.quadro-titulo { min-width: 0; font-size: 14px; line-height: 19px; font-weight: 600; color: var(--color-ink); overflow-wrap: anywhere; }
+/* texto secundário: o azul de --ocioso-t fica abaixo de 4,5:1 sobre o cartão claro; a cor do estado segue na borda */
+.quadro-agora { font-size: 12px; line-height: 16px; color: var(--color-muted); }
+/* até três linhas; o texto inteiro está no title */
+.quadro-motivo {
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  font-size: 12px; line-height: 16px; color: var(--color-body); overflow-wrap: anywhere;
+}
+/* a reserva de altura da linha (Quadro.tsx) fica no fim: as linhas de cima não se esticam com ela */
+.quadro-meta { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 2px 10px; min-width: 0; font-size: 12px; line-height: 16px; color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.quadro-meta > span { min-width: 0; overflow-wrap: anywhere; }
+/* F62: com o passo, o cartão não cresce: o que não cabe sai da linha (Meta mede) e fica na dica do cartão */
+.quadro-meta[data-passo] > .quadro-desde { white-space: nowrap; }
+.quadro-meta .passo-icone { margin-right: 4px; vertical-align: -2px; }
+
+/* em andamento: o anel gira no sentido horário, em 10 s; quem sai da pausa roda */
+.quadro-cartao[data-estado="andamento"] { border-color: transparent; box-shadow: 0 0 12px var(--run-g); }
+.quadro-cartao[data-estado="andamento"]::before {
+  content: ""; position: absolute; z-index: -1; left: 50%; top: 50%; width: 160vmax; height: 160vmax; translate: -50% -50%;
+  background: conic-gradient(from 135deg, var(--run-a), var(--run-b) 25%, var(--run-c) 50%, var(--run-a) 75%, var(--run-a));
+  animation: quadro-gira 10s linear infinite;
+}
+.quadro-cartao[data-estado="andamento"]::after { content: ""; position: absolute; z-index: -1; inset: 2px; border-radius: 10px; background: var(--fundo); }
+.quadro[data-pausado] .quadro-cartao[data-estado="andamento"]::before { animation-play-state: paused; }
+@keyframes quadro-gira { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+/* movimento reduzido no sistema: o quadro não anima (anel, giro e alerta da coluna); os dados seguem ao vivo, e a pausa não começa sozinha */
+@media (prefers-reduced-motion: reduce) { .quadro *, .quadro *::before, .quadro *::after { animation: none !important; } }
+
+/* F61: o item é o cartão (link) e o botão de posição, lado a lado no DOM; o botão fica sobre o canto, sem mudar a altura */
+.quadro-item { position: relative; min-width: 0; user-select: none; }
+.quadro-item[data-arrastando] { z-index: 6; cursor: grabbing; }
+.quadro-item[data-arrastando] .quadro-cartao { cursor: grabbing; }
+.quadro-posicao { position: absolute; right: 6px; bottom: 5px; }
+.quadro-posicao > button { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; }
+.quadro-desde { margin-left: auto; }
+.quadro-menu { position: absolute; right: 0; top: calc(100% + 2px); z-index: 5; display: grid; width: max-content; padding: 4px; background: var(--color-subtle); border: 1px solid var(--color-control-border); border-radius: var(--radius-md); }
+.quadro-menu[data-lado="acima"] { top: auto; bottom: calc(100% + 2px); }
+.quadro-menu button { display: grid; justify-items: start; min-height: 28px; font-size: 12px; text-align: left; border-color: transparent; }
+.quadro-menu button[aria-disabled="true"] { color: var(--color-muted); cursor: default; }
+.quadro-menu small { font-size: 12px; }
+.quadro-vao { display: flex; align-items: center; justify-content: center; box-sizing: border-box; border: 1px dashed var(--color-control-border); border-radius: 12px; font-size: 12px; color: var(--color-muted); font-variant-numeric: tabular-nums; }
+/* o selo da ordem: na linha 2, à direita, centrado na linha */
+/* o selo fica na linha 2 nos dois estados (pessoa e robô): o cartão de retorno é absoluto, não cria linha */
+.quadro-selo { position: relative; grid-column: 3; grid-row: 2; justify-self: end; align-self: center; font-size: 12px; line-height: 16px; color: var(--color-muted); }
+/* alvo de 24 px sem engordar a linha de 16 px; o botão de ordem tem a regra dele (B-12). `:where` mantém a força antiga deste seletor */
+.quadro-selo button:where(:not(.quadro-ordem)) { min-height: 24px; margin: -4px 0; padding: 0 6px; font-size: 12px; }
+.quadro-selo .quadro-selo-volta { position: absolute; left: 0; top: 0; z-index: 5; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: max-content; max-width: calc(100vw - 16px); min-height: 28px; padding: 2px 4px 2px 8px; background: var(--color-subtle); border: 1px solid var(--color-control-border); border-radius: var(--radius-md); white-space: nowrap; overflow-wrap: normal; margin: 0; font-size: 12px; line-height: 16px; color: var(--color-ink); }
+/* Desfazer mantém alvo físico de 44 px no celular. */
+.quadro-selo .quadro-selo-volta button { position: relative; min-width: 0; min-height: 24px; margin: -4px 0; padding: 0 6px; }
+@media (max-width: 900px) { .quadro-selo .quadro-selo-volta button { min-width: 44px; min-height: 44px; margin: 0; padding: 0 8px; } }
+/* tarefa 341, ajustes do Designer (8,6 → 9): B-12 */
+.quadro-ordem { display: inline-flex; align-items: center; gap: 4px; color: var(--color-ink); }
+.quadro-ordem:is(button) { border: 0; background: transparent; border-radius: 8px; padding: 0 6px; }
+.quadro-ordem:is(button):is(:hover, :focus) { background: color-mix(in srgb, var(--color-ink) 8%, transparent); }
+.quadro-ordem:is(button):focus-visible { outline: 2px solid var(--color-ink); outline-offset: 0; }
+.quadro-ordem-robo { cursor: default; }
+.quadro-ordem svg { color: var(--color-ink); }
+.quadro-ordem-rotulo { display: none; }
+.quadro-filtro:not(:focus-within):not([data-texto]) input { font-size: 12px; }
+@media (max-width: 900px) {
+  .quadro-ordem:is(button) { min-width: 44px; min-height: 44px; margin: -8px -8px -8px 0; }
+  .quadro-ordem-rotulo { display: inline; white-space: nowrap; }
+  .quadro-filtro:not(:focus-within):not([data-texto]) { min-width: 44px; min-height: 44px; }
+  .quadro-filtro:not(:focus-within):not([data-texto]) input { height: 44px; margin: -10px 0; }
+  .quadro-filtro:is(:focus-within, [data-texto]) input { font-size: 16px; }
+}
+/* coluna de 240 px ou menos por fora (22 px de borda e respiro, então 218 por dentro, que é o que a cabeça mede): o resumo ocupa a linha inteira; o selo e a lupa dividem a linha 2; o campo em uso cobre o resumo (B-7) */
+@container (max-width: 218px) {
+  .quadro-coluna-cab > .quadro-resumo { grid-column: 1 / -1; }
+  .quadro-selo { grid-column: 2; }
+  .quadro-filtro:not(:focus-within):not([data-texto]) { grid-column: 3; grid-row: 2; }
+  .quadro-filtro:not(:focus-within):not([data-texto]) input { width: 24px; padding: 0; }
+  .quadro-filtro:not(:focus-within):not([data-texto]) input::placeholder { color: transparent; }
+}
+.quadro-falha { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; padding: 6px 10px; border: 1px solid var(--erro); border-radius: var(--radius-md); background: var(--color-subtle); color: var(--color-ink); font-size: 12px; overflow-wrap: anywhere; }
+.quadro-falha button { min-height: 28px; }
+/* F61: tirar do quadro. O botão fica sobre o canto de cima; o título guarda o lugar dele com um float de uma linha.
+   18 px cobrem o desenho do botão que passa do padding. O ícone saiu do fluxo para devolver ao título quase toda essa largura
+   (os glifos têm menos de 12 px em alguns estados); a altura é conferida no navegador pelo TQ-6 */
+.quadro-tirar { position: absolute; right: 8px; top: 8px; z-index: 1; }
+.quadro-tirar > button { position: relative; display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; background: transparent; border-color: transparent; color: var(--color-muted); }
+.quadro-tirar > button:hover { color: var(--color-ink); border-color: var(--color-control-border); }
+.quadro-tirar > button:focus-visible { outline: 2px solid var(--color-strong); outline-offset: 0; }
+.quadro-tirar-vao { float: right; width: 18px; height: 19px; }
+.quadro-filtro-linha { padding-right: 24px; }
+.quadro-item[data-confirma] .quadro-cartao { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.quadro-confirma { display: grid; gap: 2px; min-height: 62px; padding: 6px 12px; border: 1px solid var(--color-control-border); border-top: 0; border-radius: 0 0 12px 12px; background: var(--color-canvas); font-size: 12px; line-height: 16px; color: var(--color-body); animation: quadro-acende 120ms ease-out; }
+.quadro-confirma p { margin: 0; }
+.quadro-confirma-pergunta { font-weight: 600; color: var(--color-ink); }
+.quadro-confirma-botoes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 8px; }
+.quadro-confirma button { min-height: 28px; font-size: 12px; }
+.quadro-confirma button[aria-disabled="true"] { color: var(--color-muted); cursor: default; }
+.quadro-revisao { display: flex; align-items: center; min-height: 24px; font-size: 12px; line-height: 16px; color: var(--color-muted); font-variant-numeric: tabular-nums; }
+/* abaixo de 1200 px ou sem mouse, o alvo é de 44 px sem mudar o desenho */
+@media (max-width: 1199px), (hover: none) {
+  .quadro-tirar > button::after { content: ""; position: absolute; inset: -9px; }
+}
+
+/* com mouse, o botão só aparece no cartão apontado ou com o foco nele, no lugar de "há X min" */
+@media (min-width: 901px) and (hover: hover) and (pointer: fine) {
+  .quadro-posicao { opacity: 0; }
+  .quadro-item:hover .quadro-posicao, .quadro-posicao:focus-within { opacity: 1; }
+  .quadro-item:hover .quadro-desde, .quadro-item:has(.quadro-posicao:focus-within) .quadro-desde { visibility: hidden; }
+}
+/* sem mouse o botão fica sempre à vista: a linha do rodapé guarda o lugar dele */
+@media (min-width: 901px) and (hover: none) {
+  .quadro-meta { padding-right: 28px; }
+}
+/* até 900 px: o botão tem 44 px e fica ao lado do cartão */
+@media (max-width: 900px) {
+  .quadro-item:not([data-arrastando]) { display: flex; gap: 4px; }
+  .quadro-item > .quadro-cartao { flex: 1; }
+  .quadro-posicao { position: relative; right: auto; bottom: auto; align-self: flex-start; }
+  .quadro-posicao > button, .quadro-selo button, .quadro-menu button, .quadro-falha button { min-width: 44px; min-height: 44px; }
+  .quadro-selo button:where(:not(.quadro-ordem)) { margin: 0; }
+  /* o botão de tirar tem 44 px, no canto do cartão: 48 px são a coluna do botão de posição e o vão */
+  .quadro-tirar { top: 0; right: 48px; }
+  .quadro-tirar > button { width: 44px; height: 44px; }
+  .quadro-tirar > button::after { content: none; }
+  .quadro-tirar-vao { width: 32px; height: 36px; }
+  .quadro-item[data-confirma]:not([data-arrastando]) { display: block; }
+  .quadro-confirma button, .quadro-revisao { min-width: 44px; min-height: 44px; }
+}
+
+/* o link entre os dois quadros (tarefa 333): fora do link do cartão */
+.quadro-link { display: flex; align-items: center; width: max-content; max-width: 100%; min-height: 24px; font-size: 12px; line-height: 16px; white-space: nowrap; color: var(--color-ink); text-decoration: underline; text-underline-offset: 3px; }
+.quadro-link:focus-visible { outline: 2px solid var(--color-strong); outline-offset: 0; }
+/* a sigla só na largura do texto: o resto da linha é do link */
+.quadro-cartao > .sigla { align-self: flex-start; }
+/* abaixo do cartão, o botão de posição (no canto do item) sobe a altura do link */
+@media (min-width: 901px) { .quadro-item:has(> .quadro-link) .quadro-posicao { bottom: 29px; } }
+/* no Dashboard, a 1200 px ou mais, ele vai na linha da sigla (entre a sigla e o botão de tirar), sem criar linha */
+@media (min-width: 1200px) {
+  .quadro-item:not(:has(.quadro-filtro-linha)) > .quadro-link[data-na-sigla] { position: absolute; top: 5px; right: 40px; z-index: 1; height: 24px; }
+  .quadro-item:not(:has(.quadro-filtro-linha)):has(> .quadro-link[data-na-sigla]) .quadro-posicao { bottom: 5px; }
+}
+@media (max-width: 900px) {
+  .quadro-link { min-height: 44px; }
+  /* só onde há o link (o Backlog também usa .quadro-item); `order` o põe na linha de baixo, sem descer o botão de posição */
+  .quadro-item:has(> .quadro-link):not([data-arrastando]) { flex-wrap: wrap; }
+  .quadro-item > .quadro-link { flex-basis: 100%; order: 1; }
+}
+
+/* tarefa 339, celular. Só o quadro das cinco colunas: o da Agile (.qe) não muda, e a lista do Backlog não tem .quadro-coluna */
+@media (max-width: 640px) {
+  /* uma coluna por tela: o vão é o recuo da faixa, e a vizinha fica fora da tela */
+  .quadro:not(.qe) .quadro-grade { gap: 16px; }
+  .quadro:not(.qe) .quadro-grade > * { flex-basis: 100%; }
+  .quadro:not(.qe) .quadro-grade::after { content: none; }
+
+  /* o Vigia tem a sua linha, depois do título e dos controles */
+  .quadro:not(.qe) .quadro-cab .vigia { order: 1; flex: 0 0 100%; min-width: 0; height: 44px; margin-bottom: 4px; }
+
+  /* cabeçalho em linhas: nome, número e setinha; resumo; filtro */
+  .quadro:not(.qe) .quadro-coluna:not([data-vazia]) .quadro-coluna-cab { grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; column-gap: 8px; }
+  .quadro:not(.qe) .quadro-coluna-cab > h3 { grid-area: 1 / 1; }
+  .quadro:not(.qe) .quadro-coluna-cab > .quadro-total { grid-area: 1 / 2; }
+  .quadro:not(.qe) .quadro-coluna-cab > .quadro-mais { grid-area: 1 / 4; align-self: center; }
+  .quadro:not(.qe) .quadro-coluna-cab > .quadro-resumo { grid-area: 2 / 1 / auto / -1; }
+  .quadro:not(.qe) .quadro-coluna-cab > .quadro-filtro { grid-area: 3 / 1 / auto / 4; justify-self: stretch; height: 44px; }
+  .quadro:not(.qe) .quadro-coluna-cab > .quadro-selo { grid-area: 3 / 4; align-self: center; }
+  .quadro:not(.qe) .quadro-coluna-cab .quadro-filtro input { width: 100%; margin: 0; }
+
+  /* cartão na largura toda; o botão de posição fica a 8 px da borda, numa coluna que o pé do cartão deixa livre (48 px) */
+  .quadro:not(.qe) .quadro-coluna .quadro-item { display: block; }
+  .quadro:not(.qe) .quadro-coluna .quadro-posicao { position: absolute; right: 9px; bottom: 9px; }
+  .quadro:not(.qe) .quadro-coluna .quadro-posicao > button { border: 0; background: transparent; }
+  .quadro:not(.qe) .quadro-coluna .quadro-item:has(> :is([data-estado="falhou"], [data-estado="sem-sinal"])) > .quadro-posicao { right: 10px; bottom: 10px; }
+  .quadro:not(.qe) .quadro-coluna .quadro-tirar { right: 0; }
+  /* claro: cartão branco. --creme é o do desenho do Designer; o tema não tem token para ele */
+  .quadro:not(.qe) .quadro-coluna .quadro-cartao { --creme: #fff4e6; --fundo: light-dark(var(--color-subtle), var(--color-canvas)); padding: 9px 12px 10px 30px; }
+  .quadro:not(.qe) .quadro-coluna .quadro-confirma { background: light-dark(var(--color-subtle), var(--color-canvas)); }
+  .quadro:not(.qe) .quadro-coluna .quadro-cartao[data-espera] { padding-left: 28px; background: light-dark(var(--creme), color-mix(in srgb, var(--espera) 12%, var(--color-canvas))); }
+  /* o ícone em coluna fixa, a 6 px do título; a borda de 4 px de quem espera tira 2 px do recuo */
+  .quadro:not(.qe) .quadro-coluna .quadro-icone { left: 12px; }
+  .quadro:not(.qe) .quadro-coluna .quadro-cartao[data-espera] .quadro-icone { left: 10px; }
+  .quadro:not(.qe) .quadro-coluna .quadro-meta { align-content: flex-end; min-height: 42px; padding-right: 48px; }
+  .quadro:not(.qe) .quadro-coluna .quadro-meta > .quadro-desde { flex-basis: 100%; margin-left: 0; }
+}
+@media (min-width: 901px) {
+  .quadro-coluna-cab > .quadro-selo { grid-column: 2 / -1; grid-row: 2; }
+  .quadro-coluna-cab .quadro-selo:has(.quadro-selo-volta) .quadro-selo-volta { left: auto; right: 100%; top: 50%; transform: translateY(-50%); margin-right: 4px; white-space: nowrap; padding: 2px 2px; gap: 1px; }
+}
+@media (max-width: 900px) {
+  .quadro-coluna-cab:has(.quadro-selo-volta) > .quadro-selo { grid-area: 4 / 1 / auto / -1; justify-self: stretch; }
+  .quadro-selo .quadro-selo-volta { position: static; width: max-content; max-width: 100%; }
+}

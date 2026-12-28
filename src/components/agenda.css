@@ -1,0 +1,124 @@
+/* A agenda da sprint (tarefa 303), com o desenho da amostra aprovada: a grade é uma caixa só; a legenda e as notas vêm embaixo.
+   Só tokens do painel (claro e escuro vêm do tema). Todo seletor fica sob `.agenda`, para não vazar para outras telas. */
+
+/* as variáveis da amostra, ligadas aos tokens do painel */
+.agenda {
+  --sub: var(--color-subtle); --line: var(--color-border); --ink: var(--color-ink); --muted: var(--color-muted);
+  --canvas: var(--color-canvas); --grid: var(--color-border); --run: var(--run-a);
+  --plan: var(--criado); --review: var(--ok); --retro: var(--espera); --daily: var(--run-c); --refino: var(--semres);
+  /* a altura do corpo acompanha a janela: a grade inteira cabe em 1272 × 649 com a legenda e o rodapé */
+  --corpo: clamp(220px, calc(100dvh - 430px), 444px);
+  display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0;
+  color: var(--ink); font-size: 13px; line-height: 18px;
+}
+.agenda button { height: 32px; padding: 0 12px; border: 1px solid var(--color-control-border); border-radius: 8px; background: var(--color-subtle); color: var(--color-ink); font: inherit; font-size: 13px; line-height: 16px; font-weight: 600; }
+.agenda :focus-visible { outline: 2px solid var(--color-ink); outline-offset: -2px; }
+
+/* a barra da sprint (tarefa 302) no topo da visão Agenda: fora do resumo, ela se organiza sozinha */
+.agenda-topo { display: flex; margin-bottom: 8px; min-width: 0; }
+.agenda-topo > .sprint-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; min-width: 0; }
+
+/* a cor de cada tipo: a borda e o tom do cartão, e a amostra da legenda */
+.agenda [data-tipo="Planning"] { --c: var(--plan); }
+.agenda [data-tipo="Daily"] { --c: var(--daily); }
+.agenda [data-tipo="Review"] { --c: var(--review); }
+.agenda [data-tipo="Retrospectiva"] { --c: var(--retro); }
+.agenda [data-tipo="Refinamento"] { --c: var(--refino); }
+
+/* a legenda e as notas, abaixo da grade */
+.agenda-legenda { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 0; list-style: none; font-size: 12px; line-height: 16px; color: var(--muted); }
+.agenda-legenda li { display: inline-flex; align-items: center; }
+.agenda-amostra { display: inline-block; width: 10px; height: 10px; margin-right: 5px; border-radius: 3px; background: var(--c, var(--muted)); }
+.agenda-amostra-feriado { background: repeating-linear-gradient(-45deg, var(--sub) 0 3px, var(--canvas) 3px 6px); }
+.agenda-nota { margin: 0; font-size: 12px; line-height: 16px; color: var(--muted); }
+.agenda-aviso { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 18px; margin: 0; color: var(--ink); }
+.agenda-aviso button { height: 28px; }
+
+/* a grade: uma caixa, dez colunas em dois blocos de cinco, e o eixo das horas à esquerda */
+.agenda-grade { display: grid; grid-template-columns: 44px repeat(5, minmax(0, 1fr)) 8px repeat(5, minmax(0, 1fr)); grid-template-rows: 36px minmax(0, 1fr); min-width: 0; background: var(--sub); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+/* uma semana só (Sprint de uma semana): cinco colunas, sem o vão do meio */
+.agenda-grade[data-semanas="1"] { grid-template-columns: 44px repeat(5, minmax(0, 1fr)); }
+.agenda-grade[data-semanas="1"] .meio { display: none; }
+
+.agenda .horas { grid-column: 1; grid-row: 2; position: relative; font-size: 12px; line-height: 16px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.agenda .horas span { position: absolute; right: 6px; transform: translateY(-50%); white-space: nowrap; }
+.agenda .horas span:first-child { transform: none; }
+.agenda .horas span:last-child { transform: translateY(-100%); }
+
+.agenda .meio { grid-row: 1 / 3; background: var(--canvas); }
+
+.agenda .dia-cab { grid-row: 1; padding-top: 2px; border-bottom: 1px solid var(--line); text-align: center; font-size: 12px; line-height: 16px; white-space: nowrap; overflow: hidden; color: var(--muted); font-variant-numeric: tabular-nums; }
+.agenda .dia-cab b { color: var(--ink); font-size: 13px; }
+.agenda .dia-cab .dia-data { display: block; min-height: 16px; }
+.agenda .dia-cab.hoje { box-shadow: inset 0 3px 0 var(--run); }
+.agenda .dia-cab.hoje b { background: var(--ink); color: var(--canvas); border-radius: 999px; padding: 0 7px; }
+
+.agenda .dia-corpo { grid-row: 2; position: relative; height: var(--corpo); min-width: 0; border-left: 1px solid var(--grid); background: repeating-linear-gradient(to bottom, transparent 0 calc(100% / 9 - 1px), var(--grid) calc(100% / 9 - 1px) calc(100% / 9)); }
+.agenda .dia-corpo[data-feriado="true"] { background: repeating-linear-gradient(45deg, transparent 0 7px, var(--grid) 7px 9px); }
+
+/* o cartão: a borda nos quatro lados, a da esquerda na cor do tipo; cresce com o texto, nunca corta */
+.agenda .ev { display: block; box-sizing: border-box; height: auto; min-height: 20px; margin: 0; padding: 0 4px 0 7px; border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); border-left: 4px solid var(--c); border-radius: 6px; background: color-mix(in srgb, var(--c) 14%, var(--sub)); color: var(--ink); font: inherit; font-size: 12px; line-height: 16px; text-align: left; overflow: hidden; overflow-wrap: anywhere; user-select: none; }
+.agenda .ev b { display: block; font-weight: 600; }
+.agenda .ev small { display: block; font-size: 12px; line-height: 16px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.agenda-grade .ev { position: absolute; left: 3px; right: 3px; cursor: grab; }
+/* o cartão de uma linha ("09:30 Daily"): 16 px de caixa, sem respiro vertical e sem quebra de linha */
+.agenda-grade .ev.ev-linha { padding-block: 0; line-height: 14px; white-space: nowrap; }
+/* o cartão em arraste: um pouco transparente e por cima dos outros, para o ponteiro e a coluna ficarem visíveis */
+.agenda .ev.arrastando { opacity: 0.85; z-index: 2; cursor: grabbing; box-shadow: 0 4px 12px color-mix(in srgb, var(--ink) 25%, transparent); }
+/* a sugestão: borda tracejada e fundo transparente, para não parecer cartão firme; aceita, fica sólida */
+.agenda .ev-sugestao { cursor: pointer; border: 1px dashed var(--c); border-left: 4px dashed var(--c); background: transparent; }
+.agenda .ev-sugestao[data-aceito="true"] { border-style: solid; border-left-style: solid; background: color-mix(in srgb, var(--c) 14%, var(--sub)); }
+
+/* a lista do celular (até 900 px): um bloco por dia, sem posição absoluta */
+.agenda-lista { display: none; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.agenda-lista-dia { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; background: var(--sub); border: 1px solid var(--line); border-radius: 12px; }
+.agenda-lista .dia-cab { border: 0; padding: 0; text-align: left; font-size: 13px; line-height: 18px; color: var(--ink); white-space: normal; overflow: visible; }
+.agenda-lista ul { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.agenda-lista .ev { width: 100%; position: static; min-height: 44px; padding: 4px 8px; font-size: 13px; }
+
+.agenda-carregando { height: calc(var(--corpo) + 38px); border-radius: 14px; background: var(--sub); border: 1px solid var(--line); }
+.agenda-erro { gap: 8px; align-items: flex-start; }
+.agenda-erro p { margin: 0; }
+
+/* a gaveta: uma caixa de 460 px à direita, de altura da janela (no celular, a tela inteira); o que não cabe rola dentro dela */
+.agenda-gaveta { inset: 0 0 0 auto; margin: 0; box-sizing: border-box; width: min(460px, 100vw); max-width: 100vw; height: 100dvh; max-height: 100dvh; overflow-y: auto; padding: 16px; border: 0; border-left: 1px solid var(--color-border); border-radius: 0; background: var(--color-subtle); color: var(--color-ink); }
+.agenda-gaveta::backdrop { background: color-mix(in srgb, var(--color-ink) 20%, transparent); }
+.agenda-gaveta h2 { margin: 0 0 8px; font-size: 16px; line-height: 22px; font-weight: 600; }
+.agenda-gaveta p { margin: 0 0 8px; font-size: 14px; line-height: 20px; }
+.agenda-gaveta form { display: flex; flex-direction: column; gap: 10px; }
+.agenda-gaveta .gaveta-campos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.agenda-gaveta .gaveta-campo { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 12px; line-height: 16px; color: var(--color-muted); }
+.agenda-gaveta .gaveta-largo { grid-column: 1 / -1; }
+.agenda-gaveta input, .agenda-gaveta select, .agenda-gaveta textarea { box-sizing: border-box; width: 100%; min-width: 0; margin: 0; padding: 6px 8px; border: 1px solid var(--color-control-border); border-radius: 6px; background: var(--color-canvas); color: var(--color-ink); font: inherit; font-size: 13px; line-height: 18px; }
+.agenda-gaveta textarea { min-height: 170px; resize: vertical; }
+.agenda-gaveta .agenda-razao { color: var(--color-muted); }
+/* a caixa do convite; --contorno e --fraco vêm de `.agile` (agile.css) */
+.agenda-gaveta .gaveta-convite { display: grid; gap: 6px; padding: 12px; border: 1px solid var(--contorno); border-radius: 8px; }
+.agenda-gaveta .gaveta-convite button { justify-self: start; display: inline-flex; align-items: center; gap: 8px; }
+.agenda-gaveta .gaveta-convite p { margin: 0; font-size: 12px; line-height: 16px; color: var(--fraco); }
+.gaveta-convite [role="status"]:not(:empty) { display: flex; align-items: flex-start; gap: 6px; padding: 8px 10px; border: 1px solid var(--ok-t); border-radius: 8px; color: var(--color-ink); font-size: 13px; line-height: 18px; }
+.gaveta-convite [role="status"] svg { color: var(--ok-t); margin-top: 1px; }
+.agenda-acoes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+.agenda-principal { background: var(--color-ink) !important; color: var(--color-canvas) !important; border-color: var(--color-ink) !important; }
+
+/* entre 901 e 1150 px (coluna de ~88 px): fonte de 10.5 px, cartão colado nas bordas, cabeçalho sem recuo; a grade encolhe para a página caber em 662 px */
+@media (min-width: 901px) and (max-width: 1150px) {
+  .agenda { --corpo: clamp(176px, calc(100dvh - 476px), 444px); }
+  .agenda-grade .ev { left: 1px; right: 1px; }
+  .agenda .ev { font-size: 10.5px; padding-inline: 2px; overflow-wrap: normal; }
+  /* "Retrospectiva" inteira no cartão de ~88 px */
+  .agenda-grade .ev { left: 0; right: 0; padding-inline: 1px; border-left-width: 3px; }
+  .agenda .ev b { font-size: 10px; letter-spacing: -0.2px; }
+  .agenda .ev small { font-size: 10.5px; }
+  .agenda .dia-cab { font-size: 10.5px; padding-inline: 0; overflow-wrap: normal; }
+  .agenda .dia-cab b { font-size: 10.5px; }
+}
+
+/* abaixo de 900 px: a lista no lugar da grade, os botões com 44 px de alvo, e a gaveta com os campos empilhados */
+@media (max-width: 900px) {
+  .agenda-grade { display: none; }
+  .agenda-lista { display: flex; }
+  .agenda button, .agenda .ev-sugestao { min-height: 44px; }
+  .agenda-gaveta .gaveta-campos { grid-template-columns: minmax(0, 1fr); }
+  .agenda-gaveta input, .agenda-gaveta select { min-height: 44px; }
+}

@@ -1,0 +1,6 @@
+src/components/Graph.tsx
+src/components/Balao.tsx
+src/app/tarefas/[numero]/page.tsx
+src/lib/titulo.ts
+src/lib/foto.ts
+src/components/TempoDaArquitetura.tsx

@@ -1,0 +1,69 @@
+/* Caminho (F26): a faixa abaixo da barra do topo, e as abas que levam o recorte junto */
+
+/* o caminho mora dentro da faixa (factory-no-topo.css) e ocupa o que sobra dela */
+.caminho { display: flex; align-items: center; flex: 1 1 0; min-width: 0; height: 100%; padding-left: 12px; font-size: 13px; }
+/* com o caminho, a coluna da execução aberta ganha altura */
+.faixa:has(.caminho) ~ .shell .zona-lista .run-filtros { padding-block: 12px; }
+
+/* os passos e, na página do trace, a data embaixo: as duas linhas cabem nos 40 px da faixa */
+.caminho-corpo { display: flex; flex-direction: column; justify-content: center; flex: 1 1 auto; min-width: 0; line-height: 18px; }
+.caminho-quando { overflow: hidden; color: var(--color-muted); font-size: 12px; line-height: 16px; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.caminho-passos { display: flex; align-items: center; min-width: 0; margin: 0; padding: 0; list-style: none; }
+.caminho-passos li { display: flex; align-items: center; gap: 6px; flex: 0 1 auto; min-width: 0; white-space: nowrap; }
+/* o "›" entre dois passos é do CSS, fora do texto */
+.caminho-passos li + li::before { content: "›"; flex: none; padding: 0 6px; color: var(--color-muted); }
+.caminho-tipo { flex: none; color: var(--color-muted); }
+/* o nome inteiro vai no title; o passo que cede espaço mostra reticências */
+.caminho a,
+.caminho [aria-current="page"],
+.caminho-sem { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.caminho a { max-width: 22ch; color: var(--color-body); text-decoration: none; }
+.caminho a:hover { text-decoration: underline; }
+.caminho [aria-current="page"] { color: var(--color-ink); font-weight: 600; }
+.caminho-sem { color: var(--color-muted); }
+.caminho a:focus-visible,
+.caminho button:focus-visible { outline: 2px solid var(--color-strong); outline-offset: 2px; }
+
+/* a linha do celular só aparece até 600 px */
+.caminho-celular { display: none; }
+
+@media (max-width: 600px) {
+  /* no celular a faixa não tem largura para a data: ela segue em "Mais detalhes" */
+  .caminho-corpo { display: contents; }
+  .caminho-quando { display: none; }
+  .caminho { flex: none; max-width: none; height: 44px; margin-left: auto; padding-left: 0; }
+  .caminho-celular { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px; }
+  .caminho-celular a,
+  .caminho-celular .caminho-sem { display: inline-flex; align-items: center; flex: 0 1 auto; min-width: 0; min-height: 44px; max-width: none; }
+  .caminho-celular button { flex: none; min-width: 44px; min-height: 44px; }
+  /* a lista só aparece aberta pelo botão, por cima do conteúdo; um passo por linha, de 44 px */
+  .caminho-passos { display: none; position: absolute; z-index: 20; top: 100%; left: 0; right: 0; flex-direction: column; align-items: stretch; max-height: calc(100dvh - 120px); overflow-y: auto; padding: 0 8px; background: var(--color-subtle); border: 1px solid var(--color-border); }
+  .caminho[data-aberto="true"] .caminho-passos { display: flex; }
+  .caminho-passos li { flex: none; min-height: 44px; white-space: normal; overflow-wrap: anywhere; }
+  .caminho-passos li + li::before { content: none; }
+  .caminho-passos a,
+  .caminho-passos [aria-current="page"],
+  .caminho-passos .caminho-sem { display: inline-flex; align-items: center; min-height: 44px; max-width: none; overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+}
+
+/* a pílula do recorte usa a classe da casca (.filtro-tarefa-pilula): o nome cede com reticências até 48ch; o title guarda o texto inteiro */
+.recorte-nome { min-width: 0; max-width: 48ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* o × é um link: 32 px de alvo (44 px até 600 px de largura); o foco fica dentro da pílula, que corta o que sai dela */
+.filtro-tarefa-pilula a { display: inline-flex; align-items: center; justify-content: center; flex: none; min-width: 32px; min-height: 32px; color: inherit; text-decoration: none; }
+.filtro-tarefa-pilula a:focus-visible { outline: 2px solid var(--color-strong); outline-offset: -2px; }
+@media (max-width: 600px) {
+  .filtro-tarefa-pilula a { min-width: 44px; min-height: 44px; }
+}
+
+/* as abas recortadas: número depois do nome (12 px, cor fraca); a que não é a atual ganha um ponto */
+.aba-n { margin-left: 4px; font-size: 12px; color: var(--color-muted); font-variant-numeric: tabular-nums; }
+header.top nav a .aba-n { font-weight: 400; }
+/* a aba atual não tem o ponto, mas guarda o lugar dele: trocar de aba no mesmo recorte não empurra as outras */
+@media (min-width: 1200px) {
+  header.top nav a[aria-current="page"]:has(.aba-n)::before { content: ""; flex: none; width: 6px; height: 6px; margin-right: 6px; visibility: hidden; }
+}
+header.top nav a.aba-recortada::before { content: ""; flex: none; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: var(--ocioso); }
+/* até 1200 px a aba recortada perde o ponto: o número já a marca */
+@media (max-width: 1199px) {
+  header.top nav a.aba-recortada::before { content: none; }
+}
