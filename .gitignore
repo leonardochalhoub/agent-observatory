@@ -12,3 +12,7 @@ test-results/
 playwright-report/
 # plugin AgentSpec recria a pasta a cada sessão; fora do diff julgado (lições 5 e 10)
 .claude/agents/
+
+# bytecode do Python (traz o caminho da máquina)
+__pycache__/
+*.pyc

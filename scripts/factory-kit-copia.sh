@@ -35,6 +35,9 @@ for linha in open(sys.argv[1], encoding="utf-8"):
         print(json.dumps(e, ensure_ascii=False))
 PY
 
+# a .agents deriva do Converge: leva a licença dele
+cp "$C/LICENSE" "$TMP/.agents/LICENSE"
+
 # o .gitignore do repositório esconde data/; esta pasta do Converge entra
 printf '\n!apps/cockpit/src/data/\n' > "$TMP/.cvg-ignore"
 # Converge: árvore versionada inteira, menos imagem acima de 200 KB
@@ -63,9 +66,9 @@ grep -qE '^import .*\bos\b' "$TMP/bin/sem_worker_daemon.py" || sed -i '0,/^impor
 sed -i 's#\("_fonte": "https://[^,]*, conferido em [0-9-]*\)[^"]*"#\1"#' "$TMP/bin/precos.json"
 
 # E-mail e pasta pessoal de autor de terceiro, e segredo de mentira dos testes, viram exemplo (a varredura do repo público acusa). LICENSE fica intacta.
-grep -rIlZE --exclude=LICENSE 'owshq\.com|you@org\.com|SEGREDO123|sk-abcdefghij|/Users/luanmorenomaciel' "$TMP" | xargs -0r sed -i -E \
+grep -rIlZE --exclude=LICENSE 'owshq\.com|you@org\.com|SEGREDO123|sk-abcdefghij|github_pat_abcdefgh|/Users/[A-Za-z0-9._-]+' "$TMP" | xargs -0r sed -i -E \
   -e 's/[A-Za-z0-9._-]+@(owshq|org)\.com/pessoa@example.com/g' -e 's/SEGREDO123/exemploSEGREDO123/g' \
-  -e 's/sk-abcdefghij/sk-exemploabcdefghij/g' -e 's#/Users/luanmorenomaciel#/Users/exemplo#g'
+  -e 's/sk-abcdefghij/sk-exemploabcdefghij/g' -e 's/github_pat_abcdefgh/github_pat_exemplo_abcdefgh/g' -e 's#/Users/[A-Za-z0-9._-]+#/Users/exemplo#g'
 if grep -rIiF -f "$PADROES" "$TMP" --exclude=ORIGEM.md --exclude=LICENSE; then echo "padrão privado no kit: nada foi copiado" >&2; exit 1; fi
 cp -R --remove-destination "$TMP/." "$D/"
 echo "copiado: $(find "$TMP" -type f | wc -l) arquivos em $D"
