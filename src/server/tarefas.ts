@@ -6,7 +6,7 @@ import type { OrcaItem, OrcaState } from "./adapters/orca";
 import { agoraDasTarefas, lerPassos, type Agora } from "./agora";
 import type { Db } from "./db";
 import { descendentesPorSpawn, estadosDe } from "./estados";
-import { alcance, clock, comparacaoTempo, idDoDespacho, metricOfRuns, perguntasDasExecucoes, primeiroPedido, tituloDoDespacho, trechosDasExecucoes, vidasDasExecucoes, type FiltroComparacaoTempo, type Metric } from "./metrics";
+import { alcance, clock, idDoDespacho, metricOfRuns, perguntasDasExecucoes, primeiroPedido, tituloDoDespacho, trechosDasExecucoes, vidasDasExecucoes, type FiltroComparacaoTempo, type Metric } from "./metrics";
 import { lePainel } from "./painel-arquivo";
 import type { QuemEsta } from "./quem-esta";
 import { FECHADOS, voltas } from "./volta";
@@ -407,7 +407,7 @@ export interface Arquitetura {
 }
 
 /** Um bloco por despacho (ordem de início), o total da tarefa e o passo em que a folha está; número desconhecido, `null`. */
-export function tarefaArquitetura(db: Db, numero: number, filtroTempo: FiltroComparacaoTempo = { periodo: "6meses", factory: null }): Arquitetura | null {
+export function tarefaArquitetura(db: Db, numero: number, _filtroTempo?: FiltroComparacaoTempo): Arquitetura | null {
   const base = tarefasDoOrca(db).find((t) => t.numero === numero);
   if (!base) return null;
   const agora = agoraDasTarefas(db, lerPassos().passos).get(numero) ?? null;
@@ -417,8 +417,6 @@ export function tarefaArquitetura(db: Db, numero: number, filtroTempo: FiltroCom
   const descendentes = descendentesPorSpawn(db, supervisores);
   const papel = new Map(supervisores.map((s): [number, Papel] => [s, papelDaPosicao({ juiz: false, executor: false, raiz: true, comFilhos: (descendentes.get(s) ?? []).length > 1, pai: null })]));
   const estados = estadosDe(db, supervisores, { agora: clock(), papel, descendentes });
-  // a comparação depende só da tarefa e do filtro: uma vez por resposta, dividida por todos os despachos dela
-  const comparacao = base.despachos.length ? comparacaoTempo(db, numero, filtroTempo) : null;
   const despachos = base.despachos.map((d): DespachoArquitetura => {
     const total = metricOfRuns(db, d.execucoes);
     const supervisor = d.execucoes[0] ?? null;
@@ -431,7 +429,7 @@ export function tarefaArquitetura(db: Db, numero: number, filtroTempo: FiltroCom
       estadoAgente: supervisor === null ? null : (estados.get(supervisor) ?? null),
       // A janela do despacho mede o recado do Orca; as sessões podem ter começado antes.
       // O resumo temporal deve ter o mesmo escopo da árvore, sem cortar trabalho prévio.
-      tempo: { ...tempoDoGrupo(trechosDasExecucoes(db, d.execucoes), { inicio: null, fim: null }, vidasDasExecucoes(db, d.execucoes, clock()), perguntasDasExecucoes(db, d.execucoes)), comparacao },
+      tempo: tempoDoGrupo(trechosDasExecucoes(db, d.execucoes), { inicio: null, fim: null }, vidasDasExecucoes(db, d.execucoes, clock()), perguntasDasExecucoes(db, d.execucoes)),
     };
   });
   // a mesma soma de `tarefasComTotais`: cada sessão uma vez, mesmo que dois despachos a alcancem
