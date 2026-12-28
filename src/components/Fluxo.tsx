@@ -63,6 +63,8 @@ interface Ficha {
   icone: keyof typeof ICONES;
   nome: Chave;
   sub: Chave;
+  // o texto da ficha no giro completo, em que não há aprovação humana; sem ele, vale o da pergunta
+  subGiro?: Chave;
   unidade?: [Chave, Chave];
 }
 
@@ -70,13 +72,13 @@ interface Ficha {
 const FICHAS: Ficha[] = [
   { id: "pedido", cor: "humano", x0: 247, x1: 391, y: 13, cheia: true, icone: "pessoa", nome: "Pedido", sub: "o quê e por quê", unidade: ["planejada", "planejadas"] },
   { id: "spec", cor: "agente", x0: 351, x1: 509, y: 116, icone: "folha", nome: "Spec", sub: "rascunha e pergunta", unidade: ["spec em análise", "specs em análise"] },
-  { id: "aprova", cor: "humano", x0: 479, x1: 640, y: 13, icone: "visto", nome: "Aprova a spec", sub: "humano decide", unidade: ["esperando", "esperando"] },
+  { id: "aprova", cor: "humano", x0: 479, x1: 640, y: 13, icone: "visto", nome: "Aprova a spec", sub: "humano decide", subGiro: "automática neste giro", unidade: ["esperando", "esperando"] },
   { id: "plano", cor: "agente", x0: 630, x1: 748, y: 116, icone: "lista", nome: "Plano", sub: "em passos" },
   { id: "implementa", cor: "agente", x0: 770, x1: 920, y: 116, icone: "codigo", nome: "Implementa", sub: "com o acesso dado", unidade: ["tarefa no laço", "tarefas no laço"] },
   { id: "verifica", cor: "agente", x0: 941, x1: 1067, y: 116, icone: "visto", nome: "Verifica", sub: "ponta a ponta", unidade: ["conferindo", "conferindo"] },
   { id: "evidencia", cor: "gate", x0: 905, x1: 1103, y: 220, icone: "escudo", nome: "Evidência", sub: "testes · juiz · risco do PR", unidade: ["tarefa em teste", "tarefas em teste"] },
-  { id: "pr", cor: "humano", x0: 1120, x1: 1292, y: 13, icone: "pessoa", nome: "Pull request", sub: "decide com a evidência", unidade: ["entregando", "entregando"] },
-  { id: "release", cor: "gate", x0: 1139, x1: 1292, y: 324, cheia: true, icone: "foguete", nome: "Release", sub: "fim do cycle time", unidade: ["no período", "no período"] },
+  { id: "pr", cor: "humano", x0: 1120, x1: 1292, y: 13, icone: "pessoa", nome: "Pull request", sub: "decide com a evidência", subGiro: "simulado, aprovação automática", unidade: ["entregando", "entregando"] },
+  { id: "release", cor: "gate", x0: 1139, x1: 1292, y: 324, cheia: true, icone: "foguete", nome: "Release", sub: "fim do cycle time", subGiro: "simulado", unidade: ["no período", "no período"] },
 ];
 
 /** Um trecho: a cor, os pontos "x,y", tracejada (e sem seta), e a etapa de origem e a de destino (sem destino: vai para a roda). */
@@ -182,21 +184,21 @@ function Numero({ etapa, unidade }: { etapa: Etapa; unidade?: [Chave, Chave] }) 
   );
 }
 
-/** A marca do percurso na ficha: o número da passagem onde a pergunta passou (sem ✓, que lê como aprovação), "Pergunta aqui" no último marco, "sem registro" na etapa pulada. */
-function Marca({ estado, passagem }: { estado: EstadoNaEtapa; passagem: number }) {
+/** A marca do percurso na ficha: o número da passagem onde a pergunta (ou o giro) passou (sem ✓, que lê como aprovação), "Pergunta aqui" ("Giro aqui" no giro) no último marco, "sem registro" na etapa pulada. */
+function Marca({ estado, passagem, giro }: { estado: EstadoNaEtapa; passagem: number; giro: boolean }) {
   if (estado === "pulada") return <span className="fluxo-percurso-marca fluxo-sem">{t("pulada: sem registro")}</span>;
   return (
     <span className="fluxo-percurso-marca">
       <span className="fluxo-passagem" data-passagem={passagem}>
         {passagem}
       </span>
-      {estado === "aqui" && ` ${t("Pergunta aqui")}`}
+      {estado === "aqui" && ` ${t(giro ? "Giro aqui" : "Pergunta aqui")}`}
     </span>
   );
 }
 
 /** A lista de uma etapa, em partes de dez. No percurso, a hora em que a pergunta passou por ela; em "Só este teste", só isso. */
-function Lista({ id, nome, etapa, fechar, siglas, percurso }: { siglas: Chaves; id: IdEtapa; nome: string; etapa: Etapa; fechar: () => void; percurso?: { passo: PassoDaPergunta | null; soTeste: boolean } }) {
+function Lista({ id, nome, etapa, fechar, siglas, percurso }: { siglas: Chaves; id: IdEtapa; nome: string; etapa: Etapa; fechar: () => void; percurso?: { passo: PassoDaPergunta | null; soTeste: boolean; etapas: readonly string[]; giro: boolean } }) {
   const [quantos, setQuantos] = useState(PARTE);
   return (
     <>
@@ -207,8 +209,8 @@ function Lista({ id, nome, etapa, fechar, siglas, percurso }: { siglas: Chaves; 
         </button>
       </h3>
       {/* só as etapas com fonte no percurso dizem "sem registro"; as outras não têm como provar */}
-      {percurso && (percurso.passo || (ETAPAS_DO_PERCURSO as readonly string[]).includes(id)) && (
-        <p>{percurso.passo ? t("Passou às {hora}", { hora: horaDeSaoPaulo(percurso.passo.hora) }) : t("sem registro nesta pergunta")}</p>
+      {percurso && (percurso.passo || percurso.etapas.includes(id)) && (
+        <p>{percurso.passo ? t("Passou às {hora}", { hora: horaDeSaoPaulo(percurso.passo.hora) }) : t(percurso.giro ? "sem registro neste giro" : "sem registro nesta pergunta")}</p>
       )}
       {!percurso?.soTeste && (etapa.n === null ? (
         <p>{t(id === "spec" || id === "aprova" || id === "plano" ? "sem dado: o painel não tem fonte para esta etapa" : "sem dado: a fonte desta etapa não foi lida")}</p>
@@ -280,8 +282,11 @@ export function Fluxo({ factory, percurso }: { factory?: string; percurso?: Perc
   const linhas = [...LINHAS, ...comDesvio, ...(respondida ? [TRECHO_RESPOSTA] : [])];
   const ultimo = passos.at(-1);
   const destino = respondida ? PARADAS.find((p) => p.id === "resposta") : PARADAS.find((p) => p.id === ultimo?.etapa);
+  // com a ordem das etapas no percurso, é o giro: as nove etapas e os textos de giro
+  const ordemDasEtapas = percurso?.etapas ?? ETAPAS_DO_PERCURSO;
+  const doGiro = percurso?.etapas !== undefined;
   const estadoDe = (id: IdEtapa): EstadoNaEtapa | null => {
-    const estado = estadoNaEtapa(passos, id);
+    const estado = estadoNaEtapa(passos, id, ordemDasEtapas);
     return respondida && estado === "aqui" ? "passou" : estado; // com resposta, a última etapa marcada já passou
   };
   const { escolha } = usePeriodo();
@@ -446,9 +451,9 @@ export function Fluxo({ factory, percurso }: { factory?: string; percurso?: Perc
                     <Icone nome={f.icone} />
                     {t(f.nome)}
                   </strong>
-                  <span className="fluxo-sub">{t(f.sub)}</span>
+                  <span className="fluxo-sub">{t(doGiro && f.subGiro ? f.subGiro : f.sub)}</span>
                   {!soTeste && <Numero etapa={etapas[f.id]} unidade={f.unidade} />}
-                  {estado && <Marca estado={estado} passagem={passos.findIndex((p) => p.etapa === f.id) + 1} />}
+                  {estado && <Marca estado={estado} passagem={passos.findIndex((p) => p.etapa === f.id) + 1} giro={doGiro} />}
                 </button>
               );
             })}
@@ -490,11 +495,11 @@ export function Fluxo({ factory, percurso }: { factory?: string; percurso?: Perc
               />
             )}
             <span className="fluxo-portao" style={{ left: horizontal(490) }}>
-              {t("Gate humano 1")}
+              {t(doGiro ? "Gate 1 automático" : "Gate humano 1")}
             </span>
             {/* encostado à direita: o texto traduzido não passa da borda */}
             <span className="fluxo-portao" style={{ right: 0 }}>
-              {t("Gate humano 2")}
+              {t(doGiro ? "Gate 2 automático" : "Gate humano 2")}
             </span>
             <span className="fluxo-selo" style={{ left: horizontal(985), top: 294 }}>
               {t("risco: sem dado")}
@@ -568,7 +573,7 @@ export function Fluxo({ factory, percurso }: { factory?: string; percurso?: Perc
             etapa={etapas[aberta]}
             fechar={fechar}
             siglas={siglas}
-            percurso={percurso && { passo: passos.find((p) => p.etapa === aberta) ?? null, soTeste }}
+            percurso={percurso && { passo: passos.find((p) => p.etapa === aberta) ?? null, soTeste, etapas: ordemDasEtapas, giro: doGiro }}
           />
         )}
       </div>

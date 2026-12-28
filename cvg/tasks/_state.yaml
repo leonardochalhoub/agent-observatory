@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-28T00:20:35Z
-graph_revision_digest: sha256:726bb1edbafb8b9852a5aa1d216e2684e6ff1eeea69f08a6792b823b4fdeb020
+graph_revision_digest: sha256:8b3cd9d859010f09c4641fa6ce7a654ffdfb3b014181137b109d5eba46f090fd
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -3767,6 +3767,48 @@ tasks:
   effort: XS
   last_validated: 2026-12-28T00:20:35Z
   validator_version: 2
+- id: T-20261227-giro-esperando-427
+  path: cvg/tasks/T-20261227-giro-esperando-427.md
+  status: ready
+  effort: XS
+  last_validated: 2026-12-28T00:20:35Z
+  validator_version: 2
+- id: T-20261227-giro-mapa-427
+  path: cvg/tasks/T-20261227-giro-mapa-427.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-28T00:20:35Z
+  validator_version: 2
+- id: T-20261227-giro-servidor-427
+  path: cvg/tasks/T-20261227-giro-servidor-427.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-28T00:20:35Z
+  validator_version: 2
+- id: T-20261227-giro-tela-427
+  path: cvg/tasks/T-20261227-giro-tela-427.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-28T00:20:35Z
+  validator_version: 2
+- id: T-20261227-giro-tela2-427-c2
+  path: cvg/tasks/T-20261227-giro-tela2-427-c2.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-28T00:20:35Z
+  validator_version: 2
+- id: T-20261227-giro-tela2-427
+  path: cvg/tasks/T-20261227-giro-tela2-427.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-28T00:20:35Z
+  validator_version: 2
+- id: T-20261227-giro-visual-427
+  path: cvg/tasks/T-20261227-giro-visual-427.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-28T00:20:35Z
+  validator_version: 2
 - id: T-20261227-mapa-ajustes-425
   path: cvg/tasks/T-20261227-mapa-ajustes-425.md
   status: ready
@@ -4665,6 +4707,13 @@ ready_queue:
   - T-20261226-relatorios-csv-b
   - T-20261226-relatorios-csv
   - T-20261226-relatorios-papel
+  - T-20261227-giro-esperando-427
+  - T-20261227-giro-mapa-427
+  - T-20261227-giro-servidor-427
+  - T-20261227-giro-tela-427
+  - T-20261227-giro-tela2-427-c2
+  - T-20261227-giro-tela2-427
+  - T-20261227-giro-visual-427
   - T-20261227-mapa-ajustes-425
   - T-20261227-mapa-balao-425
   - T-20261227-mapa-brilho-425
@@ -4688,8 +4737,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 672
-  ready: 643
+  total: 679
+  ready: 650
   in_progress: 0
   blocked: 0
   done: 0
