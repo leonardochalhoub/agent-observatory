@@ -162,7 +162,7 @@ const rotuloPessoa = {
 const rotuloPessoaCurto = { pt: "Sua ordem", es: "Tu orden", en: "Your order" } as const;
 
 for (const cenario of cenariosOA1) {
-  test(`OA-1 ${cenario.idioma}/${cenario.tema}: aviso, ordem e cabeça em desktop e mobile`, async ({ page, start }) => {
+  test(`OA-LUGAR ${cenario.idioma}/${cenario.tema}: aviso, ordem e cabeça em desktop e mobile`, async ({ page, start }) => {
     const app = await start();
     const pedidos: Pedido[] = [];
     const cards = colunas();
@@ -250,9 +250,10 @@ for (const cenario of cenariosOA1) {
       await verificaTextoVisivel("ordem dos bots", selo, rotuloRoboCurto[cenario.idioma]);
       const caixaAviso = await aviso.boundingBox();
       const caixas = [
-        ["filtro", await filtro.boundingBox()],
-        ["título do primeiro cartão", await tituloPrimeiro.boundingBox()],
+        ["Filtrar", await filtro.boundingBox()],
+        ["primeiro título", await tituloPrimeiro.boundingBox()],
         ["contagem", await total.boundingBox()],
+        ["robô", await botaoRobo.boundingBox()],
       ] as const;
       expect(caixaAviso, "aviso tem caixa de layout").not.toBeNull();
       for (const [nome, caixa] of caixas) {
@@ -277,6 +278,8 @@ for (const cenario of cenariosOA1) {
       expect(caixaDoAviso.branco, `${tela.largura}: texto do aviso não quebra`).toBe("nowrap");
       expect(caixaDoAviso.quebra, `${tela.largura}: texto não quebra entre letras`).toBe("normal");
       if (tela.largura < 900) {
+        const caixaSelo = await selo.boundingBox();
+        expect(caixaAviso!.y).toBeGreaterThan(caixaSelo!.y);
         const toqueDesfazer = await desfazer.boundingBox();
         if (!toqueDesfazer) {
           problemasLayout.push("mobile: Desfazer sem caixa de toque");
@@ -290,6 +293,7 @@ for (const cenario of cenariosOA1) {
       } else {
         const caixaDoAviso = await aviso.boundingBox();
         expect(caixaDoAviso!.height, "aviso desktop em uma linha de no máximo 32 px").toBeLessThanOrEqual(32);
+        expect(caixaAviso!.y).toBeLessThan(caixas[0][1]!.y);
       }
       const caixaRobo = await botaoRobo.boundingBox();
       expect(caixaRobo).not.toBeNull();
