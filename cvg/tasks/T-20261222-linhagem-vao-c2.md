@@ -30,18 +30,11 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
 evidence_refs: []
 
 tests:
   paths:
     - tests/e2e/linhagem-setas.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
-signed_off_sig: (none)
 ---
 Papel: worker Inês | especialista-telas.
 
@@ -52,6 +45,12 @@ Papel: worker Inês | especialista-telas.
 - [pedido: "Sem ligação não tem seta"]
 - [pedido: "Fotos privadas com cópia do banco em 3 tabelas × 2 temas × 2 larguras antes da assinatura"]
 - [pedido: "Testes A-1/A-2/A-3 e LS-4 em tests/e2e/linhagem-setas.spec.ts (Davi escreve); eval_1 tipos/unidade até 2min, eval_2 build antes do flock para Playwright, PATH obs-f18a, saída com pipefail"]
+
+## Ciclo anterior
+A PR 720 integrou a folha anterior de linhagem. O teste automatizado ficou verde, mas a revisão visual encontrou falha: a seta não estava posicionada no vão entre cartões e a prova não cabia como esperado no cartão. Esta folha corrige esses pontos e exige conferência visual com cópia do banco antes da assinatura. A causa da reprovação de eval_1 foi o timeout de 120 s: com a máquina cheia, levou 132 s; eval_2 passou.
+- causa: eval_1 expirou em 120 s, pois levou 132 s sob carga; eval_2 passou.
+- correcao: aumentar somente o limite de eval_1 para 600 s.
+- skill: task-loop
 
 ## Goal
 Exibir somente relações comprovadas, com seta no vão próprio entre cartões e prova legível dentro do cartão, em desktop e celular.
