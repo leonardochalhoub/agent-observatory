@@ -31,9 +31,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-28T05:56:24Z
 evidence_refs: []
 
 tests:
@@ -43,6 +43,10 @@ signed_off: true
 signed_off_by: supervisor:Elisa
 signed_off_at: 2026-12-28T05:40:26Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:3cfcaea82d8becedc21eca72b560abdb261394c9af08ffae559c55afc7789259
+accepted_tier: 1
+accepted_attempt_id: 09c7cb05-947d-45c6-9367-f2e93bfe5ab7
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:3cfcaea82d8becedc21eca72b560abdb261394c9af08ffae559c55afc7789259
+acceptance_record_digest: sha256:1cf92d3cdae0458f1bc1ebd0bc33aeeb2fd1598d311bfd0f736ca281c976d043
 ---
 Papel: worker Contrato | task-architect.
 
