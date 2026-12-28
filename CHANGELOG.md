@@ -2,9 +2,13 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.18 — Revisão dos Mestres
+
+Versão atual. kit na Factory 2.11.4: a entrega só confere os clones da casa quando parte deles
+
 ## 0.7.17 — Revisão dos Mestres
 
-Versão atual. sequência do exemplo do kit ganha o ramo, o commit antes da entrega e a entrega
+sequência do exemplo do kit ganha o ramo, o commit antes da entrega e a entrega
 
 ## 0.7.16 — Revisão dos Mestres
 

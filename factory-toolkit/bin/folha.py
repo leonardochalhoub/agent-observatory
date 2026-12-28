@@ -1900,10 +1900,16 @@ def git_em(pasta, *args):
 
 
 def pastas_da_principal_em_uso():
-    """FABRICA_USO (pastas separadas por os.pathsep) quando existe; senão ~/fabrica-uso, ~/fabrica e a Factory deste folha.py."""
+    """FABRICA_USO (pastas separadas por os.pathsep) quando existe; senão a Factory deste folha.py, mais ~/fabrica-uso e
+    ~/fabrica só quando a execução parte de uma delas (direto ou pela cópia do laço, que guarda a origem em .origem)."""
     if os.environ.get("FABRICA_USO"):
         return [Path(p) for p in os.environ["FABRICA_USO"].split(os.pathsep) if p]
-    return [Path.home() / "fabrica-uso", Path.home() / "fabrica", PRINCIPAL]
+    try:
+        origem = Path((PRINCIPAL / ".origem").read_text().strip())
+    except OSError:
+        origem = PRINCIPAL
+    clones = [Path.home() / "fabrica-uso", Path.home() / "fabrica"]
+    return [*clones, PRINCIPAL] if origem.resolve() in {c.resolve() for c in clones} else [PRINCIPAL]
 
 
 def problemas_do_uso():
@@ -2569,6 +2575,8 @@ def copia_da_factory(destino):
     versao = versao_da_factory(raiz)
     for parte in (".agents", "agentes", "bin", "skills"):
         shutil.copytree(raiz / parte, destino / parte, symlinks=True, ignore=shutil.ignore_patterns("__pycache__"))
+    origem = raiz / ".origem"  # cópia de cópia mantém o primeiro clone
+    (destino / ".origem").write_text(origem.read_text() if origem.exists() else str(raiz))
     return destino, versao
 
 

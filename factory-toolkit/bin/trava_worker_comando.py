@@ -140,6 +140,14 @@ def spec_from_tokens(tokens: list[str], cwd: str | None = None) -> str | None:
     return None
 
 
+def spec_ilegivel(tokens: list[str], cwd: str | None = None) -> str:
+    """O conserto, quando há --spec-file que a trava não leu; "" se não é esse o caso."""
+    if option(tokens, "--spec") or not option(tokens, "--spec-file") or spec_from_tokens(tokens, cwd) is not None:
+        return ""
+    return (f"não consegui ler o --spec-file {option(tokens, '--spec-file')} (não existe, ou o caminho usa ~ ou variável): "
+            "grave o arquivo antes, em outro comando, e passe o caminho absoluto")
+
+
 def spec_role(spec: str | None) -> str | None:
     if not spec:
         return None
@@ -285,7 +293,8 @@ def bot_abre_worker(event: dict) -> str | None:
             continue
         fala = next((t.split("=", 1)[1].strip() for t in atual if t.startswith("EXCECAO_DO_DONO=")), "")
         if not (fala and registra_excecao(event, fala)):
-            return RECUSA_BOT
+            ilegivel = spec_ilegivel(atual, cwd)
+            return f"{RECUSA_BOT} Também {ilegivel}." if ilegivel else RECUSA_BOT
     return None
 
 
@@ -345,6 +354,9 @@ def checa(event: dict) -> str | None:
     for tokens in parts:
         if worker_start(tokens):
             if is_worker_target(tokens, event.get("target_registration"), event.get("cwd")):
+                ilegivel = spec_ilegivel(tokens, event.get("cwd"))
+                if ilegivel:
+                    return f"worker-start: {ilegivel}"
                 reason = check_worker_start(tokens, event.get("cwd"))
                 if reason:
                     if spec_role(spec_from_tokens(tokens, event.get("cwd"))) is None:

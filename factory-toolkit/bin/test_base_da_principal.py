@@ -1,13 +1,14 @@
 """F22 base-da-principal: todo projeto parte da Factory principal, sempre atualizada (dono, 22/12). O preflight recusa o que contraria isso."""
-import os, subprocess, sys, unittest
+import os, subprocess, sys, tempfile, unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_folha import BASE, BOM, LIMITES, Base
+import folha
 
 RAIZ = Path(__file__).resolve().parent.parent
 REGRAS = ".claude/rules/limites.md"
-
 
 class Projeto(Base):
     def pre(self):
@@ -123,7 +124,7 @@ class Atualizada(Projeto):
         self.recusa(f"{self.motor} sujo")
         self.assertTrue((self.motor / "x.txt").exists())
 
-    def test_sem_a_variavel_confere_os_dois_clones_da_casa(self):
+    def test_sem_a_variavel_fora_dos_clones_nao_confere_os_da_casa(self):
         self.publica()
         casa = Path(self.t.name, "casa")
         casa.mkdir()
@@ -131,9 +132,33 @@ class Atualizada(Projeto):
         del self.env["FABRICA_USO"]
         self.env["HOME"] = str(casa)
         r = self.pre()
-        self.assertIn(f"{casa}/fabrica fora do origin/main", r.stdout, r.stderr)
-        self.assertNotIn(f"{casa}/fabrica-uso fora", r.stdout)
+        self.assertNotIn(f"{casa}/fabrica", r.stdout, r.stderr)
 
+
+class PastasEmUso(unittest.TestCase):
+    """Sem FABRICA_USO: os clones da casa só entram quando a execução parte de um deles."""
+
+    def pastas(self, principal, casa):
+        with mock.patch.object(folha, "PRINCIPAL", principal), mock.patch.dict(os.environ, {"HOME": str(casa)}):
+            os.environ.pop("FABRICA_USO", None)
+            return folha.pastas_da_principal_em_uso()
+
+    def test_clones_copia_e_outra_pasta(self):
+        with tempfile.TemporaryDirectory() as d:
+            casa, fora = Path(d, "casa"), Path(d, "fora")
+            motor, uso = casa / "fabrica", casa / "fabrica-uso"
+            for p in (motor, uso, fora, Path(d, "copia")):
+                p.mkdir(parents=True)
+            for principal in (motor, uso):
+                self.assertEqual(self.pastas(principal, casa), [uso, motor, principal])
+            self.assertEqual(self.pastas(fora, casa), [fora])
+            Path(d, "copia", ".origem").write_text(str(motor))
+            self.assertEqual(self.pastas(Path(d, "copia"), casa), [uso, motor, Path(d, "copia")])
+
+    def test_copia_do_laco_guarda_a_origem(self):
+        with tempfile.TemporaryDirectory() as d:
+            copia, _ = folha.copia_da_factory(Path(d, "c"))
+            self.assertEqual((copia / ".origem").read_text(), str(Path(folha.__file__).resolve().parent.parent))
 
 if __name__ == "__main__":
     unittest.main()
