@@ -1,11 +1,13 @@
 // Bloco 3: o que saiu, a janela e as peças que os blocos seguintes repetem (citação, fonte, medido). O quadro é o do Dashboard, em page.tsx.
 import { dia, foraDe, mediana, type Conta, type ContasJson, type Factory, type Fonte, type Situacao,type Tarefa } from "@/lib/tokenomics";
 import { useIdioma } from "../Idioma";
-import { diaCurto, dolar, horasDePessoa, minutos, minutosDeHoras, numero, tk, type ChaveTk } from "../format";
+import { diaCurto, dolar, horasDePessoa, minutos, numero, tk, type ChaveTk } from "../format";
 import { chaveDaTarefa } from "./filtro";
 
 const finito = (v: number | null | undefined): v is number => typeof v === "number" && Number.isFinite(v);
 const usd = (v: number | null) => (finito(v) ? dolar(v) : tk("sem dado"));
+const medidoMin = (m: number | null | undefined) => (m === 0 ? tk("{n} min", { n: numero(0) }) : minutos(m));
+const semTempo = (x: Tarefa) => !finito(x.relogioMin) && !finito(x.horasAgente);
 const MOTIVO = { manutencao: "manutenção da Factory", "sem-factory": "sem factory registrada" } as const;
 const SITUACOES: readonly [Situacao, ChaveTk][] = [["planejada", "Planejada"], ["andamento", "Em andamento"], ["espera", "Em espera"], ["concluida", "Concluída"]];
 const nomeDa = (factories: readonly Factory[], id: string) => factories.find((f) => f.id === id)?.nome ?? id;
@@ -56,7 +58,7 @@ export function Medido({ x }: { x: Tarefa }) {
   const custo = finito(x.usd) && (
     <p>{tk("Custo em preço de tabela")} {tk("(medido)")}: <b>{usd(x.usd)}</b></p>
   );
-  if (!finito(x.relogioMin) && !finito(x.horasAgente))
+  if (semTempo(x))
     return (
       <>
         <p>{tk("Não há registro de tempo desta tarefa.")}</p>
@@ -64,8 +66,8 @@ export function Medido({ x }: { x: Tarefa }) {
       </>
     );
   const linhas: [ChaveTk, string | null][] = [
-    ["Relógio", finito(x.relogioMin) ? minutos(x.relogioMin) : null],
-    ["Tempo de agente", finito(x.horasAgente) ? minutosDeHoras(x.horasAgente) : null],
+    ["Relógio", finito(x.relogioMin) ? medidoMin(x.relogioMin) : null],
+    ["Tempo de agente", finito(x.horasAgente) ? medidoMin(x.horasAgente * 60) : null],
     ["Custo em preço de tabela", finito(x.usd) ? usd(x.usd) : null],
   ];
   return (
@@ -110,7 +112,7 @@ export function Citacao({ traducao, original, p }: { traducao: ChaveTk; original
 const faixaDePessoa = (h: Conta["H"]) =>
   h.every(finito) ? tk("de {a} a {b}", { a: horasDePessoa(Math.min(...(h as number[]))), b: horasDePessoa(Math.max(...(h as number[]))) }) : "";
 
-export function Saiu({ c, factories, abre }: { c: Conta; factories: readonly Factory[]; abre: (j: Janela) => void }) {
+export function Saiu({ c, factories, semFactoryForaDoFiltro, abre }: { c: Conta; factories: readonly Factory[]; semFactoryForaDoFiltro: boolean; abre: (j: Janela) => void }) {
   if (c.um && c.sem)
     return (
       <>
@@ -140,8 +142,10 @@ export function Saiu({ c, factories, abre }: { c: Conta; factories: readonly Fac
           <u>{tk("ver quais")}</u>
         </button>
         <button type="button" className="num med" data-num="tempo" onClick={() => abre({ tipo: "tempo" })}>
-          <b>{minutos(rel)}</b>
-          <span>{uma ? tk("de relógio nesta tarefa") : tk("de relógio na tarefa típica")} {tk("(medido)")}</span>
+          <b>{medidoMin(rel)}</b>
+          {c.um && semTempo(c.um)
+            ? <span>{tk("Não há registro de tempo desta tarefa.")}</span>
+            : <span>{uma ? tk("de relógio nesta tarefa") : tk("de relógio na tarefa típica")} {tk("(medido)")}</span>}
           <u>{tk("ver a conta")}</u>
         </button>
         {!c.sem && (
@@ -153,6 +157,7 @@ export function Saiu({ c, factories, abre }: { c: Conta; factories: readonly Fac
         )}
       </div>
       <ForaDaConta c={c} factories={factories} />
+      {semFactoryForaDoFiltro && <p className="col leg">{tk("Tarefas sem factory registrada ficam fora deste filtro.")}</p>}
     </>
   );
 }
@@ -179,7 +184,7 @@ export function ConteudoDaJanela({ j, c, dados, fontes, escolhida, abre, escolhe
           {c.base.map((x) => (
             <li key={chaveDaTarefa(x)}>
               <button type="button" onClick={() => abre({ tipo: "tarefa", k: chaveDaTarefa(x) })}>{x.titulo}</button>{" "}
-              <small>{j.tipo === "tempo" ? minutos(x.relogioMin) : j.tipo === "horas" ? horasDePessoa(x.pessoa?.provavel) : nomeDa(dados.factories, x.factory)}</small>
+              <small>{j.tipo === "tempo" ? medidoMin(x.relogioMin) : j.tipo === "horas" ? horasDePessoa(x.pessoa?.provavel) : nomeDa(dados.factories, x.factory)}</small>
             </li>
           ))}
           {!c.base.length && <li>{tk("sem dado")}</li>}
@@ -196,8 +201,8 @@ export function ConteudoDaJanela({ j, c, dados, fontes, escolhida, abre, escolhe
     ["Factory", fora ? `${nome}: ${tk("fora da conta: {motivo}", { motivo: tk(MOTIVO[fora]) })}` : nome],
     ["Situação", tk(SITUACOES.find(([k]) => k === x.situacao)![1])],
     ["Início e fim", datas || null],
-    ["Relógio (medido)", finito(x.relogioMin) ? minutos(x.relogioMin) : null],
-    ["Tempo de agente (medido)", finito(x.horasAgente) ? minutosDeHoras(x.horasAgente) : null],
+    ["Relógio (medido)", finito(x.relogioMin) ? medidoMin(x.relogioMin) : null],
+    ["Tempo de agente (medido)", finito(x.horasAgente) ? medidoMin(x.horasAgente * 60) : null],
     ["Custo em preço de tabela", finito(x.usd) ? usd(x.usd) : null],
     ["Paradas", finito(x.paradas) ? (x.paradas ? numero(x.paradas) : tk("nenhuma")) : null],
     ["Espera por você", x.esperaMin === 0 ? tk("nenhuma") : finito(x.esperaMin) ? minutos(x.esperaMin) : null],

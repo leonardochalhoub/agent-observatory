@@ -2,9 +2,23 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.3 — Revisão dos Mestres
+
+Versão atual. A `main` recebe o que foi aceito no painel depois da 0.7.2.
+
+- Traces: a linha do tempo dos passos cabe melhor na tela, com escala e detalhe revistos.
+- O detalhe da tarefa e da execução abre mais rápido: a comparação de tempo carrega à parte e é reaproveitada por até um minuto. A Spec espera o detalhe da tarefa antes de carregar, e o site liga sem consultar o banco.
+- Tempo dos agentes separado por origem, com as horas sem vínculo à parte.
+- Indicadores com metadados (período, factory, significado, regra e fonte) num botão de informação.
+- Tokenomics: gráficos mais legíveis e textos revistos.
+- Uso da máquina: a resposta do quadro passa a trazer CPU e memória (ainda sem mostrar na tela).
+- Worker sem despacho que encerrou com texto aparece como "Terminou e respondeu", sem afirmar sucesso.
+- Quadro e telas: hora nas tarefas concluídas, aviso de ordem no lugar certo, página inicial cabe com as vagas, alvos de toque maiores no celular e linhagem com setas ajustadas.
+- `package.json`, `package-lock.json` e `docs/horas.json` em 0.7.3.
+
 ## 0.7.2 — Revisão dos Mestres
 
-Versão atual. A `main` passa a ter as três fotos da aba Tokenomics e o kit público da Factory recebe duas lições.
+A `main` passa a ter as três fotos da aba Tokenomics e o kit público da Factory recebe duas lições.
 
 - Fotos `ceu`, `via` e `esteira` (CC0, Wikimedia Commons), com o crédito em `config/tokenomics.json`.
 - A tabela de commits abaixo já tinha um 0.7.2 (`4416dcbf9`), de uma numeração anterior; a versão atual é esta.

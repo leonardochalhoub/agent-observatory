@@ -10,7 +10,7 @@ import { bucketKey, formatDateTime, periodRange, type Bucket, type PeriodKey } f
 import { orcaParadoDesde } from "../lib/fontes";
 import { comHora } from "../lib/titulo";
 import { agoraDaSessao, lerPassos, type Agora } from "./agora";
-import { duracaoUnida, papeisDasArvores, resumoDaMedida, tempoDoGrupo, trechosDe, type Medida, type SessaoDoPapel, type TempoDoGrupo, type Trecho } from "./contas-tarefas";
+import { duracaoUnida, papeisDasArvores, resumoDaMedida, tempoDoGrupo, trechosDe, type Comparacao, type Medida, type SessaoDoPapel, type TempoDoGrupo, type Trecho } from "./contas-tarefas";
 import type { Db } from "./db";
 import { estadosDe, folhasEmTeste } from "./estados";
 import { donasDe, factoryDaTarefa, SEM_FACTORY, SEM_NOME } from "./factories";
@@ -760,7 +760,7 @@ export function perguntasDasExecucoes(db: Db, ids: number[]): Trecho[] {
   });
 }
 
-export function runTree(db: Db, rootRunId: number, filtroTempo: { periodo: Periodo | "intervalo"; factory: string | null; intervalo?: { from: string; to: string } } = { periodo: "6meses", factory: null }): { root: number; nodes: Node[]; edges: Edge[]; groups: Group[]; total: Metric; totalRuns: number[]; judges: Metric; agora: Agora[] | null; tempo: TempoDoGrupo } {
+export function runTree(db: Db, rootRunId: number, _filtroTempo?: FiltroComparacaoTempo): { root: number; nodes: Node[]; edges: Edge[]; groups: Group[]; total: Metric; totalRuns: number[]; judges: Metric; agora: Agora[] | null; tempo: TempoDoGrupo; tarefaComparacao: number | null } {
   const outgoing = db.raw.prepare("SELECT from_id, to_id, kind, evidence, inferred, origin_removed FROM edge WHERE from_id = ? ORDER BY to_id, kind");
   const edges: Edge[] = [];
   const ids = new Set([rootRunId]);
@@ -851,18 +851,26 @@ export function runTree(db: Db, rootRunId: number, filtroTempo: { periodo: Perio
   const tempo = tempoDoGrupo(trechosDasExecucoes(db, totalRuns), { inicio: null, fim }, vidasDasExecucoes(db, totalRuns, clock()), perguntasDasExecucoes(db, totalRuns));
   const tarefas = tarefasDoOrca(db);
   const referencia = tarefas.find((t) => t.execucoes.some((id) => totalRuns.includes(id)));
-  if (referencia) tempo.comparacao = comparacaoTempo(db, referencia.numero, filtroTempo);
-  return { root: rootRunId, nodes, edges, groups, total: sum(totalRuns), totalRuns, judges: metric([...judges].flatMap((x) => byRun.get(x) ?? []), spans), agora, tempo };
+  return { root: rootRunId, nodes, edges, groups, total: sum(totalRuns), totalRuns, judges: metric([...judges].flatMap((x) => byRun.get(x) ?? []), spans), agora, tempo, tarefaComparacao: referencia?.numero ?? null };
 }
 
 export type FiltroComparacaoTempo = { periodo: Periodo | "intervalo"; factory: string | null; intervalo?: { from: string; to: string } };
 
-/**
- * Mesma coorte que a aba Desempenho, pela seleção de tempo-coorte.ts (sem chamar `desempenho()`); cada tarefa contribui com o par
- * produzido pela conta temporal compartilhada.
- * Sem cache: cada chamada refaz a coorte. Caminho de volta, se a medida pedir: cache por banco, com limite e expiração, sem SUM(id).
- */
-export function comparacaoTempo(db: Db, numero: number, filtro: FiltroComparacaoTempo = { periodo: "6meses", factory: null }): TempoDoGrupo["comparacao"] {
+type CoorteEmCache = { expira: number; membros: Set<number>; comparacao: Comparacao | null };
+const cacheComparacao = new WeakMap<Db, { versao: string; coortes: Map<string, CoorteEmCache> }>();
+
+/** Mesma seleção e medidas do Desempenho, compartilhadas pelas tarefas do mesmo recorte. */
+export function comparacaoTempo(db: Db, numero: number, filtro: FiltroComparacaoTempo = { periodo: "6meses", factory: null }): Comparacao | null {
+  // data_version vê commits de outras conexões. total_changes cobre escritas nesta conexão.
+  const versao = JSON.stringify([
+    db.raw.prepare("PRAGMA data_version").get(),
+    db.raw.prepare("SELECT total_changes()").get(),
+  ]);
+  let cache = cacheComparacao.get(db);
+  if (cache?.versao !== versao) {
+    cache = { versao, coortes: new Map() };
+    cacheComparacao.set(db, cache);
+  }
   const todas = tarefasDoOrca(db);
   const referencia = todas.find((t) => t.numero === numero);
   if (!referencia) return null;
@@ -870,9 +878,25 @@ export function comparacaoTempo(db: Db, numero: number, filtro: FiltroComparacao
   const factory = factoryDaTarefa(referencia, dona);
   const factoryFiltro = filtro.factory ?? (factory === SEM_FACTORY ? null : factory);
   const agora = new Date(clock());
+  const janela = periodRange(filtro.periodo, agora, filtro.intervalo);
+  const janelaVisivel = periodRange("6meses", agora);
+  const chave = JSON.stringify([filtro.periodo, filtro.intervalo?.from, filtro.intervalo?.to, factoryFiltro, janela.from, janela.to, janelaVisivel.from]);
+  const anterior = cache.coortes.get(chave);
+  if (anterior && anterior.expira > Date.now()) {
+    return anterior.membros.has(numero) ? anterior.comparacao : null;
+  }
+
   const relogios = relogioPorTarefa(db, agora.getTime(), comecosDe(lerFatos().fatos));
-  const linhas = linhasDaCoorte(recorteDaCoorte(todas, factoryFiltro, (t) => factoryDaTarefa(t, dona)), relogios, periodRange(filtro.periodo, agora, filtro.intervalo), agora);
-  if (!linhas.some((l) => l.numero === numero)) return null;
+  const linhas = linhasDaCoorte(recorteDaCoorte(todas, factoryFiltro, (t) => factoryDaTarefa(t, dona)), relogios, janela, agora);
+  const membros = new Set(linhas.map((l) => l.numero));
+  const comparacao = medeComparacao(db, linhas, filtro, factoryFiltro);
+  cache.coortes.delete(chave);
+  cache.coortes.set(chave, { membros, comparacao, expira: Date.now() + 60_000 });
+  if (cache.coortes.size > 64) cache.coortes.delete(cache.coortes.keys().next().value!);
+  return membros.has(numero) ? comparacao : null;
+}
+
+function medeComparacao(db: Db, linhas: Tarefa[], filtro: FiltroComparacaoTempo, factoryFiltro: string | null): Comparacao | null {
   const pares = linhas.flatMap((tarefa) => {
     const runsDaTarefa = tarefa.execucoes;
     if (!runsDaTarefa.length) return [];

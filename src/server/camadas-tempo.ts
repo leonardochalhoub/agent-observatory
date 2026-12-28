@@ -10,6 +10,10 @@ export interface Balde {
   entra: number;
   sai: number;
   chamadas: number;
+  /** O detalhamento de entra, quando disponível na resposta. */
+  nova?: number;
+  gravada?: number;
+  relida?: number;
 }
 
 const HORA = 3_600_000;
@@ -22,23 +26,29 @@ const DIA = 86_400_000;
 export function noTempo(db: Db, q: { periodo: string; de: string; ate: string; runs?: number[] }): Balde[] {
   const porHora = ["dia", "24h", "ontem"].includes(q.periodo);
   const bucket: Bucket = porHora ? "hour" : "day";
-  const soma = new Map<string, Balde>();
+  const zerado = (chave: string) => ({ chave, entra: 0, sai: 0, chamadas: 0, nova: 0, gravada: 0, relida: 0 });
+  const soma = new Map<string, ReturnType<typeof zerado>>();
   // sem execução pedida, nada a ler: o período sai zerado
   if (q.runs === undefined || q.runs.length > 0) {
     const filtro = q.runs === undefined ? "" : ` AND run_id IN (${q.runs.map(() => "?").join(",")})`;
     const linhas = db.raw
       .prepare(
         `SELECT strftime('%Y-%m-%dT%H', ts) AS hora, count(*) AS chamadas,
-           coalesce(sum(input), 0) + coalesce(sum(cache_write_short), 0) + coalesce(sum(cache_write_long), 0) + coalesce(sum(cache_read), 0) AS entra,
+           coalesce(sum(input), 0) AS nova,
+           coalesce(sum(cache_write_short), 0) + coalesce(sum(cache_write_long), 0) AS gravada,
+           coalesce(sum(cache_read), 0) AS relida,
            coalesce(sum(output), 0) AS sai
          FROM usage WHERE ts >= ? AND ts < ?${filtro} GROUP BY hora`,
       )
-      .all(q.de, q.ate, ...(q.runs ?? [])) as { hora: string | null; chamadas: number; entra: number; sai: number }[];
+      .all(q.de, q.ate, ...(q.runs ?? [])) as { hora: string | null; chamadas: number; nova: number; gravada: number; relida: number; sai: number }[];
     for (const l of linhas) {
       if (l.hora === null) continue; // ts que o SQL não lê: fora do gráfico, não zero
       const chave = bucketKey(new Date(`${l.hora}:00:00Z`), bucket);
-      const b = soma.get(chave) ?? { chave, entra: 0, sai: 0, chamadas: 0 };
-      b.entra += l.entra;
+      const b = soma.get(chave) ?? zerado(chave);
+      b.entra += l.nova + l.gravada + l.relida;
+      b.nova += l.nova;
+      b.gravada += l.gravada;
+      b.relida += l.relida;
       b.sai += l.sai;
       b.chamadas += l.chamadas;
       soma.set(chave, b);
@@ -50,7 +60,6 @@ export function noTempo(db: Db, q: { periodo: string; de: string; ate: string; r
   // por hora, o passo começa na hora cheia: em 24h `de` cai no meio de uma hora, e a de agora ficaria de fora
   const inicio = porHora ? Math.floor(Date.parse(q.de) / HORA) * HORA : Date.parse(q.de);
   for (let t = inicio; t < Date.parse(q.ate); t += passo) chaves.push(bucketKey(new Date(t), bucket));
-  const zerado = (chave: string): Balde => ({ chave, entra: 0, sai: 0, chamadas: 0 });
   // Por hora: todas as horas do período, com zero onde não houve chamada. Dias: do primeiro ao último dia com chamada (zero entre eles);
   // sem chamada nenhuma, o período inteiro zerado. Assim, um agente que trabalhou um dia só mostra um balde.
   if (porHora) return chaves.map((chave) => soma.get(chave) ?? zerado(chave));

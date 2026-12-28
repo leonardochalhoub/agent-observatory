@@ -356,6 +356,16 @@ export function estadosDe(db: Db, ids: number[], contexto: ContextoEstado): Map<
   if (visiveis.length === 0) return saida;
 
   const marcados = visiveis.map((r) => r.id);
+  const encerrados = visiveis.filter((r) => papel.get(r.id) === "worker" && r.outcome === "done").map((r) => r.id);
+  const comTextoFinal = new Set(encerrados.length === 0 ? [] : consulta<{ id: number }>(
+    db,
+    `SELECT r.id FROM run r WHERE r.id IN (${marcas(encerrados.length)}) AND (
+       SELECT e.name FROM event e WHERE e.run_id = r.id AND e.type = 'end_turn' AND e.src_line > 0
+       ORDER BY e.src_line DESC, e.id DESC LIMIT 1
+     ) = 'com-texto'`,
+    encerrados,
+  ).map((r) => r.id));
+
   const comResposta = new Set(consulta<{ id: number }>(db, `SELECT DISTINCT run_id AS id FROM usage WHERE run_id IN (${marcas(marcados.length)})`, marcados).map((x) => x.id));
   // pai de cada filho por spawn (o primeiro, se houver mais de um)
   const paiDe = new Map<number, number>();
@@ -455,6 +465,7 @@ export function estadosDe(db: Db, ids: number[], contexto: ContextoEstado): Map<
       papel: papelDoId ?? "",
       nascido: true,
       respondeu: comResposta.has(r.id) || !aberto,
+      endTurnComTexto: comTextoFinal.has(r.id) && dispatchDe(r) === undefined,
       turnoAberto: aberto,
       ferramentaPendente: false,
       ultimaEscrita: escritaDe(r),

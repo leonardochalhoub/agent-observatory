@@ -174,17 +174,23 @@ test("LT-15: A-5: cartões e listas pelo caminho normal reproduzem as mesmas hor
   await expect(rodape(page)).toHaveText(totalTodas);
 });
 
-test("LT-4: \"Ver a fonte\" está no cartão e na lista de horas, fora do link (B-3)", async ({ page, start }) => {
+test("LT-4: metadados preservam a fonte do tempo e a lista de horas tem Ver a fonte fora do link (B-3)", async ({ page, start }) => {
   const app = await comFactories(start);
   await page.goto(app.url("/?periodo=mes"));
   await expect(numero(page, "execucoes")).toHaveText(/\d/);
-  const fonteTempos = page.getByTestId("fonte-tempos");
-  await expect(fonteTempos).toBeVisible();
-  expect(await fonteTempos.evaluate((e) => e.parentElement?.closest("a") === null)).toBe(true);
-  expect(await fonteTempos.evaluate((e) => e.previousElementSibling?.classList.contains("tempo-partes"))).toBe(true);
-  await cartao(page, "custo").getByTestId("ver-fonte").click();
-  await expect(page.getByTestId("provenance")).toContainText("Regra: Equivalente em API");
-  await page.goto(app.url("/lista/horas?parte=agentes&periodo=mes"));
+  await cartao(page, "custo").locator(".indicador-info").click();
+  await expect(cartao(page, "custo").getByRole("region").locator("dd")).toContainText(["Equivalente em API"]);
+  await page.keyboard.press("Escape");
+  const faixa = page.getByTestId("tempos-faixa");
+  await expect(faixa.getByTestId("fonte-tempos")).toHaveCount(0);
+  const info = faixa.locator(".indicador-info");
+  await expect(info).toBeVisible();
+  expect(await info.evaluate((e) => e.closest("a") === null)).toBe(true);
+  await info.click();
+  const fonteTempos = faixa.getByRole("region").getByRole("link", { name: "Abrir lista", exact: true });
+  await expect(fonteTempos).toHaveAttribute("href", "/lista/horas?parte=agentes&periodo=mes");
+  await fonteTempos.click();
+  await expect(page).toHaveURL(app.url("/lista/horas?parte=agentes&periodo=mes"));
   const fonteLista = lista(page).getByTestId("ver-fonte");
   await expect(fonteLista).toBeVisible();
   expect(await fonteLista.evaluate((e) => e.closest("a") === null)).toBe(true);
@@ -237,13 +243,14 @@ test("LT-9: Tarefas e Aceitas têm \"Ver a fonte\" com a regra da amostra e a no
   const app = await comFactories(start);
   await page.goto(app.url("/?periodo=mes"));
   await expect(numero(page, "tarefas")).toHaveText(/\d/);
-  const regras = { tarefas: "Regra: Cartões da coluna Concluída com término no período", aceite: "Regra: Primeira tentativa de cada folha no período, aceita ou não" } as const;
+  const regras = { tarefas: "Cartões da coluna Concluída com término no período", aceite: "Primeira tentativa de cada folha no período, aceita ou não" } as const;
   for (const id of ["tarefas", "aceite"] as const) {
-    await cartao(page, id).getByTestId("ver-fonte").click();
-    await expect(page.getByTestId("provenance"), id).toContainText(regras[id]);
-    await expect(page.getByTestId("provenance"), id).toContainText("As linhas estão na lista");
+    await cartao(page, id).locator(".indicador-info").click();
+    const meta = cartao(page, id).getByRole("region");
+    await expect(meta.locator("dd"), id).toContainText([regras[id]]);
+    await expect(meta, id).toContainText("As linhas estão na lista");
     await page.keyboard.press("Escape");
-    await expect(page.getByTestId("provenance"), id).toHaveCount(0);
+    await expect(meta, id).toHaveCount(0);
   }
 });
 

@@ -5,7 +5,7 @@ import "./quadro.css";
 import "./quadro-epico.css";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
-import { AbasDoQuadro, linkDoQuadro, Marcado, SINAL, useFaixa, useFala, useOrdem, type AutoriaDaTela } from "./Quadro";
+import { AbasDoQuadro, comSegundosNaColuna, horaDaConclusao, linkDoQuadro, Marcado, SINAL, useFaixa, useFala, useOrdem, type AutoriaDaTela } from "./Quadro";
 import { BotaoPosicao, FaixaFalha, SeloOrdem, useArrasto } from "./MoverCartao";
 import { BotaoTirar, ConfirmaTirar, FalhaTirar } from "./TirarCartao";
 import { FiltroColuna } from "./FiltroColuna";
@@ -19,7 +19,7 @@ import { diasNaColuna, diasUteisRestantes, sinaisDoPapel, type CartaoDoPapel, ty
 import type { Estado as EstadoDasSprints } from "@/server/agile/sprints";
 import { trechoDoArraste, trechoDoBotao, type Acao } from "./arrasto";
 import { gravaNoQuadro, TAG, textoDoPe } from "./revisao";
-import { contagem, int, minutos, tk, usd } from "./format";
+import { contagem, diaDoMarco, int, minutos, tk, usd } from "./format";
 import { useIdioma } from "./Idioma";
 import { atrasoEmDias, previstosDasSprints, somaDoProjeto } from "@/lib/projeto";
 import { chaveDoFiltro, guardaTexto, leTexto, procura, type Achado, type Campo } from "@/lib/filtro-quadro";
@@ -104,7 +104,7 @@ const camposDe = (h: HistoriaDoQuadro, nomeDo: Map<string, string>): Campo[] => 
 ];
 
 export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: { cab: ReactNode; barra?: ReactNode; dados: DadosDoQuadro | null; falhou: boolean; tentar: () => void; factory: string | null; q: string }) {
-  useIdioma();
+  const { idioma } = useIdioma();
   const params = useSearchParams();
   const uid = useId();
   // o endereço da visão: começa do que a URL diz e fica nos cliques; cada escolha também vai para a URL
@@ -208,8 +208,9 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
   const alcance = periodoDaFaixa(escolha, agora);
   // a coluna Concluída segue o período: só entra a que terminou nele. As outras mostram o agora, e o intervalo não as muda
   const noPeriodo = (h: HistoriaDoQuadro): boolean => {
-    if (h.coluna !== "concluida") return true;
-    const fim = Date.parse(h.terminadaEm ?? "");
+    // sem `terminadaEm`, nada diz em que período ela caiu: segue visível, com o aviso no lugar da data (B-6)
+    if (h.coluna !== "concluida" || !h.terminadaEm) return true;
+    const fim = Date.parse(h.terminadaEm);
     return fim >= alcance.from.getTime() && fim < alcance.to.getTime();
   };
   const cartaoDe = (h: HistoriaDoQuadro): CartaoDoPapel => ({
@@ -239,6 +240,8 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
     noPeriodo(h) &&
     casa(h);
   const vis = Object.fromEntries(COLUNAS.map((id) => [id, ordenadas[id].filter(passa)])) as Record<IdColuna, HistoriaDoQuadro[]>;
+  // na Concluída, quem cai no mesmo minuto de outro cartão da coluna mostra os segundos (B-3)
+  const segundos = comSegundosNaColuna(vis.concluida.map((h) => ({ numero: h.numero, em: h.terminadaEm })));
   // o filtro de cada coluna, por cima do que a página deixa ver
   const achados = new Map<number, Achado>();
   const final = Object.fromEntries(
@@ -522,6 +525,8 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
     const link = confirmando ? {} : { href: `/tarefas/${h.numero}`, draggable: false, onDragStart: (e: React.DragEvent) => e.preventDefault() };
     const comentarios = contagem(h.comentarios, "1 comentário", "{n} comentários");
     const epico = h.epico ? nomeDo.get(h.epico) : undefined;
+    // a Concluída mostra a data e a hora do fim junto do status (B-1, B-2); sem `terminadaEm`, o aviso (B-6)
+    const conclusao = id !== "concluida" ? null : !h.terminadaEm ? t("sem data de conclusão") : `${diaDoMarco(h.terminadaEm, agora.getTime())} ${horaDaConclusao(h.terminadaEm, segundos.has(h.numero), idioma)}`;
     return (
       <li
         key={h.numero}
@@ -567,7 +572,10 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
                 {SINAL[id]}
               </svg>
             </i>
-            {t(NOME[id])}
+            <span>
+              {t(NOME[id])}
+              {conclusao !== null && ` · ${conclusao}`}
+            </span>
           </span>
           {dadosDoProjeto(h, id)}
           <span className="qe-linha">

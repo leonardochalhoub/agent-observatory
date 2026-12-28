@@ -228,8 +228,9 @@ main:has(> .tk) { max-width: 992px; margin: auto; padding: 0 16px; }
 .tk .h24-titulo { font-size: 20px; line-height: 28px; font-weight: 600; margin: 0; }
 .tk .h24-contas { margin: 0; font-variant-numeric: tabular-nums; }
 .tk .h24-sub { margin: 16px 0 4px; font-size: 14px; line-height: 20px; color: var(--tk-muted); }
-.tk .h24-chave { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 0 0 8px; font-size: 13px; line-height: 20px; color: var(--tk-muted); }
-.tk .h24-chave span { display: inline-flex; align-items: center; gap: 2px; }
+.tk .h24-chave { display: grid; gap: 8px; margin: 0 0 8px; font-size: 13px; line-height: 20px; color: var(--tk-muted); }
+.tk .h24-chave ul { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.tk .h24-chave li { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 .tk .h24 .f0 { background: var(--tk-card); }
 .tk .h24 .f1 { background: color-mix(in srgb, var(--tk-fact) 25%, var(--tk-paper)); }
 .tk .h24 .f2 { background: color-mix(in srgb, var(--tk-fact) 45%, var(--tk-paper)); }
@@ -237,14 +238,15 @@ main:has(> .tk) { max-width: 992px; margin: auto; padding: 0 16px; }
 .tk .h24 .f4 { background: color-mix(in srgb, var(--tk-fact) 85%, var(--tk-paper)); }
 .tk .h24 .f5 { background: var(--tk-fact); }
 .tk .h24 .fs { background: repeating-linear-gradient(135deg, transparent 0 4px, var(--tk-line) 4px 5px); }
-.tk .h24-chave i { display: inline-block; width: 14px; height: 14px; border: 1px solid var(--tk-line); border-radius: 3px; }
+.tk .h24-chave i { display: inline-block; flex: none; width: 14px; height: 14px; border: 1px solid var(--tk-line); border-radius: 3px; }
 
 .tk .h24-barras { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 3px; height: 160px; margin-top: 8px; border-bottom: 1px solid var(--tk-ink); }
 .tk .h24 .h24-barra { display: flex; align-items: flex-end; height: 100%; min-height: 0; padding: 0; margin: 0; border: 0; border-radius: 0; background: none; font-size: 0; line-height: 0; }
 .tk .h24 .h24-barra i { display: block; width: 100%; border-radius: 3px 3px 0 0; background: var(--tk-fact); }
 .tk .h24 .h24-barra.ativa { outline: 2px solid var(--tk-ink); outline-offset: 1px; }
 .tk .h24-eixo-barras { font-size: 12px; line-height: 16px; color: var(--tk-muted); font-variant-numeric: tabular-nums; }
-.tk .h24-eixo-barras { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); }
+.tk .h24-eixo-barras { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 3px; }
+.tk .h24-eixo-barras span, .tk .h24-eixo-grade span { white-space: nowrap; }
 
 .tk .h24-grade { display: grid; gap: 3px; margin-top: 8px; }
 .tk .h24-linha, .tk .h24-eixo-grade { display: grid; grid-template-columns: minmax(0, 84px) repeat(24, minmax(0, 1fr)); gap: 2px; align-items: center; }
@@ -398,19 +400,27 @@ main:has(> .tk) { max-width: 992px; margin: auto; padding: 0 16px; }
 .camadas-selo { display: inline-block; font-weight: 600; color: var(--tk-team); border: 1.5px dashed var(--tk-team); border-radius: 6px; padding: 0 8px; margin-right: 4px; }
 .camadas-faixa-linha { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; font-size: 13px; line-height: 20px; min-width: 0; }
 .camadas-faixa-linha .camadas-trilha { grid-column: 1 / -1; }
-/* o gráfico no tempo: dois painéis no mesmo eixo e na mesma escala, a partir do zero; a barra do dia é o próprio botão */
+/* Alvo do ponto ocupa a coluna. Só a barra interna usa a altura proporcional ao valor. */
 .camadas-grafico { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
 .camadas-grafico-painel { min-width: 0; }
-/* o valor da barra no foco ou sob o mouse: a altura fica reservada, para o gráfico não saltar */
-.camadas p.camadas-grafico-valor { margin: 0 0 -8px; min-height: 20px; font-variant-numeric: tabular-nums; }
-@media (max-width: 560px) { .camadas p.camadas-grafico-valor { min-height: 40px; } }
 .camadas-grafico-titulo { margin: 0 0 6px; font-size: 13px; line-height: 20px; }
+.tk .camadas-grafico-chave { display: flex; flex-wrap: wrap; gap: 4px 12px; list-style: none; margin: 0 0 6px; padding: 0; font-size: 13px; line-height: 20px; }
+.camadas-grafico-chave li { display: flex; align-items: center; gap: 6px; }
+.camadas-grafico-chave i { flex: none; width: 12px; height: 12px; border: 1px solid var(--tk-muted); }
+.camadas-grafico [data-parte="nova"] { background: var(--tk-fact); }
+.camadas-grafico [data-parte="gravada"] { background: var(--tk-gravado); }
+.camadas-grafico [data-parte="relida"] { background: repeating-linear-gradient(135deg, var(--tk-relido) 0 3px, var(--tk-ink) 3px 4px); }
+.camadas-grafico-leitura { min-height: 40px; }
+.camadas p.camadas-grafico-valor { margin: 0; max-width: none; font-size: 13px; line-height: 20px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+@media (max-width: 560px) { .camadas-grafico-leitura { min-height: 80px; } }
 .camadas-grafico-barras { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-rows: 100%; gap: 2px; height: 140px; border-bottom: 1px solid var(--tk-line); min-width: 0; }
 .camadas-grafico-coluna { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 16px; align-items: end; height: 100%; min-width: 0; }
-.camadas-grafico-barra { display: block; width: 100%; box-sizing: border-box; min-height: 2px; margin: 0; padding: 0; border: 0; border-radius: 3px 3px 0 0; }
+.tk section button.camadas-grafico-alvo, .tk section span.camadas-grafico-alvo { display: flex; align-items: flex-end; height: 100%; width: 100%; box-sizing: border-box; min-height: 44px; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
+.camadas-grafico-alvo:focus-visible { outline: 2px solid var(--tk-ink); outline-offset: 0; }
+.camadas-grafico-barra { display: flex; flex-direction: column-reverse; width: 100%; min-height: 2px; border-radius: 3px 3px 0 0; overflow: hidden; pointer-events: none; }
+.camadas-grafico-barra i { flex-shrink: 0; width: 100%; }
 .camadas-grafico-barra-entrou { background: var(--tk-fact); }
 .camadas-grafico-barra-saiu { background: var(--tk-team); }
-.camadas-grafico-barra:focus-visible { outline: 2px solid var(--tk-ink); outline-offset: 2px; }
 .camadas-grafico-rotulo { font-size: 12px; line-height: 16px; text-align: center; color: var(--tk-muted); white-space: nowrap; overflow: hidden; }
 .camadas-sem-dado { display: grid; justify-items: start; gap: 8px; padding: 12px; font-size: 14px; line-height: 20px; color: var(--tk-ink); border: 1px dashed var(--tk-muted); border-radius: 12px; min-width: 0; }
 .camadas-sem-dado p { margin: 0; }
@@ -426,7 +436,11 @@ main:has(> .tk) { max-width: 992px; margin: auto; padding: 0 16px; }
 @media (min-width: 760px) {
   .camadas-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-.tk section button.camadas-grafico-barra { min-height: 2px; padding: 0; border: 0; border-radius: 3px 3px 0 0; }
-.tk section button.camadas-grafico-barra-entrou { background: var(--tk-fact); }
-.tk section button.camadas-grafico-barra-saiu { background: var(--tk-team); }
 .camadas p.camadas-so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; }
+
+@media (max-width: 560px) {
+  .tk [data-bloco="engenheiro"] table { table-layout: auto; }
+  .tk [data-bloco="engenheiro"] th, .tk [data-bloco="engenheiro"] td { padding-inline-end: 8px; }
+  .tk [data-bloco="engenheiro"] th[scope="row"] { white-space: nowrap; }
+}
+.tk .risco .risco-medida { margin: 6px 0; font-weight: 600; }

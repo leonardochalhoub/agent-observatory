@@ -96,6 +96,7 @@
   "Fora da conta: {partes}.": ["Fuera de la cuenta: {partes}.", "Outside the count: {partes}."],
   "{n} de manutenção da Factory": ["{n} de mantenimiento de la Factory", "{n} factory maintenance"],
   "{n} sem factory registrada": ["{n} sin factory registrada", "{n} with no factory registered"],
+  "Tarefas sem factory registrada ficam fora deste filtro.": ["Las tareas sin factory registrada quedan fuera de este filtro.", "Tasks with no factory registered are excluded from this filter."],
   "e": ["y", "and"],
   "Contar essa aumentaria o nosso número.": ["Contar esta aumentaría nuestro número.", "Counting this one would raise our number."],
   "Contar as {n} aumentaria o nosso número.": ["Contar las {n} aumentaría nuestro número.", "Counting these {n} would raise our number."],
@@ -506,5 +507,11 @@
   "sem tarefa concluída com custo neste recorte": ["sin tarea terminada con costo en este período", "no finished task with cost in this period"],
   "média de {n} tarefas concluídas com custo": ["promedio de {n} tareas terminadas con costo", "average of {n} finished tasks with cost"],
   "nenhuma chamada neste recorte": ["ninguna llamada en este período", "no call in this period"],
-  "Tempo e custo por origem": ["Tiempo y costo por origen", "Time and cost by source"]
+  "Tempo e custo por origem": ["Tiempo y costo por origen", "Time and cost by source"],
+  "Entrada nova": ["Entrada nueva", "New input"],
+  "Entrada gravada no cache": ["Entrada escrita en la caché", "Input written to cache"],
+  "Entrada lida do cache": ["Entrada leída de la caché", "Input read from cache"],
+  "Partes da entrada": ["Partes de la entrada", "Input breakdown"],
+  "Tempo até a produtividade": ["Tiempo hasta la productividad", "Time to productivity"],
+  "Tempo até o primeiro especialista iniciar": ["Tiempo hasta que empiece el primer especialista", "Time until the first specialist starts"]
 }
