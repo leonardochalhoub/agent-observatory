@@ -19,8 +19,8 @@ export interface BuscaSpec {
   tentar: () => void;
 }
 
-/** A busca da spec: ao abrir, ao escolher uma versão e quando a aba do navegador volta à frente, sem trocar o que se lê por "carregando". */
-export function useSpec(numero: string): BuscaSpec {
+/** A busca da spec: ao abrir (só com `habilitada`, quando o detalhe da tarefa já chegou), ao escolher uma versão e quando a aba do navegador volta à frente, sem trocar o que se lê por "carregando". */
+export function useSpec(numero: string, habilitada: boolean): BuscaSpec {
   const [carga, setCarga] = useState<CargaSpec>({ estado: "carregando" });
   const [falhouVersao, setFalhouVersao] = useState(false);
   const pedido = useRef<AbortController | null>(null);
@@ -56,6 +56,7 @@ export function useSpec(numero: string): BuscaSpec {
   const semTrocar = useCallback(() => setCarga((c) => (c.estado === "ok" ? c : { estado: "falhou" })), []);
 
   useEffect(() => {
+    if (!habilitada) return;
     fixa.current = undefined;
     setCarga({ estado: "carregando" });
     setFalhouVersao(false);
@@ -73,7 +74,7 @@ export function useSpec(numero: string): BuscaSpec {
       document.removeEventListener("visibilitychange", volta);
       pedido.current?.abort();
     };
-  }, [busca, semTrocar]);
+  }, [busca, semTrocar, habilitada]);
 
   // aviso e relógio da tela pedem a Spec de novo, sem "carregando"; a versão escolhida (`fixa`) segue como está
   const versao = useLiveCalmo(10_000) + useBatida(10_000);
@@ -81,8 +82,8 @@ export function useSpec(numero: string): BuscaSpec {
   useEffect(() => {
     if (vista.current === versao) return;
     vista.current = versao;
-    if (!pausadaAgora()) busca(fixa.current, semTrocar);
-  }, [versao, busca, semTrocar]);
+    if (habilitada && !pausadaAgora()) busca(fixa.current, semTrocar);
+  }, [versao, busca, semTrocar, habilitada]);
 
   return {
     carga,
