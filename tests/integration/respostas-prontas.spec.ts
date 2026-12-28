@@ -101,6 +101,20 @@ describe("respostas prontas", () => {
     expect(Date.parse(r.headers["x-dados-de"] ?? ""), "x-dados-de").toBeGreaterThan(0);
   }, 60_000);
 
+  test("A-1/A-2 duas chaves válidas do quadro expõem métricas opcionais da máquina", async () => {
+    const a = await get(server.port, "/api/quadro?periodo=semana");
+    const b = await get(server.port, "/api/quadro?periodo=mes");
+    expect(a.status).toBe(200);
+    expect(b.status).toBe(200);
+    const maquina = (JSON.parse(b.body) as any).maquina;
+    expect(maquina).toBeDefined();
+    expect(Object.keys(maquina).every((k) => ["cpuPct", "ramPct", "ramTotalGb"].includes(k))).toBe(true);
+    if (process.platform === "linux") {
+      expect(maquina.ramPct).toBeTypeOf("number");
+      expect(maquina.ramTotalGb).toBeTypeOf("number");
+    }
+  }, 60_000);
+
   test("RI-2 sem mudança no banco, o mesmo pedido não refaz a conta", async () => {
     const url = "/api/finops?period=semana";
     const [a, b, c] = [await get(server.port, url), await get(server.port, url), await get(server.port, url)];
