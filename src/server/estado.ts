@@ -8,6 +8,8 @@ export interface EntradaEstado {
   papel: string;
   nascido: boolean;
   respondeu: boolean;
+  /** Texto não vazio registrado junto com o fim do último turno. */
+  endTurnComTexto?: boolean;
   turnoAberto: boolean;
   ferramentaPendente: boolean;
   ultimaEscrita: number | null;
@@ -131,5 +133,7 @@ export function calcularEstado(e: EntradaEstado): EstadoAgente {
   if (e.emTeste) return monta("esperando", e.origem, null, "Em teste");
 
   // 8. Terminou sem resultado registrado: não se afirma sucesso.
+  if (e.papel === "worker" && e.despacho === null && e.endTurnComTexto)
+    return monta("sem-resultado", e.origem, "Resultado não informado", "Terminou e respondeu");
   return monta("sem-resultado", deducao(e), "terminou, resultado não registrado: sucesso não confirmado");
 }
