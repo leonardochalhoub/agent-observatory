@@ -13,6 +13,8 @@ type Grupo = { chave: string; dias: string[]; rotulo: string; de: string; ate: s
 type Sel = { chave: string; h: number };
 
 const HORAS_DO_EIXO = [0, 6, 12, 18];
+// Mesmos intervalos de faixa(): o limite inferior entra, o superior fica na próxima cor.
+const FAIXAS = ["0", "0 < n < 1", "1 ≤ n < 3", "3 ≤ n < 6", "6 ≤ n < 12", "12+"] as const;
 
 function grupoDe(s: string[]): Grupo {
   const [ini, fim] = [s[0], s[s.length - 1]];
@@ -46,7 +48,7 @@ export function Horas24({ periodo, de, ate, factory, horasDoDia, linhas, fabrica
   const grupos = (periodo === "6meses" ? semanasDe(dias) : dias.map((d) => [d])).map(grupoDe);
   const relogio = agoraSP(agora);
   const horas: HorasDoDia = horasDoDia ?? {};
-  const valores = grupos.map((g) => celulasDaLinha(horas, factory, g.dias, relogio));
+  const valores = grupos.map((g) => horasDoDia ? celulasDaLinha(horas, factory, g.dias, relogio) : Array<null>(24).fill(null));
   const [sel, setSel] = useState<Sel | null>(null);
   const celulas = useRef(new Map<string, HTMLButtonElement>());
 
@@ -61,7 +63,7 @@ export function Horas24({ periodo, de, ate, factory, horasDoDia, linhas, fabrica
   /** O painel e o nome da célula: o dia, a hora e os agentes; num dia, também de qual factory e quantos minutos. */
   const fraseDe = (g: Grupo, h: number, v: number | null): string => {
     const hora = `${h}h`;
-    if (v === null) return g.de < DESDE ? tk("{dia}, {h}: sem registro", { dia: g.rotulo, h: hora }) : tk("{dia}, {h}: ainda não começou", { dia: g.rotulo, h: hora });
+    if (v === null) return !horasDoDia || g.ate < DESDE ? tk("{dia}, {h}: sem registro", { dia: g.rotulo, h: hora }) : tk("{dia}, {h}: ainda não começou", { dia: g.rotulo, h: hora });
     if (g.dias.length > 1)
       return v > 0 ? tk("{dia}, {h}: {agentes}, em média.", { dia: g.rotulo, h: hora, agentes: agentesTexto(v) }) : tk("{dia}, {h}: sem trabalho registrado.", { dia: g.rotulo, h: hora });
     const lista = porFactoria(horas, g.chave, h, factory ? [factory] : fabricas.map((f) => f.id))
@@ -109,11 +111,17 @@ export function Horas24({ periodo, de, ate, factory, horasDoDia, linhas, fabrica
       <p className="leg">{tk("Horas de agente somam o trabalho de cada agente. A conversa aberta conta do começo ao fim, mesmo parada: é a conta do Dashboard.")}</p>
       {dias.some((d) => d < DESDE) && <p className="leg">{tk("A conta começa em 12/12, o primeiro dia das factories.")}</p>}
       <p className="h24-sub" id="h24-cap">{tk(periodo === "dia" ? "As 24 horas de hoje" : "As 24 horas do recorte")}</p>
-      <p className="h24-chave">
-        <span>{tk("agentes trabalhando por hora")}</span>
-        <span><i className="f0" /><i className="f1" /><i className="f2" /><i className="f3" /><i className="f4" /><i className="f5" />0 · 1 · 3 · 6 · 12+</span>
-        <span><i className="fs" />{tk("sem registro")}</span>
-      </p>
+      {!hoje && (
+        <div className="h24-chave">
+          <span>{tk("agentes trabalhando por hora")}</span>
+          <ul>
+            {FAIXAS.map((rotulo, i) => (
+              <li key={rotulo}><i className={`f${i}`} aria-hidden="true" />{rotulo}</li>
+            ))}
+            <li><i className="fs" aria-hidden="true" />{tk("sem registro")}</li>
+          </ul>
+        </div>
+      )}
 
       {hoje ? (
         <>
@@ -139,14 +147,14 @@ export function Horas24({ periodo, de, ate, factory, horasDoDia, linhas, fabrica
             ))}
           </div>
           <div className="h24-eixo-barras" aria-hidden="true">
-            {HORAS_DO_EIXO.map((h) => <span key={h} style={{ gridColumn: h + 1 }}>{`${h}h`}</span>)}
+            {HORAS_DO_EIXO.map((h) => <span key={h} style={{ gridColumn: h + 1 }}>{`${h} h`}</span>)}
           </div>
         </>
       ) : (
         <div className="h24-grade" role="group" aria-labelledby="h24-cap">
           <div className="h24-eixo-grade" aria-hidden="true">
             <span />
-            {HORAS_DO_EIXO.map((h) => <span key={h} style={{ gridColumn: h + 2 }}>{`${h}h`}</span>)}
+            {HORAS_DO_EIXO.map((h) => <span key={h} style={{ gridColumn: h + 2 }}>{`${h} h`}</span>)}
           </div>
           {grupos.map((g, gl) => (
             <div className="h24-linha" key={g.chave}>
