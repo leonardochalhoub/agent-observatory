@@ -380,6 +380,8 @@ Consulte [Provas de interface, contrato e retomada](../factory-licoes/licoes/REA
 10. **Aprender (o retorno):** ao terminar a tarefa, `python ~/fabrica/bin/desempenho.py compara <projeto> <tarefa>` mostra
     o previsto, o real e para onde foi o tempo, e `python ~/fabrica/bin/desempenho.py fecha <projeto> <tarefa>` grava as
     causas e a lição. Muito acima do previsto e sem fechar, a próxima tarefa do mesmo projeto não começa.
+    Rode o `fecha` **na pasta da tarefa** (regra do git, lição 128): ele recusa arquivo sem commit, commit sem envio,
+    versão sem subir e ramo sem junção na main, com o comando de cada um; não apaga, não commita e não envia.
     Toda falha de gate, erro de produção ou correção do dono vira
     `cvg/docs/lessons/<data>-<slug>.md` com evidência; rode `cvg lesson
     <arquivo>` e **aplique** a proposta: atualize a skill existente (ou crie uma

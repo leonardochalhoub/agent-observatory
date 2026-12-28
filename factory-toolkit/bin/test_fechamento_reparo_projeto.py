@@ -86,6 +86,8 @@ class ReparoPorProjeto(unittest.TestCase):
             "task_id": "T-73142", "supervisor_sessao": {"claude": "s-73142"},
             "started_at": hora(0), "ended_at": hora(150), "accepted": True,
             "verify": "SKIPPED"}) + "\n")
+        self._git(project, "add", "factory/runs.jsonl")
+        self._git(project, "commit", "-qm", "medidor")
         if name != "padaria-a":
             return
         self.append({"fato": "estimativa", "projeto": name, "tarefa": 73142, "hora": hora(0),

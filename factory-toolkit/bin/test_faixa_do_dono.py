@@ -102,6 +102,11 @@ class Caso(unittest.TestCase):
         self.acrescenta(self.projeto / "factory/runs.jsonl", {
             "task_id": "T-x", "supervisor_sessao": {"claude": "s-1"}, "started_at": hora(de),
             "ended_at": hora(ate), "espera_vaga_s": vaga * 60, "accepted": aceito, "verify": "SKIPPED"})
+        self.commita("factory/runs.jsonl")
+
+    def commita(self, arquivo):  # o fecha recusa arquivo solto na pasta
+        subprocess.run(["git", "add", arquivo], cwd=self.projeto, check=True, capture_output=True)
+        subprocess.run(["git", "commit", "-qm", "fixture"], cwd=self.projeto, check=True, capture_output=True)
 
     def caso(self):
         """150 min de relógio: fila 90, parada sem registro 20, máquina cheia 10, rodadas 5, trabalho 25."""
