@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-28T00:20:35Z
-graph_revision_digest: sha256:84c3cefe790d43709bc0e91678b623b95b26dab132e5aa901115e185045aecc4
+graph_revision_digest: sha256:726bb1edbafb8b9852a5aa1d216e2684e6ff1eeea69f08a6792b823b4fdeb020
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -3863,6 +3863,12 @@ tasks:
   effort: S
   last_validated: 2026-12-28T00:20:35Z
   validator_version: 2
+- id: T-20261227-teste-prazo-427
+  path: cvg/tasks/T-20261227-teste-prazo-427.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-28T00:20:35Z
+  validator_version: 2
 - id: T-20261214-e2e-cartao
   path: cvg/tasks/parked/T-20261214-e2e-cartao.md
   status: parked
@@ -4675,14 +4681,15 @@ ready_queue:
   - T-20261227-resposta-perdida-425
   - T-20261227-tempo-real-359-300fb55c
   - T-20261227-teste-caller-427
+  - T-20261227-teste-prazo-427
 
 in_progress:
 
 blocked:
 
 stats:
-  total: 671
-  ready: 642
+  total: 672
+  ready: 643
   in_progress: 0
   blocked: 0
   done: 0
