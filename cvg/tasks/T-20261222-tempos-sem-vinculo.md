@@ -43,9 +43,10 @@ tests:
     - tests/e2e/tempos-sem-vinculo.spec.ts
     - tests/e2e/dashboard-tres-tempos.spec.ts
     - tests/e2e/dashboard-tres-tempos.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Marina
+signed_off_at: 2026-12-28T14:48:14Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:7ee33fd8c0ffc0691f7766ba22f0fd50f6b88daf38b0fdc1264bbef47e14fb0b
 ---
 Papel: worker tempos-sem-vinculo | especialista-telas.
 
