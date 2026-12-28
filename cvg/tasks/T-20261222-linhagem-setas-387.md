@@ -98,6 +98,23 @@ O arquivo `tests/e2e/linhagem-setas.spec.ts` é mantido no caminho que a worker 
 - Os três casos de navegador cobrem os cinco pontos, com medições e as combinações de largura, tema e idioma exigidas.
 - Nenhum código de produto ou arquivo de teste é alterado nesta entrega.
 
+```bash
+eval_1() {
+  export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib"
+  python - <<'PY'
+from pathlib import Path
+s = Path('cvg/tasks/T-20261222-linhagem-setas-387.md').read_text()
+assert all(f'**B-{i}**' in s for i in range(1, 6))
+assert all(f'- {edge}:' in s for edge in ['entrada', 'legado', 'colisao', 'tempo', 'falha', 'real'])
+assert all(name in s for name in ['GiroCompleto', 'giro.css', 'giro.json', 'giro.ts'])
+print('contrato estrutural OK')
+PY
+}
+eval_2() {
+  npm run build && export PATH="$HOME/.local/state/obs-f18a/bin:$PATH" LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib" && flock /tmp/agent-observatory-e2e.lock sh -c 'npx playwright test tests/e2e/linhagem-setas.spec.ts && npx playwright test tests/e2e/linhagem.spec.ts --grep "LN-6"'
+}
+```
+
 ## Validation Card
 ```yaml
 success_criteria:
