@@ -45,7 +45,7 @@ test("IP-2: cada indicador, aviso e período nos dois idiomas, com os números e
   const app = await start();
   const ESPERADO = {
     en: {
-      nomes: ["API equivalent", "Tasks completed", "Agents", "Accepted on 1st try"],
+      nomes: [/^API equivalent.*week$/, /^Tasks completed.*week$/, /^Agents.*week$/, /^Accepted on 1st try.*week$/],
       faixa: /^Agent time · no data$/,
       valores: [["≈ US$ 12,873.88", "▲ 12% vs. the previous week"], ["31", "▲ 11% vs. the previous week"], ["1,491", "▲ 66% vs. the previous week"], ["81%", "151 of 187 steps · ▲ 32 points"]],
       periodos: ["24 h", "Today", "Yesterday", "Week", "Month", "6 months", "12 months", "All time", "Custom"],
@@ -55,7 +55,7 @@ test("IP-2: cada indicador, aviso e período nos dois idiomas, com os números e
       avisos: ["⚠ No data from Orca since 12/22 18:35","⚠ 2 files were not read", "⚠ 1,640 calls with cost not calculated"],
     },
     es: {
-      nomes: ["Equivalente en API", "Tareas completadas", "Agentes", "Aceptadas a la primera"],
+      nomes: [/^Equivalente en API.*semana$/, /^Tareas completadas.*semana$/, /^Agentes.*semana$/, /^Aceptadas a la primera.*semana$/],
       faixa: /^Tiempo de los agentes · sin datos$/,
       valores: [["≈ US$ 12.873,88", "▲ 12% vs. la semana anterior"], ["31", "▲ 11% vs. la semana anterior"], ["1.491", "▲ 66% vs. la semana anterior"], ["81%", "151 de 187 etapas · ▲ 32 puntos"]],
       periodos: ["24 h", "Hoy", "Ayer", "Semana", "Mes", "6 meses", "12 meses", "Todo", "Personalizado"],
