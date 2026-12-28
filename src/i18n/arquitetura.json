@@ -485,5 +485,6 @@
   "p99 trabalho: {tempo}": ["p99 trabajo: {tempo}", "p99 work: {tempo}"],
   "p90 espera: {tempo}": ["p90 espera: {tempo}", "p90 waiting: {tempo}"],
   "p99 espera: {tempo}": ["p99 espera: {tempo}", "p99 waiting: {tempo}"],
+  "Calculando a comparação": ["Calculando la comparación", "Calculating comparison"],
   "Comparação com o mesmo grupo: sem dado, o painel ainda não calcula essa comparação.": ["Comparación con el mismo grupo: sin dato, el panel todavía no calcula esa comparación.", "Comparison with the same group: no data, the panel does not compute this comparison yet."]
 }

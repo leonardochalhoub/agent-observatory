@@ -1,3 +1,6 @@
+import { GET as rotaComparacao } from "../../src/app/api/comparacao-tempo/route";
+import { GET as rotaTarefa } from "../../src/app/api/tarefas/[n]/route";
+import { aquiMesmo } from "../../src/server/runtime";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
@@ -14,6 +17,7 @@ const db = openDb(join(tmp(), "tempo-real-dados359.db"));
 afterAll(() => db.close());
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 const min = 60_000;
@@ -29,6 +33,21 @@ function runWithRequest(db: ReturnType<typeof openDb>, id: number, task: number,
     .run(id, new Date(start).toISOString(), `You are working inside Orca.\n--task-id task_synthetic --dispatch-id ${dispatch}\n=== TASK ===\nFixture sintética ${task}`, `request-${task}-${id}`);
   const uso = db.raw.prepare("INSERT INTO usage (source, message_id, run_id, ts, provider, model, input, output, src_path, src_line, read_at, origins) VALUES ('claude-code', ?, ?, ?, 'anthropic', 'claude-haiku-5-5', 10, 5, 'fixture-sintetica.jsonl', 1, 'fixture', '{}')");
   for (const [i, offset] of [0, 2, 15, 17].entries()) uso.run(`usage-${task}-${id}-${i}`, id, new Date(start + offset * min).toISOString());
+}
+
+async function comparaPelaRota(db: ReturnType<typeof openDb>, tarefa: number, intervalo?: { from: string; to: string }) {
+  vi.stubGlobal("observatory", undefined);
+  aquiMesmo(db);
+  const url = new URL("http://localhost/api/comparacao-tempo");
+  url.searchParams.set("tarefa", String(tarefa));
+  if (intervalo) {
+    url.searchParams.set("periodo", "intervalo");
+    url.searchParams.set("from", intervalo.from);
+    url.searchParams.set("to", intervalo.to);
+  }
+  const resposta = await rotaComparacao(new Request(url));
+  expect(resposta.status).toBe(200);
+  return (await resposta.json()).comparacao;
 }
 
 function comparisonScene(eligible = 8) {
@@ -63,7 +82,7 @@ describe("Dados e intervalo: interfaces temporais de produção", () => {
     expect(raiz.startedAt).toBe("2026-12-26T17:00:00.000Z");
     expect(arvore.total).toMatchObject({ startedAt: "2026-12-26T17:00:00.000Z", endedAt: "2026-12-26T20:00:00.000Z", durationMs: 180 * min });
     // O banco não tem tarefa/coorte elegível (<8); ausência deve continuar nula.
-    expect(arvore.tempo.comparacao).toBeNull();
+    expect(arvore.tempo).not.toHaveProperty("comparacao");
     expect(arvore).toMatchObject({
       tempo: {
         inicio: "2026-12-26T18:15:00.000Z",
@@ -80,7 +99,7 @@ describe("Dados e intervalo: interfaces temporais de produção", () => {
     });
   });
 
-  it("R-2 seleciona a coorte sintética do Desempenho e compartilha a comparação entre árvore e despacho", () => {
+  it("R-2 seleciona a coorte sintética do Desempenho e fornece suas medidas pela rota", async () => {
     vi.stubEnv("FABRICA_DESEMPENHO_DIR", tmp());
     const coorte = comparisonScene();
     try {
@@ -88,18 +107,19 @@ describe("Dados e intervalo: interfaces temporais de produção", () => {
       const desempenhoDaCoorte = desempenho(coorte, { periodo: "intervalo", factory: null, intervalo: { from: "2026-12-20", to: "2026-12-20" } }, agora);
       expect(desempenhoDaCoorte.tarefas.map((t) => t.tarefa).sort((a, b) => a - b)).toEqual([359, 360, 361, 362, 363, 364, 365, 366]);
       const filtro = { periodo: "intervalo" as const, factory: null, intervalo: { from: "2026-12-20", to: "2026-12-20" } };
-      const arvore = runTree(coorte, 1, filtro);
-      const despacho = tarefaArquitetura(coorte, 359, filtro)!.despachos[0]!;
+      const arvore = runTree(coorte, 1);
+      const despacho = tarefaArquitetura(coorte, 359)!.despachos[0]!;
       expect(arvore.tempo).toMatchObject({ trabalhoMs: 4 * min, esperaMs: 16 * min });
       expect(despacho.tempo).toMatchObject({ trabalhoMs: 4 * min, esperaMs: 13 * min });
-      expect(arvore.tempo.comparacao).toMatchObject({
+      expect(await comparaPelaRota(coorte, 359, filtro.intervalo)).toMatchObject({
         casos: 8,
         mediana: { trabalhoMs: 4 * min, esperaMs: 16 * min },
         p90: null,
         p99: null,
         href: expect.stringContaining("/desempenho"),
       });
-      expect(despacho.tempo.comparacao).toEqual(arvore.tempo.comparacao);
+      expect(arvore.tarefaComparacao).toBe(359);
+      expect(despacho.tempo).not.toHaveProperty("comparacao");
       expect(arvore.total).toMatchObject({ durationMs: 20 * min });
       expect(despacho.total.durationMs).toBe(20 * min);
     } finally {
@@ -107,7 +127,7 @@ describe("Dados e intervalo: interfaces temporais de produção", () => {
     }
   });
 
-  it("R-3 calcula a comparação uma vez por tarefa e compartilha entre despachos da mesma resposta", () => {
+  it("R-3 serve a arquitetura de vários despachos sem calcular a comparação", async () => {
     vi.stubEnv("FABRICA_DESEMPENHO_DIR", tmp());
     const coorte = comparisonScene();
     try {
@@ -122,12 +142,13 @@ describe("Dados e intervalo: interfaces temporais de produção", () => {
 
       const filtro = { periodo: "intervalo" as const, factory: null, intervalo: { from: "2026-12-20", to: "2026-12-20" } };
       const entrada = vi.spyOn(metricEntrypoints, "comparacaoTempo");
-      const arquitetura = tarefaArquitetura(coorte, 359, filtro)!;
+      vi.stubGlobal("observatory", undefined);
+      aquiMesmo(coorte);
+      const resposta = await rotaTarefa(new Request("http://localhost/api/tarefas/359"), { params: Promise.resolve({ n: "359" }) });
+      expect(resposta.status).toBe(200);
+      const arquitetura: NonNullable<ReturnType<typeof tarefaArquitetura>> = await resposta.json();
       expect(arquitetura.despachos).toHaveLength(2);
-      expect(entrada).toHaveBeenCalledTimes(1);
-      expect(entrada).toHaveBeenCalledWith(coorte, 359, filtro);
-      const respostaSeguinte = tarefaArquitetura(coorte, 359, filtro)!;
-      expect(entrada).toHaveBeenCalledTimes(2);
+      expect(entrada).not.toHaveBeenCalled();
       const comparacao = {
         casos: 8,
         mediana: { trabalhoMs: 4 * min, esperaMs: 16 * min },
@@ -135,37 +156,34 @@ describe("Dados e intervalo: interfaces temporais de produção", () => {
         p99: null,
         href: "/desempenho?periodo=intervalo&from=2026-12-20&to=2026-12-20",
       };
-      expect(arquitetura.despachos.map((d) => d.tempo.comparacao)).toEqual([comparacao, comparacao]);
-      expect(arquitetura.despachos[0]!.tempo.comparacao).toBe(arquitetura.despachos[1]!.tempo.comparacao);
-      expect(respostaSeguinte.despachos[0]!.tempo.comparacao).toEqual(comparacao);
+      for (const despacho of arquitetura.despachos) expect(despacho.tempo).not.toHaveProperty("comparacao");
+      expect(await comparaPelaRota(coorte, 359, filtro.intervalo)).toEqual(comparacao);
     } finally {
       coorte.close();
     }
   });
 
-  it("R-1b deixa sete casos sem comparação nas duas entradas reais", () => {
+  it("R-1b deixa sete casos sem comparação na rota", async () => {
     vi.stubEnv("FABRICA_DESEMPENHO_DIR", tmp());
     const coorte = comparisonScene(7);
     try {
       const lista = desempenho(coorte, { periodo: "intervalo", factory: null, intervalo: { from: "2026-12-20", to: "2026-12-20" } }, new Date("2026-12-21T12:00:00.000Z"));
       expect(lista.tarefas.map((t) => t.tarefa).sort((a, b) => a - b)).toEqual([359, 360, 361, 362, 363, 364, 365]);
       const filtro = { periodo: "intervalo" as const, factory: null, intervalo: { from: "2026-12-20", to: "2026-12-20" } };
-      expect(runTree(coorte, 1, filtro).tempo.comparacao).toBeNull();
-      expect(tarefaArquitetura(coorte, 359, filtro)!.despachos[0]!.tempo.comparacao).toBeNull();
+      expect(await comparaPelaRota(coorte, 359, filtro.intervalo)).toBeNull();
     } finally {
       coorte.close();
     }
   });
 
-  it("B-5 usa a coorte exata nos limites de 19 e 20 casos", () => {
+  it("B-5 usa a coorte exata nos limites de 19 e 20 casos", async () => {
     vi.stubEnv("FABRICA_DESEMPENHO_DIR", tmp());
     for (const n of [19, 20]) {
       const coorte = comparisonScene(n);
       try {
         const filtro = { periodo: "intervalo" as const, factory: null, intervalo: { from: "2026-12-20", to: "2026-12-20" } };
-        const arvore = runTree(coorte, 1, filtro);
         const esperado = medidas(Array.from({ length: n }, () => 4 * min))!;
-        expect(arvore.tempo.comparacao).toMatchObject({
+        expect(await comparaPelaRota(coorte, 359, filtro.intervalo)).toMatchObject({
           casos: n,
           mediana: { trabalhoMs: esperado.mediana, esperaMs: 16 * min },
           p90: { trabalhoMs: esperado.p90, esperaMs: n >= 10 ? 16 * min : null },
@@ -213,7 +231,7 @@ describe("Dados e intervalo: interfaces temporais de produção", () => {
     expect(medidas(Array.from({ length: 20 }, (_, i) => i + 1))).toMatchObject({ casos: 20, mediana: 10.5, p90: 18.1, p99: 19.81 });
   });
 
-  it.skipIf(!process.env.TEMPO359_SNAPSHOT_DB || !existsSync(process.env.TEMPO359_SNAPSHOT_DB))("R-2 confirmação local sem exportar dados", () => {
+  it.skipIf(!process.env.TEMPO359_SNAPSHOT_DB || !existsSync(process.env.TEMPO359_SNAPSHOT_DB))("R-2 confirmação local sem exportar dados", async () => {
     vi.stubEnv("FABRICA_DESEMPENHO_DIR", tmp());
     const real = openDb(process.env.TEMPO359_SNAPSHOT_DB!, { readOnly: true });
     try {
@@ -225,9 +243,8 @@ describe("Dados e intervalo: interfaces temporais de produção", () => {
       const resposta = desempenho(real, { periodo: "6meses", factory: null }, new Date());
       expect(resposta.tarefas.some((t) => t.tarefa === 359)).toBe(true);
       expect(resposta.tarefas.length >= 8).toBe(true);
-      expect(Boolean(arvore.tempo.comparacao)).toBe(true);
-      expect(Boolean(despacho!.tempo.comparacao)).toBe(true);
-      expect(JSON.stringify(arvore.tempo.comparacao) === JSON.stringify(despacho!.tempo.comparacao)).toBe(true);
+      expect(arvore.tarefaComparacao).toBe(359);
+      expect(await comparaPelaRota(real, 359)).not.toBeNull();
     } finally {
       real.close();
     }

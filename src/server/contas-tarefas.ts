@@ -1,3 +1,5 @@
+import { reply } from "./runtime";
+import type { Db } from "./db";
 // Contas puras do bloco "Quanto leva e quanto custa" do FinOps: medida, tempo de trabalho e papel. Sem banco, sem arquivo.
 import { quantil } from "../lib/medidas";
 import { papelDaPosicao, type Papel } from "../lib/papel";
@@ -68,10 +70,7 @@ export interface ParDeTempo {
   esperaMs: number;
 }
 
-/**
- * Comparação com o mesmo grupo (Desempenho): casos e as medidas do grupo. Ainda não é calculada: sempre `null`.
- * Tradeoff: a conta precisa do trabalho de cada tarefa do grupo, que o painel ainda não tem; o `href` leva ao Desempenho.
- */
+/** Caso e medidas da coorte, com ligação para o mesmo recorte no Desempenho. */
 export interface Comparacao {
   casos: number;
   mediana: ParDeTempo;
@@ -95,10 +94,9 @@ export interface TempoDoGrupo {
   agenteHorasMs: number | null;
   pausas: Pausa[] | null;
   reinicios: string[] | null;
-  comparacao: Comparacao | null;
 }
 
-const SEM_TEMPO: TempoDoGrupo = { inicio: null, fim: null, decorridoMs: null, trabalhoMs: null, esperaMs: null, agenteHorasMs: null, pausas: null, reinicios: null, comparacao: null };
+const SEM_TEMPO: TempoDoGrupo = { inicio: null, fim: null, decorridoMs: null, trabalhoMs: null, esperaMs: null, agenteHorasMs: null, pausas: null, reinicios: null };
 /** Motivo de uma pausa em que o dono foi perguntado (a ferramenta `AskUserQuestion` cobre o hiato). */
 export const PERGUNTA_DO_DONO = "pergunta aberta do dono";
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -156,7 +154,6 @@ export function tempoDoGrupo(trechos: Trecho[], janela: { inicio: number | null;
     agenteHorasMs: vidas.reduce((soma, [a, b]) => soma + (b - a), 0),
     pausas,
     reinicios: cobertos.slice(1).map(([a]) => iso(a)),
-    comparacao: null,
   };
 }
 
@@ -227,4 +224,9 @@ export function papeisDasArvores(
     }
   }
   return papeis;
+}
+
+/** Usa a fila de respostas existente para calcular a comparação sob demanda. */
+export function replyComparacao(make: (db: Db) => unknown, request: Request): Response | Promise<Response> {
+  return reply(make, request);
 }

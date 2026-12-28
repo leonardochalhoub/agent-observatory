@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Bloco, dashboard, Origens } from "@/server/dashboard";
 import type { quadro } from "@/server/quadro";
 import { linhaDoAceite, PERIODOS, porcento, variacao } from "@/lib/indicadores";
@@ -9,7 +9,7 @@ import { useBusca, useLiveCalmo } from "./data";
 import { Estado } from "./Estado";
 import { dataCurta, int, modeloCurto, NO_DATA, usd } from "./format";
 import { Quadro as QuadroVivo } from "./Quadro";
-import { VerAFonte, type Source } from "./Provenance";
+import { FonteDoIndicador, type Source } from "./Provenance";
 import { TempoDosAgentes, type DadosDaFaixa, type ListasDaFaixa, type Parte } from "./TempoDosAgentes";
 import { qsDaLista } from "./Lista";
 import { useIdioma } from "./Idioma";
@@ -67,33 +67,26 @@ function atencaoDe(p: Painel, factory: string | null): AvisoCanto[] {
   return avisos;
 }
 
-/** Um cartão. Com `href`, o número é link para a lista; "Ver a fonte" (`fonte`) fica ao lado do número, nunca dentro do link. */
-function Cartao({ id, nome, periodo, numero, linha, title, href, fonte }: { id: string; nome: string; periodo: string; numero: string | null; linha: string; title?: string; href?: string; fonte?: Source }) {
+/** O número abre a lista e o botão de informação abre a procedência. */
+function Cartao({ id, nome, significado, periodo, nomePeriodo, factory, numero, linha, href, destMetadados, fontesHref, fonte }: { id: string; nome: string; significado: string; periodo: string; nomePeriodo: string; factory: string; numero: string | null; linha: string; href?: string; destMetadados: string; fontesHref: string; fonte?: Source }) {
   const tituloRef = useRef<HTMLHeadingElement>(null);
-  // a partir de 1200 px o título não quebra; se "· período" não cabe nele, o período some (como abaixo de 1200 px) e o cartão não muda de altura
   useLayoutEffect(() => {
-    const h = tituloRef.current;
-    if (!h) return;
+    const titulo = tituloRef.current;
+    if (!titulo) return;
     const mede = () => {
-      delete h.dataset.semPeriodo;
-      if (h.scrollWidth > h.clientWidth) h.dataset.semPeriodo = "";
+      delete titulo.dataset.semPeriodo;
+      if (titulo.scrollWidth > titulo.clientWidth) titulo.dataset.semPeriodo = "";
     };
     mede();
     const observador = new ResizeObserver(mede);
-    observador.observe(h);
+    observador.observe(titulo);
     return () => observador.disconnect();
-  }, [nome, periodo]);
+  }, [nome, nomePeriodo]);
   return (
-    <div className="indicador" data-testid={`indicador-${id}`} title={title}>
-      <h2 ref={tituloRef}>
-        {nome}
-        <span> · {periodo}</span>
-      </h2>
-      {/* número ainda não chegou: a mesma altura, com uma barra no lugar. "Ver a fonte" fica do lado, fora do <p>: o texto do número é só o número */}
-      <div className="indicador-numero-linha">
-        <p className="indicador-numero">{numero === null ? <span className="esqueleto" aria-hidden="true" /> : href ? <a className="abre" href={href}>{numero}</a> : numero}</p>
-        {fonte && <VerAFonte src={fonte} id={id} />}
-      </div>
+    <div className="indicador" data-testid={`indicador-${id}`}>
+      <h2 ref={tituloRef}>{nome}<span> · {nomePeriodo}</span></h2>
+      <FonteDoIndicador key={JSON.stringify([fonte, periodo, factory])} nome={nome} significado={significado} periodo={periodo} factory={factory} src={fonte} href={destMetadados} fontesHref={fontesHref} />
+      <p className="indicador-numero">{numero === null ? <span className="esqueleto" aria-hidden="true" /> : href ? <a className="abre" href={href}>{numero}</a> : numero}</p>
       <p className="indicador-linha">{linha}</p>
     </div>
   );
@@ -146,12 +139,15 @@ function dadosDaFaixa(p: Painel, factory: string | null, daFabrica: Recorte | un
 }
 
 /** Os quatro números do período. Sem `p` (ainda carregando), a mesma grade com a barra no lugar de cada número. */
-function Indicadores({ p, factory, nomePeriodo, q, quadroFalhou, qs }: { p: Painel | null; factory: string | null; nomePeriodo: string; q: Quadro | null; quadroFalhou: boolean; qs: string }) {
+function Indicadores({ p, factory, nomePeriodo, factoryNome, periodoMovel, q, quadroFalhou, qs }: { p: Painel | null; factory: string | null; nomePeriodo: string; factoryNome: string; periodoMovel: boolean; q: Quadro | null; quadroFalhou: boolean; qs: string }) {
   // a lista de cada cartão: o mesmo período e a mesma factory deste cartão
   const lista = (caminho: string) => `/lista/${caminho}?${qs}`;
+  const fontesHref = comFactory("/ingestao", factory);
   // a variação só sai com o período anterior: sem ele, a linha fica vazia e o cartão não muda de altura
   const comparar = (agora: number | null, antes: number | null) => (p?.anterior && agora !== null ? (variacao(agora, antes, traduz(datas(p.anterior.rotulo))) ?? "") : "");
 
+  const periodo = p ? traduz(datas(p.periodo.rotulo)) : nomePeriodo;
+  const fonte = (field: string) => p ? { ...fonteDe(p, field, factory), ...(periodoMovel && { period: "24h", from: undefined, to: undefined }) } : undefined;
   const nano = p ? (p.custo.nanoUsd ?? (p.execucoes.total === 0 ? 0 : null)) : null;
   const prontas = q?.colunas.find((c) => c.id === "concluida");
   const concluidas = !prontas ? null : factory === null ? prontas.total : prontas.cartoes.filter((c) => c.factoryId === factory).length;
@@ -163,38 +159,57 @@ function Indicadores({ p, factory, nomePeriodo, q, quadroFalhou, qs }: { p: Pain
       <Cartao
         id="custo"
         nome={t("Equivalente em API")}
-        periodo={nomePeriodo}
+        significado={t("Custo estimado das chamadas com preços de API.")}
+        periodo={periodo}
+        nomePeriodo={nomePeriodo}
+        fontesHref={fontesHref}
+        factory={factoryNome}
         numero={p === null ? null : nano === null ? t("não calculado") : usd(nano)}
         href={p && nano !== null ? lista("custo") : undefined}
-        fonte={p && nano !== null ? fonteDe(p, "usd", factory) : undefined}
+        destMetadados={lista("custo")}
+        fonte={fonte("usd")}
         linha={p === null ? "" : nano === null ? (p.execucoes.total > 0 ? faltaPreco(p.custo.modelosSemPreco) : "") : comparar(nano, p.custo.antes ?? 0)}
       />
       <Cartao
         id="tarefas"
         nome={t("Tarefas concluídas")}
-        periodo={nomePeriodo}
+        significado={t("Tarefas concluídas no período.")}
+        periodo={periodo}
+        nomePeriodo={nomePeriodo}
+        fontesHref={fontesHref}
+        factory={factoryNome}
         numero={concluidas !== null ? int(concluidas) : quadroFalhou ? t(NO_DATA) : null}
         href={concluidas !== null ? lista("tarefas") : undefined}
-        fonte={p && concluidas !== null ? fonteDe(p, "tarefas", factory) : undefined}
+        destMetadados={lista("tarefas")}
+        fonte={fonte("tarefas")}
         linha={concluidas === null ? "" : comparar(concluidas, concluidasAntes)}
       />
       <Cartao
         id="execucoes"
         nome={t("Agentes")}
-        periodo={nomePeriodo}
-        title={t("Quantos agentes trabalharam: cada sessão conta uma vez")}
+        periodo={periodo}
+        nomePeriodo={nomePeriodo}
+        fontesHref={fontesHref}
+        factory={factoryNome}
+        significado={t("Quantos agentes trabalharam: cada sessão conta uma vez")}
         numero={p === null ? null : int(p.execucoes.total)}
         href={p === null ? undefined : lista("agentes")}
-        fonte={p ? fonteDe(p, "agents", factory) : undefined}
+        destMetadados={lista("agentes")}
+        fonte={fonte("agents")}
         linha={p === null ? "" : comparar(p.execucoes.total, p.execucoes.antes)}
       />
       <Cartao
         id="aceite"
         nome={t("Aceitas na 1ª tentativa")}
-        periodo={nomePeriodo}
+        significado={t("Proporção de primeiras tentativas aceitas.")}
+        periodo={periodo}
+        nomePeriodo={nomePeriodo}
+        fontesHref={fontesHref}
+        factory={factoryNome}
         numero={p === null ? null : pct === null ? "–" : `${pct}%`}
         href={p && pct !== null ? lista("aceite") : undefined}
-        fonte={p && pct !== null ? fonteDe(p, "aceite", factory) : undefined}
+        destMetadados={lista("aceite")}
+        fonte={fonte("aceite")}
         linha={p === null ? "" : linhaDoAceite(p.aceite, p.aceite.antes)}
       />
     </section>
@@ -249,6 +264,7 @@ export function Dashboard({ inicial, linkInvalido }: { inicial: Escolha; linkInv
     semVinculo: `/lista/horas?parte=semVinculo&${qsDaLista({ p: escolhido, de: intervalo?.de, ate: intervalo?.ate }, null)}`,
   };
   const q = quadroBusca.data;
+  const factoryNome = factory === null ? t("Todas as factories") : factory === "sem-factory" ? t("Sem factory") : q?.nomes?.[factory] ?? factory;
   const contas = factory === null ? undefined : q?.porFactory?.[factory];
   const naoExiste = factory !== null && q?.porFactory !== undefined && !contas;
   const semNada = contas?.total === 0 && daFabrica?.execucoes.total === 0;
@@ -321,11 +337,11 @@ export function Dashboard({ inicial, linkInvalido }: { inicial: Escolha; linkInv
       {!naoExiste && (
         <>
           {/* sem o painel, os cartões ficam com a barra no lugar (B-11); o "Tentar de novo" toma o lugar da faixa */}
-          <Indicadores p={visto} factory={factory} nomePeriodo={nomePeriodo} q={q} quadroFalhou={quadroBusca.falhou} qs={qs} />
+          <Indicadores p={visto} factory={factory} nomePeriodo={nomePeriodo} factoryNome={factoryNome} periodoMovel={escolhido === "24h"} q={q} quadroFalhou={quadroBusca.falhou} qs={qs} />
           {p === null && painel.falhou ? (
             <Estado tipo="erro" acao={{ rotulo: t("Tentar de novo"), onClick: painel.tentar }} />
           ) : (
-            <TempoDosAgentes dados={faixa} listas={listas} />
+            <TempoDosAgentes key={qs} dados={faixa} listas={listas} periodo={p ? traduz(datas(p.periodo.rotulo)) : nomePeriodo} factory={factoryNome} fontesHref={comFactory("/ingestao", factory)} />
           )}
           <QuadroVivo dados={quadroVisto} factory={factory} semNada={semNada} pendente={q === null && !quadroBusca.falhou} falhou={quadroBusca.falhou} tentar={quadroBusca.tentar} />
         </>

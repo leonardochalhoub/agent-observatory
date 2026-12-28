@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { FonteDoIndicador } from "./Provenance";
 import { t } from "@/lib/idioma";
 import { horasDePessoa, int, NO_DATA, usd } from "./format";
 
@@ -50,40 +51,16 @@ function BlocoDeTempo({ id, valor, nome, carregando, lista, detalhe }: { id: Id;
   else numero = lista ? <a className="abre" href={lista}>{int(valor)}</a> : int(valor);
   return (
     <div className="tempo-bloco" data-testid={`tempo-${id}`}>
-      <span className={`tempo-marca ${id}`} aria-hidden="true" />
-      <span className="tempo-medida"><span className="tempo-numero">{numero}</span>{!carregando && valor !== null && <span className="tempo-unidade">h</span>}</span>
+      <span className="tempo-medida"><span className={`tempo-marca ${id}`} aria-hidden="true" /><span className="tempo-numero">{numero}</span>{!carregando && valor !== null && <span className="tempo-unidade">h</span>}</span>
       <span className="tempo-nome">{nome}</span>
       {detalhe}
     </div>
   );
 }
 
-/** A faixa "Tempo dos agentes": agentes, conversas, sem vínculo, total e tempo aberto numa linha, com o "?" que explica. */
-export function TempoDosAgentes({ dados, listas = {} }: { dados: DadosDaFaixa | null; listas?: ListasDaFaixa }) {
+/** A faixa "Tempo dos agentes": agentes, conversas, sem vínculo, total e tempo aberto numa linha, com metadados e explicação. */
+export function TempoDosAgentes({ dados, listas = {}, periodo, factory, fontesHref }: { dados: DadosDaFaixa | null; listas?: ListasDaFaixa; periodo: string; factory: string; fontesHref: string }) {
   const carregando = dados === null;
-  const [aberta, setAberta] = useState(false);
-  const ajuda = useRef<HTMLDivElement>(null);
-  const botao = useRef<HTMLButtonElement>(null);
-  const idDaExplicacao = useId();
-  // com a explicação aberta, Esc a fecha (e devolve o foco ao "?") e um clique fora também
-  useEffect(() => {
-    if (!aberta) return;
-    const foraDaAjuda = (e: PointerEvent) => {
-      if (!ajuda.current?.contains(e.target as Node)) setAberta(false);
-    };
-    const comEsc = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      setAberta(false);
-      botao.current?.focus();
-    };
-    document.addEventListener("pointerdown", foraDaAjuda);
-    document.addEventListener("keydown", comEsc);
-    return () => {
-      document.removeEventListener("pointerdown", foraDaAjuda);
-      document.removeEventListener("keydown", comEsc);
-    };
-  }, [aberta]);
-
   const daFactory = dados?.daFactory ?? false;
   // os pedaços da barra, proporcionais às horas: agentes, conversas e tempo aberto. Sem agentes ou sem aberto, não há barra;
   // hora zero (ou sem dado) não tem pedaço
@@ -100,18 +77,29 @@ export function TempoDosAgentes({ dados, listas = {} }: { dados: DadosDaFaixa | 
 
   // os nomes: o custo do FinOps no rótulo; sem custo calculado, diz por que falta; carregando, só o nome da parte
   const nomeAgentes = !dados ? t("agentes trabalhando") : comCusto(dados.agentes, (u) => t("agentes trabalhando · custa {usd}", { usd: u }), t("agentes trabalhando · custo não calculado"));
-  const nomeConversas = !dados ? t("conversas") : comCusto(dados.conversas, (u) => t("conversas · custa {usd}", { usd: u }), t("conversas · custo não calculado"));
+  const nomeConversas = !dados ? t("conversas") : comCusto(dados.conversas, (u) => t("conversas · custa {usd}", { usd: daFactory ? u : u.replace("US$ ", "US$\u00a0") }), t("conversas · custo não calculado"));
   const nomeSemVinculo = !dados
     ? t("sem vínculo")
     : daFactory
       ? comCusto(dados.semVinculo, (u) => t("sem vínculo · fora desta factory · custa {usd}", { usd: u }), t("sem vínculo · fora desta factory · custo não calculado"))
-      : comCusto(dados.semVinculo, (u) => t("sem vínculo · custa {usd}", { usd: u }), t("sem vínculo · custo não calculado"));
+      : dados.semVinculo.horas === null
+        ? t("sem dado neste período")
+        : dados.semVinculo.centavos === null
+          ? t("sem vínculo · custo não calculado")
+          : <>{t("sem vínculo ·")}{" "}<span className="tempo-custo">{usdDeCentavos(dados.semVinculo.centavos)}</span></>;
   const nomeTotal = !dados ? t("total") : comCusto(dados.total, (u) => t("total · custa {usd}", { usd: u }), t("total · custo não calculado"));
   const nomeAberto = dados && dados.aberto === null ? t("sem dado neste período") : t("tempo só aberto · não custa");
-  const detalheSemVinculo = !carregando && (
-    <div className="tempo-sem-vinculo" data-testid="tempo-semVinculo">
+  const horasSemVinculo = dados?.semVinculo.horas ?? null;
+  const detalheSemVinculo = dados && (
+    <div className={daFactory ? "tempo-sem-vinculo" : "tempo-sem-vinculo tempo-sem-vinculo-global"} data-testid="tempo-semVinculo">
       <span className="tempo-marca semVinculo" aria-hidden="true" />
-      <span className="tempo-medida"><span className="tempo-sem-vinculo-valor">{dados?.semVinculo.horas === null ? t(NO_DATA) : listas.semVinculo ? <a className="abre" href={listas.semVinculo}>{int(dados?.semVinculo.horas ?? null)}</a> : int(dados?.semVinculo.horas ?? null)}</span>{dados?.semVinculo.horas !== null && <span className="tempo-unidade">h</span>}</span>
+      {!daFactory && horasSemVinculo !== null && <>{t("Dessas conversas,")}{" "}</>}
+      <span className="tempo-medida">
+        <span className="tempo-sem-vinculo-valor">
+          {horasSemVinculo === null ? t(NO_DATA) : listas.semVinculo ? <a className="abre" href={listas.semVinculo}>{int(horasSemVinculo)}</a> : int(horasSemVinculo)}
+        </span>
+        {horasSemVinculo !== null && <>{" "}<span className="tempo-unidade">h</span></>}
+      </span>{" "}
       <span className="tempo-sem-vinculo-texto">{nomeSemVinculo}</span>
     </div>
   );
@@ -129,21 +117,18 @@ export function TempoDosAgentes({ dados, listas = {} }: { dados: DadosDaFaixa | 
         <BlocoDeTempo id="aberto" valor={dados?.aberto ?? null} nome={nomeAberto} carregando={carregando} />
       </div>
       {daFactory && detalheSemVinculo}
-      {!carregando && listas.agentes && <a className="tempo-fonte" data-testid="fonte-tempos" href={listas.agentes}>{t("Ver a fonte")}</a>}
-      <div className="tempo-ajuda" ref={ajuda} onMouseEnter={() => setAberta(true)} onMouseLeave={() => setAberta(false)}>
-        <button
-          ref={botao}
-          type="button"
-          className="tempo-explica"
-          aria-label={t("Explicar os três tempos")}
-          aria-expanded={aberta}
-          aria-controls={aberta ? idDaExplicacao : undefined}
-          onClick={() => setAberta(true)}
-        >
-          ?
-        </button>
-        {aberta && (
-          <div id={idDaExplicacao} className="tempo-explicacao" data-testid="tempo-explicacao" role="note">
+      <FonteDoIndicador
+        nome={t("Tempo dos agentes")}
+        periodo={periodo}
+        factory={factory}
+        significado={t("Horas de trabalho e de conversas por origem, com o tempo só aberto separado.")}
+        regra={t("As horas e os centavos são rateados por origem. O tempo só aberto fica fora do total.")}
+        href={listas.agentes}
+        fontesHref={fontesHref}
+        rotuloBotao={t("Explicar os três tempos")}
+        classeBotao="tempo-explica"
+        detalhes={
+          <div data-testid="tempo-explicacao">
             <p>{t("Agentes trabalhando: WORKERS e SUPERVISORES em tarefas das factories. Custa.")}</p>
             {daFactory ? (
               <>
@@ -162,8 +147,8 @@ export function TempoDosAgentes({ dados, listas = {} }: { dados: DadosDaFaixa | 
             )}
             <p>{t("Tempo só aberto: sessão aberta e parada, sem ninguém trabalhando. Não custa.")}</p>
           </div>
-        )}
-      </div>
+        }
+      />
       {/* sempre no DOM, com ou sem pedaços: os 4 px de altura (abaixo de 984 px, no fluxo) não mudam quando o número chega */}
       <div className="tempo-barra" aria-hidden="true">
         {pedacos.map((p) => (

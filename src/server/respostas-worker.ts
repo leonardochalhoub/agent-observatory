@@ -5,6 +5,7 @@ import { GET as agile } from "@/app/api/agile/route";
 import { GET as agileTrabalho } from "@/app/api/agile/trabalho/route";
 import { GET as bots } from "@/app/api/bots/route";
 import { GET as caminho } from "@/app/api/caminho/route";
+import { GET as comparacaoTempo } from "@/app/api/comparacao-tempo/route";
 import { GET as dashboard } from "@/app/api/dashboard/route";
 import { GET as desempenho } from "@/app/api/desempenho/route";
 import { GET as factories } from "@/app/api/factories/route";
@@ -36,6 +37,7 @@ const ROTAS = new Map<string, Rota>([
   ["/api/agile/trabalho", agileTrabalho],
   ["/api/bots", bots],
   ["/api/caminho", caminho],
+  ["/api/comparacao-tempo", comparacaoTempo],
   ["/api/dashboard", dashboard],
   ["/api/desempenho", desempenho],
   ["/api/factories", factories],
