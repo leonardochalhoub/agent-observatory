@@ -3,7 +3,7 @@ import { type KeyboardEvent, useRef } from "react";
 import { duracaoDoPasso } from "@/lib/duracao-do-passo";
 import { localAtual, t, traduz, type Chave } from "@/lib/idioma";
 import type { Frase, PassoDoTrace, PassosDoTrace, TipoDeFerramenta } from "@/server/trace-passos";
-import { int, usd } from "./format";
+import { dateTime, duration, int, usd } from "./format";
 import { PassoPainel, type Parte } from "./PassoPainel";
 
 /** O marcador que o servidor põe no lugar de um segredo. */
@@ -113,36 +113,60 @@ interface Props {
   run: string;
   p: PassoDoTrace;
   dados: PassosDoTrace;
+  ordem: number;
   nivel: 0 | 1;
   /** as partes abertas, na ordem em que foram abertas */
   abertas: Parte[];
   escolhido: boolean;
-  /** a maior duração do trace: a barra é proporcional a ela */
-  maximo: number;
+  /** início e duração comuns a todas as barras */
+  inicioTrace: string | null;
+  duracaoTrace: number | null;
   /** os passos de dentro estão recolhidos; null quando não há seta (sem filhos, ou lista filtrada) */
   recolhido: boolean | null;
   recolher: () => void;
   abrir: (partes: Parte[]) => void;
 }
 
-export function PassoLinha({ run, p, dados, nivel, abertas, escolhido, maximo, recolhido, recolher, abrir }: Props) {
+export function PassoLinha({ run, p, dados, ordem, nivel, abertas, escolhido, inicioTrace, duracaoTrace, recolhido, recolher, abrir }: Props) {
   const linha = useRef<HTMLLIElement>(null);
   const pasta = pastaDoPasso(p);
   const partes = partesDoPasso(p);
   const todas = partes.length > 1 && partes.every((x) => abertas.includes(x));
   const n = p.filhos?.length ?? 0;
   const semDado = p.duracaoMs === null;
+  const pai = dados.passos.find((candidato) => candidato.filhos?.some((filho) => filho.id === p.id));
+  const escala = duracaoTrace !== null && duracaoTrace > 0 ? duracaoTrace : Math.max(0, ...dados.passos.flatMap((passo) => [passo, ...(passo.filhos ?? [])].map((item) => (item.inicioMs ?? 0) + (item.duracaoMs ?? 0))));
+  const inicio = p.inicioMs === null || escala <= 0 ? null : Math.min(100, Math.max(0, (p.inicioMs / escala) * 100));
+  const largura = inicio === null || p.duracaoMs === null ? null : Math.max(0, Math.min(100 - inicio, (p.duracaoMs / escala) * 100));
+  const instante = (offset: number | null) => {
+    const base = inicioTrace ? Date.parse(inicioTrace) : Number.NaN;
+    const timestamp = offset === null ? Number.NaN : base + offset;
+    return Number.isFinite(timestamp) ? dateTime(new Date(timestamp).toISOString()) : t("não registrado");
+  };
+  const linkDoPasso = (alvo: PassoDoTrace, relacao: "pai" | "filho") => {
+    const nome = fraseDoPasso(alvo);
+    const rótulo = t(relacao === "pai" ? "Chamado por {nome} · span {id}" : "Chamou {nome} · span {id}", { nome, id: alvo.id });
+    return (
+      <a
+        key={alvo.id}
+        data-testid={relacao === "pai" ? "span-pai" : "span-filho"}
+        aria-label={rótulo}
+        href={`/traces/${encodeURIComponent(run)}?span=${encodeURIComponent(alvo.id)}`}
+      >
+        {relacao === "pai" ? t("Chamado por") : t("Chamou")}: {nome}
+      </a>
+    );
+  };
   const rotuloDaSeta = n === 1 ? t(recolhido ? "Mostrar o passo dentro" : "Ocultar o passo dentro") : t(recolhido ? "Mostrar os {n} passos dentro" : "Ocultar os {n} passos dentro", { n: int(n) });
   const teclado = (e: KeyboardEvent) => {
-    const ultima = abertas[abertas.length - 1];
-    if (e.key !== "Escape" || !ultima) return;
+    if (e.key !== "Escape" || (!escolhido && abertas.length === 0)) return;
     e.preventDefault();
     e.stopPropagation();
-    abrir(abertas.slice(0, -1));
-    linha.current?.querySelector<HTMLElement>(`[data-botao="${ultima}"]`)?.focus();
+    abrir([]);
+    linha.current?.focus();
   };
   return (
-    <li ref={linha} tabIndex={-1} data-testid="passo" data-id={p.id} data-kind={p.kind} data-nivel={nivel} data-erro={p.erro} data-escolhido={escolhido} className="tno-passo" onKeyDown={teclado}>
+    <li id={`passo-${p.id}`} ref={linha} tabIndex={-1} data-testid="passo" data-id={p.id} data-ordem={ordem} data-kind={p.kind} data-nivel={nivel} data-erro={p.erro} data-escolhido={escolhido} className="tno-passo" onKeyDown={teclado}>
       {n > 0 && recolhido !== null ? (
         <button type="button" className="tno-seta" aria-expanded={!recolhido} aria-label={rotuloDaSeta} onClick={recolher}>
           <Icone nome="seta" />
@@ -156,6 +180,7 @@ export function PassoLinha({ run, p, dados, nivel, abertas, escolhido, maximo, r
       <div className="tno-corpo">
         <div className="tno-titulo">
           <div className="tno-nomes">
+            <span className="tno-ordem">{int(ordem)}.</span>
             <span data-testid="passo-tipo" className="tno-tipo">{t(tipoDoPasso(p))}</span>
             <span data-testid="passo-nome" className="tno-nome-passo">{fraseDoPasso(p)}</span>
             {pasta && <span className="tno-pasta"> {pasta}</span>}
@@ -180,9 +205,9 @@ export function PassoLinha({ run, p, dados, nivel, abertas, escolhido, maximo, r
         </div>
         <div className="tno-dados">
           <span data-testid="passo-duracao">{p.duracaoMs === null ? t("sem dado") : p.inicioMs === null ? "–" : traduz(duracaoDoPasso(p.duracaoMs, localAtual()))}</span>
-          {!semDado && maximo > 0 && (
-            <span data-testid="passo-barra" className="tno-trilho-barra" aria-hidden="true">
-              <i style={{ width: `${(p.duracaoMs! / maximo) * 100}%` }} />
+          {inicio !== null && largura !== null && (
+            <span className="tno-pista" aria-hidden="true">
+              <i data-testid="passo-barra" className={nivel === 0 ? "tno-barra" : "tno-barra tno-barra-filho"} style={{ left: `${inicio}%`, width: `${largura}%` }} />
             </span>
           )}
           {(p.erro || !semDado) && (
@@ -201,6 +226,18 @@ export function PassoLinha({ run, p, dados, nivel, abertas, escolhido, maximo, r
       </div>
       <div data-testid="passo-resumo" className="tno-resumo">{p.resumo ? limpa(p.resumo) : t("sem resumo no registro")}</div>
       {abertas.length > 0 && <PassoPainel run={run} passo={p} dados={dados} abertas={abertas} />}
+      {escolhido && (
+        <section className="tno-span-detalhe" aria-label={t("Relações do passo")}>
+          <dl>
+            <div><dt>{t("Chamado por")}</dt><dd>{pai ? linkDoPasso(pai, "pai") : t("Sem passo chamador")}</dd></div>
+            <div><dt>{t("Chamou")}</dt><dd>{n ? p.filhos!.map((filho) => linkDoPasso(filho, "filho")) : t("Nenhum passo chamado")}</dd></div>
+            <div><dt>{t("Início")}</dt><dd>{instante(p.inicioMs)}</dd></div>
+            <div><dt>{t("Fim")}</dt><dd>{instante(p.inicioMs === null || p.duracaoMs === null ? null : p.inicioMs + p.duracaoMs)}</dd></div>
+            <div><dt>{t("Duração")}</dt><dd>{p.duracaoMs === null ? t("não registrado") : duration(p.duracaoMs)}</dd></div>
+          </dl>
+          <a className="tno-span-voltar" data-testid="span-voltar" href={`#passo-${encodeURIComponent(p.id)}`}>{t("Voltar à linha")}</a>
+        </section>
+      )}
     </li>
   );
 }
