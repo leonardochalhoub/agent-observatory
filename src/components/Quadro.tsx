@@ -1204,10 +1204,10 @@ function lugaresDe(caixa: HTMLElement | null): { els: Map<number, HTMLElement>; 
   return { els, lugares };
 }
 
-/** Resumo de ocupação da fila. */
+/** Resumo de ocupação da fila, na linha do título: a altura de linha é a do título (19 px), para as duas caixas começarem no mesmo y. */
 function VagasDoQuadro({ vagas }: { vagas: NonNullable<Dados["vagas"]> }) {
   return (
-    <div className="quadro-vagas" data-testid="quadro-vagas">
+    <div className="quadro-vagas" data-testid="quadro-vagas" style={{ lineHeight: "19px" }}>
       <p data-testid="vagas-resumo">{t("{n} de {total} vagas ocupadas", { n: int(vagas.ocupadas), total: int(vagas.limite) })}</p>
     </div>
   );
@@ -1342,12 +1342,12 @@ export function Quadro({ dados, factory, passa, semNada, pendente, falhou, tenta
         <a className="quadro-link" data-testid="ver-projeto" href={linkDoQuadro("/agile?visao=quadro", periodoDoLink, factory)}>
           {t("Ver no projeto")}
         </a>
+        {dados?.vagas && <VagasDoQuadro vagas={dados.vagas} />}
         <Vigia quadroFalhou={falhou} />
         <div className="quadro-cab-direita">
           <AoVivo />
         </div>
       </div>
-      {dados?.vagas && <VagasDoQuadro vagas={dados.vagas} />}
       {vistos && <AbasDoQuadro dados={vistos} aba={aba} setEscolhida={setEscolhida} />}
       {!dados && (
         <div className="quadro-grade" aria-hidden="true">
