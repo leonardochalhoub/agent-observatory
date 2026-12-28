@@ -54,7 +54,9 @@ Papel: worker Nina | especialista-telas.
 Aprimorar somente a apresentação das setas, do rótulo de origem e da pontuação da frase de proveniência em Linhagem, mantendo prova de origem legível nas larguras e temas definidos.
 
 ## Context
-Esta entrega define o contrato. A folha é XS ou S. Não implementar código nem testes nesta entrega. Uma entrega posterior cria os testes de navegador e outra mede/prova o protótipo por WORKER antes da assinatura. As fotos ficam a cargo do dono. Ao final, mostrar estado do painel-v1 e pedido de troca.
+Esta folha XS implementa os três ajustes de apresentação de Linhagem sobre a base `painel-v1`. O escopo de escrita de produto abrange `src/components/Linhagem.tsx`, `src/components/linhagem.css` e `src/i18n/linhagem.json`. Os testes de navegador já comitados são provas de somente leitura.
+
+O patch `prototipo-9670366b.patch` é referência privada da medição já concluída pelo WORKER. Ele permanece no acervo privado de provas da folha. A conferência da implementação usa os evals deste contrato.
 
 ## Behavior
 - **B-1** [pedido: "a 390 px Origem nos dois temas com altura automática mínimo 44 px, padding vertical 8 px, entrelinha 16 px"] Em viewport de 390 px, o rótulo Origem tem altura automática e mínimo de 44 px, padding vertical de 8 px e entrelinha de 16 px nos temas claro e escuro.
@@ -69,7 +71,7 @@ Esta entrega define o contrato. A folha é XS ou S. Não implementar código nem
 - colisao: Cada seta usa o vão correto, centralizada entre as bordas dos cartões, sem invadir cartões vizinhos. [pedido: "cada vão de 184 px tem traço 2 px entre bordas centrado nos cartões laterais"] (eval_2)
 - tempo: Medir 390 e 1272 px, em pt, es e en, para a pontuação de proveniência. [pedido: "nas duas larguras e três idiomas corrigir pontuação com prova de origem"] (eval_2)
 - falha: Caminho longo não é truncado, encoberto nem causa overflow horizontal. [pedido: "quebra de caminho longo sem cortar prova"] (eval_2)
-- real: WORKER mede o protótipo antes da assinatura em entrega separada; dono fornece fotos. [pedido: "medir e provar protótipo por WORKER antes de assinar em entrega separada"] (eval_2)
+- real: A medição privada do protótipo pelo WORKER já foi concluída. A mesma geometria é conferida no produto pelo eval_2. As fotos ficam a cargo do dono. [pedido: "medir e provar protótipo por WORKER antes de assinar em entrega separada"] (eval_2)
 
 ## eval_1
 ```bash
@@ -92,12 +94,12 @@ eval_2() {
   npm run build && export PATH="$HOME/.local/state/obs-f18a/bin:$PATH" LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib" && flock /tmp/agent-observatory-e2e.lock sh -c 'npx playwright test tests/e2e/linhagem-setas.spec.ts && npx playwright test tests/e2e/linhagem.spec.ts --grep "LN-6"'
 }
 ```
-O arquivo `tests/e2e/linhagem-setas.spec.ts` é mantido no caminho que a worker de testes já está escrevendo, com três casos cobrindo os cinco pontos B-1…B-5. Rodar somente `LN-6` do teste vizinho `tests/e2e/linhagem.spec.ts`, que cobre dimensões, temas e idiomas, como regressão no mesmo lock. O build vem antes de adquirir flock; a chamada Playwright usa o padrão de workers da pista atual.
+O arquivo `tests/e2e/linhagem-setas.spec.ts` já contém os três casos que cobrem B-1…B-5. Rodar somente `LN-6` de `tests/e2e/linhagem.spec.ts` como regressão de dimensões, temas e idiomas no mesmo lock. O build precede o lock e o Playwright usa o padrão de workers da pista atual.
 
 ## Success Criteria
-- A especificação limita o escopo à folha e registra os cinco pontos solicitados, seis bordas e as duas entregas posteriores.
-- Os três casos de navegador cobrem os cinco pontos, com medições e as combinações de largura, tema e idioma exigidas.
-- Nenhum código de produto ou arquivo de teste é alterado nesta entrega.
+- A 390 px, Origem tem altura automática de pelo menos 44 px, padding vertical de 8 px e entrelinha de 16 px nos dois temas. Caminhos longos quebram sem cortar a prova.
+- A 1272 px, ambos os vãos de 184 px são atravessados por traço renderizado de 2 px, centrado nos cartões laterais, de borda a borda, com a ponta na chegada e o rótulo 4 px acima do traço.
+- A frase de proveniência tem pontuação correta em pt, es e en nas duas larguras e mantém a prova de origem. Os três casos de navegador e a regressão LN-6 passam com os testes já comitados.
 
 ```bash
 eval_1() {
@@ -140,7 +142,7 @@ retry_policy:
 agent_contract:
   version: 2
   read: [intent, behavior, contract, guardrails]
-  produce: [implementation, tests]
+  produce: [implementation]
   required_tools: [git, bash, playwright]
   timeout_minutes: 30
   sandbox_type: host
@@ -172,14 +174,14 @@ Reverter somente alterações da folha de linhagem-setas caso as medidas ou a le
 - Cortar, ocultar ou abreviar a prova de origem.
 - Posicionar seta ou rótulo em relação ao viewport em vez das bordas e cartões especificados.
 - Alterar arquivos GiroCompleto, `giro.css`, `giro.json` ou `giro.ts`.
-- Incluir implementação ou teste de navegador nesta entrega de contrato.
+- Alterar os testes de navegador para acomodar uma diferença de geometria, legibilidade ou pontuação.
 
 ## Do-Not-Touch
 - GiroCompleto
 - `giro.css`
 - `giro.json`
 - `giro.ts`
-- Arquivos de código e teste nesta entrega
+- Testes já comitados, execução gerada e arquivos de produto fora dos três listados em Context.
 
 ## Open Questions
 (none)
