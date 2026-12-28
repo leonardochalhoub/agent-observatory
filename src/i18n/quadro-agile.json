@@ -12,5 +12,6 @@
   "1 épico pronto, sem nada aberto": ["1 épica lista, sin nada abierto", "1 epic done, nothing open"],
   "{n} épicos prontos, sem nada aberto": ["{n} épicas listas, sin nada abierto", "{n} epics done, nothing open"],
   "Buscar épico, história ou responsável": ["Buscar épica, historia o responsable", "Search epic, story or assignee"],
-  "Nenhuma aqui": ["Ninguna aquí", "None here"]
+  "Nenhuma aqui": ["Ninguna aquí", "None here"],
+  "sem data de conclusão": ["sin fecha de finalización", "no completion date"]
 }
