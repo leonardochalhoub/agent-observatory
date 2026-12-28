@@ -56,9 +56,10 @@ tests:
     - tests/unit/tempo-real-dados359.spec.ts
     - tests/fixtures/make.ts
     - tests/fixtures/idioma/detalhe.arquivos
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Davi
+signed_off_at: 2026-12-28T09:19:33Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:dffd165564697c0986e4c4522f2d1380ff7d2d5259f18416e96f32cfa11c7e27
 ---
 Papel: worker Lina | especialista-telas.
 
