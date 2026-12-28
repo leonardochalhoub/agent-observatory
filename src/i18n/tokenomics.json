@@ -96,6 +96,7 @@
   "Fora da conta: {partes}.": ["Fuera de la cuenta: {partes}.", "Outside the count: {partes}."],
   "{n} de manutenção da Factory": ["{n} de mantenimiento de la Factory", "{n} factory maintenance"],
   "{n} sem factory registrada": ["{n} sin factory registrada", "{n} with no factory registered"],
+  "Tarefas sem factory registrada ficam fora deste filtro.": ["Las tareas sin factory registrada quedan fuera de este filtro.", "Tasks with no factory registered are excluded from this filter."],
   "e": ["y", "and"],
   "Contar essa aumentaria o nosso número.": ["Contar esta aumentaría nuestro número.", "Counting this one would raise our number."],
   "Contar as {n} aumentaria o nosso número.": ["Contar las {n} aumentaría nuestro número.", "Counting these {n} would raise our number."],
