@@ -19,7 +19,7 @@ touches_paths:
 creates_paths:
   - tests/e2e/tokenomics-textos-c2.spec.ts
 source_note: "F18a tokenomics-textos-c2"
-created: 2026-12-28T05:33:20Z
+created: 2026-12-28T05:36:31Z
 tags: []
 owner: (none)
 priority: P1
@@ -55,17 +55,17 @@ Corrigir a apresentação da categoria sem factory, do tempo medido igual a zero
 O quadro da tarefa 384 aponta três casos no bloco #b3. A-1: quatro tarefas e estimativa de 72 h aparecem sem identificar “Sem factory” no recorte global e precisam reconciliar com os totais nas APIs. A-2: uma medição zero aparece como “nenhum”, apagando a distinção entre zero e ausência. A-2b: no mês/período alternativo, a tela mostra “sem dado” sem o motivo literal. A prova visual A-3 exige recorte filtrado, larguras 390 e 1272 px, idiomas pt/es/en, ausência de texto cortado e seções de hoje presentes. O protótipo 94ba48283 limita as alterações de produto a src/app/tokenomics/page.tsx, src/components/tokenomics/saiu.tsx e src/i18n/tokenomics.json.
 
 ## Behavior
-- **B-1** [pedido: "A-1: o recorte global identifica ‘Sem factory’ e os totais ficam reconciliados entre as APIs."] No recorte global, identificar “Sem factory” e manter os totais reconciliados entre APIs, preservando contagem e estimativa da categoria.
-- **B-2** [pedido: "A-2: a duração medida igual a zero aparece como ‘0 min’."] Para duração medida igual a zero, exibir literalmente “0 min”, sem substituir por “nenhum” nem confundir com ausência.
-- **B-3** [pedido: "A-2b: no mês/período alternativo, quando não há registro, a tela apresenta ‘sem dado’ junto do motivo ‘Não há registro de tempo desta tarefa.’."] No mês/período alternativo sem registro, exibir “sem dado” junto do motivo literal “Não há registro de tempo desta tarefa.”.
+- **B-1** [pedido: "A-1: o recorte global identifica"] No recorte global, identificar “Sem factory” e manter os totais reconciliados entre APIs, preservando contagem e estimativa da categoria.
+- **B-2** [pedido: "A-2: a duração medida igual a zero aparece"] Para duração medida igual a zero, exibir literalmente “0 min”, sem substituir por “nenhum” nem confundir com ausência.
+- **B-3** [pedido: "A-2b: no mês/período alternativo, quando não há registro"] No mês/período alternativo sem registro, exibir “sem dado” junto do motivo literal “Não há registro de tempo desta tarefa.”.
 - **B-4** [pedido: "A-3: a página filtrada a 390 e 1272 px, em pt, es e en, sem texto cortado; as seções de hoje seguem presentes."] Na página filtrada, cobrir 390 e 1272 px nos idiomas pt, es e en, sem texto cortado, mantendo presentes as seções de hoje.
 
 ## Bordas
-- entrada: [pedido: "A-1: o recorte global identifica ‘Sem factory’ e os totais ficam reconciliados entre as APIs."] (eval_2) a categoria Sem factory está identificada no recorte global.
-- legado: [pedido: "A-1: o recorte global identifica ‘Sem factory’ e os totais ficam reconciliados entre as APIs."] (eval_2) contagem e estimativa permanecem associadas à categoria e os totais reconciliam entre APIs.
-- colisao: [pedido: "A-2: a duração medida igual a zero aparece como ‘0 min’."] (eval_2) duração zero é mostrada como 0 min e permanece distinta de ausência.
-- tempo: [pedido: "A-2b: no mês/período alternativo, quando não há registro, a tela apresenta ‘sem dado’ junto do motivo ‘Não há registro de tempo desta tarefa.’."] (eval_2) no mês/período alternativo, sem dado vem acompanhado do motivo literal.
-- falha: [pedido: "A-2b: no mês/período alternativo, quando não há registro, a tela apresenta ‘sem dado’ junto do motivo ‘Não há registro de tempo desta tarefa.’."] (eval_2) falta de registro não é convertida em zero.
+- entrada: [pedido: "A-1: o recorte global identifica"] (eval_2) a categoria Sem factory está identificada no recorte global.
+- legado: [pedido: "A-1: o recorte global identifica"] (eval_2) contagem e estimativa permanecem associadas à categoria e os totais reconciliam entre APIs.
+- colisao: [pedido: "A-2: a duração medida igual a zero aparece"] (eval_2) duração zero é mostrada como 0 min e permanece distinta de ausência.
+- tempo: [pedido: "A-2b: no mês/período alternativo, quando não há registro"] (eval_2) no mês/período alternativo, sem dado vem acompanhado do motivo literal.
+- falha: [pedido: "A-2b: no mês/período alternativo, quando não há registro"] (eval_2) falta de registro não é convertida em zero.
 - real: [pedido: "A-3: a página filtrada a 390 e 1272 px, em pt, es e en, sem texto cortado; as seções de hoje seguem presentes."] (eval_2) prova visual em fixture sintética cobre ambas as larguras, os três idiomas, texto sem corte e presença das seções de hoje.
 
 ## Ciclo anterior
