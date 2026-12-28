@@ -42,9 +42,10 @@ tests:
   paths:
     - tests/unit/uso-maquina.spec.ts
     - tests/integration/respostas-prontas.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Marcos
+signed_off_at: 2026-12-28T12:21:25Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:12335defb778a9f77ed2db5a451885ed9df65bedd66c8af3ec590f5a0eaae7e5
 ---
 Papel: worker Caio | especialista-dados-ts.
 
