@@ -5,7 +5,7 @@
 import { custoPessoaMes, type EquipeCfg } from "@/lib/equipe";
 import type { RespostaComo } from "@/lib/como";
 import { medidas } from "@/lib/medidas";
-import { numero, tk, usd } from "../format";
+import { numero, tk, usd, type ChaveTk } from "../format";
 import { useJson } from "../data";
 
 type Fonte = { titulo: string; url: string; consulta: string };
@@ -33,10 +33,11 @@ function Fontes({ fontes }: { fontes: Fonte[] }) {
 }
 
 /** O lado da factory: o número do registro, ou "sem dado" com o motivo. `notas` aparecem só quando há número. */
-function LadoFactory({ valor, notas }: { valor: string | null; notas?: string[] }) {
+function LadoFactory({ valor, notas, medida }: { valor: string | null; notas?: string[]; medida?: ChaveTk }) {
   return (
     <div data-lado="factory">
       <span className="rotulo">{tk("Factory")}</span>
+      {medida && <p className="risco-medida">{tk(medida)}</p>}
       <b>{valor ?? tk("sem dado")}</b>
       {valor === null && !notas?.length && <p>{tk("falta o registro do risco medido")}</p>}
       {notas?.map((nota) => <p key={nota}>{nota}</p>)}
@@ -97,11 +98,12 @@ export function Risco({ cfg, lado, risco, primeiro, recusadas }: { cfg: EquipeCf
           <div className="risco-par">
             <div data-lado="pessoa">
               <span className="rotulo">{tk("Pessoa")}</span>
+              <p className="risco-medida">{tk("Tempo até a produtividade")}</p>
               <b>{tk("{m} meses", { m: lado.render.meses })}</b>
               <p>{tk("para render; em projeto grande, são {g} meses", { g: lado.render.grande })}</p>
               <Fontes fontes={[lado.render.fonte]} />
             </div>
-            <LadoFactory valor={m === null ? r("render") : tempo(m.mediana)} notas={m === null ? undefined : [tk("até o primeiro especialista começar (mediana)"), ...cauda]} />
+            <LadoFactory medida="Tempo até o primeiro especialista iniciar" valor={m === null ? r("render") : tempo(m.mediana)} notas={m === null ? undefined : [tk("até o primeiro especialista começar (mediana)"), ...cauda]} />
           </div>
         </article>
         <article data-cartao="sair">
