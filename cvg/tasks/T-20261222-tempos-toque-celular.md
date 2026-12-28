@@ -30,9 +30,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-28T10:52:05Z
 evidence_refs: []
 
 tests:
@@ -42,6 +42,10 @@ signed_off: true
 signed_off_by: supervisor:Marina
 signed_off_at: 2026-12-28T10:15:35Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:d0cd159a558b756461fc0ab9114fb9b6228f4875f9599e3612d62db43ca09c29
+accepted_tier: 1
+accepted_attempt_id: 9e05bdfb-3509-4785-8ba1-cdb51aa0e3a7
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:d0cd159a558b756461fc0ab9114fb9b6228f4875f9599e3612d62db43ca09c29
+acceptance_record_digest: sha256:0382f3fbba21bbe66afaf5516b6240e197b803ec5d5763bdd0987e175e171d62
 ---
 Papel: worker Toque | especialista-telas.
 
