@@ -36,9 +36,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-28T02:36:11Z
 evidence_refs: []
 
 tests:
@@ -53,6 +53,10 @@ signed_off: true
 signed_off_by: supervisor:Sofia
 signed_off_at: 2026-12-28T02:24:04Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:ba42f5145e75b35fdcc31c3b1c8f338bca6792016b50bc195a7b2e0be19b8769
+accepted_tier: 1
+accepted_attempt_id: 2ac2fbdf-c4f7-4abc-9dd1-629cb87ca14c
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:ba42f5145e75b35fdcc31c3b1c8f338bca6792016b50bc195a7b2e0be19b8769
+acceptance_record_digest: sha256:07093631d29c7143215b27befb2a279d38b0299e588c370d076821f75bb5c1a3
 ---
 Papel: worker Lista | especialista-telas.
 
