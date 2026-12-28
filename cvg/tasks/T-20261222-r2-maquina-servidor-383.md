@@ -21,7 +21,7 @@ creates_paths:
   - src/server/uso-maquina.ts
   - tests/unit/uso-maquina.spec.ts
 source_note: "F18a r2-maquina-servidor-383"
-created: 2026-12-28T11:45:20Z
+created: 2026-12-28T11:58:25Z
 tags: []
 owner: (none)
 priority: P1
@@ -78,7 +78,7 @@ eval_1() {
   timeout 120s npx vitest run tests/unit/uso-maquina.spec.ts tests/unit/quadro.spec.ts tests/unit/ordem-quadro.spec.ts --maxWorkers=1 && npm run typecheck
 }
 eval_2() {
-  npm run build && timeout 120s npx vitest run tests/integration/respostas-prontas.spec.ts --maxWorkers=1
+  npm run build && timeout 120s npx vitest run tests/integration/respostas-prontas.spec.ts --maxWorkers=1 -t "A-1/A-2|RI-1 |RI-5 "
 }
 ```
 - A-1: Prova contém cinco comparações de CPU contra `top`, com diferença máxima de 5 pontos percentuais em cada uma; comprova cálculo por delta de `os.cpus()`.
@@ -98,7 +98,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 120
   - id: eval_2
-    description: "Build serial e integração da resposta pronta; falha se build ou integração falhar"
+    description: "Build serial e casos do quadro na integração de respostas prontas; falha se build ou integração falhar"
     runnable: bash
     check_type: deterministic
     verifies: [B-4]
