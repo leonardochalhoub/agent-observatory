@@ -141,6 +141,7 @@
 }
 .quadro-coluna h3 { margin: 0; font-size: 14px; line-height: 19px; font-weight: 600; color: var(--color-ink); }
 .quadro-total { margin: 0; font-size: 20px; line-height: 24px; font-weight: 600; color: var(--color-ink); font-variant-numeric: tabular-nums; }
+.quadro:not(.qe) .quadro-coluna-cab > h3 { width: max-content; white-space: nowrap; overflow-wrap: normal; }
 .quadro-resumo { margin: 0; font-size: 12px; line-height: 16px; color: var(--color-muted); }
 .quadro-vazia, .quadro-vazia-geral { margin: 0; font-size: 12px; line-height: 16px; color: var(--color-muted); }
 .quadro-grupo { margin: 4px 0 0; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--color-muted); }
@@ -345,7 +346,7 @@
   .quadro:not(.qe) .quadro-cab .vigia { order: 1; flex: 0 0 100%; min-width: 0; height: 44px; margin-bottom: 4px; }
 
   /* cabeçalho em linhas: nome, número e setinha; resumo; filtro */
-  .quadro:not(.qe) .quadro-coluna:not([data-vazia]) .quadro-coluna-cab { grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; column-gap: 8px; }
+  .quadro:not(.qe) .quadro-coluna-cab { grid-template-columns: max-content max-content minmax(0, 1fr) auto; align-items: center; column-gap: 8px; }
   .quadro:not(.qe) .quadro-coluna-cab > h3 { grid-area: 1 / 1; }
   .quadro:not(.qe) .quadro-coluna-cab > .quadro-total { grid-area: 1 / 2; }
   .quadro:not(.qe) .quadro-coluna-cab > .quadro-mais { grid-area: 1 / 4; align-self: center; }
@@ -371,9 +372,21 @@
   .quadro:not(.qe) .quadro-coluna .quadro-meta > .quadro-desde { flex-basis: 100%; margin-left: 0; }
 }
 @media (min-width: 901px) {
+  .quadro:not(.qe) .quadro-coluna:not([data-coluna="erro"][data-vazia]) .quadro-coluna-cab { grid-template-columns: max-content max-content minmax(0, 1fr) auto; }
+  .quadro:not(.qe) .quadro-coluna[data-coluna="erro"][data-vazia] .quadro-coluna-cab { grid-template-columns: max-content max-content; }
+  .quadro:not(.qe) .quadro-total { grid-area: 1 / 2; align-self: center; }
+  .quadro:not(.qe) .quadro-mais { grid-column: 4; }
+  .quadro:not(.qe) .quadro-coluna:not([data-vazia]) .quadro-resumo { grid-column: 1 / 4; }
+  .quadro:not(.qe) .quadro-filtro:not(:focus-within):not([data-texto]) { grid-column: 4; }
+  @container (max-width: 218px) {
+    .quadro:not(.qe) .quadro-coluna:not([data-vazia]) .quadro-resumo { grid-column: 1 / -1; }
+    .quadro:not(.qe) .quadro-filtro:not(:focus-within):not([data-texto]) { grid-row: 2; }
+    .quadro:not(.qe) .quadro-coluna-cab > .quadro-selo,
+    .quadro:not(.qe) .quadro-coluna-cab > .quadro-selo:has(.quadro-selo-volta) > span { grid-column: 1 / 4; }
+  }
   .quadro-coluna-cab > .quadro-selo { grid-column: 2 / -1; grid-row: 2; }
   /* a linha 4 é do aviso: reservada enquanto a coluna tem selo (28 px, a altura do aviso), para o cabeçalho não mudar de altura quando ele aparece */
-  .quadro-coluna-cab:has(> .quadro-selo) { grid-template-rows: auto auto auto minmax(28px, auto); }
+  .quadro-coluna-cab:has(> .quadro-selo) { grid-template-rows: auto minmax(24px, auto) auto minmax(28px, auto); }
   /* com o aviso, a caixa do selo some e cada parte vira item do cabeçalho: o robô fica na linha 2 e o aviso, em linha própria, na linha 4, sem flutuar */
   .quadro-coluna-cab > .quadro-selo:has(.quadro-selo-volta) { display: contents; }
   .quadro-coluna-cab > .quadro-selo:has(.quadro-selo-volta) > span { grid-column: 2 / -1; grid-row: 2; justify-self: end; align-self: center; font-size: 12px; line-height: 16px; color: var(--color-muted); }
@@ -381,7 +394,7 @@
 }
 @media (max-width: 900px) {
   /* no celular, o aviso fica na linha 4, à esquerda do robô (depois de Filtrar, linha 3) */
-  .quadro-coluna-cab:has(.quadro-selo-volta) > .quadro-selo { grid-area: 4 / 1 / auto / -1; justify-self: stretch; display: flex; align-items: center; gap: 8px; }
+  .quadro-coluna .quadro-coluna-cab:has(> .quadro-selo .quadro-selo-volta) > .quadro-selo { grid-area: 4 / 1 / auto / -1; justify-self: stretch; display: flex; align-items: center; gap: 8px; }
   .quadro-coluna-cab:has(.quadro-selo-volta) > .quadro-selo > span { order: 1; margin-left: auto; }
   .quadro-selo .quadro-selo-volta { position: static; width: max-content; max-width: 100%; }
 }
