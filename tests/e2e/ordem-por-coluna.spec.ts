@@ -161,6 +161,99 @@ const rotuloPessoa = {
 } as const;
 const rotuloPessoaCurto = { pt: "Sua ordem", es: "Tu orden", en: "Your order" } as const;
 
+const titulosPorIdioma = {
+  pt: ["Planejada", "Em andamento", "Esperando", "Com erro", "Concluída"],
+  es: ["Planificada", "En curso", "En espera", "Con error", "Completada"],
+  en: ["Planned", "In progress", "Waiting", "Failed", "Done"],
+} as const;
+
+const cenariosR2 = ([390, 1272] as const).flatMap((largura) =>
+  (["pt", "es", "en"] as const).map((idioma) => ({ largura, idioma })),
+);
+
+for (const { largura, idioma } of cenariosR2) {
+  test(`OA-LUGAR R2 ${idioma}: título e contagem das cinco colunas a ${largura} px`, async ({ page, start }) => {
+    const app = await start({ env: { OBS_VAGAS: "8" } });
+    const quadro = quadroFalso();
+    const lista = quadro.colunas.map((c, i) => {
+      const codigo = ["criado", "andamento", "esperando", "falhou", "concluido"][i];
+      c.cartoes = Array.from({ length: 12 }, (_, j) => cartao(700 + i * 20 + j, `Loja Aurora ${j + 1}`, codigo, c.nome, j + 1));
+      c.total = c.cartoes.length;
+      return c.cartoes[0].numero;
+    });
+    const acoes = Object.fromEntries(quadro.colunas.map((c) => [c.id, "topo"]));
+    await cena(page, { quadro: () => ({ ...quadro, ordem: { lista, versao: 0 }, autoria: { acoes, antigos: [] } }) });
+    let versao = 0;
+    await page.route("**/api/quadro/ordem", (route) => route.fulfill({ json: { versao: ++versao } }));
+    await avisosFalsos(page);
+    await page.context().addCookies([{ name: "obs-idioma-escolhido", value: idioma, url: app.origin }]);
+    await page.setViewportSize({ width: largura, height: largura === 390 ? 844 : 649 });
+    await page.clock.setFixedTime(new Date(AGORA));
+    await page.goto(app.url("/"));
+    await page.evaluate(() => document.fonts.ready);
+
+    for (const [i, { id }] of quadro.colunas.entries()) {
+      if (largura === 390) await page.getByTestId(`aba-${id}`).click();
+      const secao = page.getByTestId(`coluna-${id}`);
+      const cabeca = secao.locator(".quadro-coluna-cab");
+      const titulo = cabeca.getByRole("heading", { name: titulosPorIdioma[idioma][i], exact: true });
+      const expansor = cabeca.getByTestId("coluna-mais");
+      const selo = cabeca.getByTestId("coluna-ordem");
+      const aviso = cabeca.locator(".quadro-selo-volta");
+      const pessoa = selo.getByRole("button", { name: rotuloPessoa[idioma], exact: true });
+      const mede = async (estado: string) => {
+        await expect(titulo).toBeInViewport();
+        const medida = await titulo.evaluate((el) => {
+          const cabeca = el.parentElement!;
+          const total = cabeca.querySelector(".quadro-total")!.getBoundingClientRect();
+          const caixa = el.getBoundingClientRect();
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          const linhas = [...range.getClientRects()].filter((r) => r.width && r.height);
+          return {
+            linhas: new Set(linhas.map((r) => Math.round(r.top))).size,
+            largura: caixa.width,
+            larguraTexto: range.getBoundingClientRect().width,
+            esquerda: caixa.left - cabeca.getBoundingClientRect().left,
+            totalAoLado: caixa.right <= total.left && caixa.top < total.bottom && total.top < caixa.bottom,
+          };
+        });
+        const caso = `${largura}/${idioma}/${id}/${estado}`;
+        expect.soft(medida.linhas, `${caso}: título em uma linha`).toBe(1);
+        expect.soft(medida.largura, `${caso}: título na largura do texto`).toBeCloseTo(medida.larguraTexto, 0);
+        expect.soft(medida.totalAoLado, `${caso}: contagem ao lado do título`).toBe(true);
+        return { esquerda: medida.esquerda, largura: medida.largura };
+      };
+
+      await expect(pessoa).toBeVisible();
+      for (const aberta of [false, true]) {
+        if (aberta) await expansor.click();
+        await expect(expansor).toHaveAttribute("aria-expanded", String(aberta));
+        await expect(aviso).toHaveCount(0);
+        await titulo.scrollIntoViewIfNeeded();
+        const estado = aberta ? "expandida" : "recolhida";
+        const antes = await mede(`${estado}/sem aviso`);
+        await pessoa.click();
+        await expect(aviso).toBeVisible();
+        const depois = await mede(`${estado}/com aviso`);
+        expect.soft(depois, `${largura}/${idioma}/${id}: aviso preserva a coluna do título`).toEqual(antes);
+        const caixaAviso = (await aviso.boundingBox())!;
+        const robo = (await selo.getByRole("img", { name: rotuloRobo[idioma], exact: true }).boundingBox())!;
+        const filtro = (await cabeca.getByTestId("coluna-filtro").boundingBox())!;
+        expect.soft(caixaAviso.y, `${idioma}/${id}: aviso depois de Filtrar`).toBeGreaterThanOrEqual(filtro.y + filtro.height - 1);
+        if (largura === 390) {
+          expect.soft(caixaAviso.y, `${idioma}/${id}: aviso na linha do robô`).toBeLessThan(robo.y + robo.height);
+          expect.soft(robo.y, `${idioma}/${id}: robô na linha do aviso`).toBeLessThan(caixaAviso.y + caixaAviso.height);
+        } else {
+          expect.soft(caixaAviso.y, `${idioma}/${id}: aviso abaixo do robô`).toBeGreaterThanOrEqual(robo.y + robo.height);
+        }
+        await aviso.getByRole("button", { name: rotuloDesfazer[idioma], exact: true }).click();
+        await expect(pessoa).toBeVisible();
+      }
+    }
+  });
+}
+
 for (const cenario of cenariosOA1) {
   test(`OA-LUGAR ${cenario.idioma}/${cenario.tema}: aviso, ordem e cabeça em desktop e mobile`, async ({ page, start }) => {
     const app = await start();
