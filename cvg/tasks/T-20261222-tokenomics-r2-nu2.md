@@ -58,6 +58,7 @@ Na origem painel-v1 atual, NU-2 passou pela prova `tests/unit/numero-na-lista.sp
 - **B-3** [pedido: "Prova focal preexistente tests/unit/idioma-cobertura.spec.ts"] A avaliação roda `tests/unit/idioma-cobertura.spec.ts` com mensagens e código de saída preservados.
 
 ## Bordas
+- legado: n/a — a prova cobre somente arquivos atuais e não relê dados ou arquivos antigos.
 - entrada: [pedido: "R-2 que inclui src/components/tokenomics/topo.tsx"] (eval_1) o teste de idioma cobre o arquivo `topo.tsx` por meio do inventário.
 - tempo: [pedido: "Prova focal preexistente tests/unit/idioma-cobertura.spec.ts"] (eval_1) o teste focal termina com status de saída preservado.
 - falha: [pedido: "avaliações sem suprimir erros"] (eval_1) qualquer falha retorna erro sem suprimir mensagens nem status.
