@@ -1,9 +1,8 @@
 "use client";
 import { type KeyboardEvent, useRef } from "react";
-import { duracaoDoPasso } from "@/lib/duracao-do-passo";
-import { localAtual, t, traduz, type Chave } from "@/lib/idioma";
+import { localAtual, t, type Chave } from "@/lib/idioma";
 import type { Frase, PassoDoTrace, PassosDoTrace, TipoDeFerramenta } from "@/server/trace-passos";
-import { dateTime, duration, int, usd } from "./format";
+import { dateTime, duration, int } from "./format";
 import { PassoPainel, type Parte } from "./PassoPainel";
 
 /** O marcador que o servidor põe no lugar de um segredo. */
@@ -94,6 +93,12 @@ function iconeDoPasso(p: PassoDoTrace): NomeDoIcone {
 const TIPO_DA_FRASE: Partial<Record<Frase["tipo"], Chave>> = { leu: "Leitura", editou: "Edição", criou: "Arquivo novo", rodou: "Comando", rodouComando: "Comando", buscou: "Busca", procurou: "Busca", chamou: "Agente" };
 const tipoDoPasso = (p: PassoDoTrace): Chave => (p.kind === "modelo" ? "Resposta" : p.kind === "julgamento" ? "Avaliação" : (TIPO_DA_FRASE[p.frase.tipo] ?? "Ferramenta"));
 
+/** A duração conserva todos os milissegundos registrados. */
+export function tempoExato(ms: number) {
+  if (ms < 1000) return `${ms.toLocaleString(localAtual(), { maximumFractionDigits: 3 })} ms`;
+  return `${(ms / 1000).toLocaleString(localAtual(), { maximumFractionDigits: 3 })} s`;
+}
+
 const ROTULO: Record<Parte, [abrir: Chave, ocultar: Chave]> = {
   entrada: ["Entrada", "Ocultar entrada"],
   saida: ["Saída", "Ocultar saída"],
@@ -120,24 +125,23 @@ interface Props {
   escolhido: boolean;
   /** início e duração comuns a todas as barras */
   inicioTrace: string | null;
-  duracaoTrace: number | null;
+  escala: number | null;
   /** os passos de dentro estão recolhidos; null quando não há seta (sem filhos, ou lista filtrada) */
   recolhido: boolean | null;
   recolher: () => void;
   abrir: (partes: Parte[]) => void;
 }
 
-export function PassoLinha({ run, p, dados, ordem, nivel, abertas, escolhido, inicioTrace, duracaoTrace, recolhido, recolher, abrir }: Props) {
+export function PassoLinha({ run, p, dados, ordem, nivel, abertas, escolhido, inicioTrace, escala, recolhido, recolher, abrir }: Props) {
   const linha = useRef<HTMLLIElement>(null);
   const pasta = pastaDoPasso(p);
   const partes = partesDoPasso(p);
   const todas = partes.length > 1 && partes.every((x) => abertas.includes(x));
   const n = p.filhos?.length ?? 0;
-  const semDado = p.duracaoMs === null;
   const pai = dados.passos.find((candidato) => candidato.filhos?.some((filho) => filho.id === p.id));
-  const escala = duracaoTrace !== null && duracaoTrace > 0 ? duracaoTrace : Math.max(0, ...dados.passos.flatMap((passo) => [passo, ...(passo.filhos ?? [])].map((item) => (item.inicioMs ?? 0) + (item.duracaoMs ?? 0))));
-  const inicio = p.inicioMs === null || escala <= 0 ? null : Math.min(100, Math.max(0, (p.inicioMs / escala) * 100));
-  const largura = inicio === null || p.duracaoMs === null ? null : Math.max(0, Math.min(100 - inicio, (p.duracaoMs / escala) * 100));
+  const proporcao = (ms: number) => escala ? (ms / escala) * 100 : 0;
+  const inicio = p.inicioMs === null || escala === null ? null : Math.min(100, Math.max(0, proporcao(p.inicioMs)));
+  const largura = inicio === null || p.duracaoMs === null ? null : Math.max(0, Math.min(100 - inicio, proporcao(p.duracaoMs)));
   const instante = (offset: number | null) => {
     const base = inicioTrace ? Date.parse(inicioTrace) : Number.NaN;
     const timestamp = offset === null ? Number.NaN : base + offset;
@@ -167,64 +171,53 @@ export function PassoLinha({ run, p, dados, ordem, nivel, abertas, escolhido, in
   };
   return (
     <li id={`passo-${p.id}`} ref={linha} tabIndex={-1} data-testid="passo" data-id={p.id} data-ordem={ordem} data-kind={p.kind} data-nivel={nivel} data-erro={p.erro} data-escolhido={escolhido} className="tno-passo" onKeyDown={teclado}>
-      {n > 0 && recolhido !== null ? (
-        <button type="button" className="tno-seta" aria-expanded={!recolhido} aria-label={rotuloDaSeta} onClick={recolher}>
-          <Icone nome="seta" />
-        </button>
-      ) : (
-        <span />
-      )}
-      <span data-testid="passo-icone" data-icone={iconeDoPasso(p)} className="tno-icone" aria-hidden="true">
-        <Icone nome={iconeDoPasso(p)} />
-      </span>
-      <div className="tno-corpo">
-        <div className="tno-titulo">
-          <div className="tno-nomes">
-            <span className="tno-ordem">{int(ordem)}.</span>
-            <span data-testid="passo-tipo" className="tno-tipo">{t(tipoDoPasso(p))}</span>
-            <span data-testid="passo-nome" className="tno-nome-passo">{fraseDoPasso(p)}</span>
-            {pasta && <span className="tno-pasta"> {pasta}</span>}
+      <div className="tno-rotulo-passo">
+        <div className="tno-identificacao">
+          <span className="tno-ordem">{int(ordem)}.</span>
+          {n > 0 && recolhido !== null && (
+            <button type="button" className="tno-seta" aria-expanded={!recolhido} aria-label={rotuloDaSeta} onClick={recolher}>
+              <Icone nome="seta" />
+            </button>
+          )}
+          <div className="tno-identidade" title={fraseDoPasso(p)}>
+            <span data-testid="passo-icone" data-icone={iconeDoPasso(p)} className="tno-icone" aria-hidden="true"><Icone nome={iconeDoPasso(p)} /></span>
+            <span className="tno-nomes">
+              <span data-testid="passo-nome" className="tno-nome-passo">{fraseDoPasso(p)}</span>
+              <span data-testid="passo-resumo" className="tno-subtitulo">{p.erro && `✕ ${t("Falhou")} · `}{t(tipoDoPasso(p))}{pasta && ` · ${pasta}`}</span>
+            </span>
           </div>
-          {partes.length > 0 && (
-            <div data-testid="passo-botoes" role="group" aria-label={fraseDoPasso(p)} className="tno-passo-botoes">
-              {partes.map((parte) => {
-                const aberta = abertas.includes(parte);
-                return (
-                  <button key={parte} type="button" data-botao={parte} className="tno-parte-btn" aria-expanded={aberta} aria-controls={aberta ? `passo-${p.id}-${parte}` : undefined} onClick={() => abrir(aberta ? abertas.filter((x) => x !== parte) : [...abertas, parte])}>
-                    {t(ROTULO[parte][aberta ? 1 : 0])}
-                  </button>
-                );
-              })}
-              {partes.length > 1 && abertas.length > 0 && (
-                <button type="button" className="tno-parte-btn" aria-expanded={todas} onClick={() => abrir(todas ? [] : [...abertas, ...partes.filter((x) => !abertas.includes(x))])}>
-                  {t(todas ? "Ocultar tudo" : "Tudo")}
-                </button>
-              )}
-            </div>
-          )}
-        </div>
-        <div className="tno-dados">
-          <span data-testid="passo-duracao">{p.duracaoMs === null ? t("sem dado") : p.inicioMs === null ? "–" : traduz(duracaoDoPasso(p.duracaoMs, localAtual()))}</span>
-          {inicio !== null && largura !== null && (
-            <span className="tno-pista" aria-hidden="true">
-              <i data-testid="passo-barra" className={nivel === 0 ? "tno-barra" : "tno-barra tno-barra-filho"} style={{ left: `${inicio}%`, width: `${largura}%` }} />
-            </span>
-          )}
-          {(p.erro || !semDado) && (
-            <span data-testid="passo-estado" className="tno-estado">
-              <span aria-hidden="true">{p.erro ? "✕" : "✓"}</span> {t(p.erro ? "Falhou" : "Concluído")}
-            </span>
-          )}
-          {typeof p.nanoUsd === "number" && <span>{usd(p.nanoUsd)}</span>}
-          {n > 0 && <span className="tno-dentro">{n === 1 ? t("1 passo dentro") : t("{n} passos dentro", { n: int(n) })}</span>}
           {p.trace !== undefined && (
             <a className="tno-ir" href={`/traces/${p.trace}`} aria-label={t("Abrir o trace")} title={t("Abrir o trace")}>
               ↗
             </a>
           )}
         </div>
+        {partes.length > 0 && (
+          <div data-testid="passo-botoes" role="group" aria-label={fraseDoPasso(p)} className="tno-passo-botoes">
+            {partes.map((parte) => {
+              const aberta = abertas.includes(parte);
+              return (
+                <button key={parte} type="button" data-botao={parte} className="tno-parte-btn" aria-expanded={aberta} aria-controls={aberta ? `passo-${p.id}-${parte}` : undefined} onClick={() => abrir(aberta ? abertas.filter((x) => x !== parte) : [...abertas, parte])}>
+                  {t(ROTULO[parte][aberta ? 1 : 0])}
+                </button>
+              );
+            })}
+            {partes.length > 1 && abertas.length > 0 && (
+              <button type="button" className="tno-parte-btn" aria-expanded={todas} onClick={() => abrir(todas ? [] : [...abertas, ...partes.filter((x) => !abertas.includes(x))])}>
+                {t(todas ? "Ocultar tudo" : "Tudo")}
+              </button>
+            )}
+          </div>
+        )}
       </div>
-      <div data-testid="passo-resumo" className="tno-resumo">{p.resumo ? limpa(p.resumo) : t("sem resumo no registro")}</div>
+      <span className="tno-pista" aria-hidden="true">
+        {inicio !== null && largura !== null && (
+          <span className="tno-intervalo" style={{ left: `${inicio}%`, width: `${largura}%` }}>
+            <i data-testid="passo-barra" className="tno-barra" />
+          </span>
+        )}
+      </span>
+      <span className="tno-duracao" data-testid="passo-duracao">{p.duracaoMs === null ? t("sem dado") : p.inicioMs === null ? "–" : tempoExato(p.duracaoMs)}</span>
       {abertas.length > 0 && <PassoPainel run={run} passo={p} dados={dados} abertas={abertas} />}
       {escolhido && (
         <section className="tno-span-detalhe" aria-label={t("Relações do passo")}>
