@@ -87,7 +87,14 @@ A comparação fica fora da resposta do detalhe e é carregada separadamente. A 
 - falha: [pedido: "coorte e filtros atuais"] (eval_1) filtros inválidos mantêm tratamento atual e falhas da rota não viram zero.
 - real: [pedido: "testes dirigidos"] (eval_2) testes E2E dirigidos executam interface renderizada com dados sintéticos.
 
-## Evals
+## Success Criteria
+- eval_1 roda tipos e `npx vitest run tests/unit/tempo-real-dados359.spec.ts tests/unit/idioma.spec.ts --testTimeout=20000`; a unidade reporta contagem de testes executados.
+- eval_2 roda `npm run build` antes da trava e depois `npx playwright test tests/e2e/tempo-real-cabecalho.spec.ts tests/e2e/arquitetura-da-tarefa.spec.ts --grep 'TR-|AT comparação' --workers=1 --timeout=60000`; a tela reporta contagem de testes executados.
+- A rota GET separada responde com filtros atuais e valores esperados.
+- Detalhe não contém comparação e o componente a carrega independentemente.
+- Espera traduzida em PT/ES/EN mantém altura em 1272 px e 390 px.
+- Compatibilidade legada permanece preservada.
+
 ```bash
 eval_1() {
   set -e
@@ -100,15 +107,6 @@ eval_2() {
   timeout 600s env LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib" PATH="$HOME/.local/state/obs-f18a/bin:$PATH" flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tempo-real-cabecalho.spec.ts tests/e2e/arquitetura-da-tarefa.spec.ts --grep 'TR-|AT comparação' --workers=1 --timeout=60000
 }
 ```
-
-## Success Criteria
-- eval_1 roda tipos e `npx vitest run tests/unit/tempo-real-dados359.spec.ts tests/unit/idioma.spec.ts --testTimeout=20000`; a unidade reporta contagem de testes executados.
-- eval_2 roda `npm run build` antes da trava e depois `npx playwright test tests/e2e/tempo-real-cabecalho.spec.ts tests/e2e/arquitetura-da-tarefa.spec.ts --grep 'TR-|AT comparação' --workers=1 --timeout=60000`; a tela reporta contagem de testes executados.
-- A rota GET separada responde com filtros atuais e valores esperados.
-- Detalhe não contém comparação e o componente a carrega independentemente.
-- Espera traduzida em PT/ES/EN mantém altura em 1272 px e 390 px.
-- Compatibilidade legada permanece preservada.
-
 ## Exit Check
 ```bash
 eval_1 && eval_2
