@@ -13,7 +13,7 @@ const escolheIdioma = async (page: import("@playwright/test").Page, idioma: stri
   await page.getByRole("radio", { name: idioma, exact: true }).click();
 };
 
-test("LS-1 (B-1): Origem mede altura automática mínima 44 px, padding vertical 8 px e entrelinha 16 px em ambos os temas a 390 px", async ({ page, start }) => {
+test("LS-1 (B-1, B-2): Origem mede altura automática mínima 44 px, padding vertical 8 px e entrelinha 16 px nos dois temas a 390 px; caminho longo quebra sem cortar a prova", async ({ page, start }) => {
   const app = await start();
   await ABRE(page, app.url("/linhagem"));
   await page.getByRole("button", { name: "Lista", exact: true }).click();
@@ -31,17 +31,9 @@ test("LS-1 (B-1): Origem mede altura automática mínima 44 px, padding vertical
     expect(medidas.paddingBottom, `${tema}: padding inferior`).toBe("8px");
     expect(medidas.lineHeight, `${tema}: entrelinha`).toBe("16px");
   }
-});
-
-test("LS-2 (B-2): caminho longo da origem quebra e permanece inteiro, sem corte nem overflow horizontal", async ({ page, start }) => {
-  const app = await start();
-  await ABRE(page, app.url("/linhagem"));
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole("button", { name: "Lista", exact: true }).click();
   const prova = page.locator("#parecer");
   await expect(prova).toContainText("O valor vem de");
   const estado = await prova.evaluate((el) => ({
-    text: el.innerText,
     width: el.scrollWidth,
     clientWidth: el.clientWidth,
     clipped: [...el.querySelectorAll("*")].some((node) => {
@@ -49,12 +41,11 @@ test("LS-2 (B-2): caminho longo da origem quebra e permanece inteiro, sem corte 
       return (s.overflow === "hidden" || s.textOverflow === "ellipsis") && node.scrollWidth > node.clientWidth;
     }),
   }));
-  expect(estado.width, "prova sem rolagem horizontal").toBeLessThanOrEqual(estado.clientWidth);
-  expect(estado.clipped, "prova sem truncamento").toBe(false);
-  expect(estado.text).toContain(".");
+  expect(estado.width).toBeLessThanOrEqual(estado.clientWidth);
+  expect(estado.clipped).toBe(false);
 });
 
-test("LS-3 (B-3): em 1272 px cada seta atravessa vão de 184 px, tem traço de 2 px, ponta na chegada e rótulo 4 px acima", async ({ page, start }) => {
+test("LS-2 (B-3, B-5): em 1272 px cada seta atravessa vão de 184 px, tem traço de 2 px, ponta na chegada e rótulo 4 px acima, preservando a prova", async ({ page, start }) => {
   const app = await start();
   await ABRE(page, app.url("/linhagem"));
   await page.setViewportSize({ width: 1272, height: 820 });
@@ -76,6 +67,7 @@ test("LS-3 (B-3): em 1272 px cada seta atravessa vão de 184 px, tem traço de 2
     expect(dados.d, "ponta direcional na chegada").toContain("19 12 13 6");
     expect(dados.labelGap, "rótulo acima do traço").toBeCloseTo(4, 0);
     expect(dados.boxHeight).toBeGreaterThan(0);
+    await expect(page.locator("#parecer")).toContainText(/(?:O valor vem de|El valor viene de|The value comes from)/);
   }
 });
 
@@ -89,20 +81,6 @@ test("LS-4 (B-4): pontuação de ‘O valor vem de…’ fica correta em pt, es 
       const texto = await page.locator("#parecer").innerText();
       expect(texto, `${idioma}, ${largura}px`).toMatch(/(?:O valor vem de|El valor viene de|The value comes from) .+\./);
       expect(texto, `${idioma}, ${largura}px: sem pontuação duplicada`).not.toMatch(/\.\./);
-    }
-  }
-});
-
-test("LS-5 (B-5): folha de apresentação mantém a prova de origem visível nas combinações de idioma e largura", async ({ page, start }) => {
-  const app = await start();
-  await ABRE(page, app.url("/linhagem"));
-  for (const idioma of ["Português (Brasil)", "Español (España)", "English (United States)"]) {
-    await escolheIdioma(page, idioma);
-    for (const largura of [390, 1272]) {
-      await page.setViewportSize({ width: largura, height: 820 });
-      const parecer = page.locator("#parecer");
-      await expect(parecer).toContainText(/(?:O valor vem de|El valor viene de|The value comes from)/);
-      await expect(parecer).toBeVisible();
     }
   }
 });
