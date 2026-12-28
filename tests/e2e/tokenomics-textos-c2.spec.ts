@@ -142,9 +142,14 @@ test("A-3: textos sem corte e seções de hoje presentes em 390 e 1272 px nos tr
         await expect(page.locator(seletor), `${rotulo}: seção ${seletor}`).toBeVisible();
         await expect(page.locator(seletor).locator("h1, h2, h3").first(), `${rotulo}: título ${seletor}`).toBeVisible();
       }
+      const motivos = page.locator("main .quadro-motivo");
+      for (const motivo of await motivos.all()) {
+        const texto = (await motivo.textContent())?.trim();
+        await expect(motivo, `${rotulo}: motivo acessível por title`).toHaveAttribute("title", texto ?? "");
+      }
       const cortes = await page.locator("main *").evaluateAll((els) => els.flatMap((el) => {
         const e = el as HTMLElement;
-        if (!e.textContent?.trim() || e.children.length) return [];
+        if (!e.textContent?.trim() || e.children.length || e.classList.contains("sr-only") || e.classList.contains("quadro-motivo")) return [];
         const s = getComputedStyle(e);
         const r = e.getBoundingClientRect();
         const clips = /hidden|clip/.test(`${s.overflow} ${s.overflowX} ${s.overflowY}`);
