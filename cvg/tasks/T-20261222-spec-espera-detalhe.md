@@ -15,7 +15,8 @@ supersedes: (none)
 touches_paths:
   - src/components/Spec.tsx
   - src/app/tarefas/[numero]/page.tsx
-creates_paths: []
+creates_paths:
+  - tests/unit/spec-espera-detalhe.spec.ts
 source_note: "F18a spec-espera-detalhe"
 created: 2026-12-28T10:23:30Z
 tags: []
@@ -53,7 +54,7 @@ Adiar a busca da Spec até a carga do detalhe estar concluída, preservando a te
 O detalhe da tarefa possui `carga.estado` e a Spec é carregada por `useSpec`. A ativação explícita no call site deve depender de `carga.estado === "ok"`; a assinatura não deve inferir habilitação por padrão.
 
 ## Behavior
-- **B-1** [pedido: "useSpec(numero, carga.estado === \"ok\")"] O call site fornece `carga.estado === "ok"` como segundo argumento de `useSpec(numero, ...)`.
+- **B-1** [pedido: "useSpec(numero, carga.estado ==="] O call site fornece `carga.estado === "ok"` como segundo argumento de `useSpec(numero, ...)`.
 - **B-2** [pedido: "sem parâmetro padrão"] A função `useSpec` exige o argumento habilitador, sem valor padrão.
 - **B-3** [pedido: "só busca depois que o detalhe chegou"] Enquanto o detalhe não está em estado `ok`, não ocorre busca da Spec.
 - **B-4** [pedido: "só busca depois que o detalhe chegou"] Quando o detalhe chega a `ok`, a Spec é buscada e seus dados são apresentados como antes.
@@ -63,10 +64,10 @@ O detalhe da tarefa possui `carga.estado` e a Spec é carregada por `useSpec`. A
 ## Bordas
 - entrada: [pedido: "a aba Spec só busca depois que o detalhe chegou"] (eval_1) Render inicial sem detalhe pronto não dispara busca.
 - legado: [pedido: "a tela fica igual"] (eval_1) Apresentação e dados existentes continuam iguais.
-- colisao: [pedido: "useSpec(numero, carga.estado === \"ok\")"] (eval_1) A chamada habilitadora corresponde ao estado do detalhe da tarefa corrente.
+- colisao: [pedido: "useSpec(numero, carga.estado ==="] (eval_1) A chamada habilitadora corresponde ao estado do detalhe da tarefa corrente.
 - tempo: [pedido: "só busca depois que o detalhe chegou"] (eval_1) A busca só começa após o detalhe estar pronto.
 - falha: [pedido: "sem parâmetro padrão"] (eval_1) A habilitação não tem default e estado não pronto não busca.
-- real: [pedido: "a tela fica igual"] (eval_1) Fixture exercita a tela e mantém o resultado visível equivalente.
+- real: [pedido: "a aba Spec só busca depois que o detalhe chegou"] (eval_1) O Vitest estático verifica o código-fonte, o call site e as condições de busca; não renderiza fixture nem comprova aparência. A aparência exige prova visual separada, conforme [pedido: "a tela fica igual"].
 
 ## Success Criteria
 ```bash
