@@ -1,7 +1,27 @@
 import { expect, test } from "./app";
 import { cena } from "./dashboard-cena";
+import type { Locator } from "@playwright/test";
 
 const destinos = { custo: "custo", tarefas: "tarefas", execucoes: "agentes", aceite: "aceite" };
+const fontesDosDados = { pt: "Fontes dos Dados", en: "Data Sources", es: "Fuentes de datos" };
+
+async function confereFontesDosDados(meta: Locator, idioma: keyof typeof fontesDosDados = "pt") {
+  const link = meta.getByRole("link", { name: fontesDosDados[idioma], exact: true });
+  await expect(link).toHaveCount(1);
+  await expect(link).toHaveAttribute("href", /^\/ingestao(?:[?]|$)/);
+  const style = await link.evaluate((el) => {
+    const linkBox = el.getBoundingClientRect();
+    const regionBox = el.closest('[role="region"]')!.getBoundingClientRect();
+    return {
+      size: parseFloat(getComputedStyle(el).fontSize),
+      offset: Math.abs(linkBox.left + linkBox.width / 2 - regionBox.left - regionBox.width / 2),
+      height: linkBox.height,
+    };
+  });
+  expect(style.size).toBeLessThanOrEqual(14);
+  expect(style.offset).toBeLessThan(3);
+  return style.height;
+}
 
 test("A-1: cinco indicadores abrem metadados e a fonte correspondente no mesmo cartão", async ({ page, start }) => {
   const app = await start();
@@ -16,14 +36,17 @@ test("A-1: cinco indicadores abrem metadados e a fonte correspondente no mesmo c
     const link = meta.getByRole("link", { name: "Abrir lista" });
     await expect(link).toHaveAttribute("href", new RegExp(`^/lista/${lista}[?]periodo=`));
     await expect(link).toHaveAttribute("href", (await card.locator(".indicador-numero a").getAttribute("href"))!);
+    await confereFontesDosDados(meta);
     await page.keyboard.press("Escape");
   }
   const tempo = page.getByTestId("tempos-faixa");
   await expect(tempo.getByTestId("ver-fonte")).toHaveCount(0);
   await tempo.locator(".indicador-info").click();
-  await expect(tempo.getByRole("region").getByRole("link", { name: "Abrir lista" })).toHaveAttribute("href", /\/lista\/horas\?parte=agentes(?:&|$)/);
+  const meta = tempo.getByRole("region");
+  await expect(meta.getByRole("link", { name: "Abrir lista" })).toHaveAttribute("href", /\/lista\/horas\?parte=agentes(?:&|$)/);
+  await confereFontesDosDados(meta);
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("link", { name: "Fontes dos Dados", exact: true })).toHaveCount(1);
+  await expect(page.locator("footer").getByRole("link", { name: "De onde vêm os dados", exact: true })).toHaveAttribute("href", "/ingestao");
 });
 
 test("A-2: hover e foco mostram metadados, Esc fecha e restaura o foco, toque não navega e número mantém destino", async ({ page, start }) => {
@@ -48,17 +71,14 @@ test("A-2: hover e foco mostram metadados, Esc fecha e restaura o foco, toque n�
   await expect(numero).toHaveAttribute("href", destino!);
 });
 
-test("A-3: ausências dizem não registrado e o link geral é único, pequeno e centralizado", async ({ page, start }) => {
+test("A-3: ausências dizem não registrado e o link geral é pequeno e centralizado no cartão", async ({ page, start }) => {
   const app = await start();
   await cena(page);
   await page.goto(app.url("/"));
   await page.getByTestId("tempos-faixa").locator(".indicador-info").click();
-  await expect(page.getByTestId("tempos-faixa").getByRole("region").getByText("Não registrado pela fonte", { exact: true }).first()).toBeVisible();
-  const link = page.getByRole("link", { name: /fontes dos dados|data sources|fuentes de datos/i });
-  await expect(link).toHaveCount(1);
-  const style = await link.evaluate((el) => ({ size: parseFloat(getComputedStyle(el).fontSize), centered: Math.abs(el.getBoundingClientRect().left + el.getBoundingClientRect().width / 2 - innerWidth / 2) < 3 }));
-  expect(style.size).toBeLessThanOrEqual(14);
-  expect(style.centered).toBe(true);
+  const meta = page.getByTestId("tempos-faixa").getByRole("region");
+  await expect(meta.getByText("Não registrado pela fonte", { exact: true }).first()).toBeVisible();
+  await confereFontesDosDados(meta);
 });
 
 test("A-4: PT, EN e ES, claro e escuro, mantêm cartões e metadados legíveis; toque mede 44 px", async ({ browser, start }) => {
@@ -80,6 +100,7 @@ test("A-4: PT, EN e ES, claro e escuro, mantêm cartões e metadados legíveis; 
     expect(await info.evaluate((e) => e.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
     const link = meta.getByRole("link", { name: idioma === "en" ? "Open list" : "Abrir lista", exact: true });
     expect(await link.evaluate((e) => e.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+    expect(await confereFontesDosDados(meta, idioma)).toBeGreaterThanOrEqual(44);
     await context.close();
   }
 });
@@ -91,10 +112,12 @@ test("A-5: em 1272 × 649 os cartões abertos não aumentam a altura e listas pr
   await page.goto(app.url("/"));
   const before = await page.locator("html").evaluate((e) => e.scrollHeight);
   await page.getByTestId("indicador-custo").locator(".indicador-info").click();
-  await expect(page.getByTestId("indicador-custo").getByRole("region")).toBeVisible();
+  const meta = page.getByTestId("indicador-custo").getByRole("region");
+  await expect(meta).toBeVisible();
   const after = await page.locator("html").evaluate((e) => e.scrollHeight);
   expect(before).toBeLessThanOrEqual(649);
   expect(after).toBe(before);
+  await confereFontesDosDados(meta);
   await page.goto(app.url("/lista/custo?periodo=mes"));
   await expect(page.getByTestId("ver-fonte")).toBeVisible();
 });
