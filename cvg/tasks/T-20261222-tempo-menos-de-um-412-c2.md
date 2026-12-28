@@ -31,9 +31,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-28T09:03:22Z
 evidence_refs: []
 
 tests:
@@ -43,6 +43,10 @@ signed_off: true
 signed_off_by: supervisor:Otávio
 signed_off_at: 2026-12-28T08:43:44Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:53f4913f190ba5cb502db37dd44cf2fe49451e37fafe21db5a1e75c736a60280
+accepted_tier: 1
+accepted_attempt_id: 5204eecd-1ea8-47c0-bab4-633062418e3e
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:53f4913f190ba5cb502db37dd44cf2fe49451e37fafe21db5a1e75c736a60280
+acceptance_record_digest: sha256:eed9a107529187e480398f4f4821d7f44b0e27faece48148482e9a050b23d7c9
 ---
 Papel: worker Iara | task-architect.
 
