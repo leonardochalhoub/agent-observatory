@@ -226,6 +226,12 @@ const linhaDo = (html: string, rotulo: string) => {
   const inicio = html.indexOf(`<th scope="row">${rotulo}</th>`);
   return html.slice(inicio, html.indexOf("</tr>", inicio));
 };
+// cada etapa tem duas linhas: a da etapa (linhaDo) e a <tr class="detalhe"> logo depois, com a composição e o registro
+const linhaDetalhe = (html: string, rotulo: string) => {
+  const inicio = html.indexOf(`<th scope="row">${rotulo}</th>`);
+  const inicioDetalhe = html.indexOf('<tr class="detalhe">', inicio);
+  return html.slice(inicioDetalhe, html.indexOf("</tr>", inicioDetalhe));
+};
 
 test("G-16 o estado sai como 'concluído' (com acento) no destaque e no Total, nunca 'concluido' no texto", async () => {
   const { giro } = await roda(agente());
@@ -281,16 +287,18 @@ test("G-20 o relatório tem o bloco sobre: spec mínima, gates humanos, o que é
   expect(sobre).toContain(escapaHtml(SPEC_DO_GIRO.texto));
 });
 
-test("G-21 a tabela tem as colunas Início e Registro; cada etapa mostra quando foi gravada e as chaves da prova", async () => {
+test("G-21 a tabela não tem a coluna Registro; cada etapa mostra quando foi gravada e, na linha de detalhe, as chaves da prova", async () => {
   const { giro } = await roda(agente());
   const html = htmlDoGiro(giro);
   expect(html).toContain('<th scope="col">Início</th>');
-  expect(html).toContain('<th scope="col">Registro</th>');
+  expect(html).not.toContain('<th scope="col">Registro</th>');
   for (const etapa of giro.etapas) {
     const linha = linhaDo(html, ROTULO_DA_ETAPA[etapa.id]!);
     expect(linha, etapa.id).toContain('<td class="quando">');
     expect(linha, etapa.id).toContain(`<td class="quando">${etapa.em}</td>`);
-    const registro = linha.match(/<td class="registro">([\s\S]*?)<\/td>/)?.[1] ?? "";
+    const detalhe = linhaDetalhe(html, ROTULO_DA_ETAPA[etapa.id]!);
+    expect(detalhe, etapa.id).toContain('<td colspan="9">');
+    const registro = detalhe.match(/<div class="registro">([\s\S]*?)<\/div>/)?.[1] ?? "";
     for (const chave of Object.keys(etapa.prova ?? {})) expect(registro, `${etapa.id} ${chave}`).toContain(chave);
   }
 
@@ -299,13 +307,24 @@ test("G-21 a tabela tem as colunas Início e Registro; cada etapa mostra quando 
   const htmlFalho = htmlDoGiro(falho.giro);
   const verificacao = linhaDo(htmlFalho, "Verificação");
   expect(verificacao).toContain('<td class="quando">sem registro</td>');
-  expect(verificacao.match(/<td class="registro">([\s\S]*?)<\/td>/)?.[1]).toBe("sem registro");
+  expect(linhaDetalhe(htmlFalho, "Verificação").match(/<div class="registro">([\s\S]*?)<\/div>/)?.[1]).toBe("sem registro");
 });
 
 test("G-21b a prova gravada sai escapada no registro da etapa", async () => {
   const { giro } = await roda(agente());
   giro.etapas[0]!.prova = { nota: "<b>x" };
   const html = htmlDoGiro(giro);
+  expect(linhaDetalhe(html, "Pedido")).toContain("&lt;b&gt;x");
   expect(html).toContain("&lt;b&gt;x");
   expect(html).not.toContain("<b>x");
+});
+
+test("G-22 o plano mostra no Tokens o total dos cinco números; o detalhe traz a composição", async () => {
+  const { giro } = await roda(agente());
+  const html = htmlDoGiro(giro);
+  // 1000 + 100 + 200 + 2000 + 100 = 3400
+  expect(linhaDo(html, "Plano")).toContain('<td class="num">3400</td>');
+  const detalhe = linhaDetalhe(html, "Plano");
+  expect(detalhe).toContain('<div class="composicao">');
+  expect(detalhe).toContain("entrada 1000 · escrita curta 100 · escrita longa 200 · leitura 2000 · saída 100");
 });
