@@ -309,8 +309,11 @@ export function resumeGiros(registros: RegistroDaEtapa[]): GiroResumo[] {
 const escapa = (texto: string) => texto.replace(/[&<>"']/g, (c) => ESCAPES[c]!);
 const valor = (v: number | null) => (v === null ? SEM_REGISTRO : String(v));
 
-// colunas da linha do tempo; cada célula leva o nome da coluna em data-rotulo, para a tabela virar blocos no celular
-const COLUNAS = ["Estado", "Tempo (ms)", "Papel e especialista", "Modelo", "Chamadas", "Tokens", "Custo (US$)"] as const;
+// estado como se lê: o texto da tela tem acento, o valor do registro não
+const ESTADO_TEXTO: Record<GiroResumo["estado"], string> = { "em andamento": "em andamento", concluido: "concluído", falhou: "falhou" };
+
+// colunas da linha do tempo; na tela estreita cada célula vira um bloco com o nome da coluna (nth-child no CSS)
+const COLUNAS = ["Estado", "Início", "Tempo (ms)", "Papel e especialista", "Modelo", "Chamadas", "Tokens", "Custo (US$)", "Registro"] as const;
 
 function somaDosAgentes(giro: GiroResumo): { tokens: number | null; chamadas: number | null } {
   const agentes = giro.etapas.flatMap((e) => (e.agente ? [e.agente] : []));
@@ -325,21 +328,35 @@ function somaDosAgentes(giro: GiroResumo): { tokens: number | null; chamadas: nu
   return { tokens, chamadas };
 }
 
+const escapaValor = (v: unknown): string =>
+  Array.isArray(v) ? v.map(String).join(", ") : typeof v === "object" && v !== null ? JSON.stringify(v) : String(v);
+
+/** Cada chave da prova numa linha, escapada; etapa sem registro vira "sem registro", nunca zero. */
+function registroDaEtapa(e: EtapaResumo): string {
+  if (!e.prova) return SEM_REGISTRO;
+  const linhas = Object.entries(e.prova).map(([chave, v]) => `${escapa(chave)}: ${escapa(escapaValor(v))}`);
+  return linhas.length > 0 ? linhas.join("<br>") : "sem campos";
+}
+
 function linhaDaEtapa(e: EtapaResumo): string {
   const a = e.agente;
-  const sem = DE_AGENTE.includes(e.id) ? SEM_REGISTRO : "—";
-  const t = a?.tokens;
+  // sem agente: célula vazia, escondida na tela estreita; no plano e na implementação a falta é "sem registro"
+  const lacuna = DE_AGENTE.includes(e.id) ? `<td>${SEM_REGISTRO}</td>` : `<td class="vazio"></td>`;
+  const texto = (t: string) => `<td>${escapa(t)}</td>`;
+  const numero = (t: string) => `<td class="num">${escapa(t)}</td>`;
   const celulas = [
-    ROTULO[e.id],
-    e.estado,
-    e.ms === null ? SEM_REGISTRO : String(e.ms),
-    a ? `${a.papel} · ${a.especialista}` : sem,
-    a?.modelo ?? sem,
-    a ? valor(a.chamadas) : sem,
-    a && t ? `entrada ${valor(t.entrada)} · escrita curta ${valor(t.escritaCurta)} · escrita longa ${valor(t.escritaLonga)} · leitura ${valor(t.leitura)} · saída ${valor(t.saida)}` : sem,
-    a ? (a.usd === null ? SEM_REGISTRO : a.usd.toFixed(6)) : sem,
+    `<th scope="row">${escapa(ROTULO[e.id])}</th>`,
+    texto(e.estado),
+    `<td class="quando">${e.em === null ? SEM_REGISTRO : escapa(e.em)}</td>`,
+    numero(e.ms === null ? SEM_REGISTRO : String(e.ms)),
+    a ? texto(`${a.papel} · ${a.especialista}`) : lacuna,
+    a ? texto(a.modelo) : lacuna,
+    a ? numero(valor(a.chamadas)) : lacuna,
+    a ? texto(`entrada ${valor(a.tokens.entrada)} · escrita curta ${valor(a.tokens.escritaCurta)} · escrita longa ${valor(a.tokens.escritaLonga)} · leitura ${valor(a.tokens.leitura)} · saída ${valor(a.tokens.saida)}`) : lacuna,
+    a ? numero(a.usd === null ? SEM_REGISTRO : a.usd.toFixed(6)) : lacuna,
+    `<td class="registro">${registroDaEtapa(e)}</td>`,
   ];
-  return `<tr>${celulas.map((c, i) => (i === 0 ? `<th scope="row">${escapa(c)}</th>` : `<td>${escapa(c)}</td>`)).join("")}</tr>`;
+  return `<tr>${celulas.join("")}</tr>`;
 }
 
 /** O que o PR e o release simulados registraram, escapado; o que não foi registrado aparece como "sem registro". */
@@ -377,7 +394,7 @@ const ESTILO = `
 @media (prefers-color-scheme: dark) { :root { --fundo: #161615; --cartao: #1f1e1c; --texto: #efeee9; --suave: #b3afa4; --borda: #3d3b36; --destaque: #8cc4ea; --falha: #ff9b9b; } }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--fundo); color: var(--texto); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
-main { display: grid; gap: 24px; max-width: 960px; margin: 0 auto; padding: 24px 16px 40px; overflow-wrap: anywhere; }
+main { display: grid; gap: 24px; max-width: 1200px; margin: 0 auto; padding: 24px 16px 40px; overflow-wrap: anywhere; }
 h1 { margin: 0; font-size: 1.25rem; font-weight: 650; }
 h2 { margin: 0 0 8px; font-size: 1.125rem; }
 p { margin: 0; }
@@ -393,8 +410,12 @@ p { margin: 0; }
 .parcial { font-size: .75rem; font-weight: 600; color: var(--suave); }
 table { width: 100%; border-collapse: collapse; background: var(--cartao); border: 1px solid var(--borda); border-radius: 12px; font-variant-numeric: tabular-nums; }
 th, td { padding: 10px 12px; border-bottom: 1px solid var(--borda); text-align: left; vertical-align: top; }
-thead th { font-size: .8125rem; font-weight: 600; color: var(--suave); }
+thead th { font-size: .8125rem; font-weight: 600; color: var(--suave); white-space: nowrap; }
 tbody th { font-weight: 600; white-space: nowrap; }
+.num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.registro { font-size: .8125rem; color: var(--suave); }
+.sobre { display: grid; gap: 8px; padding: 20px 24px; background: var(--cartao); border: 1px solid var(--borda); border-radius: 16px; }
+.sobre code { font-size: .9em; }
 tr.total th, tr.total td { border-top: 2px solid var(--texto); border-bottom: 0; font-weight: 700; }
 .simulados dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; margin: 0; }
 .simulados dd { margin: 0; }
@@ -412,12 +433,15 @@ tr.total th, tr.total td { border-top: 2px solid var(--texto); border-bottom: 0;
   td { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 8px; }
   td::before { color: var(--suave); font-size: .8125rem; }
   td:nth-child(2)::before { content: "Estado"; }
-  td:nth-child(3)::before { content: "Tempo (ms)"; }
-  td:nth-child(4)::before { content: "Papel e especialista"; }
-  td:nth-child(5)::before { content: "Modelo"; }
-  td:nth-child(6)::before { content: "Chamadas"; }
-  td:nth-child(7)::before { content: "Tokens"; }
-  td:nth-child(8)::before { content: "Custo (US$)"; }
+  td:nth-child(3)::before { content: "Início"; }
+  td:nth-child(4)::before { content: "Tempo (ms)"; }
+  td:nth-child(5)::before { content: "Papel e especialista"; }
+  td:nth-child(6)::before { content: "Modelo"; }
+  td:nth-child(7)::before { content: "Chamadas"; }
+  td:nth-child(8)::before { content: "Tokens"; }
+  td:nth-child(9)::before { content: "Custo (US$)"; }
+  td:nth-child(10)::before { content: "Registro"; }
+  .vazio { display: none; }
   .numeros dd { font-size: 1.25rem; }
 }
 `;
@@ -433,7 +457,7 @@ export function htmlDoGiro(giro: GiroResumo): string {
   const medido = (texto: string | null) => (texto === null ? SEM_REGISTRO : `${escapa(texto)}${parcial}`);
   const soma = somaDosAgentes(giro);
   const rotuloTotal = concluiu ? "Total" : "Total (parcial)";
-  const total = `<tr class="total"><th scope="row">${rotuloTotal}</th><td>${escapa(giro.estado)}</td><td>${giro.totalMs}</td><td></td><td></td><td>${valor(soma.chamadas)}</td><td>${valor(soma.tokens)}</td><td>${giro.totalUsd === null ? SEM_REGISTRO : giro.totalUsd.toFixed(6)}</td></tr>`;
+  const total = `<tr class="total"><th scope="row">${rotuloTotal}</th><td>${escapa(ESTADO_TEXTO[giro.estado])}</td><td class="vazio"></td><td class="num">${giro.totalMs}</td><td class="vazio"></td><td class="vazio"></td><td class="num">${valor(soma.chamadas)}</td><td>${valor(soma.tokens)}</td><td class="num">${giro.totalUsd === null ? SEM_REGISTRO : giro.totalUsd.toFixed(6)}</td><td class="vazio"></td></tr>`;
   const numeros = [
     ["Tempo total", medido(`${giro.totalMs} ms`)],
     ["Custo total", medido(giro.totalUsd === null ? null : `US$ ${giro.totalUsd.toFixed(6)}`)],
@@ -445,16 +469,21 @@ export function htmlDoGiro(giro: GiroResumo): string {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Giro ${escapa(giro.id)}</title>
+<title>Giro completo ${escapa(giro.id)}</title>
 <style>${ESTILO}</style>
 </head>
 <body>
 <main>
 <header class="marca">${marcaDoApp()}<span>Agent Observatory</span></header>
-<h1>Giro de teste</h1>
+<h1>Giro completo: uma palavra pela Factory</h1>
+<section class="sobre">
+<h2>Sobre este giro</h2>
+<p>Esta é uma spec mínima e única, usada só para provar a esteira: <code>${escapa(SPEC_DO_GIRO.texto)}</code></p>
+<p>Os gates humanos (aprovação da spec e pull request) foram passados automaticamente, sem pessoa aprovando. PR e release são simulados: nada foi aberto nem publicado.</p>
+</section>
 <section class="resultado">
 ${resultado}
-<p class="meta">Palavra <strong>${escapa(giro.palavra)}</strong> · estado <strong>${escapa(giro.estado)}</strong></p>
+<p class="meta">Palavra <strong>${escapa(giro.palavra)}</strong> · estado <strong>${escapa(ESTADO_TEXTO[giro.estado])}</strong></p>
 </section>
 <dl class="numeros">
 ${numeros}
@@ -469,7 +498,6 @@ ${total}
 <section class="simulados">
 ${registrosDoPrERelease(giro)}
 </section>
-<p class="nota">PR e release são simulados: nada foi aberto nem publicado.</p>
 <footer class="rodape"><dl><dt>Id</dt><dd>${escapa(giro.id)}</dd><dt>Data</dt><dd>${escapa(giro.em)}</dd></dl></footer>
 </main>
 </body>
