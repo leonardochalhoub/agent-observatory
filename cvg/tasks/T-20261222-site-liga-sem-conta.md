@@ -37,9 +37,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/runtime-declaradas.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Davi
+signed_off_at: 2026-12-28T06:31:21Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:112f891b9f073ef87063d657a584feefa6e97dad480a2ae6869d211fbed7ec9c
 ---
 Papel: worker Lia | especialista-dados-ts.
 
