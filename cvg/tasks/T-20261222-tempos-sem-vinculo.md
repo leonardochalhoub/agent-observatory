@@ -33,9 +33,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-28T15:23:24Z
 evidence_refs: []
 
 tests:
@@ -47,6 +47,10 @@ signed_off: true
 signed_off_by: supervisor:Marina
 signed_off_at: 2026-12-28T14:48:14Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:7ee33fd8c0ffc0691f7766ba22f0fd50f6b88daf38b0fdc1264bbef47e14fb0b
+accepted_tier: 1
+accepted_attempt_id: f22be1cc-5334-4a67-83c7-dc30ac3d0d5a
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:7ee33fd8c0ffc0691f7766ba22f0fd50f6b88daf38b0fdc1264bbef47e14fb0b
+acceptance_record_digest: sha256:769e1596356ee258b32d3ca790361d173ac97fb0c262d11fa9d06ef5ca5220a2
 ---
 Papel: worker tempos-sem-vinculo | especialista-telas.
 
