@@ -233,7 +233,7 @@
 .quadro-menu small { font-size: 12px; }
 .quadro-vao { display: flex; align-items: center; justify-content: center; box-sizing: border-box; border: 1px dashed var(--color-control-border); border-radius: 12px; font-size: 12px; color: var(--color-muted); font-variant-numeric: tabular-nums; }
 /* o selo da ordem: na linha 2, à direita, centrado na linha */
-/* o selo fica na linha 2 nos dois estados (pessoa e robô): o cartão de retorno é absoluto, não cria linha */
+/* o selo fica na linha 2 nos dois estados (pessoa e robô); o aviso de retorno tem a linha 4 (ver os media queries da cabeça) */
 .quadro-selo { position: relative; grid-column: 3; grid-row: 2; justify-self: end; align-self: center; font-size: 12px; line-height: 16px; color: var(--color-muted); }
 /* alvo de 24 px sem engordar a linha de 16 px; o botão de ordem tem a regra dele (B-12). `:where` mantém a força antiga deste seletor */
 .quadro-selo button:where(:not(.quadro-ordem)) { min-height: 24px; margin: -4px 0; padding: 0 6px; font-size: 12px; }
@@ -372,9 +372,16 @@
 }
 @media (min-width: 901px) {
   .quadro-coluna-cab > .quadro-selo { grid-column: 2 / -1; grid-row: 2; }
-  .quadro-coluna-cab .quadro-selo:has(.quadro-selo-volta) .quadro-selo-volta { left: auto; right: 100%; top: 50%; transform: translateY(-50%); margin-right: 4px; white-space: nowrap; padding: 2px 2px; gap: 1px; }
+  /* a linha 4 é do aviso: reservada enquanto a coluna tem selo (28 px, a altura do aviso), para o cabeçalho não mudar de altura quando ele aparece */
+  .quadro-coluna-cab:has(> .quadro-selo) { grid-template-rows: auto auto auto minmax(28px, auto); }
+  /* com o aviso, a caixa do selo some e cada parte vira item do cabeçalho: o robô fica na linha 2 e o aviso, em linha própria, na linha 4, sem flutuar */
+  .quadro-coluna-cab > .quadro-selo:has(.quadro-selo-volta) { display: contents; }
+  .quadro-coluna-cab > .quadro-selo:has(.quadro-selo-volta) > span { grid-column: 2 / -1; grid-row: 2; justify-self: end; align-self: center; font-size: 12px; line-height: 16px; color: var(--color-muted); }
+  .quadro-coluna-cab .quadro-selo .quadro-selo-volta { grid-column: 1 / -1; grid-row: 4; position: static; justify-self: start; width: max-content; max-width: 100%; white-space: nowrap; padding: 2px 2px; gap: 1px; }
 }
 @media (max-width: 900px) {
-  .quadro-coluna-cab:has(.quadro-selo-volta) > .quadro-selo { grid-area: 4 / 1 / auto / -1; justify-self: stretch; }
+  /* no celular, o aviso fica na linha 4, à esquerda do robô (depois de Filtrar, linha 3) */
+  .quadro-coluna-cab:has(.quadro-selo-volta) > .quadro-selo { grid-area: 4 / 1 / auto / -1; justify-self: stretch; display: flex; align-items: center; gap: 8px; }
+  .quadro-coluna-cab:has(.quadro-selo-volta) > .quadro-selo > span { order: 1; margin-left: auto; }
   .quadro-selo .quadro-selo-volta { position: static; width: max-content; max-width: 100%; }
 }
