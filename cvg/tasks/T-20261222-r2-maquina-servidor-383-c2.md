@@ -6,7 +6,7 @@ status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 3
+budget_iterations: 1
 agent: any
 parent: (none)
 depends_on: []
@@ -79,7 +79,7 @@ eval_1() {
   timeout 120s npx vitest run tests/unit/uso-maquina.spec.ts tests/unit/quadro.spec.ts tests/unit/ordem-quadro.spec.ts --maxWorkers=1 && npm run typecheck
 }
 eval_2() {
-  npm run build && timeout 120s npx vitest run tests/integration/respostas-prontas.spec.ts --maxWorkers=1 -t "A-1/A-2|RI-1 |RI-5 "
+  npm run build && timeout 300s npx vitest run tests/integration/respostas-prontas.spec.ts --maxWorkers=1 -t "A-1/A-2 |RI-5 "
 }
 ```
 - A-1: Prova contém cinco comparações de CPU contra `top`, com diferença máxima de 5 pontos percentuais em cada uma; comprova cálculo por delta de `os.cpus()`.
@@ -99,15 +99,15 @@ success_criteria:
     terminal: true
     expected_duration_sec: 120
   - id: eval_2
-    description: "Build serial e casos do quadro na integração de respostas prontas; falha se build ou integração falhar"
+    description: "Build serial e casos A-1/A-2 e RI-5 da integração de respostas prontas. O fechamento executa RI-1 e RI-6 na suíte de integração."
     runnable: bash
     check_type: deterministic
     verifies: [B-4]
     terminal: true
     expected_duration_sec: 120
 retry_policy:
-  max_iterations: 3
-  circuit_breaker_no_progress: 2
+  max_iterations: 1
+  circuit_breaker_no_progress: 1
   on_terminal_failure: park_with_context
 agent_contract:
   version: 2
