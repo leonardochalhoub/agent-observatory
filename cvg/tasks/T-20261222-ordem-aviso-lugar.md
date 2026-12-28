@@ -41,9 +41,10 @@ tests:
   paths:
     - tests/unit/ordem-aviso.spec.ts
     - tests/e2e/ordem-por-coluna.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Aline
+signed_off_at: 2026-12-28T06:12:13Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:2028acd5df967bed8c053de98271f0bef34fa32e36c3bae8fbe26ec3996a22f2
 ---
 Papel: worker Lia | task-architect.
 
