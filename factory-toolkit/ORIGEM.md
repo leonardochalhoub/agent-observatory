@@ -17,3 +17,4 @@ As skills próprias foram redigidas para este pacote e apontam para os princípi
 - `agentes/indice.jsonl` lista só as 444 definições públicas de `agentes/def/`; `engines/` não mudou.
 - Configuração: `FABRICA_PY` (padrão `python3`), `CVG_HOME`, `FABRICA_BOTS` (nomes de bots separados por vírgula).
 - E-mails de autores de terceiros (Converge e Task-Spec) e segredos de mentira dos testes foram trocados por exemplos; os arquivos LICENSE ficam intactos.
+- `confere.sh` confere a instalação (skills, ganchos, `cvg`, `taskspec` e `taskspec demo`) e roda no fim do `instala.sh`.
