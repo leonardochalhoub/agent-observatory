@@ -35,6 +35,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/linhagem-setas.spec.ts
+signed_off: true
+signed_off_by: supervisor:Heitor
+signed_off_at: 2026-12-28T09:41:15Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:abe066853722b9d29fc38dbb7b872b54e274e332cc66846332c947fb7997433c
 ---
 Papel: worker Inês | especialista-telas.
 
