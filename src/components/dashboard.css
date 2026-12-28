@@ -134,3 +134,18 @@ a.abre::after { content: ""; position: absolute; inset: 0; border-radius: var(--
   .tempos > .tempo-sem-vinculo { position: static; margin-top: 8px; }
 }
 
+
+@media (width: 390px) {
+  /* As duas medidas têm alvos próprios, sem a área estendida dos cartões. */
+  .tempo-bloco[data-testid="tempo-conversas"] { align-content: start; }
+  .tempo-bloco[data-testid="tempo-conversas"] > .tempo-medida,
+  .tempo-sem-vinculo .tempo-medida,
+  .tempo-sem-vinculo { align-items: center; }
+  .tempo-bloco > .tempo-sem-vinculo { order: 2; flex: 0 0 100%; }
+  .tempo-bloco[data-testid="tempo-conversas"] > .tempo-medida a.abre,
+  .tempo-sem-vinculo .tempo-medida a.abre {
+    display: inline-flex; align-items: center; min-width: 44px; min-height: 44px;
+  }
+  .tempo-bloco[data-testid="tempo-conversas"] > .tempo-medida a.abre::after,
+  .tempo-sem-vinculo .tempo-medida a.abre::after { content: none; }
+}

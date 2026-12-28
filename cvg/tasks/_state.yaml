@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-28T10:52:11Z
-graph_revision_digest: sha256:f101e9507d78b786a6f5c956f460a4141546fe0f664b7b0a3183b18b550d0c3b
+graph_revision_digest: sha256:993a535860d3c9f2ecccb0460b97366148b83ca85a209918d4cadd675405102d
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -3323,6 +3323,12 @@ tasks:
   effort: S
   last_validated: 2026-12-28T10:52:11Z
   validator_version: 2
+- id: T-20261222-tempos-toque-celular
+  path: cvg/tasks/T-20261222-tempos-toque-celular.md
+  status: ready
+  effort: XS
+  last_validated: 2026-12-28T10:52:11Z
+  validator_version: 2
 - id: T-20261222-tentativas-folha
   path: cvg/tasks/T-20261222-tentativas-folha.md
   status: ready
@@ -4735,6 +4741,7 @@ ready_queue:
   - T-20261222-tempos-cartao-celular
   - T-20261222-tempos-listas
   - T-20261222-tempos-origem-c2
+  - T-20261222-tempos-toque-celular
   - T-20261222-tentativas-folha
   - T-20261222-tentativas-juntas
   - T-20261222-teste-simples-fecho-361
@@ -4856,8 +4863,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 696
-  ready: 667
+  total: 697
+  ready: 668
   in_progress: 0
   blocked: 0
   done: 0
