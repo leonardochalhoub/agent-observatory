@@ -21,6 +21,7 @@ touches_paths:
   - tests/e2e/idioma-principal.spec.ts
   - tests/e2e/pagina-inicial.spec.ts
   - tests/e2e/listas.spec.ts
+  - tests/e2e/dashboard-tres-tempos.spec.ts
 creates_paths:
   - tests/e2e/cartoes-metadados.spec.ts
 source_note: "F18a cartoes-metadados-382"
@@ -47,6 +48,7 @@ tests:
     - tests/e2e/idioma-principal.spec.ts
     - tests/e2e/pagina-inicial.spec.ts
     - tests/e2e/listas.spec.ts
+    - tests/e2e/dashboard-tres-tempos.spec.ts
 signed_off: false
 signed_off_by: (none)
 signed_off_at: (none)
@@ -89,7 +91,7 @@ eval_2() {
   export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib"
   local log
   log=$(mktemp)
-  npm run build && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/cartoes-metadados.spec.ts tests/e2e/idioma-principal.spec.ts tests/e2e/pagina-inicial.spec.ts tests/e2e/listas.spec.ts -g 'A-[1-5]|IP-[26]|PI-[46]|LT-[49]' 2>&1 | tee "$log"
+  npm run build && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/cartoes-metadados.spec.ts tests/e2e/idioma-principal.spec.ts tests/e2e/pagina-inicial.spec.ts tests/e2e/listas.spec.ts tests/e2e/dashboard-tres-tempos.spec.ts -g "A-[1-5]:|IP-[26]:|PI-[46]:|LT-[49]:|TD-[145] A-" 2>&1 | tee "$log"
   local status=${PIPESTATUS[0]}
   tail -n 80 "$log"
   rm -f "$log"
@@ -116,7 +118,7 @@ eval_2() {
   export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib"
   local log
   log=$(mktemp)
-  npm run build && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/cartoes-metadados.spec.ts tests/e2e/idioma-principal.spec.ts tests/e2e/pagina-inicial.spec.ts tests/e2e/listas.spec.ts -g 'A-[1-5]|IP-[26]|PI-[46]|LT-[49]' 2>&1 | tee "$log"
+  npm run build && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/cartoes-metadados.spec.ts tests/e2e/idioma-principal.spec.ts tests/e2e/pagina-inicial.spec.ts tests/e2e/listas.spec.ts tests/e2e/dashboard-tres-tempos.spec.ts -g "A-[1-5]:|IP-[26]:|PI-[46]:|LT-[49]:|TD-[145] A-" 2>&1 | tee "$log"
   local status=${PIPESTATUS[0]}
   tail -n 80 "$log"
   rm -f "$log"
