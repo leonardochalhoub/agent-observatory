@@ -131,6 +131,14 @@ class Bot(unittest.TestCase):
                 with self.subTest(forma=forma, spec=spec):
                     self.assertIsNone(self.recusa(spec, cwd=self.d, orca=forma, flag=flag, modelo="opus"))
 
+    def test_spec_file_ilegivel_diz_o_conserto(self):
+        for caminho in ("nao-existe.md", "~/p.md", "$S/p.md"):
+            for cwd in (self.d, self.bot):
+                with self.subTest(caminho=caminho, cwd=cwd):
+                    recusa = self.recusa(caminho, cwd=cwd, flag="--spec-file") or ""
+                    self.assertIn("não consegui ler o --spec-file", recusa)
+                    self.assertIn("caminho absoluto", recusa)
+
     def test_excecao_do_dono_fica_no_registro(self):
         self.assertIsNone(self.recusa(WORKER, prefixo="EXCECAO_DO_DONO='abre direto' "))
         self.assertIn("abre direto", self.excecoes.read_text())
