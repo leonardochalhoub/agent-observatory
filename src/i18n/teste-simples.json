@@ -19,7 +19,7 @@
   "Sem retorno": ["Sin retorno", "No return"],
   "O fim desta pergunta não foi gravado: o painel parou ou o prazo passou. Envie de novo para ter a resposta.": ["No se registró el fin de esta pregunta: el panel se detuvo o venció el plazo. Envíala de nuevo para tener la respuesta.", "The end of this question was not recorded: the panel stopped or the deadline passed. Send it again to get the answer."],
   "Sem registro de: {itens}": ["Sin registro de: {itens}", "No record of: {itens}"],
-  "Aguardando a resposta.": ["Esperando la respuesta.", "Waiting for the answer."],
+  "Esperando a resposta.": ["Esperando la respuesta.", "Waiting for the answer."],
   "A espera foi cancelada.": ["La espera se canceló.", "Waiting was canceled."],
   "Não foi possível enviar a pergunta.": ["No se pudo enviar la pregunta.", "The question could not be sent."],
   "Não foi possível carregar o histórico.": ["No se pudo cargar el historial.", "The history could not be loaded."],

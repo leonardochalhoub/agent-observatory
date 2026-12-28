@@ -37,7 +37,7 @@ Requer Node 22.13 ou mais novo (`node:sqlite`) e `python3` para a conferência.
 
 Conferência completa: `npm run typecheck && npm run build && npm test && npm run e2e`.
 
-Variáveis: `OBS_CONFIG` (padrão `config/observatory.json`), `OBS_DB` (`data/obs.db`), `OBS_FACTORIES` (`~/fabrica/factories.yaml`), `OBS_NOW` (data ISO fixa, para teste), `OBS_REPORT` (`data/reconcile.json`), `FABRICA_DESEMPENHO_DIR` (`~/.local/share/factory`), `OBS_TIPOS` (`~/fabrica/tipos/tipos.json`), `OBS_PRICES` (`config/prices.json`), `OBS_AGENTES` (`~/fabrica/agentes/indice.jsonl`), `OBS_AGILE` (`~/.local/share/factory/agile`), `FACTORY_SPECS_DIR` (`~/.local/share/factory/specs`), `FABRICA_AGORA_DIR` (`~/.local/state/fabrica/agora`), `FABRICA_VIGIA_DIR` (`~/.local/state/fabrica/vigia`), `OBS_FILA` (`~/.local/state/professor/log/vaga-cheia.log`), `OBS_VAGAS` (7), `PORT` (4317).
+Variáveis: `OBS_CONFIG` (padrão `config/observatory.json`), `OBS_DB` (`data/obs.db`), `OBS_FACTORIES` (`~/fabrica/factories.yaml`), `OBS_NOW` (data ISO fixa, para teste), `OBS_REPORT` (`data/reconcile.json`), `FABRICA_DESEMPENHO_DIR` (`~/.local/share/factory`), `OBS_TIPOS` (`~/fabrica/tipos/tipos.json`), `OBS_PRICES` (`config/prices.json`), `OBS_AGENTES` (`~/fabrica/agentes/indice.jsonl`), `OBS_AGILE` (`~/.local/share/factory/agile`), `FACTORY_SPECS_DIR` (`~/.local/share/factory/specs`), `FABRICA_AGORA_DIR` (`~/.local/state/fabrica/agora`), `FABRICA_VIGIA_DIR` (`~/.local/state/fabrica/vigia`), `OBS_FILA` (`~/.local/state/professor/log/vaga-cheia.log`), `OBS_VAGAS` (7), `OBS_GIRO_REGISTRO` (`~/.local/state/agent-observatory/giro.jsonl`), `OBS_GIRO_CLAUDE` (`claude`), `PORT` (4317).
 
 Se o navegador dos testes reclamar de `libasound.so.2`, aponte `LD_LIBRARY_PATH` para a pasta `lib` do ambiente conda `dev-env`.
 
@@ -87,7 +87,7 @@ Se o navegador dos testes reclamar de `libasound.so.2`, aponte `LD_LIBRARY_PATH`
 
 ### Rotas de `src/app/api`
 
-`agentes`; `agile` (`como`, `epicos`, `historias/[n]`, `pessoas`, `rituais`, `sprints`, `subtarefas`, `trabalho`); `bots`; `caminho`; `dashboard`; `desempenho`; `factories` (`fluxo`); `faixa`; `finops` (`tarefas`); `ingest`; `provenance`; `quadro` (`ordem`, `revisao`); `runs` (`[id]`, `[id]/agentes/[agente]`, `[id]/spans`, `[id]/spans/[passo]`, `[id]/spans/[passo]/io`, `[id]/tree`); `siglas`; `stream`; `tarefas/[n]` (`spec`, `comentarios`); `tipos`; `tokenomics` (`camadas`, `chamadas`); `traces/[id]` (`json`, `passos`); `vigia` (`historico`).
+`agentes`; `agile` (`como`, `epicos`, `historias/[n]`, `pessoas`, `rituais`, `sprints`, `subtarefas`, `trabalho`); `bots`; `caminho`; `dashboard`; `desempenho`; `factories` (`fluxo`); `faixa`; `finops` (`tarefas`); `ingest`; `provenance`; `quadro` (`ordem`, `revisao`); `runs` (`[id]`, `[id]/agentes/[agente]`, `[id]/spans`, `[id]/spans/[passo]`, `[id]/spans/[passo]/io`, `[id]/tree`); `siglas`; `stream`; `tarefas/[n]` (`spec`, `comentarios`); `teste-simples/giro`; `tipos`; `tokenomics` (`camadas`, `chamadas`); `traces/[id]` (`json`, `passos`); `vigia` (`historico`).
 
 ## Como o dado anda
 
@@ -119,6 +119,7 @@ Procure antes de criar outra. Todo arquivo de `src/server` e dos adapters está 
 | `traces.ts` | lista de traces: uma linha por sessão, filtros, ordem, página e totais |
 | `faixa.ts` | listas de cada factory (tarefas, execuções, traces) e quem trabalha agora |
 | `fluxo.ts` | o que há em cada etapa do fluxo da Factory (quadro, passos, concluídas e lições); sem prova, `null` |
+| `giro.ts` | modo "Giro completo" do Teste Simples: nove etapas registradas, tempo, tokens, chamadas e custo medidos, histórico em `OBS_GIRO_REGISTRO` |
 | `recorte.ts` | recorte (run, tarefa ou factory) das listas e o caminho de um alvo até a factory |
 | `factories.ts` | lê `factories.yaml`; junta execuções e tarefas a cada factory por prova do banco |
 | `tarefas.ts` | tarefas = itens do Orca; liga cada despacho às execuções pelo `--dispatch-id` |

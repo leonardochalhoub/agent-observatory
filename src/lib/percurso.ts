@@ -1,13 +1,17 @@
 // Percurso da pergunta do Teste Simples: os marcos que o registro prova, na ordem, e onde a pergunta está no mapa. Puro: serve na tela e no servidor.
+import type { Etapa, GiroResumo } from "../server/giro";
 import type { RegistroTesteSimples } from "../server/teste-simples";
 
 /** As etapas do mapa da Factory que um registro do Teste Simples prova, na ordem em que acontecem. Release não entra: não há registro dele; a resposta tem hora própria (`horaDaResposta`). */
 export const ETAPAS_DO_PERCURSO = ["pedido", "plano", "implementa"] as const;
 export type EtapaDoPercurso = (typeof ETAPAS_DO_PERCURSO)[number];
+/** As nove etapas do giro completo, na ordem: são os ids das fichas do mapa. */
+export const ETAPAS_DO_GIRO: readonly Etapa[] = ["pedido", "spec", "aprova", "plano", "implementa", "verifica", "evidencia", "pr", "release"];
 
-export interface PassoDaPergunta {
-  etapa: EtapaDoPercurso;
-  marco: "pedido" | "supervisor" | "worker";
+/** Um marco do percurso: a etapa e de quem é a prova. A pergunta usa `PassoDaPergunta<EtapaDoPercurso>`; o giro, o padrão. */
+export interface PassoDaPergunta<E extends string = string> {
+  etapa: E;
+  marco: "pedido" | "supervisor" | "worker" | "giro";
   /** ISO, com o instante em que o marco foi provado */
   hora: string;
 }
@@ -26,6 +30,8 @@ export interface PercursoDoMapa {
   /** ISO da resposta, ou `null` sem resposta medida */
   respostaEm: string | null;
   chave: string;
+  /** A ordem das etapas do percurso. Sem ela, são as três da pergunta; com ela, é um giro e os textos dizem "giro". */
+  etapas?: readonly string[];
 }
 
 /** Um trecho do mapa: de uma etapa até outra; sem `ate`, vai para a roda. Tracejado não é caminho. */
@@ -42,10 +48,10 @@ const HORA = new Intl.DateTimeFormat("en-GB", { timeZone: "America/Sao_Paulo", h
 export const horaDeSaoPaulo = (iso: string): string => HORA.format(new Date(iso));
 
 /** O pedido sempre é o primeiro passo; cada tempo numérico vira o marco da sua etapa. `null` não entra: zero entra. Em `em` ilegível não há onde pôr o percurso. */
-export function percursoDe(registro: Pick<RegistroTesteSimples, "em" | "tempos">): PassoDaPergunta[] {
+export function percursoDe(registro: Pick<RegistroTesteSimples, "em" | "tempos">): PassoDaPergunta<EtapaDoPercurso>[] {
   const inicio = Date.parse(registro.em);
   if (!Number.isFinite(inicio)) return [];
-  const passos: PassoDaPergunta[] = [{ etapa: "pedido", marco: "pedido", hora: new Date(inicio).toISOString() }];
+  const passos: PassoDaPergunta<EtapaDoPercurso>[] = [{ etapa: "pedido", marco: "pedido", hora: new Date(inicio).toISOString() }];
   const marcos: [EtapaDoPercurso, PassoDaPergunta["marco"], number | null | undefined][] = [
     ["plano", "supervisor", registro.tempos?.supervisorMs],
     ["implementa", "worker", registro.tempos?.primeiroWorkerMs],
@@ -72,6 +78,23 @@ export function situacaoDoMapa(registro: Pick<RegistroTesteSimples, "em" | "esta
   return "parada";
 }
 
+/** Os passos de um giro completo: uma etapa feita com hora, em ordem, até a primeira que não é. Sem giro, nenhum passo; sem resposta medida. */
+export function percursoDoGiro(giro: GiroResumo | null): PercursoDoMapa {
+  const passos: PassoDaPergunta[] = [];
+  for (const e of giro?.etapas ?? []) {
+    if (e.estado !== "feita" || e.em === null) break;
+    passos.push({ etapa: e.id, marco: "giro", hora: e.em });
+  }
+  return {
+    passos,
+    soTeste: true,
+    situacao: giro?.estado === "em andamento" ? "andando" : "parada",
+    respostaEm: null,
+    chave: giro?.id ?? "",
+    etapas: ETAPAS_DO_GIRO,
+  };
+}
+
 /** Um trecho do mapa está provado só quando liga duas etapas com marco, uma logo depois da outra. A resposta não tem marco na lista: o trecho até ela está provado quando a pergunta foi respondida e o último marco é Implementa. Sem destino (a roda, a volta), não está. */
 export function ligacaoProvada(passos: readonly PassoDaPergunta[], de: string, ate: string | undefined, respondida = false): boolean {
   if (ate === "resposta") return respondida && passos.at(-1)?.etapa === de;
@@ -79,14 +102,13 @@ export function ligacaoProvada(passos: readonly PassoDaPergunta[], de: string, a
   return ate !== undefined && indice >= 0 && passos[indice + 1]?.etapa === ate;
 }
 
-/** Onde a pergunta está numa etapa do mapa; `null` quando a etapa não é do percurso ou a pergunta ainda não chegou nela. */
-export function estadoNaEtapa(passos: readonly PassoDaPergunta[], etapa: string): EstadoNaEtapa | null {
+/** Onde o percurso está numa etapa do mapa; `null` quando a etapa não está na ordem ou o percurso ainda não chegou nela. Sem `etapas`, a ordem é a da pergunta. */
+export function estadoNaEtapa(passos: readonly PassoDaPergunta[], etapa: string, etapas: readonly string[] = ETAPAS_DO_PERCURSO): EstadoNaEtapa | null {
   const ultimo = passos.at(-1);
   if (!ultimo) return null;
   if (passos.some((p) => p.etapa === etapa)) return ultimo.etapa === etapa ? "aqui" : "passou";
-  const ordem: readonly string[] = ETAPAS_DO_PERCURSO;
-  const indice = ordem.indexOf(etapa);
-  return indice >= 0 && indice < ordem.indexOf(ultimo.etapa) ? "pulada" : null;
+  const indice = etapas.indexOf(etapa);
+  return indice >= 0 && indice < etapas.indexOf(ultimo.etapa) ? "pulada" : null;
 }
 
 /** Os pontos do caminho de `de` até `ate` pelas setas (sem as tracejadas), na ordem; o ponto de junção entra uma vez. `[]` sem caminho ou quando `de` é `ate`. */
