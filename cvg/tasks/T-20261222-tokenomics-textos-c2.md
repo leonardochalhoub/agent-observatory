@@ -39,9 +39,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/tokenomics-textos-c2.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Elisa
+signed_off_at: 2026-12-28T05:40:26Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:3cfcaea82d8becedc21eca72b560abdb261394c9af08ffae559c55afc7789259
 ---
 Papel: worker Contrato | task-architect.
 
