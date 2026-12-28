@@ -20,6 +20,7 @@
 <p align="center">
   <a href="#how-to-run">🚀 Run it on your computer</a><br>
   <a href="#get-to-know-the-screens">🔍 Get to know the screens</a><br>
+  <a href="#roadmap">🧭 Roadmap</a><br>
   <a href="#questions">❓ Questions</a>
 </p>
 
@@ -423,7 +424,7 @@ The factory follows this flow:
 
 _Based on material by Luan Moreno._
 
-**<!-- horas -->1,113.12<!-- /horas --> hours** of agent work, up to version <!-- versao -->0.7.18<!-- /versao --> (<!-- data -->2026-12-28<!-- /data -->).
+**<!-- horas -->1,134.46<!-- /horas --> hours** of agent work, up to version <!-- versao -->0.7.19<!-- /versao --> (<!-- data -->2026-12-28<!-- /data -->).
 
 How it is counted: the work of each agent of this factory, that is, the stretches with a usage signal, all added up; a wait of more than 10 min with no signal is left out. Agents that ran together each count, so the total is higher than the hours on the clock. The rule that decides whether an agent belongs to this factory is the same as in the Factories tab (the caller's factory comes first; without it, the repository's). These are not people's hours. It updates on its own with each new version (`npm run horas`).
 
@@ -432,6 +433,37 @@ Version history: [CHANGELOG.md](CHANGELOG.md).
 ## Next versions 🔭
 
 - 💸 **Cost of the conversations between agents**: a point to improve in future versions.
+
+## Roadmap
+
+### In progress
+
+Open work; part of it is paused for now.
+
+- Factory installable from the repository: prove it on a clean computer, with a real pull request, and fix the tests that still fail
+- Kanban board: adjustments to the cards and the Agents tab, and a compact header for the columns
+- Live Factory flow, showing each task's movement
+- Instant opening of each task's detail
+- Board capacity and live machine usage
+- Viewing traces and spans
+- Hours and costs split by source
+- Tokenomics easier to read and cross-checked
+- Indicators with metadata and sources, and agents identified in the lists
+- Factory cheaper and with fewer errors: reject early what would fail at the end, a SUPERVISOR that only coordinates, WORKERS without a queue, specialists, and a cost ceiling
+
+### Next steps
+
+- Rewrite in Rust
+- RAG module
+- Cloud database and connection to data platforms
+- Model choice also across Codex and Antigravity
+- Dashboard fully checked in PT-BR, EN-US and ES-ES
+- Full test coverage, function documentation, and table governance
+- Agile area: story pages, delivery indicators, Project Manager role, and a view by epic
+- Analysis of task duration, waiting times, and estimates
+- Comparison between a team and operations with Factories
+- Better Vigia alerts and a JUDGE card showing what changed in each round
+- Factory School lesson and the Factory version history
 
 ## Questions
 
