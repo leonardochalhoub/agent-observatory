@@ -196,6 +196,9 @@ Testes que varrem o repositório, em `tests/unit`:
 - README em três idiomas: `README.md` (inglês), `README.pt-BR.md` e `README.es.md`. Mudou comando, campo ou aba, mude nos três.
 - Fotos em `docs/img`, só com dados inventados. A capa do README é a única exceção, e só com autorização da pessoa responsável pelo projeto.
 - O total de horas fica em `docs/horas.json` e nos três README. `npm run horas` lê o banco (`OBS_DB`, só leitura) e atualiza os quatro: não edite o número à mão. `npm version` e a entrega com versão nova (`factory/versao.sh`) chamam esse comando, e um teste reprova versão sem horas novas.
+- A versão vem de `package.json` (e `package-lock.json`); o rodapé lê dali. Mudou a versão, confira `docs/horas.json`, os três README e `CHANGELOG.md`, que é o histórico de versões. Linha antiga do histórico (ex.: 0.8.0 da PR #708) fica como registro: não apague.
+- Nome da edição do rodapé: `EDICOES` em `src/components/Rodape.tsx` (ex.: `0.7 - Revisão dos Mestres`), com a tradução em `src/i18n/casca.json` (espanhol e inglês). O rodapé mostra a versão junto do nome da edição.
+- `AGENTS.md` é o ponto de entrada para outros agentes (Codex e afins); ele aponta para este arquivo e para `.claude/rules/limites.md`.
 
 ## Armadilhas
 

@@ -432,6 +432,8 @@ _Baseado no material de Luan Moreno._
 
 A conta: soma o trabalho de cada agente desta factory, que é o tempo dos trechos com sinal de uso; uma espera de mais de 10 min sem sinal fica de fora. Agentes que rodaram juntos contam cada um, por isso o total passa das horas do relógio. Quem decide se o agente é desta factory é a mesma regra da aba Factories (a de quem chamou vale primeiro; sem ela, a do repositório). Não são horas de pessoas. Atualiza sozinho a cada versão nova (`npm run horas`).
 
+Histórico de versões: [CHANGELOG.md](CHANGELOG.md).
+
 ## Próximas versões 🔭
 
 - 💸 **Custo das conversas entre agentes**: ponto a melhorar em versões futuras.

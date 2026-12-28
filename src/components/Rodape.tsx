@@ -47,7 +47,7 @@ export function Rodape({ versao, atualizadoEm }: { versao: string; atualizadoEm:
         </div>
         <div className="rodape-lado rodape-versao">
           {nomeEdicao ? (
-            <span lang="pt-BR">{chaveEdicao} - <span className="rodape-forte">{t(nomeEdicao)}</span></span>
+            <span>v{versao} · {chaveEdicao} - <span className="rodape-forte">{t(nomeEdicao)}</span></span>
           ) : (
             <span>v{versao} · <span className="rodape-forte">{t("em construção")}</span></span>
           )}
