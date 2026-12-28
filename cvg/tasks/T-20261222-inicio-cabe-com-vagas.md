@@ -1,0 +1,149 @@
+---
+id: T-20261222-inicio-cabe-com-vagas
+title: "Início cabe com resumo de vagas"
+titulo: "Ajustar altura da página inicial com resumo de vagas"
+status: ready
+format_version: 3
+profile: standard
+effort: XS
+budget_iterations: 5
+agent: any
+parent: (none)
+depends_on: []
+supersedes: (none)
+
+touches_paths:
+  - src/app/page.tsx
+creates_paths: []
+source_note: "F18a inicio-cabe-com-vagas"
+created: 2026-12-28T09:29:42Z
+tags: []
+owner: (none)
+priority: P1
+severity: feature
+due_date: (none)
+precondition: (none)
+blocked_reason: (none)
+security_class: (none)
+source_action_item: (none)
+tracker_ref: (none)
+execution_backend: any
+accepted: false
+accepted_by: (none)
+accepted_at: (none)
+evidence_refs: []
+
+tests:
+  paths:
+    - tests/e2e/inicio-cabe-com-vagas.spec.ts
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
+---
+Papel: worker Lia | especialista-telas.
+
+## Pedido do dono
+“Com o resumo de vagas visível, a página inicial mede 657 px em 1272×649 e tem de caber sem rolar; leve p[data-testid=vagas-resumo] à linha do título Quadro Kanban sem quebrar em 390.”
+
+## Goal
+Fazer a página inicial caber na viewport de 1272×649 com o resumo de vagas visível, posicionando `p[data-testid=vagas-resumo]` na mesma linha do título Quadro Kanban, mantendo o layout utilizável em viewport de 390 px.
+
+## Context
+A altura atual observada é 657 px, oito pixels acima da viewport de 649 px. A alteração deve tratar o layout responsivo existente, manter os temas e idiomas suportados e usar dados inventados nos cenários de tela. O teste novo deve provar o comportamento da página inicial e a base deve produzir falha antes da implementação.
+
+## Behavior
+- **B-1** [pedido: “a página inicial mede 657 px em 1272×649 e tem de caber sem rolar”] Em viewport 1272×649, o documento não excede 649 px de altura e não apresenta rolagem vertical.
+- **B-2** [pedido: “com o resumo de vagas visível”] O teste mantém visível `p[data-testid=vagas-resumo]` durante a medição.
+- **B-3** [pedido: “leve p[data-testid=vagas-resumo] à linha do título Quadro Kanban”] Em 1272×649, o parágrafo de resumo e o título Quadro Kanban ficam na mesma linha visual.
+- **B-4** [pedido: “sem quebrar em 390”] Em viewport de 390 px, a página inicial não apresenta rolagem horizontal e o resumo continua legível.
+- **B-5** [pedido: “em dois temas e três idiomas”] O teste verifica as condições de altura em 1272×649 nos dois temas e nos três idiomas suportados, usando os controles públicos da interface.
+
+## Bordas
+- viewport: [pedido: “em 1272×649”] (eval_1) a altura do documento é no máximo 649 px.
+- resumo: [pedido: “com o resumo de vagas visível”] (eval_1) o elemento `p[data-testid=vagas-resumo]` está visível durante a asserção.
+- alinhamento: [pedido: “à linha do título Quadro Kanban”] (eval_1) resumo e título compartilham a mesma linha visual em 1272 px.
+- estreito: [pedido: “sem quebrar em 390”] (eval_1) largura do documento não excede 390 px.
+- temas: [pedido: “em dois temas”] (eval_1) ambos os temas são cobertos para altura e rolagem vertical.
+- idiomas: [pedido: “três idiomas”] (eval_1) os três idiomas são cobertos para altura e resumo visível.
+
+## Success Criteria
+```bash
+eval_1() {
+  npm run build && flock /tmp/inicio-cabe-vagas-playwright.lock npx playwright test tests/e2e/inicio-cabe-com-vagas.spec.ts
+}
+```
+A prova nova deve ficar vermelha na base antes de alterar a tela, cobrindo 1272×649 em dois temas e três idiomas e 390 px sem rolagem lateral. Executar `npm run build` antes de qualquer teste de tela; usar `flock` somente ao redor da execução do Playwright. Não alterar a versão.
+
+## Validation Card
+```yaml
+success_criteria:
+  - id: eval_1
+    description: "Página inicial cabe em 1272×649 nos dois temas e três idiomas; em 390 px não há rolagem lateral"
+    runnable: bash
+    check_type: deterministic
+    verifies: [B-1, B-2, B-3, B-4, B-5]
+    terminal: true
+    expected_duration_sec: 120
+retry_policy:
+  max_iterations: 3
+  circuit_breaker_no_progress: 2
+  on_terminal_failure: park_with_context
+agent_contract:
+  version: 2
+  read: [intent, behavior, contract, guardrails]
+  produce: [implementation, tests]
+  required_tools: [git, bash, playwright]
+  timeout_minutes: 15
+  sandbox_type: host
+  output_artifacts: [src/app/page.tsx, tests/e2e/inicio-cabe-com-vagas.spec.ts]
+  mcp_dependencies: []
+  emit: [pass, fail, retry_with_reason, parked_with_context]
+  backend_metadata: {}
+```
+
+## Exit Check
+```bash
+eval_1
+```
+
+## Rollback Plan
+Reverter somente o ajuste de layout e o teste de tela se qualquer combinação de viewport, tema ou idioma quebrar o comportamento existente.
+
+## Observability Hooks
+(none)
+
+## Anti-Patterns
+- Reduzir conteúdo ou ocultar o resumo de vagas para satisfazer a altura.
+- Fazer asserção baseada apenas em duração de relógio ou em screenshots sem medir dimensões.
+- Usar dados reais ou caminhos pessoais nos cenários.
+- Alterar versão do projeto.
+
+## Do-Not-Touch
+- Dados e registros reais; usar somente dados inventados.
+- Arquivos de versão e metadados de versão.
+- Qualquer arquivo fora do escopo da página inicial e do teste novo.
+
+## Open Questions
+(none)
+
+## Papéis
+- supervisor: Marina | agentspec:architect:genai-architect
+- worker: Lia | especialista-telas
+- juiz: Bruno | agentspec:python:code-reviewer
+
+## Rollback Plan
+
+Reverter os arquivos da folha; estacionar com contexto.
+
+## Observability Hooks
+(none)
+
+## Anti-Patterns
+- editar qualquer teste existente ou os dois testes da folha
+- mexer em tela, dado ou estilo que o contrato não cita; cor fixa nova
+
+## Do-Not-Touch
+- `src/lib/*`, `src/server/label.ts`, `src/server/derive.ts`, os testes
+
+## Open Questions
+(none)
