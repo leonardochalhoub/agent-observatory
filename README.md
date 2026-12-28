@@ -424,7 +424,7 @@ The factory follows this flow:
 
 _Based on material by Luan Moreno._
 
-**<!-- horas -->1,134.46<!-- /horas --> hours** of agent work, up to version <!-- versao -->0.7.19<!-- /versao --> (<!-- data -->2026-12-28<!-- /data -->).
+**<!-- horas -->1,134.46<!-- /horas --> hours** of agent work, up to version <!-- versao -->0.7.20<!-- /versao --> (<!-- data -->2026-12-28<!-- /data -->).
 
 How it is counted: the work of each agent of this factory, that is, the stretches with a usage signal, all added up; a wait of more than 10 min with no signal is left out. Agents that ran together each count, so the total is higher than the hours on the clock. The rule that decides whether an agent belongs to this factory is the same as in the Factories tab (the caller's factory comes first; without it, the repository's). These are not people's hours. It updates on its own with each new version (`npm run horas`).
 
@@ -495,11 +495,28 @@ bash factory-toolkit/instala.sh
 ```
 
 ```bash
-HOME="$(mktemp -d)" bash factory-toolkit/instala.sh
+env -u XDG_CONFIG_HOME HOME="$(mktemp -d)" bash factory-toolkit/instala.sh
 ```
 
 The installer also turns on two Claude Code `PreToolUse` hooks in `$HOME/.claude/settings.json`: only specialist agents can be started, and workers outside the model and effort table are refused. A session inside a bot folder (`$HOME/.orca/bots`) cannot start workers directly, in any folder. It adds to what is there, keeps a dated copy first and does not add them twice. `FACTORY_PASTAS` (folders separated by `:`) limits the worker lock to those folders; `FACTORY_SEM_TRAVAS=1` skips both hooks. It warns, without stopping, if `gh`, `claude` or `orca` are missing. To list your factories, copy `factories.example.yaml` to `factories.yaml` in the installed folder.
 
-Not proven by this install: bots, the queue, automations, Teste Simples and an example task run by real agents. The kit ships the Factory's own Converge in `.agents` (the installer prints `CVG_HOME`) and the index of the 444 public agents. In an empty home, `cvg init`, `cvg loop --help` and five engine test suites passed; a real `cvg bind` or `cvg loop` run is not proven.
+### The two user services
+
+The installer always writes, enables and starts two systemd user services. A service with the same name and other content is copied first; running it again does not duplicate. It only says `ligado` (on) after checking `is-active` and `is-enabled`, and only starts or stops what systemd reads from the file it wrote, so a throwaway home does not touch a real service.
+
+- `factory-vigia` (the Vigia) watches the tasks in progress and sends an order to the SUPERVISOR when a step takes too long. It only acts while switched on in the dashboard. It needs PyYAML in `FABRICA_PY` and your `factories.yaml`.
+- `factory-para-worker` (the worker lock) checks the WORKERs in Orca every 15 s and **STOPS** (`worker-stop`) an irregular one: Opus, Sonnet outside `low` to `high`, or a request without a specialist. It only looks at registered SUPERVISORs of the bots named in `FABRICA_BOTS` (default `Bot Professor`); to name yours, run `systemctl --user edit factory-para-worker`, write `[Service]` and `Environment="FABRICA_BOTS=My bot"`, then restart it.
+- Model usage: none for the lock. The Vigia calls `claude -p --model haiku --safe-mode` only while switched on, and only to judge a test running for more than 2 min with changed files (effort `low`, one step up when the same case returns). To run it without a model: `systemctl --user edit factory-vigia`, write `[Service]` and `Environment=FABRICA_VIGIA_SEM_MODELO=1`, then restart it.
+- Without user systemd (Mac, WSL without systemd) the install finishes, warns that the services are not on and prints the command to run each one by hand.
+- `loginctl enable-linger` is what keeps them running after you log out. The installer does not turn it on.
+
+To see their state, and to stop and remove both (running the installer again turns them on again):
+
+```bash
+python3 ~/fabrica/bin/servicos.py estado
+python3 ~/fabrica/bin/servicos.py desliga
+```
+
+Not proven by this install: turning the two services on in a real systemd, bots, the queue, automations, Teste Simples and an example task run by real agents. The kit ships the Factory's own Converge in `.agents` (the installer prints `CVG_HOME`) and the index of the 444 public agents. In an empty home, `cvg init`, `cvg loop --help` and five engine test suites passed; a real `cvg bind` or `cvg loop` run is not proven.
 
 Engines and licenses: `factory-toolkit/engines/`. Templates: `factory-toolkit/templates/`. Provenance: `factory-toolkit/ORIGEM.md`.

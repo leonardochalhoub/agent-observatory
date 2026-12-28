@@ -127,7 +127,7 @@ class Confere(Base):
         self.assertEqual(r.returncode, 0, out)
         self.assertIn("LEIAME=OK", out, out)
         # 201 é a contagem de hoje (linhas que começam com |); A-1 da spec diz 202 e está errado no que se mediu
-        self.assertTrue(self.linha_com(out, "README.md:", "22 títulos", "14 blocos de código", "201 linhas de tabela"), out)
+        self.assertTrue(self.linha_com(out, "README.md:", "23 títulos", "15 blocos de código", "205 linhas de tabela"), out)
 
 
 class Bandeiras(unittest.TestCase):

@@ -424,7 +424,7 @@ La factory sigue este flujo:
 
 _Basado en el material de Luan Moreno._
 
-**<!-- horas -->1.134,46<!-- /horas --> horas** de trabajo de los agentes, hasta la versión <!-- versao -->0.7.19<!-- /versao --> (<!-- data -->28/12/2026<!-- /data -->).
+**<!-- horas -->1.134,46<!-- /horas --> horas** de trabajo de los agentes, hasta la versión <!-- versao -->0.7.20<!-- /versao --> (<!-- data -->28/12/2026<!-- /data -->).
 
 La cuenta: suma el trabajo de cada agente de esta factory, que es el tiempo de los tramos con señal de uso; una espera de más de 10 min sin señal queda fuera. Los agentes que trabajaron a la vez cuentan cada uno, por eso el total supera las horas del reloj. Quien decide si un agente es de esta factory es la misma regla de la pestaña Factories (primero vale la de quien lo llamó; si no la hay, la del repositorio). No son horas de personas. Se actualiza solo con cada versión nueva (`npm run horas`).
 
@@ -495,11 +495,28 @@ bash factory-toolkit/instala.sh
 ```
 
 ```bash
-HOME="$(mktemp -d)" bash factory-toolkit/instala.sh
+env -u XDG_CONFIG_HOME HOME="$(mktemp -d)" bash factory-toolkit/instala.sh
 ```
 
 El instalador también activa dos ganchos `PreToolUse` de Claude Code en `$HOME/.claude/settings.json`: solo se puede abrir un agente especialista, y se rechaza un worker fuera de la tabla de modelo y esfuerzo. Una sesión dentro de la carpeta de un bot (`$HOME/.orca/bots`) no abre workers directamente, incluso fuera de las carpetas configuradas. Se suma a lo que ya existe, guarda antes una copia con fecha y no los repite en la segunda ejecución. `FACTORY_PASTAS` (carpetas separadas por `:`) limita el bloqueo de workers a esas carpetas; `FACTORY_SEM_TRAVAS=1` no activa ninguno. Avisa, sin detenerse, si faltan `gh`, `claude` u `orca`. Para listar tus factories, copia `factories.example.yaml` como `factories.yaml` en la carpeta instalada.
 
-Lo que esta instalación no demuestra: bots, cola, automatizaciones, Teste Simples y una tarea de ejemplo con agentes reales. El kit lleva en `.agents` el Converge que usa la Factory (el instalador muestra `CVG_HOME`) y el índice de los 444 agentes públicos. En una carpeta personal vacía pasaron `cvg init`, `cvg loop --help` y cinco suites de pruebas del motor; un `cvg bind` o `cvg loop` real no está demostrado.
+### Los dos servicios de usuario
+
+El instalador siempre graba, habilita e inicia dos servicios de usuario de systemd. Un servicio con el mismo nombre y otro contenido se copia antes; repetirlo no duplica. Solo dice `ligado` (encendido) después de comprobar `is-active` e `is-enabled`, y solo inicia o detiene lo que systemd lee del archivo que grabó: una carpeta personal desechable no toca un servicio real.
+
+- `factory-vigia` (el Vigía) mira las tareas en curso y manda una orden a la SUPERVISORA cuando una etapa tarda. Solo actúa mientras está encendido en el panel. Necesita PyYAML en `FABRICA_PY` y tu `factories.yaml`.
+- `factory-para-worker` (la traba) revisa los WORKERS en Orca cada 15 s y **TERMINA** (`worker-stop`) al irregular: Opus, Sonnet fuera de `low` a `high`, o pedido sin especialista. Solo mira SUPERVISORAS registradas de los bots citados en `FABRICA_BOTS` (por defecto `Bot Professor`); para citar los tuyos, ejecuta `systemctl --user edit factory-para-worker`, graba `[Service]` y `Environment="FABRICA_BOTS=My bot"`, y reinicia el servicio.
+- Gasto de modelo: la traba no gasta. El Vigía llama `claude -p --model haiku --safe-mode` solo mientras está encendido, y solo para juzgar una prueba que corre hace más de 2 min con archivos cambiados (esfuerzo `low`, un escalón más cuando el mismo caso vuelve). Para correrlo sin modelo: `systemctl --user edit factory-vigia`, graba `[Service]` y `Environment=FABRICA_VIGIA_SEM_MODELO=1`, y reinicia el servicio.
+- Sin systemd de usuario (Mac, WSL sin systemd) la instalación termina, avisa que los servicios no quedaron encendidos y muestra el comando para correr cada uno a mano.
+- `loginctl enable-linger` es lo que los mantiene en marcha después de cerrar la sesión. El instalador no lo activa.
+
+Para ver su estado, y para detener y borrar los dos (volver a ejecutar el instalador los enciende otra vez):
+
+```bash
+python3 ~/fabrica/bin/servicos.py estado
+python3 ~/fabrica/bin/servicos.py desliga
+```
+
+Lo que esta instalación no demuestra: la activación de los dos servicios en un systemd real, bots, cola, automatizaciones, Teste Simples y una tarea de ejemplo con agentes reales. El kit lleva en `.agents` el Converge que usa la Factory (el instalador muestra `CVG_HOME`) y el índice de los 444 agentes públicos. En una carpeta personal vacía pasaron `cvg init`, `cvg loop --help` y cinco suites de pruebas del motor; un `cvg bind` o `cvg loop` real no está demostrado.
 
 Motores y licencias: `factory-toolkit/engines/`. Plantillas: `factory-toolkit/templates/`. Procedencia: `factory-toolkit/ORIGEM.md`.
