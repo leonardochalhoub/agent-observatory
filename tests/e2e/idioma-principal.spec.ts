@@ -170,10 +170,9 @@ test("IP-6: a janela da fonte de um número sai inteira no idioma, com a data na
     ["es", "Cerrar", "Regla: Equivalente en API (estimación): tokens × precio vigente en la fecha de la llamada", /Leído el: \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2}/],
   ] as const) {
     // os dados fictícios do servidor de verdade, para a fonte existir
-    // o número do custo é link para a lista (B-1); a fonte é o botão "Ver a fonte" do próprio cartão (B-3)
+    // o número do custo mantém a lista; os metadados expõem a fonte do cartão (A-1, A-4)
     const page = await abreTelaEm(browser, app.url("/?periodo=mes"), i, { pronta: (p) => expect(numero(p, "custo")).toHaveText(/\d/) });
-    const custo = page.getByTestId("indicador-custo").getByTestId("ver-fonte");
-    await expect(custo).toHaveAttribute("title", i === "en" ? "Source" : "Fuente");
+    const custo = page.getByTestId("indicador-custo").getByRole("link", { name: i === "en" ? /source/i : /fuente/i });
     await custo.click();
     const janela = page.getByRole("dialog", { name: i === "en" ? "Source of the number" : "Fuente del número", exact: true });
     await expect(janela).toContainText(regra);
