@@ -151,12 +151,35 @@ test("A-3: textos sem corte e seções de hoje presentes em 390 e 1272 px nos tr
         const e = el as HTMLElement;
         if (!e.textContent?.trim() || e.children.length || e.classList.contains("sr-only") || e.classList.contains("quadro-motivo")) return [];
         const s = getComputedStyle(e);
+        const resumoOcultoIntencional = e.matches('.quadro-coluna[data-coluna="erro"][data-vazia] .quadro-resumo')
+          && matchMedia("(min-width: 901px)").matches
+          && s.position === "absolute" && s.width === "1px" && s.height === "1px"
+          && s.whiteSpace === "nowrap" && s.clipPath === "inset(50%)";
+        if (resumoOcultoIntencional) return [];
         const r = e.getBoundingClientRect();
         const clips = /hidden|clip/.test(`${s.overflow} ${s.overflowX} ${s.overflowY}`);
         return clips && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1)
           ? [`${e.tagName}.${e.className}: ${e.textContent.trim().slice(0, 48)}`] : [];
       }));
       expect(cortes, `${rotulo}: texto cortado`).toEqual([]);
+      const resumosVisiveis = await page.locator("main .quadro-resumo").evaluateAll((els) => els.filter((el) => {
+        const e = el as HTMLElement;
+        const s = getComputedStyle(e);
+        const ocultoIntencional = e.matches('.quadro-coluna[data-coluna="erro"][data-vazia] .quadro-resumo')
+          && matchMedia("(min-width: 901px)").matches
+          && s.position === "absolute" && s.width === "1px" && s.height === "1px"
+          && s.whiteSpace === "nowrap" && s.clipPath === "inset(50%)";
+        return !ocultoIntencional;
+      }).map((el) => {
+        const e = el as HTMLElement;
+        const r = e.getBoundingClientRect();
+        return { text: e.textContent?.trim(), width: r.width, height: r.height };
+      }));
+      for (const resumo of resumosVisiveis) {
+        expect(resumo.text, `${rotulo}: resumo visível com texto`).toBeTruthy();
+        expect(resumo.width, `${rotulo}: largura do resumo visível`).toBeGreaterThan(1);
+        expect(resumo.height, `${rotulo}: altura do resumo visível`).toBeGreaterThan(1);
+      }
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${rotulo}: rolagem lateral`).toBe(true);
     }
   }
