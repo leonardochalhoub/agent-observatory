@@ -11,7 +11,7 @@
         "epoch_change"
       ]
     },
-    "epoch": "T-20261222-comparacao-a-parte@e6af8cb54bea",
+    "epoch": "T-20261222-comparacao-a-parte@42594b0b73cd",
     "grants": [
       {
         "capability": "fs.read",
@@ -325,7 +325,7 @@
     "id": "T-20261222-comparacao-a-parte",
     "spec_ref": {
       "path": "cvg/tasks/T-20261222-comparacao-a-parte.md",
-      "sha256": "e6af8cb54beaf76ba996f4310a7f3ca12f78df94d140e60de83f803fbe914c9d"
+      "sha256": "42594b0b73cd3a028f4b216461605eb6fe99fab412c858a19635c15fa73d8320"
     }
   },
   "topology": {

@@ -4,7 +4,7 @@
 
 - **Spec (canonical):** `cvg/tasks/T-20261222-comparacao-a-parte.md`
 - **Contract:** `cvg/execution/T-20261222-comparacao-a-parte/execution-profile.yaml`
-- **Epoch:** `T-20261222-comparacao-a-parte@e6af8cb54bea`
+- **Epoch:** `T-20261222-comparacao-a-parte@42594b0b73cd`
 - **Project conventions:** `AGENTS.md` (read it once; it is the router)
 
 ## Goal
