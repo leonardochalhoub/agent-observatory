@@ -252,7 +252,7 @@ export default function Page() {
     return pedida === "spec" || pedida === "arquitetura" || pedida === "conversa" ? pedida : null;
   });
   const [alvo, setAlvo] = useState(() => consulta.get("spec"));
-  const spec = useSpec(numero);
+  const spec = useSpec(numero, carga.estado === "ok");
   const tarefa = carga.estado === "ok" ? carga.dados.tarefa : null;
   // planejada sem SUPERVISOR: não há arquitetura para abrir
   const desligada = tarefa?.estado === "planned" && carga.estado === "ok" && carga.dados.despachos.length === 0;
