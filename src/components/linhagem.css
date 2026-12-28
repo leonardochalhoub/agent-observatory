@@ -69,21 +69,72 @@
 .linhagem .vazio { margin: 4px 0; color: var(--color-muted); }
 .linhagem .cab-lado h3 { min-height: 44px; padding: 8px 0; line-height: 16px; box-sizing: border-box; }
 
-/* ligações: a seta é traço e texto (a coluna), para não depender só de cor */
-.linhagem .ligacao { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.linhagem .seta { display: block; position: relative; width: 100%; max-width: none; color: var(--color-ink); }
-.linhagem .seta-ic { display: block; width: 100%; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.linhagem .seta-txt { position: absolute; right: 0; bottom: calc(100% + 4px); left: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; color: var(--color-muted); text-align: center; overflow-wrap: anywhere; max-width: 100%; }
+/* A seta ocupa o próprio vão; traço e ponta mantêm as dimensões em pixels. */
+.linhagem .ligacao { display: grid; gap: 8px; min-width: 0; }
+.linhagem .seta { position: relative; display: block; color: var(--color-ink); }
+.linhagem .seta-ic { position: absolute; inset: 0; }
+.linhagem .seta-ic::before,
+.linhagem .seta-ic::after { content: ""; position: absolute; background: currentColor; }
+.linhagem .seta-txt {
+  position: absolute;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-muted);
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
 @media (min-width: 1200px) {
-  .linhagem .seta-ic path { vector-effect: non-scaling-stroke; }
-  .linhagem .seta-txt { bottom: calc(50% + 5px); }
-  .linhagem .ligacao { align-self: center; margin-left: -12px; margin-right: -12px; width: calc(100% + 24px); }
-  .linhagem .colunas-3 { grid-template-columns: minmax(0, 1fr) minmax(120px, 160px) 230px minmax(120px, 160px) minmax(0, 1fr); gap: 0 12px; align-items: stretch; }
-  .linhagem .ligacao { align-self: center; margin-top: 0; }
+  .linhagem .colunas-3 {
+    grid-template-columns: minmax(0, 1fr) 184px 230px 184px minmax(0, 1fr);
+    gap: 0;
+    align-items: center;
+  }
+  .linhagem:not(.lista) .colunas-3:has(.seta) { padding-top: 36px; }
+  .linhagem:not(.lista) .colunas-3:has(.seta) .lado { position: relative; }
+  .linhagem:not(.lista) .colunas-3:has(.seta) .cab-lado {
+    position: absolute;
+    bottom: 100%;
+    margin-bottom: 4px;
+  }
+  .linhagem .seta { height: 8px; }
+  .linhagem .seta-ic::before { inset: 3px 8px 3px 0; }
+  .linhagem .seta-ic::after {
+    inset: 0 0 0 auto;
+    width: 8px;
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+  }
+  .linhagem .seta-txt { inset: auto 0 calc(50% + 5px); text-align: center; }
 }
 @media (max-width: 1199px) {
   .linhagem .ligacao:empty { display: none; }
-  .linhagem .seta-ic { transform: rotate(90deg); }
+  .linhagem:not(.lista) .colunas-3:has(.seta) { row-gap: 0; }
+  .linhagem:not(.lista) .colunas-3:has(.seta) .ligacao:empty + * { margin-top: 16px; }
+  .linhagem .seta { height: 40px; }
+  .linhagem .seta-ic::before { inset: 0 auto 8px calc(50% - 1px); width: 2px; }
+  .linhagem .seta-ic::after {
+    inset: auto auto 0 calc(50% - 4px);
+    width: 8px;
+    height: 8px;
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+  }
+  .linhagem .seta-txt {
+    top: 50%;
+    left: calc(50% + 8px);
+    right: 0;
+    transform: translateY(-50%);
+  }
+  .linhagem:not(.lista) .ligacao:has(.seta) + .lado { position: relative; }
+  .linhagem:not(.lista) .ligacao:has(.seta) + .lado .cab-lado {
+    position: absolute;
+    bottom: 100%;
+    max-width: calc(50% - 8px);
+    margin-bottom: 0;
+  }
+  .linhagem .ligacao:has(.seta) + .lado .cab-lado h3 {
+    min-height: 0;
+    padding: 0;
+  }
 }
 /* modo Lista: a mesma relação em pilha, sem setas nas faixas */
 .linhagem.lista .colunas-3 { grid-template-columns: minmax(0, 1fr); gap: 16px; }
@@ -95,18 +146,19 @@
 .linhagem li.no { margin-top: 6px; min-width: 0; }
 .linhagem .no-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 36px; padding: 4px 8px; background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
 /* o caminho da coluna escolhida tem contorno de 2 px na cor de tinta */
-.linhagem .no-linha.caminho { border: 2px solid var(--color-ink); min-height: 44px; padding: 8px; box-sizing: border-box; }
+.linhagem .no-linha.caminho { border: 2px solid var(--color-ink); height: auto; min-height: 44px; padding: 8px; box-sizing: border-box; }
 .linhagem .no-nome { font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
 .linhagem .no-nome.tab { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 600; color: var(--color-ink); }
 /* a tabela que troca o foco é botão sem caixa: o sublinhado mostra que se clica; abaixo de 1200 px, alvo de 44 px */
 .linhagem button.no-nome.tab { padding: 0 2px; background: transparent; border: 0; border-radius: 4px; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 @media (max-width: 1199px) { .linhagem button.no-nome.tab { display: inline-flex; align-items: center; min-height: 44px; } }
 .linhagem .no-det { font-size: 12px; line-height: 16px; color: var(--color-muted); overflow-wrap: anywhere; min-width: 0; max-width: 150px; }
+.linhagem .no-linha.caminho .no-det { max-width: 100%; }
 .linhagem .selo { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; line-height: 16px; padding: 1px 6px; border: 1px solid var(--color-border); border-radius: 4px; color: var(--color-body); background: var(--color-canvas); }
 
 /* faixa laranja: a tabela não tem nenhuma coluna com origem comprovada */
-.linhagem .faixa { display: flex; gap: 8px; align-items: flex-start; margin-top: 4px; padding: 8px 10px; background: var(--color-canvas); border-left: 3px solid var(--color-warn); border-radius: var(--radius-sm); }
-.linhagem .faixa .ic { margin-top: 3px; }
+.linhagem .faixa-sem-ligacao { display: flex; gap: 8px; align-items: flex-start; margin-top: 4px; padding: 8px 10px; background: var(--color-canvas); border-left: 3px solid var(--color-warn); border-radius: var(--radius-sm); }
+.linhagem .faixa-sem-ligacao .ic { margin-top: 3px; }
 .linhagem .faixa-txt { color: var(--color-body); font-size: 13px; }
 
 /* colunas da tabela escolhida: filtro e contador acima; cada coluna é uma linha */
