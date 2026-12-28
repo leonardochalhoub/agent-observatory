@@ -423,7 +423,7 @@ The factory follows this flow:
 
 _Based on material by Luan Moreno._
 
-**<!-- horas -->1,113.12<!-- /horas --> hours** of agent work, up to version <!-- versao -->0.7.10<!-- /versao --> (<!-- data -->2026-12-28<!-- /data -->).
+**<!-- horas -->1,113.12<!-- /horas --> hours** of agent work, up to version <!-- versao -->0.7.11<!-- /versao --> (<!-- data -->2026-12-28<!-- /data -->).
 
 How it is counted: the work of each agent of this factory, that is, the stretches with a usage signal, all added up; a wait of more than 10 min with no signal is left out. Agents that ran together each count, so the total is higher than the hours on the clock. The rule that decides whether an agent belongs to this factory is the same as in the Factories tab (the caller's factory comes first; without it, the repository's). These are not people's hours. It updates on its own with each new version (`npm run horas`).
 
@@ -465,6 +465,8 @@ bash factory-toolkit/instala.sh
 ```bash
 HOME="$(mktemp -d)" bash factory-toolkit/instala.sh
 ```
+
+The installer also turns on two Claude Code `PreToolUse` hooks in `$HOME/.claude/settings.json`: only specialist agents can be started, and workers outside the model and effort table are refused. It adds to what is there, keeps a dated copy first and does not add them twice. `FACTORY_PASTAS` (folders separated by `:`) limits the worker lock to those folders; `FACTORY_SEM_TRAVAS=1` skips both hooks. It warns, without stopping, if `gh`, `claude` or `orca` are missing. To list your factories, copy `factories.example.yaml` to `factories.yaml` in the installed folder.
 
 Not proven by this install: bots, the queue, automations, Teste Simples and an example task run by real agents. The kit ships the Factory's own Converge in `.agents` (the installer prints `CVG_HOME`) and the index of the 444 public agents. In an empty home, `cvg init`, `cvg loop --help` and five engine test suites passed; a real `cvg bind` or `cvg loop` run is not proven.
 

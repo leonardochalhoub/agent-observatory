@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Instala o kit da Factory. Rodar de novo não muda nada; o que seria trocado ganha cópia com data antes.
 # Uso: bash factory-toolkit/instala.sh
-# Variáveis: FACTORY_DIR (padrão $HOME/fabrica, o caminho que as skills usam), FABRICA_PY (padrão python3).
+# Variáveis: FACTORY_DIR (padrão $HOME/fabrica, o caminho que as skills usam), FABRICA_PY (padrão python3),
+# FACTORY_SEM_TRAVAS=1 (não liga os ganchos do Claude Code), FACTORY_PASTAS (pastas separadas por ":" onde
+# vale a trava de WORKER; vazio: em toda pasta).
 set -euo pipefail
 
 KIT="$(cd "$(dirname "$0")" && pwd -P)"
@@ -17,6 +19,11 @@ if [ "${#faltam[@]}" -gt 0 ]; then
   echo "instale-os e rode de novo; nada foi alterado." >&2
   exit 1
 fi
+
+# usados por partes do fluxo: avisa e segue
+for programa in gh claude orca; do
+  command -v "$programa" >/dev/null 2>&1 || echo "aviso: falta o programa $programa; instale-o antes de usar a Factory por inteiro" >&2
+done
 
 mkdir -p "$DESTINO"
 DESTINO="$(cd "$DESTINO" && pwd -P)"
@@ -79,6 +86,63 @@ if [ -f "$TASKSPEC" ]; then
 fi
 if [ -f "$DESTINO/ferramentas/cvg/bin/cvg" ]; then
   liga "$DESTINO/ferramentas/cvg/bin/cvg" "$HOME/.local/bin/cvg"
+fi
+
+# Liga os dois ganchos PreToolUse no settings.json de quem instala, sem tocar no que já existe.
+if [ "${FACTORY_SEM_TRAVAS:-}" != 1 ]; then
+  "$PY" -I - "$HOME/.claude/settings.json" "$COPIA/home/.claude/settings.json" "$DESTINO" "$(command -v "$PY")" "${FACTORY_PASTAS:-}" <<'PYTHON'
+import json, os, shlex, shutil, sys, tempfile
+
+arquivo, copia, destino, py, pastas = sys.argv[1:]
+alvo = os.path.realpath(arquivo)  # settings.json que é link continua link
+existe = os.path.exists(alvo)
+
+
+def nao_liga(motivo):
+    print(f"aviso: ganchos não ligados, {arquivo} {motivo}; o arquivo ficou como estava", file=sys.stderr)
+    sys.exit(0)
+
+
+try:
+    with open(alvo, encoding="utf-8") as a:
+        dados = json.load(a)
+except FileNotFoundError:
+    dados = {}
+except (OSError, ValueError):
+    nao_liga("não é um JSON que dê para ler")
+ganchos = dados.setdefault("hooks", {}) if isinstance(dados, dict) else None
+lista = ganchos.setdefault("PreToolUse", []) if isinstance(ganchos, dict) else None
+if not isinstance(lista, list):
+    nao_liga("tem hooks em formato desconhecido")
+
+novos = []
+for quando, script, extras in (
+    ("Agent|Task", "so_especialista.py", []),
+    ("Bash", "trava_worker_comando.py", [p for p in pastas.split(":") if p]),
+):
+    if script in json.dumps(lista):
+        continue
+    partes = [py, "-I", os.path.join(destino, "bin", script), *extras]
+    # "|| true": script apagado faria o python sair com 2, que barra a ferramenta
+    comando = " ".join(map(shlex.quote, partes)) + " 2>/dev/null || true"
+    lista.append({"matcher": quando, "hooks": [{"type": "command", "command": comando, "timeout": 10}]})
+    novos.append(script)
+if not novos:
+    print(f"ganchos já estavam em {arquivo}")
+    sys.exit(0)
+os.makedirs(os.path.dirname(alvo), exist_ok=True)
+if existe:
+    os.makedirs(os.path.dirname(copia), exist_ok=True)
+    shutil.copy2(alvo, copia)
+fd, provisorio = tempfile.mkstemp(dir=os.path.dirname(alvo), prefix=".settings-")
+with os.fdopen(fd, "w", encoding="utf-8") as a:
+    json.dump(dados, a, ensure_ascii=False, indent=2)
+    a.write("\n")
+if existe:
+    shutil.copymode(alvo, provisorio)
+os.replace(provisorio, alvo)
+print(f"ganchos ligados em {arquivo}: {', '.join(novos)}")
+PYTHON
 fi
 
 echo "Factory instalada em $DESTINO"

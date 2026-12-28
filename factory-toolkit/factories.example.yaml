@@ -1,0 +1,10 @@
+# Exemplo inventado. Copie para factories.yaml, na raiz da Factory instalada, e troque pelos seus projetos.
+# Uma factory por projeto; o id nunca muda, o nome pode mudar; repos são nomes de pasta.
+- id: loja-aurora
+  nome: Loja Aurora
+  resumo: Loja virtual de exemplo.
+  repos: [loja-aurora-site, loja-aurora-api]
+- id: padaria-exemplo
+  nome: Padaria Exemplo
+  resumo: Controle de encomendas de uma padaria inventada.
+  repos: [padaria-exemplo]

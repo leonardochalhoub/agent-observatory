@@ -423,7 +423,7 @@ A factory segue este fluxo:
 
 _Baseado no material de Luan Moreno._
 
-**<!-- horas -->1.113,12<!-- /horas --> horas** de trabalho dos agentes, até a versão <!-- versao -->0.7.10<!-- /versao --> (<!-- data -->28/12/2026<!-- /data -->).
+**<!-- horas -->1.113,12<!-- /horas --> horas** de trabalho dos agentes, até a versão <!-- versao -->0.7.11<!-- /versao --> (<!-- data -->28/12/2026<!-- /data -->).
 
 A conta: soma o trabalho de cada agente desta factory, que é o tempo dos trechos com sinal de uso; uma espera de mais de 10 min sem sinal fica de fora. Agentes que rodaram juntos contam cada um, por isso o total passa das horas do relógio. Quem decide se o agente é desta factory é a mesma regra da aba Factories (a de quem chamou vale primeiro; sem ela, a do repositório). Não são horas de pessoas. Atualiza sozinho a cada versão nova (`npm run horas`).
 
@@ -465,6 +465,8 @@ bash factory-toolkit/instala.sh
 ```bash
 HOME="$(mktemp -d)" bash factory-toolkit/instala.sh
 ```
+
+O instalador também liga dois ganchos `PreToolUse` do Claude Code em `$HOME/.claude/settings.json`: só agente especialista pode ser aberto, e worker fora da tabela de modelo e esforço é recusado. Ele junta ao que já existe, guarda uma cópia com data antes e não repete na segunda rodada. `FACTORY_PASTAS` (pastas separadas por `:`) limita a trava de worker a essas pastas; `FACTORY_SEM_TRAVAS=1` não liga nenhum dos dois. Ele avisa, sem parar, se faltar `gh`, `claude` ou `orca`. Para listar as suas factories, copie `factories.example.yaml` para `factories.yaml` na pasta instalada.
 
 O que esta instalação não prova: bots, fila, automações, Teste Simples e uma tarefa de exemplo com agentes reais. O kit leva em `.agents` o Converge que a Factory usa (o instalador mostra o `CVG_HOME`) e o índice dos 444 agentes públicos. Numa pasta pessoal vazia, `cvg init`, `cvg loop --help` e cinco suítes de teste do motor passaram; um `cvg bind` ou `cvg loop` de verdade não foi provado.
 
