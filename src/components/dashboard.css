@@ -17,56 +17,99 @@
 /* seletor de período: 36 px; 44 px até 1024 px (a janela de 984 px pede o alvo de toque) */
 .dashboard-periodos { display: flex; flex-wrap: wrap; gap: 4px; margin-left: auto; }
 .dashboard-periodos button { min-height: 36px; }
+@media (max-width: 1024px) { .dashboard-periodos button { min-height: 44px; } }
 
-/* quatro na linha acima de 900 px, com o custo 1,25 vez a largura de cada um dos outros; 10 px entre as partes */
-.indicadores { display: grid; grid-template-columns: minmax(0, 1.25fr) repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
-
-/* cartão: 84 px com o conteúdo de uma linha de cada parte; cresce só se um texto quebrar (nada é cortado) */
+/* Geometria dos cartões da amostra aprovada. */
+.indicadores { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
 .indicador {
-  position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 84px; box-sizing: border-box;
-  padding: 11px 12px; background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-md);
+  position: relative; min-width: 0; background: var(--color-subtle);
+  border: 1px solid var(--color-border); border-radius: 13px; box-shadow: var(--shadow-sm);
 }
-/* o número com lista é link que cobre o cartão (::after); "Ver a fonte" (.fonte) fica por cima dele e não é filho do link */
-.indicador:has(a.abre:hover) { border-color: var(--color-strong); }
-a.abre { color: var(--color-ink); text-decoration: none; }
-a.abre::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius-md); }
-.fonte { position: relative; z-index: 1; min-height: 24px; padding: 0 8px; font-size: 12px; line-height: 16px; }
-.indicador h2 { margin: 0; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--color-muted); }
-.indicador-numero { margin: 0; min-height: 28px; font-size: 24px; line-height: 28px; font-weight: 600; color: var(--color-ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.indicador-linha { margin: 0; min-height: 16px; font-size: 12px; line-height: 16px; color: var(--color-muted); }
-.indicador-numero .esqueleto { display: block; width: 60%; height: 20px; margin: 4px 0; }
-.indicador-numero button.num { font: inherit; color: inherit; white-space: nowrap; }
-/* o número e o "Ver a fonte" dividem a linha de 28 px (o cartão não muda de altura); o número ocupa o que sobra, e o botão fica à direita */
-.indicador-numero-linha { display: flex; align-items: center; gap: 8px; min-height: 28px; }
-.indicador-numero-linha .indicador-numero { flex: 1 1 auto; min-width: 0; }
-
-/* de 1200 px para cima o título fica numa linha; se "· período" não cabe nela, o período some (o JS marca data-sem-periodo) */
+/* Mantém a altura da linha anterior com a tipografia e o acabamento da amostra. */
+.indicador { display: flex; flex-direction: column; gap: 1px; box-sizing: border-box; min-height: 84px; padding: 7px 15px 8px; }
+.indicador:hover, .indicador:focus-within {
+  border-color: var(--chart-1); background: color-mix(in srgb, var(--chart-1) 4%, var(--color-subtle));
+}
+.indicador h2 {
+  margin: 0; padding-right: 25px; color: var(--color-muted); font-weight: 550; font-size: 13px; line-height: 16px;
+}
 @media (min-width: 1200px) {
   .indicador h2 { white-space: nowrap; }
 }
-.indicador h2[data-sem-periodo] span { display: none; }
-
-/* abaixo de 1200 px o período some do título do cartão e o número cai para 20 px */
 @media (max-width: 1199px) {
   .indicador h2 span { display: none; }
+}
+.indicador h2[data-sem-periodo] span { display: none; }
+.indicador-numero {
+  margin: 0; min-height: 1.32em; font-size: 23px; font-weight: 700;
+  letter-spacing: -.6px; line-height: 1.32; color: var(--color-ink);
+}
+.indicador-numero .esqueleto { display: block; width: 60%; height: 20px; margin: 4px 0; }
+.indicador-linha { margin: 0; min-height: 1.5em; font-size: 12px; line-height: 1.5; color: var(--color-muted); }
+.dashboard a.abre { color: var(--color-ink); text-decoration: none; }
+.dashboard a.abre::after { content: ""; position: absolute; inset: 0; border-radius: 13px; }
+
+.indicador:has(.indicador-meta), .tempos:has(.indicador-meta) { z-index: 20; }
+.indicador-fonte { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.indicador-info {
+  position: absolute; top: 2px; right: 3px; display: grid; place-items: center; width: 32px; height: 32px;
+  border: 0; background: transparent; padding: 0; color: var(--color-muted); pointer-events: auto; cursor: pointer;
+}
+.indicador-info svg { width: 16px; height: 16px; }
+.indicador-info:focus-visible { outline-offset: -3px; }
+.indicador-meta {
+  position: absolute; top: calc(100% - 3px); left: -1px; box-sizing: border-box; width: min(350px, calc(100vw - 32px));
+  display: flex; flex-direction: column; max-height: min(350px, 65dvh); pointer-events: auto;
+  background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: 13px; box-shadow: var(--shadow-sm);
+}
+.indicador:nth-child(4) .indicador-meta, .tempos .indicador-meta { left: auto; right: -1px; }
+.indicador-meta-corpo { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 12px; }
+.indicador-meta h3 { margin: 0 0 6px; color: var(--color-ink); font-weight: 650; }
+.indicador-meta dl { display: grid; grid-template-columns: minmax(74px, auto) minmax(0, 1fr); gap: 3px 9px; margin: 0; font-size: 12px; }
+.indicador-meta dd { margin: 0; overflow-wrap: anywhere; }
+.indicador-meta dt { color: var(--color-muted); }
+.indicador-meta p { font-size: 12px; }
+.indicador-meta a {
+  display: inline-flex; align-items: center; align-self: flex-start; flex-shrink: 0;
+  min-height: 28px; margin-inline: 12px; color: var(--color-muted);
+}
+.indicador-meta a.indicador-meta-fontes { align-self: center; justify-content: center; font-size: 12px; font-weight: 500; }
+.indicador-meta a:hover { color: var(--color-ink); }
+
+@media (max-width: 1170px) {
+  .indicador { padding-inline: 12px; }
+}
+@media (max-width: 1080px) {
+  .indicador h2 { font-size: 12px; }
+}
+@media (max-width: 850px) {
+  .indicadores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .indicador:nth-child(even) .indicador-meta { left: auto; right: -1px; }
+  .indicador-numero { font-size: 21px; }
+}
+@media (max-width: 560px) {
+  .indicadores { gap: 8px; }
+  .indicador { padding: 10px; gap: 3px; }
+  .indicador-numero { font-size: 17px; }
+  .indicador-linha { font-size: 11.5px; line-height: 1.4; }
+  .indicador-info, .indicador-meta a { min-height: 44px; min-width: 44px; }
+  .indicador h2 { padding-right: 37px; }
+  .indicador .indicador-meta, .indicador:nth-child(even) .indicador-meta, .tempos .indicador-meta {
+    position: fixed; inset: auto 16px max(16px, env(safe-area-inset-bottom));
+    width: auto; max-height: min(420px, 50dvh);
+  }
+}
+@media (max-width: 375px) {
+  .indicadores { grid-template-columns: 1fr; }
   .indicador-numero { font-size: 20px; }
 }
 
-/* até 900 px: duas colunas, com o custo na linha inteira; os botões de período viram alvos de 44 px */
-@media (max-width: 900px) {
-  .indicadores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .indicador[data-testid="indicador-custo"] { grid-column: 1 / -1; }
-}
-@media (max-width: 1024px) {
-  .dashboard-periodos button { min-height: 44px; }
-}
-/* "Ver a fonte" até 900 px: alvo de toque de 44 px */
-@media (max-width: 900px) {
-  .fonte { min-height: 44px; font-size: 13px; }
-}
+/* O botão das listas continua usando o estilo compartilhado. */
+.fonte { position: relative; z-index: 1; min-height: 24px; padding: 0 8px; font-size: 12px; line-height: 16px; }
+@media (max-width: 900px) { .fonte { min-height: 44px; font-size: 13px; } }
 
 /* faixa "Tempo dos agentes" (a amostra aprovada, tarefa 243): título em cima; as três partes numa grade de três colunas;
-   o nome de cada parte na linha de baixo; "Ver a fonte" na primeira linha, com o número. Só tokens do tema. */
+   o nome de cada parte na linha de baixo. Só tokens do tema. */
 .tempos {
   position: relative; box-sizing: border-box; margin-top: 8px; padding: 8px 12px; border-radius: var(--radius-md);
   background: var(--color-subtle); box-shadow: inset 0 0 0 1px var(--color-border); color: var(--color-ink);
@@ -100,28 +143,13 @@ a.abre::after { content: ""; position: absolute; inset: 0; border-radius: var(--
 .tempo-sem-vinculo .tempo-marca { width: 6px; height: 6px; }
 .tempo-sem-vinculo-texto { min-width: 0; overflow-wrap: normal; }
 .tempos > .tempo-sem-vinculo { position: absolute; left: 38%; bottom: 8px; }
-.tempo-fonte { position: absolute; top: 8px; right: 44px; z-index: 1; color: var(--color-muted); font-size: 12px; line-height: 16px; text-decoration: underline; text-underline-offset: 2px; }
 
-/* o "?" tem 24 px, no canto de cima à direita; abaixo de 1200 px o alvo de toque é de 44 px: o pseudo-elemento parte de dentro
-   da borda (22 px), então inset -11px dá 22 + 22 = 44 px (com -10px seria 42) */
-.tempo-ajuda { position: absolute; top: 6px; right: 8px; }
-.tempo-explica {
-  position: relative; box-sizing: border-box; width: 24px; height: 24px; margin: 0; padding: 0; cursor: pointer;
-  border: 1px solid var(--color-control-border); border-radius: 50%; background: transparent; color: var(--color-ink);
-  font-size: 12px; line-height: 16px; font-weight: 600;
+.tempos .indicador-info.tempo-explica {
+  top: 6px; right: 8px; width: 24px; height: 24px;
 }
 @media (max-width: 1199px) {
-  .tempo-explica::after { content: ""; position: absolute; inset: -11px; }
+  .tempos .indicador-info.tempo-explica::after { content: ""; position: absolute; inset: -11px; }
 }
-
-/* a explicação abre por baixo da faixa, por cima do quadro: fora do fluxo, então não empurra a linha */
-.tempo-explicacao {
-  position: absolute; top: 100%; right: 12px; z-index: 20; box-sizing: border-box; width: 320px; margin-top: 4px; padding: 12px;
-  border-radius: var(--radius-md); background: var(--color-subtle); box-shadow: inset 0 0 0 1px var(--color-border);
-  color: var(--color-ink); font-size: 12px; line-height: 16px; white-space: normal;
-}
-.tempo-explicacao p { margin: 0 0 8px; }
-.tempo-explicacao p:last-child { margin-bottom: 0; }
 
 /* a barra de 4 px, colada na base: três pedaços proporcionais às horas (flex-grow em linha), 3 px no mínimo */
 .tempo-barra { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; display: flex; }

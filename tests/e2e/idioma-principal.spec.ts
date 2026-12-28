@@ -51,6 +51,7 @@ test("IP-2: cada indicador, aviso e período nos dois idiomas, com os números e
       periodos: ["24 h", "Today", "Yesterday", "Week", "Month", "6 months", "12 months", "All time", "Custom"],
       grupo: "Period",
       periodo: "12/21/2026 to 12/27/2026 · data from 12/22 19:00",
+      periodoCartao: "12/21/2026 to 12/27/2026",
       ver: "See details",
       avisos: ["⚠ No data from Orca since 12/22 18:35","⚠ 2 files were not read", "⚠ 1,640 calls with cost not calculated"],
     },
@@ -61,6 +62,7 @@ test("IP-2: cada indicador, aviso e período nos dois idiomas, com os números e
       periodos: ["24 h", "Hoy", "Ayer", "Semana", "Mes", "6 meses", "12 meses", "Todo", "Personalizado"],
       grupo: "Período",
       periodo: "21/12/2026 a 27/12/2026 · datos del 22/12 19:00",
+      periodoCartao: "21/12/2026 al 27/12/2026",
       ver: "Ver detalles",
       avisos: ["⚠ El panel no lee Orca desde el 22/12 18:35","⚠ 2 archivos no se han leído", "⚠ 1.640 llamadas con coste sin calcular"],
     },
@@ -75,6 +77,12 @@ test("IP-2: cada indicador, aviso e período nos dois idiomas, com os números e
     expect(await Promise.all(ids.map(async (id) => [await numero(page, id).textContent(), await linha(page, id).textContent()])), i).toEqual(e.valores);
     await expect(page.getByRole("group", { name: e.grupo, exact: true }).getByRole("button"), i).toHaveText([...e.periodos]);
     await expect(page.getByTestId("dashboard-periodo"), i).toHaveText(e.periodo);
+    for (const id of ids) {
+      const indicador = page.getByTestId(`indicador-${id}`);
+      await indicador.locator(".indicador-info").click();
+      await expect(indicador.getByRole("region").locator("dt").filter({ hasText: e.grupo }).locator("+ dd"), i).toHaveText(e.periodoCartao);
+      await page.keyboard.press("Escape");
+    }
     // três avisos: o cartão do canto diz quantos são; a lista abre com Ver detalhes
     await expect(page.getByTestId("aviso-canto"), i).toContainText(i === "en" ? "3 panel notices" : "3 avisos del panel");
     await page.getByTestId("aviso-canto").getByRole("button", { name: e.ver }).click();
@@ -165,20 +173,19 @@ test("IP-5: sem resposta do servidor, a mensagem e o botão saem no idioma, e o 
 
 test("IP-6: a janela da fonte de um número sai inteira no idioma, com a data na ordem dele", async ({ browser, start }) => {
   const app = await start();
-  for (const [i, fechar, regra, lido] of [
-    ["en", "Close", "Rule: API equivalent (estimate): tokens × the price in effect on the date of the call", /Read on: \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2}/],
-    ["es", "Cerrar", "Regla: Equivalente en API (estimación): tokens × precio vigente en la fecha de la llamada", /Leído el: \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2}/],
+  for (const [i, regra, lido] of [
+    ["en", "API equivalent (estimate): tokens × the price in effect on the date of the call", /\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2}/],
+    ["es", "Equivalente en API (estimación): tokens × precio vigente en la fecha de la llamada", /\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2}/],
   ] as const) {
     // os dados fictícios do servidor de verdade, para a fonte existir
-    // o número do custo é link para a lista (B-1); a fonte é o botão "Ver a fonte" do próprio cartão (B-3)
+    // o número do custo mantém a lista; os metadados expõem a fonte do cartão (A-1, A-4)
     const page = await abreTelaEm(browser, app.url("/?periodo=mes"), i, { pronta: (p) => expect(numero(p, "custo")).toHaveText(/\d/) });
-    const custo = page.getByTestId("indicador-custo").getByTestId("ver-fonte");
-    await expect(custo).toHaveAttribute("title", i === "en" ? "Source" : "Fuente");
-    await custo.click();
-    const janela = page.getByRole("dialog", { name: i === "en" ? "Source of the number" : "Fuente del número", exact: true });
-    await expect(janela).toContainText(regra);
-    await expect(janela).toContainText(lido);
-    await janela.getByRole("button", { name: fechar, exact: true }).click();
+    const custo = page.getByTestId("indicador-custo");
+    await custo.locator(".indicador-info").click();
+    const janela = custo.getByRole("region");
+    await expect(janela.locator("dd")).toContainText([regra]);
+    await expect(janela.locator("dd").last()).toHaveText(lido);
+    await page.keyboard.press("Escape");
     await expect(janela).toHaveCount(0);
     await page.context().close();
   }

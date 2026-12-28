@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { FonteDoIndicador } from "./Provenance";
 import { t } from "@/lib/idioma";
 import { horasDePessoa, int, NO_DATA, usd } from "./format";
 
@@ -58,32 +59,9 @@ function BlocoDeTempo({ id, valor, nome, carregando, lista, detalhe }: { id: Id;
   );
 }
 
-/** A faixa "Tempo dos agentes": agentes, conversas, sem vínculo, total e tempo aberto numa linha, com o "?" que explica. */
-export function TempoDosAgentes({ dados, listas = {} }: { dados: DadosDaFaixa | null; listas?: ListasDaFaixa }) {
+/** A faixa "Tempo dos agentes": agentes, conversas, sem vínculo, total e tempo aberto numa linha, com metadados e explicação. */
+export function TempoDosAgentes({ dados, listas = {}, periodo, factory, fontesHref }: { dados: DadosDaFaixa | null; listas?: ListasDaFaixa; periodo: string; factory: string; fontesHref: string }) {
   const carregando = dados === null;
-  const [aberta, setAberta] = useState(false);
-  const ajuda = useRef<HTMLDivElement>(null);
-  const botao = useRef<HTMLButtonElement>(null);
-  const idDaExplicacao = useId();
-  // com a explicação aberta, Esc a fecha (e devolve o foco ao "?") e um clique fora também
-  useEffect(() => {
-    if (!aberta) return;
-    const foraDaAjuda = (e: PointerEvent) => {
-      if (!ajuda.current?.contains(e.target as Node)) setAberta(false);
-    };
-    const comEsc = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      setAberta(false);
-      botao.current?.focus();
-    };
-    document.addEventListener("pointerdown", foraDaAjuda);
-    document.addEventListener("keydown", comEsc);
-    return () => {
-      document.removeEventListener("pointerdown", foraDaAjuda);
-      document.removeEventListener("keydown", comEsc);
-    };
-  }, [aberta]);
-
   const daFactory = dados?.daFactory ?? false;
   // os pedaços da barra, proporcionais às horas: agentes, conversas e tempo aberto. Sem agentes ou sem aberto, não há barra;
   // hora zero (ou sem dado) não tem pedaço
@@ -129,21 +107,18 @@ export function TempoDosAgentes({ dados, listas = {} }: { dados: DadosDaFaixa | 
         <BlocoDeTempo id="aberto" valor={dados?.aberto ?? null} nome={nomeAberto} carregando={carregando} />
       </div>
       {daFactory && detalheSemVinculo}
-      {!carregando && listas.agentes && <a className="tempo-fonte" data-testid="fonte-tempos" href={listas.agentes}>{t("Ver a fonte")}</a>}
-      <div className="tempo-ajuda" ref={ajuda} onMouseEnter={() => setAberta(true)} onMouseLeave={() => setAberta(false)}>
-        <button
-          ref={botao}
-          type="button"
-          className="tempo-explica"
-          aria-label={t("Explicar os três tempos")}
-          aria-expanded={aberta}
-          aria-controls={aberta ? idDaExplicacao : undefined}
-          onClick={() => setAberta(true)}
-        >
-          ?
-        </button>
-        {aberta && (
-          <div id={idDaExplicacao} className="tempo-explicacao" data-testid="tempo-explicacao" role="note">
+      <FonteDoIndicador
+        nome={t("Tempo dos agentes")}
+        periodo={periodo}
+        factory={factory}
+        significado={t("Horas de trabalho e de conversas por origem, com o tempo só aberto separado.")}
+        regra={t("As horas e os centavos são rateados por origem. O tempo só aberto fica fora do total.")}
+        href={listas.agentes}
+        fontesHref={fontesHref}
+        rotuloBotao={t("Explicar os três tempos")}
+        classeBotao="tempo-explica"
+        detalhes={
+          <div data-testid="tempo-explicacao">
             <p>{t("Agentes trabalhando: WORKERS e SUPERVISORES em tarefas das factories. Custa.")}</p>
             {daFactory ? (
               <>
@@ -162,8 +137,8 @@ export function TempoDosAgentes({ dados, listas = {} }: { dados: DadosDaFaixa | 
             )}
             <p>{t("Tempo só aberto: sessão aberta e parada, sem ninguém trabalhando. Não custa.")}</p>
           </div>
-        )}
-      </div>
+        }
+      />
       {/* sempre no DOM, com ou sem pedaços: os 4 px de altura (abaixo de 984 px, no fluxo) não mudam quando o número chega */}
       <div className="tempo-barra" aria-hidden="true">
         {pedacos.map((p) => (

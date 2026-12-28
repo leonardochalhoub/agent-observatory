@@ -45,12 +45,12 @@ test("PI-2: os números são os do servidor e os do FinOps no mesmo período, e 
   const custo = (await numero(page, "custo").textContent())!;
   expect(custo).toMatch(/^≈ US\$ \d/);
   expect(d.custo.nanoUsd).toBe(f.total.nanoUsd);
-  // o número abre a lista (B-1) e "Ver a fonte" é o botão ao lado, fora do link (B-3)
+  // o número mantém o destino da lista enquanto a fonte abre pelos metadados do cartão (A-1)
   await expect(numero(page, "custo").getByRole("link")).toHaveAttribute("href", /\/lista\/custo\?/);
-  await cartao(page, "custo").getByTestId("ver-fonte").click();
-  await expect(page.getByTestId("provenance")).toBeVisible();
-  await expect(page.getByTestId("provenance")).toContainText("Regra: Equivalente em API");
-  await expect(page.getByTestId("provenance")).toContainText(/:\d+/);
+  await cartao(page, "custo").locator(".indicador-info").click();
+  const fonte = cartao(page, "custo").getByRole("region");
+  await expect(fonte.locator("dd")).toContainText(["Equivalente em API"]);
+  await expect(fonte.locator("code")).toHaveText(/:\d+/);
   await page.goto(app.url("/finops"));
   await expect(page.getByTestId("finops-total")).toContainText(custo.replace("≈ ", ""));
 });

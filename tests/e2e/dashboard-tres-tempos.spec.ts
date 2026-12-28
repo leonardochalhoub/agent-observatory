@@ -337,10 +337,15 @@ test("TD-3 A-3 factory separa conversa ligada, zero real, sem vínculo global, p
   await expect(explicacao(page)).toContainText("conversa ligada");
   await expect(explicacao(page)).not.toContainText("US$ 2,00");
   await page.keyboard.press("Escape");
-  // a fonte única não existe para os três números; o link discreto abre a lista dos agentes trabalhando.
+  // Os metadados da faixa levam à mesma lista dos agentes trabalhando.
   await page.goto(app.url("/"));
   await expect(numero(page, "agentes").getByRole("link")).toHaveAttribute("href", /\/lista\/horas\?parte=agentes/);
-  await expect(page.getByTestId("fonte-tempos")).toHaveAttribute("href", /\/lista\/horas\?parte=agentes/);
+  await expect(faixa(page).getByTestId("fonte-tempos")).toHaveCount(0);
+  await faixa(page).locator(".indicador-info").click();
+  const meta = faixa(page).getByRole("region");
+  await expect(meta.getByRole("link", { name: "Abrir lista", exact: true })).toHaveAttribute("href", /\/lista\/horas\?parte=agentes/);
+  await page.keyboard.press("Escape");
+  await expect(meta).toHaveCount(0);
   await expect(page.getByTestId("tempos-faixa").getByTestId("ver-fonte")).toHaveCount(0);
   // sem dados reais: nenhuma execução nas factories e cobertura global sem-dados.
   const semDadosBase = tresFalso() as any;
