@@ -49,9 +49,10 @@ tests:
     - tests/e2e/pagina-inicial.spec.ts
     - tests/e2e/listas.spec.ts
     - tests/e2e/dashboard-tres-tempos.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Clara
+signed_off_at: 2026-12-28T13:11:30Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:6261a58a35323d6fde6a5a127948e43bea035be5645d8ac524892a0b82d73353
 ---
 Papel: worker Fio | especialista-telas.
 
