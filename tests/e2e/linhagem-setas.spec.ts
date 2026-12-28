@@ -16,8 +16,7 @@ const escolheIdioma = async (page: import("@playwright/test").Page, idioma: stri
 test("LS-1 (B-1, B-2): Origem mede altura automática mínima 44 px, padding vertical 8 px e entrelinha 16 px nos dois temas a 390 px; caminho longo quebra sem cortar a prova", async ({ page, start }) => {
   const app = await start();
   await ABRE(page, app.url("/linhagem"));
-  await page.getByRole("button", { name: "Lista", exact: true }).click();
-  const origem = page.locator("#parecer").getByRole("heading", { name: "Origem", exact: true });
+  const origem = page.locator('.lado[data-lado="o"] h3');
   for (const tema of ["light", "dark"] as const) {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ colorScheme: tema });
@@ -31,7 +30,7 @@ test("LS-1 (B-1, B-2): Origem mede altura automática mínima 44 px, padding ver
     expect(medidas.paddingBottom, `${tema}: padding inferior`).toBe("8px");
     expect(medidas.lineHeight, `${tema}: entrelinha`).toBe("16px");
   }
-  const prova = page.locator("#parecer");
+  const prova = page.locator(".escolha-txt");
   await expect(prova).toContainText("O valor vem de");
   const estado = await prova.evaluate((el) => ({
     width: el.scrollWidth,
@@ -64,10 +63,10 @@ test("LS-2 (B-3, B-5): em 1272 px cada seta atravessa vão de 184 px, tem traço
       return { stroke: st.strokeWidth, d: path.getAttribute("d"), labelGap: sb.top - lb.bottom, boxHeight: box.height };
     });
     expect(dados.stroke, "traço").toBe("2px");
-    expect(dados.d, "ponta direcional na chegada").toContain("19 12 13 6");
+    expect(dados.d, "ponta direcional à direita na chegada").toBe("M3 12h16M13 6l6 6-6 6");
     expect(dados.labelGap, "rótulo acima do traço").toBeCloseTo(4, 0);
     expect(dados.boxHeight).toBeGreaterThan(0);
-    await expect(page.locator("#parecer")).toContainText(/(?:O valor vem de|El valor viene de|The value comes from)/);
+    await expect(page.locator(".escolha-txt")).toContainText(/(?:O valor vem de|El valor viene de|The value comes from)/);
   }
 });
 
@@ -78,7 +77,7 @@ test("LS-4 (B-4): pontuação de ‘O valor vem de…’ fica correta em pt, es 
     await escolheIdioma(page, idioma);
     for (const largura of [390, 1272]) {
       await page.setViewportSize({ width: largura, height: 820 });
-      const texto = await page.locator("#parecer").innerText();
+      const texto = await page.locator(".escolha-txt").innerText();
       expect(texto, `${idioma}, ${largura}px`).toMatch(/(?:O valor vem de|El valor viene de|The value comes from) .+\./);
       expect(texto, `${idioma}, ${largura}px: sem pontuação duplicada`).not.toMatch(/\.\./);
     }
