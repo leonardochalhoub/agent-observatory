@@ -66,5 +66,16 @@
   "parentWorktreeId em `orca worktree ps`": ["parentWorktreeId en `orca worktree ps`", "parentWorktreeId in `orca worktree ps`"],
   "parentWorktreeId em `orca worktree ps` (já removido do Orca)": ["parentWorktreeId en `orca worktree ps` (ya eliminado de Orca)", "parentWorktreeId in `orca worktree ps` (already removed from Orca)"],
   "cabeçalho From: ORCA_SESSION_ID no prompt, casado com os chats do Orca": ["encabezado From: ORCA_SESSION_ID en el prompt, emparejado con los chats de Orca", "From: ORCA_SESSION_ID header in the prompt, matched with the Orca chats"],
-  "cabeçalho From: ORCA_SESSION_ID no prompt, casado com os chats do Orca (já removido do Orca)": ["encabezado From: ORCA_SESSION_ID en el prompt, emparejado con los chats de Orca (ya eliminado de Orca)", "From: ORCA_SESSION_ID header in the prompt, matched with the Orca chats (already removed from Orca)"]
+  "cabeçalho From: ORCA_SESSION_ID no prompt, casado com os chats do Orca (já removido do Orca)": ["encabezado From: ORCA_SESSION_ID en el prompt, emparejado con los chats de Orca (ya eliminado de Orca)", "From: ORCA_SESSION_ID header in the prompt, matched with the Orca chats (already removed from Orca)"],
+  "Significado": ["Significado", "Meaning"],
+  "Regra": ["Regla", "Rule"],
+  "Hora da leitura": ["Hora de lectura", "Read at"],
+  "Abrir lista": ["Abrir lista", "Open list"],
+  "Fontes dos Dados": ["Fuentes de datos", "Data Sources"],
+  "Custo estimado das chamadas com preços de API.": ["Coste estimado de las llamadas con precios de API.", "Estimated call cost at API prices."],
+  "Tarefas concluídas no período.": ["Tareas completadas en el período.", "Tasks completed in the period."],
+  "Proporção de primeiras tentativas aceitas.": ["Proporción de primeros intentos aceptados.", "Share of first attempts accepted."],
+  "Horas de trabalho e de conversas por origem, com o tempo só aberto separado.": ["Horas de trabajo y conversación por origen, con el tiempo inactivo separado.", "Work and conversation hours by origin, with idle time shown separately."],
+  "As horas e os centavos são rateados por origem. O tempo só aberto fica fora do total.": ["Las horas y los centavos se reparten por origen. El tiempo inactivo queda fuera del total.", "Hours and cents are allocated by origin. Idle time is excluded from the total."],
+  "fora desta factory": ["fuera de esta factory", "outside this factory"]
 }
