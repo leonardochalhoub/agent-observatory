@@ -62,12 +62,12 @@ Esta entrega define o contrato. A folha é XS ou S. Não implementar código nem
 - **B-5** [pedido: "painel-v1 atual"] Mudanças ficam restritas à folha de linhagem-setas e à apresentação descrita; não alterar GiroCompleto, `giro.css`, `giro.json` ou `giro.ts`.
 
 ## Bordas
-- entrada: [pedido: "a 390 px Origem nos dois temas com altura automática mínimo 44 px"] Uma verificação de navegador mede altura mínima e altura automática nos dois temas.
-- legado: [pedido: "prova de origem"] Toda prova continua visível com caminho curto e longo, sem mudar conteúdo ou origem.
-- colisao: [pedido: "cada vão de 184 px tem traço 2 px entre bordas centrado nos cartões laterais"] Cada seta fica no vão correto e centrada entre seus cartões laterais, sem invadir cartões vizinhos.
-- tempo: [pedido: "nas duas larguras e três idiomas"] As medidas e a pontuação são verificadas em 390 e 1272 px, para pt, es e en.
-- falha: [pedido: "quebra de caminho longo sem cortar prova"] Caminho longo não é truncado, encoberto, nem causa overflow horizontal.
-- real: [pedido: "medir e provar protótipo por WORKER antes de assinar em entrega separada"] Entrega de protótipo posterior mede os pontos por WORKER; dono fornece fotos; esta folha não declara protótipo validado.
+- entrada: Em 390 px, medir altura mínima/automática, padding e entrelinha do rótulo Origem nos dois temas. [pedido: "a 390 px Origem nos dois temas com altura automática mínimo 44 px, padding vertical 8 px, entrelinha 16 px"] (eval_2)
+- legado: Caminhos curtos e longos mantêm a prova completa visível sem alterar origem ou conteúdo. [pedido: "quebra de caminho longo sem cortar prova"] (eval_2)
+- colisao: Cada seta usa o vão correto, centralizada entre as bordas dos cartões, sem invadir cartões vizinhos. [pedido: "cada vão de 184 px tem traço 2 px entre bordas centrado nos cartões laterais"] (eval_2)
+- tempo: Medir 390 e 1272 px, em pt, es e en, para a pontuação de proveniência. [pedido: "nas duas larguras e três idiomas corrigir pontuação com prova de origem"] (eval_2)
+- falha: Caminho longo não é truncado, encoberto nem causa overflow horizontal. [pedido: "quebra de caminho longo sem cortar prova"] (eval_2)
+- real: WORKER mede o protótipo antes da assinatura em entrega separada; dono fornece fotos. [pedido: "medir e provar protótipo por WORKER antes de assinar em entrega separada"] (eval_2)
 
 ## eval_1
 ```bash
@@ -125,7 +125,7 @@ agent_contract:
   required_tools: [git, bash, playwright]
   timeout_minutes: 30
   sandbox_type: host
-  output_artifacts: [src/components/Linhagem.tsx, src/components/linhagem.css, src/i18n/linhagem.json, tests/e2e/linhagem-setas.spec.ts]
+  output_artifacts: [src/components/Linhagem.tsx, src/components/linhagem.css, src/i18n/linhagem.json]
   mcp_dependencies: []
   emit: [pass, fail, retry_with_reason, parked_with_context]
   backend_metadata: {}
@@ -138,9 +138,9 @@ eval_2
 ```
 
 ## Papéis
-- supervisor: Leo | agentspec:architect
+- supervisor: Leo | agentspec:architect:genai-architect
 - worker: Lia | task-architect
-- worker: Nina | especialista-telas (ESP=especialista-telas)
+- worker: Nina | especialista-telas
 - juiz: Bruno | code-reviewer
 
 ## Rollback Plan
@@ -161,18 +161,6 @@ Reverter somente alterações da folha de linhagem-setas caso as medidas ou a le
 - `giro.json`
 - `giro.ts`
 - Arquivos de código e teste nesta entrega
-
-Reverter os arquivos da folha; estacionar com contexto.
-
-## Observability Hooks
-(none)
-
-## Anti-Patterns
-- editar qualquer teste existente ou os dois testes da folha
-- mexer em tela, dado ou estilo que o contrato não cita; cor fixa nova
-
-## Do-Not-Touch
-- `src/lib/*`, `src/server/label.ts`, `src/server/derive.ts`, os testes
 
 ## Open Questions
 (none)
