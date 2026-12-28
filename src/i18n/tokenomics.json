@@ -507,5 +507,11 @@
   "sem tarefa concluída com custo neste recorte": ["sin tarea terminada con costo en este período", "no finished task with cost in this period"],
   "média de {n} tarefas concluídas com custo": ["promedio de {n} tareas terminadas con costo", "average of {n} finished tasks with cost"],
   "nenhuma chamada neste recorte": ["ninguna llamada en este período", "no call in this period"],
-  "Tempo e custo por origem": ["Tiempo y costo por origen", "Time and cost by source"]
+  "Tempo e custo por origem": ["Tiempo y costo por origen", "Time and cost by source"],
+  "Entrada nova": ["Entrada nueva", "New input"],
+  "Entrada gravada no cache": ["Entrada escrita en la caché", "Input written to cache"],
+  "Entrada lida do cache": ["Entrada leída de la caché", "Input read from cache"],
+  "Partes da entrada": ["Partes de la entrada", "Input breakdown"],
+  "Tempo até a produtividade": ["Tiempo hasta la productividad", "Time to productivity"],
+  "Tempo até o primeiro especialista iniciar": ["Tiempo hasta que empiece el primer especialista", "Time until the first specialist starts"]
 }
