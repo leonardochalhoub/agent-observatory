@@ -1,0 +1,14 @@
+[Unit]
+Description=Factory - parada de WORKER irregular no Orca
+After=factory-vigia.service
+
+[Service]
+Type=simple
+Environment={path}
+{orca}
+ExecStart={python} {script} --vigia --aplicar --intervalo 15
+Restart=on-failure
+RestartSec=15
+
+[Install]
+WantedBy=default.target

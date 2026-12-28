@@ -2716,19 +2716,6 @@ def cmd_roda():
     return 0
 
 
-UNIDADE = """[Unit]
-Description=Factory: Vigia (sinais das tarefas em andamento)
-
-[Service]
-ExecStart={python} {script} roda
-Restart=always
-Environment=PATH={path}
-
-[Install]
-WantedBy=default.target
-"""
-
-
 def pasta_do_orca():
     """Pasta do `orca` achada pelo PATH (ou pelo caminho de ORCA_CLI_COMMAND); None se não achar (B-16)."""
     try:
@@ -2749,7 +2736,9 @@ def cmd_instala():
     pastas = [str(Path.home() / ".local/bin"), pasta_do_orca(), pasta_do_claude(), "/usr/local/bin", "/usr/bin", "/bin"]
     path = ":".join(p for p in pastas if p)
     # o python que instalou (o do sistema pode não ler o yaml) e a pasta do orca (B-16)
-    ordens.escreve(arq, UNIDADE.format(python=sys.executable, script=Path(__file__).resolve(), path=path))
+    script = Path(__file__).resolve()
+    modelo = (script.parent.parent / "templates/factory-vigia.service").read_text(encoding="utf-8")
+    ordens.escreve(arq, modelo.format(python=sys.executable, script=script, path=f"PATH={path}"))
     print(f"unidade gravada em {arq}; nada foi ligado (systemctl --user enable --now factory-vigia)")
     return 0
 

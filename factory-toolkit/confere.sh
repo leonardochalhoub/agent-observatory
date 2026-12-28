@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Confere a instalação do kit: skills, ganchos, cvg, taskspec e `taskspec demo`. Só lê; o demo roda em pasta temporária.
+# Confere a instalação do kit: skills, ganchos, cvg, taskspec, `taskspec demo` e os dois serviços de usuário.
+# Só lê; o demo roda em pasta temporária.
 # Uso: bash confere.sh   (mesmas variáveis do instala.sh: FACTORY_DIR, FABRICA_PY, FACTORY_SEM_TRAVAS)
 # Sai 0 se está tudo lá; 1 se falta algo, uma linha por falta.
 set -uo pipefail
@@ -49,5 +50,13 @@ else
   falta "o taskspec em $HOME/.local/bin"
 fi
 
+# 0: os dois ativos; 3: sem systemd de usuário ou não ligados por esta instalação (dito na tela, sem reprovar).
+"$PY" -B "$DESTINO/bin/servicos.py" estado
+case $? in
+  0) servicos="serviços ativos" ;;
+  3) servicos="serviços NÃO ligados (veja acima)" ;;
+  *) falta "os dois serviços ativos (veja acima)" ;;
+esac
+
 if [ "$faltas" -gt 0 ]; then echo "conferência: $faltas falta(s)" >&2; exit 1; fi
-echo "conferência: skills, ganchos, cvg, taskspec e demo ok"
+echo "conferência: skills, ganchos, cvg, taskspec e demo ok; $servicos"

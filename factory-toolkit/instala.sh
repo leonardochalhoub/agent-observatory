@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Instala o kit da Factory. Rodar de novo não muda nada; o que seria trocado ganha cópia com data antes.
 # Uso: bash factory-toolkit/instala.sh
+# Também grava, liga e inicia os serviços de usuário factory-vigia e factory-para-worker (bin/servicos.py).
 # Variáveis: FACTORY_DIR (padrão $HOME/fabrica, o caminho que as skills usam), FABRICA_PY (padrão python3),
 # FACTORY_SEM_TRAVAS=1 (não liga os ganchos do Claude Code), FACTORY_PASTAS (pastas separadas por ":" onde
 # vale a trava de WORKER; vazio: em toda pasta).
@@ -145,9 +146,13 @@ print(f"ganchos ligados em {arquivo}: {', '.join(novos)}")
 PYTHON
 fi
 
+# Os dois serviços de usuário, sempre (decisão do dono). Sem systemd de usuário, avisa e segue.
+"$PY" -B "$DESTINO/bin/servicos.py" liga
+
 echo "Factory instalada em $DESTINO"
 if [ -d "$COPIA" ]; then echo "o que foi trocado está em $COPIA"; fi
 echo "no seu shell: export FABRICA_PY=$PY PATH=\"\$HOME/.local/bin:\$PATH\""
 # folha.py e cvg procuram o Converge em .agents/, que vem no kit.
 echo "                export CVG_HOME=$DESTINO/.agents"
+echo "para desligar e remover os dois serviços: $PY $DESTINO/bin/servicos.py desliga"
 FACTORY_DIR="$DESTINO" bash "$DESTINO/confere.sh"

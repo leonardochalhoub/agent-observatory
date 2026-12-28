@@ -298,6 +298,10 @@ def main():
             print(exc, file=sys.stderr)
             if not args.intervalo:
                 return 1
+        except Exception as exc:  # em laço (serviço), Orca ausente ou bot que não existe não derruba a trava
+            if not args.intervalo:
+                raise
+            print(f"AVISO: rodada não conferida ({type(exc).__name__}: {exc})", file=sys.stderr, flush=True)
         if not args.intervalo:
             return 0
         time.sleep(args.intervalo)

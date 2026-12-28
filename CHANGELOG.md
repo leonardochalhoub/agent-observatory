@@ -2,9 +2,13 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.20 — Revisão dos Mestres
+
+Versão atual. Kit da Factory 2.12.0: o instalador liga os dois serviços de usuário (Vigia e trava de WORKER), o confere diz se estão ativos e um comando os desliga e remove.
+
 ## 0.7.19 — Revisão dos Mestres
 
-Versão atual. README ganha a seção Roteiro, com o que está em andamento e os próximos passos, nos três idiomas
+README ganha a seção Roteiro, com o que está em andamento e os próximos passos, nos três idiomas
 
 ## 0.7.18 — Revisão dos Mestres
 

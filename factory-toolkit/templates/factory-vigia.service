@@ -1,0 +1,10 @@
+[Unit]
+Description=Factory: Vigia (sinais das tarefas em andamento)
+
+[Service]
+ExecStart={python} {script} roda
+Restart=always
+Environment={path}
+
+[Install]
+WantedBy=default.target

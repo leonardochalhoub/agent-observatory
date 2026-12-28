@@ -32,6 +32,8 @@ def hora(iso):
 
 def nascimentos():
     sup, exe = [], []
+    if not os.path.exists(NASC):  # máquina nova: nenhum SUPERVISOR registrado ainda
+        return sup, exe
     for l in open(NASC):
         try:
             r = json.loads(l); r["t"] = hora(r["hora"])
@@ -188,6 +190,8 @@ def recado(t, segundos, fila):
 def vivos():
     """Os trabalhos vivos: os meus pela lista de trabalhos; os dos outros bots pelos itens Em andamento (a Orca só mostra a cada bot os dele)."""
     supervisores, _ = nascimentos()
+    if not supervisores:
+        return []
     r = {w["dispatchId"]: {"id": w["dispatchId"], "titulo": w["title"], "pasta": w.get("workspace") or "", "desde": w["startedAt"] / 1000, "bot": BOTS[0], "agente": w.get("agent")}
          for w in orca("bot", "work", "list", "--bot", BOTS[0])["items"]
          if w["state"] == "working" and w.get("dispatchId")}
