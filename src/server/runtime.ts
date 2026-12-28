@@ -1,7 +1,7 @@
 // Um banco e um vigia por processo. No globalThis porque instrumentation e cada rota são empacotados à parte.
 import { loadConfig, type Config } from "./config";
 import { openDb, type Db } from "./db";
-import { donasDe } from "./factories";
+import { lerDeclaracao } from "./factories";
 import { aquece, BASE, criaProntas, type Corpo, type Prontas, type Pronta } from "./prontas";
 import { caminhoDoArquivo, gravaArquivo, leArquivo, versaoDoBuild } from "./respostas-arquivo";
 import { Worker } from "node:worker_threads";
@@ -108,10 +108,10 @@ export function runtime(): Runtime {
     const avisa = () => listeners.forEach((l) => l([]));
     const { caminho, versao, prontas, naHora, gravou } = criaFilas(dbPath, avisa);
     store.observatory = { db, config, listeners, prontas, naHora };
-    // as camadas vêm depois das dez de OITO; `donasDe` roda uma vez, ao ligar. Se ele lançar, sobe só com OITO
+    // as camadas vêm depois das dez de OITO; os ids saem da declaração (`lerDeclaracao`, só o arquivo, sem banco) ao ligar. Se ela lançar, sobe só com OITO
     let camadas: string[] = [];
     try {
-      camadas = urlsDeCamadas(donasDe(db).declaradas.map((d) => d.id));
+      camadas = urlsDeCamadas(lerDeclaracao().declaradas.map((d) => d.id));
     } catch {
       // sem o erro: pode citar caminho
       camadas = [];
