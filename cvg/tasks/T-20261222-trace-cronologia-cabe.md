@@ -55,8 +55,10 @@ tests:
     - tests/e2e/trace-escala.spec.ts
     - tests/e2e/trace-na-ordem.spec.ts
     - tests/e2e/trace-painel-io.spec.ts
-signed_off: false
-
+signed_off: true
+signed_off_by: supervisor:Sofia
+signed_off_at: 2026-12-28T14:19:52Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:df9ae7e05b5626a4f4858c95e3e2aa20077ecfd5c365eeb8d0ad769f3684cfcd
 ---
 Papel: worker Eva | task-architect.
 
