@@ -2,9 +2,13 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.17 — Revisão dos Mestres
+
+Versão atual. sequência do exemplo do kit ganha o ramo, o commit antes da entrega e a entrega
+
 ## 0.7.16 — Revisão dos Mestres
 
-Versão atual. kit na Factory 2.11.3: worker-start sem a linha Papel: vale como WORKER
+kit na Factory 2.11.3: worker-start sem a linha Papel: vale como WORKER
 
 ## 0.7.15 — Revisão dos Mestres
 
