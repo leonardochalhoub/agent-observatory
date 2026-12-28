@@ -43,8 +43,8 @@ tests:
     - tests/e2e/ordem-por-coluna.spec.ts
 signed_off: true
 signed_off_by: supervisor:Aline
-signed_off_at: 2026-12-28T06:12:13Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:2028acd5df967bed8c053de98271f0bef34fa32e36c3bae8fbe26ec3996a22f2
+signed_off_at: 2026-12-28T06:24:05Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:9b5f25677f7478f7f960e0559d366121e32594ceda424ef08d6c70ab8a5b04ce
 ---
 Papel: worker Lia | task-architect.
 
