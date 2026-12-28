@@ -1,0 +1,36 @@
+__pycache__/
+*.pyc
+.venv/
+mlruns/
+
+# Credenciais: nunca entram no git (README, "Credenciais")
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+*.jks
+*.keystore
+id_rsa
+id_rsa.*
+id_ed25519
+id_ed25519.*
+credentials.json
+credentials.*.json
+*-credentials.json
+service-account*.json
+client_secret*.json
+token.json
+tokens.json
+*.token
+.netrc
+.npmrc
+.pypirc
+.claude/settings.local.json
+
+# Esqueleto que o plugin agentspec cria ao abrir uma sessão do Claude Code; fora do escopo de qualquer tarefa
+.claude/agents/README.md

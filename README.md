@@ -423,7 +423,7 @@ The factory follows this flow:
 
 _Based on material by Luan Moreno._
 
-**<!-- horas -->967.79<!-- /horas --> hours** of agent work, up to version <!-- versao -->0.7.0<!-- /versao --> (<!-- data -->2026-12-27<!-- /data -->).
+**<!-- horas -->967.79<!-- /horas --> hours** of agent work, up to version <!-- versao -->0.7.1<!-- /versao --> (<!-- data -->2026-12-27<!-- /data -->).
 
 How it is counted: the work of each agent of this factory, that is, the stretches with a usage signal, all added up; a wait of more than 10 min with no signal is left out. Agents that ran together each count, so the total is higher than the hours on the clock. The rule that decides whether an agent belongs to this factory is the same as in the Factories tab (the caller's factory comes first; without it, the repository's). These are not people's hours. It updates on its own with each new version (`npm run horas`).
 
@@ -439,3 +439,31 @@ Version history: [CHANGELOG.md](CHANGELOG.md).
 - **The build showed many warnings. Is that normal?** Yes. Warnings such as `warnings` and `deprecated` are expected. What counts is `Compiled successfully`.
 - **`EADDRINUSE` appeared, port busy.** Use another port: `PORT=4318 npm run start`, and open `http://127.0.0.1:4318`.
 - **A value came out as `cost not calculated`.** The price of that model is missing. Add its line to `config/prices.json`.
+
+## First task in an ADE
+
+Install an ADE (Orca on Windows, Super Engineering on Mac, or another), sign in with AI licenses you already hold, and clone this repository inside the ADE. Claude Code, Codex and Antigravity were used for this project; the dashboard collects Claude Code and Codex sessions.
+
+Create a Software Engineering Technical Lead bot and ask it to study the repository, summarize its potential and suggest improvements, such as a RAG module. Ask the bot to verify the project’s Node SQLite support, then start the dashboard once with the command below; SQLite is built into Node unless the project says otherwise. WSL2 with Ubuntu 22.04 is recommended. Open localhost:4317 or your chosen port, then create Factories.
+
+```bash
+bash factory-toolkit/engines/task-spec/3.8.0/bin/taskspec demo
+npm ci
+npm run dev
+```
+
+The package includes an MIT license for original content, 120/120 lessons and 444 of 522 agents; 78 were excluded during curation. Provenance and third-party licenses are in `factory-toolkit/ORIGEM.md` and `LICENCAS-DE-TERCEIROS.md`. Task-spec 3.8.0 is bundled at `factory-toolkit/engines/task-spec/3.8.0/`; its executable is `bin/taskspec`. The agent inventory is `factory-toolkit/agentes/INVENTARIO.md`; CVG is included as a versioned snapshot. Bash, Python 3, Git and ShellCheck are explicit workflow tools. This Factory is a prototype: lessons came from specific requests and were refined during runs. Sometimes the SUPERVISOR worked without a specialist. Fictional example only: estimated cost US$ 9.87 versus fictional actual result US$ 12.34; neither number is measured project data.
+
+## Public Factory toolkit
+
+Install both skills in an isolated folder with the same command documented in all three languages:
+
+```bash
+mkdir -p "$HOME/.agents/skills" "$HOME/.claude/skills" && cp -R factory-toolkit/skills/factory factory-toolkit/skills/factory-licoes "$HOME/.agents/skills/" && cp -R factory-toolkit/skills/factory factory-toolkit/skills/factory-licoes "$HOME/.claude/skills/"
+```
+
+```bash
+factory_demo="$(mktemp -d)" && mkdir -p "$factory_demo/.agents/skills" && cp -R factory-toolkit/skills/factory factory-toolkit/skills/factory-licoes "$factory_demo/.agents/skills/" && HOME="$factory_demo" PYTHONDONTWRITEBYTECODE=1 bash factory-toolkit/engines/task-spec/3.8.0/bin/taskspec demo
+```
+
+Engines and licenses: `factory-toolkit/engines/`. Templates: `factory-toolkit/templates/`. Provenance: `factory-toolkit/ORIGEM.md`.

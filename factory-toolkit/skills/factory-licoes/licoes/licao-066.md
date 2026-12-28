@@ -1,0 +1,11 @@
+# Lição didática 066
+
+- **Código de produto escrito fora do executor é revertido e refeito:** o PR de revert guarda os testes (viram o eval); o código revertido é protótipo, serve só para provar os testes antes do bind (cópia descartável fora da árvore, `git apply`) e nunca entra no spec nem no branch da folha.
+- **Os testes guardados precisam tipar na base revertida:** o `npm run build` roda o `tsc` sobre `tests/`; teste que usa campo que o código revertido não tem derruba o build e a prévia. Use `as any` nos testes guardados antes do merge do revert.
+- **Eval com Playwright carrega o `LD_LIBRARY_PATH` do conda `dev-env` dentro do próprio eval** (e exporte-o antes do `folha.py fundo`): o loop não herda o ambiente do worker e o Chromium morre em 8 s com `libasound.so.2`, queimando 2 tentativas sem relação com o código. Cheque o erro de um eval que falha rápido antes de esperar as 5 tentativas; se for ambiente, pare o loop com `kill -TERM -- -$(cat .git/folha/loop-*/pid)` (nunca `pkill -f`), corrija o eval e abra o `-c2`.
+- **O aceite roda no HEAD do worktree do supervisor:** depois do `LOCAL_SETTLED`, `git merge --ff-only task/<slug>` antes do `folha.py aceite`, senão o eval roda na base e dá `EVAL_FAILED`.
+- **Spec:** `Do-Not-Touch` não pode repetir caminho de `touches_paths` (o bind recusa); `- falha:` e `- real:` pedem `eval_N`, arquivo de teste ou `n/a — motivo`; o branch do supervisor é `spec/<slug>`, nunca `task/<slug>` (o loop liquida nesse nome); depois de editar um spec assinado, `gate --stamp` de novo; `fabrica-uso` precisa estar no `origin/main` (`checkout --detach`).
+- **Worktree de folha do painel:** `cp -al` do `node_modules` do clone principal (link simbólico quebra o build do Turbopack) e `node_modules` em `$(git rev-parse --git-common-dir)/info/exclude` para o preflight não ver a árvore suja.
+- **O `fim` do ciclo parado fecha o relógio:** sem `folha.py fim` do `-c1`, o preflight do `-c2` recusa ("já tem relógio aberto").
+- **O registro de nascimento só vale a partir do merge do `cvg`:** a folha que o cria não tem linha própria; a prova ponta a ponta é o primeiro loop depois do merge (aqui, as folhas 2 e 3 apareceram ligadas ao supervisor na prévia).
+

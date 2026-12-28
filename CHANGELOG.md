@@ -2,6 +2,13 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.1 — Revisão dos Mestres
+
+Versão atual. Mantém a edição `0.7 - Revisão dos Mestres` e a medição publicada de 967,79 horas até 2026-12-27. A documentação apresenta a instalação curada da Factory pública e o fluxo inicial pelo ADE.
+
+- `package.json`, `package-lock.json` e `docs/horas.json` em 0.7.1; as horas e a data publicada foram preservadas.
+- Licença MIT para conteúdo próprio; licenças de terceiros registradas separadamente.
+
 ## 0.7.0 — Revisão dos Mestres
 
 Versão atual. O rodapé mostra `v0.7.0 · 0.7 - Revisão dos Mestres` em português, espanhol e inglês (`Revisión de los Maestros`, `Masters' Review`).

@@ -1,0 +1,22 @@
+# Lição didática 038
+
+- **Specs de rotinas que gravam dados** devem descrever as dependências e a ordem exigida pelos validadores. Use tabelas e campos fictícios em exemplos; não copie nomes de esquema, gatilhos ou incidentes reais.
+- **Dados gerados sujeitos a unicidade** devem ser normalizados pela chave de negócio antes da gravação. Faça o teste com fixture determinística e confira que a rotina pode ser repetida sem perda silenciosa.
+- **Comparações entre resultados calculados e persistidos** devem normalizar representações equivalentes, como zero negativo, antes da asserção.
+- **Leituras paginadas** precisam de ordenação estável por chave. Sem isso, mudanças de página podem parecer diferenças de dados.
+- **Executores automatizados** não devem gravar memória pessoal. Guarde estado de execução no artefato de trabalho autorizado e verifique o escopo antes de encerrar.
+- **Mudanças de esquema concorrentes** exigem dependências explícitas e validação do grafo antes de aceitar a próxima unidade de trabalho.
+- **Evals** devem listar caminhos de teste exatos e limitar o escopo ao pedido, evitando varreduras amplas e tempos imprevisíveis.
+- **Trabalho longo** deve manter ferramentas e recibos em armazenamento persistente autorizado, fora de diretórios temporários sujeitos a limpeza.
+- **Comandos que alteram ou publicam** devem ser separados de comandos de preparação para que guardas de segurança interpretem o escopo corretamente.
+- **Unidades vinculadas** devem ser aceitas sequencialmente para evitar que uma operação inclua alterações da seguinte.
+- **Specs de alteração de esquema** devem declarar arquivos novos como criação e dividir trabalho amplo em unidades pequenas.
+- **Reassinar depois de vincular** pode invalidar recibos. Ajuste o contrato antes de assinar e vincular; valide novamente após mudanças.
+- **Tipos gerados** devem estar presentes e consistentes antes de vincular a unidade que os consome.
+- **Trabalho de supervisão** também precisa seguir o fluxo documentado de aceite e registrar apenas artefatos autorizados.
+- **Falha de tipos fora do escopo** deve ser identificada antes da assinatura; o supervisor deve validar a base de trabalho antes de delegar.
+- **Correções posteriores ao vínculo** podem ampliar o diff avaliado. Refaça a validação da unidade depois de integrar a correção.
+- **Relógios e estados antigos** devem ser encerrados ou isolados para não afetar novos ciclos. Não apague registros sem autorização.
+- **Critérios de validação** devem apontar para um teste concreto ou declarar que não há caso aplicável.
+- **Ações que gravam dados** precisam de guardas próprias em cada ponto de entrada e de testes de proteção correspondentes.
+- **Rotinas de reinicialização de fixtures** devem ser idempotentes e provar repetibilidade em mais de uma execução.
