@@ -150,3 +150,4 @@ if [ -d "$COPIA" ]; then echo "o que foi trocado está em $COPIA"; fi
 echo "no seu shell: export FABRICA_PY=$PY PATH=\"\$HOME/.local/bin:\$PATH\""
 # folha.py e cvg procuram o Converge em .agents/, que vem no kit.
 echo "                export CVG_HOME=$DESTINO/.agents"
+FACTORY_DIR="$DESTINO" bash "$DESTINO/confere.sh"

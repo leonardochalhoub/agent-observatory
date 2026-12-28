@@ -151,7 +151,10 @@ def is_worker_target(tokens: list[str], registration: object, cwd: str | None = 
     registered = target_kind(registration)
     if registered in {"worker", "supervisor", "designer"}:
         return registered == "worker"
-    return spec_role(spec_from_tokens(tokens, cwd)) == "worker"
+    # Sem a linha Papel: vale como WORKER (--help não abre nada).
+    if {"--help", "-h"} & set(tokens):
+        return False
+    return spec_role(spec_from_tokens(tokens, cwd)) not in {"supervisor", "designer"}
 
 
 def check_worker_start(tokens: list[str], cwd: str | None = None) -> str | None:
@@ -344,6 +347,8 @@ def checa(event: dict) -> str | None:
             if is_worker_target(tokens, event.get("target_registration"), event.get("cwd")):
                 reason = check_worker_start(tokens, event.get("cwd"))
                 if reason:
+                    if spec_role(spec_from_tokens(tokens, event.get("cwd"))) is None:
+                        reason += " (falta a linha Papel: na spec; sem ela vale como WORKER)"
                     return reason
         elif claude_command(tokens):
             registration_kind = target_kind(event.get("target_registration"))

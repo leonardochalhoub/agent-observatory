@@ -7,9 +7,9 @@ O conteúdo próprio foi selecionado e adaptado a partir de uma cópia local de 
 
 As skills próprias foram redigidas para este pacote e apontam para os princípios generalizados no índice público de lições. Removemos bytecode gerado. A atribuição deste repositório está em `../LICENSE`; cada motor mantém seu aviso original no caminho listado acima.
 
-## Kit completo (Factory 2.11.2)
+## Kit completo (Factory 2.11.3)
 
-- `bin/`, `skills/`, `templates/`, `tipos/`, `config/`, `evaluator/` e `ferramentas/` vêm da Factory 2.11.2, copiados por `scripts/factory-kit-copia.sh`, com nomes privados trocados por exemplos inventados (Loja Aurora).
+- `bin/`, `skills/`, `templates/`, `tipos/`, `config/`, `evaluator/` e `ferramentas/` vêm da Factory 2.11.3, copiados por `scripts/factory-kit-copia.sh`, com nomes privados trocados por exemplos inventados (Loja Aurora).
 - As lições em `skills/factory-licoes/licoes/` são as versões públicas limpas; as lições privadas não são copiadas.
 - A skill e o roteador públicos foram mantidos; as versões completas estão em `skills/factory/references/fluxo-completo.md` e `templates/AGENTS-factory.md`.
 - [Converge](https://github.com/leonardochalhoub/converge) (MIT) inteiro em `ferramentas/cvg/`, sem as imagens acima de 200 KB; URL e SHA em `ferramentas/cvg/ORIGEM.md`.
@@ -17,3 +17,4 @@ As skills próprias foram redigidas para este pacote e apontam para os princípi
 - `agentes/indice.jsonl` lista só as 444 definições públicas de `agentes/def/`; `engines/` não mudou.
 - Configuração: `FABRICA_PY` (padrão `python3`), `CVG_HOME`, `FABRICA_BOTS` (nomes de bots separados por vírgula).
 - E-mails de autores de terceiros (Converge e Task-Spec) e segredos de mentira dos testes foram trocados por exemplos; os arquivos LICENSE ficam intactos.
+- `confere.sh` confere a instalação (skills, ganchos, `cvg`, `taskspec` e `taskspec demo`) e roda no fim do `instala.sh`.

@@ -117,6 +117,20 @@ class Bot(unittest.TestCase):
                 self.assertIsNone(self.recusa(WORKER, cwd=self.d, orca=forma, fim=fim))
                 self.assertIn("modelo não permitido", self.recusa(WORKER, cwd=self.d, orca=forma, fim=fim, modelo="opus") or "")
 
+    def test_sem_papel_vale_como_worker_em_qualquer_pasta(self):
+        (self.d / "sem.md").write_text("faça a tarefa 1")
+        (self.d / "sup.md").write_text(SUPERVISOR)
+        for forma in ("orca", '"${ORCA_CLI_COMMAND:-orca}"'):
+            for spec, flag in (("faça a tarefa 1", "--spec"), ("sem.md", "--spec-file")):
+                for modelo, motivo in (("opus", "modelo não permitido"), ("sonnet", "especialista")):
+                    with self.subTest(forma=forma, flag=flag, modelo=modelo):
+                        recusa = self.recusa(spec, cwd=self.d, orca=forma, flag=flag, modelo=modelo) or ""
+                        self.assertIn(motivo, recusa)
+                        self.assertIn("falta a linha Papel:", recusa)
+            for spec, flag in ((SUPERVISOR, "--spec"), ("sup.md", "--spec-file"), ("Papel: designer Ivo\nfaça", "--spec")):
+                with self.subTest(forma=forma, spec=spec):
+                    self.assertIsNone(self.recusa(spec, cwd=self.d, orca=forma, flag=flag, modelo="opus"))
+
     def test_excecao_do_dono_fica_no_registro(self):
         self.assertIsNone(self.recusa(WORKER, prefixo="EXCECAO_DO_DONO='abre direto' "))
         self.assertIn("abre direto", self.excecoes.read_text())
