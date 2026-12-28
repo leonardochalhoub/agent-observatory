@@ -51,6 +51,7 @@ test("IP-2: cada indicador, aviso e período nos dois idiomas, com os números e
       periodos: ["24 h", "Today", "Yesterday", "Week", "Month", "6 months", "12 months", "All time", "Custom"],
       grupo: "Period",
       periodo: "12/21/2026 to 12/27/2026 · data from 12/22 19:00",
+      periodoCartao: "12/21/2026 to 12/27/2026",
       ver: "See details",
       avisos: ["⚠ No data from Orca since 12/22 18:35","⚠ 2 files were not read", "⚠ 1,640 calls with cost not calculated"],
     },
@@ -61,6 +62,7 @@ test("IP-2: cada indicador, aviso e período nos dois idiomas, com os números e
       periodos: ["24 h", "Hoy", "Ayer", "Semana", "Mes", "6 meses", "12 meses", "Todo", "Personalizado"],
       grupo: "Período",
       periodo: "21/12/2026 a 27/12/2026 · datos del 22/12 19:00",
+      periodoCartao: "21/12/2026 al 27/12/2026",
       ver: "Ver detalles",
       avisos: ["⚠ El panel no lee Orca desde el 22/12 18:35","⚠ 2 archivos no se han leído", "⚠ 1.640 llamadas con coste sin calcular"],
     },
@@ -75,11 +77,10 @@ test("IP-2: cada indicador, aviso e período nos dois idiomas, com os números e
     expect(await Promise.all(ids.map(async (id) => [await numero(page, id).textContent(), await linha(page, id).textContent()])), i).toEqual(e.valores);
     await expect(page.getByRole("group", { name: e.grupo, exact: true }).getByRole("button"), i).toHaveText([...e.periodos]);
     await expect(page.getByTestId("dashboard-periodo"), i).toHaveText(e.periodo);
-    const [recorte] = e.periodo.split(" · ");
     for (const id of ids) {
       const indicador = page.getByTestId(`indicador-${id}`);
       await indicador.locator(".indicador-info").click();
-      await expect(indicador.getByRole("region").locator("dt").filter({ hasText: e.grupo }).locator("+ dd"), i).toHaveText(recorte);
+      await expect(indicador.getByRole("region").locator("dt").filter({ hasText: e.grupo }).locator("+ dd"), i).toHaveText(e.periodoCartao);
       await page.keyboard.press("Escape");
     }
     // três avisos: o cartão do canto diz quantos são; a lista abre com Ver detalhes
