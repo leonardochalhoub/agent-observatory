@@ -4,11 +4,12 @@ import type { Locator } from "@playwright/test";
 
 const destinos = { custo: "custo", tarefas: "tarefas", execucoes: "agentes", aceite: "aceite" };
 const fontesDosDados = { pt: "Fontes dos Dados", en: "Data Sources", es: "Fuentes de datos" };
+const rotasFontesDosDados = { pt: "/ingestao", en: "/ingestion", es: "/ingesta" };
 
 async function confereFontesDosDados(meta: Locator, idioma: keyof typeof fontesDosDados = "pt") {
   const link = meta.getByRole("link", { name: fontesDosDados[idioma], exact: true });
   await expect(link).toHaveCount(1);
-  await expect(link).toHaveAttribute("href", /^\/ingestao(?:[?]|$)/);
+  await expect(link).toHaveAttribute("href", rotasFontesDosDados[idioma]);
   const style = await link.evaluate((el) => {
     const linkBox = el.getBoundingClientRect();
     const regionBox = el.closest('[role="region"]')!.getBoundingClientRect();
