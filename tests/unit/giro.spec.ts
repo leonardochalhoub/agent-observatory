@@ -255,3 +255,57 @@ test("G-18 etapa sem agente: células 'vazio', sem traço repetido, e .vazio som
   expect(pedido).not.toContain("—");
   expect(html).toMatch(/@media \(max-width:[^)]*\)\s*\{[^@]*?\.vazio\s*\{[^}]*(display:\s*none|visibility:\s*hidden)/);
 });
+// Acrescentar ao FIM de tests/unit/giro.spec.ts (G-19 a G-21). Esperado FALHAR hoje: o título é "Giro de teste",
+// não há section.sobre, nem colunas Início e Registro.
+
+const escapaHtml = (texto: string) => texto.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+const ROTULO_DA_ETAPA: Record<string, string> = {
+  pedido: "Pedido", spec: "Spec", aprova: "Aprovação", plano: "Plano", implementa: "Implementação",
+  verifica: "Verificação", evidencia: "Evidência", pr: "PR simulado", release: "Release simulado",
+};
+
+test("G-19 o título do relatório é 'Giro completo: uma palavra pela Factory'", async () => {
+  const { giro } = await roda(agente());
+  const html = htmlDoGiro(giro);
+  expect(html.match(/<h1>([^<]*)<\/h1>/)?.[1]).toBe("Giro completo: uma palavra pela Factory");
+});
+
+test("G-20 o relatório tem o bloco sobre: spec mínima, gates humanos, o que é simulado e o texto da spec", async () => {
+  const { giro } = await roda(agente());
+  const html = htmlDoGiro(giro);
+  const sobre = html.match(/<section class="sobre">[\s\S]*?<\/section>/)?.[0] ?? "";
+  expect(sobre).not.toBe("");
+  for (const frase of ["spec mínima e única", "gates humanos", "aprovação da spec", "pull request", "automaticamente", "sem pessoa aprovando", "PR e release são simulados"]) {
+    expect(sobre).toContain(frase);
+  }
+  expect(sobre).toContain(escapaHtml(SPEC_DO_GIRO.texto));
+});
+
+test("G-21 a tabela tem as colunas Início e Registro; cada etapa mostra quando foi gravada e as chaves da prova", async () => {
+  const { giro } = await roda(agente());
+  const html = htmlDoGiro(giro);
+  expect(html).toContain('<th scope="col">Início</th>');
+  expect(html).toContain('<th scope="col">Registro</th>');
+  for (const etapa of giro.etapas) {
+    const linha = linhaDo(html, ROTULO_DA_ETAPA[etapa.id]!);
+    expect(linha, etapa.id).toContain('<td class="quando">');
+    expect(linha, etapa.id).toContain(`<td class="quando">${etapa.em}</td>`);
+    const registro = linha.match(/<td class="registro">([\s\S]*?)<\/td>/)?.[1] ?? "";
+    for (const chave of Object.keys(etapa.prova ?? {})) expect(registro, `${etapa.id} ${chave}`).toContain(chave);
+  }
+
+  // etapa não gravada (agente que falha no plano): quando e registro dizem "sem registro"
+  const falho = await roda(async () => { throw new Error("sem CLI"); });
+  const htmlFalho = htmlDoGiro(falho.giro);
+  const verificacao = linhaDo(htmlFalho, "Verificação");
+  expect(verificacao).toContain('<td class="quando">sem registro</td>');
+  expect(verificacao.match(/<td class="registro">([\s\S]*?)<\/td>/)?.[1]).toBe("sem registro");
+});
+
+test("G-21b a prova gravada sai escapada no registro da etapa", async () => {
+  const { giro } = await roda(agente());
+  giro.etapas[0]!.prova = { nota: "<b>x" };
+  const html = htmlDoGiro(giro);
+  expect(html).toContain("&lt;b&gt;x");
+  expect(html).not.toContain("<b>x");
+});
