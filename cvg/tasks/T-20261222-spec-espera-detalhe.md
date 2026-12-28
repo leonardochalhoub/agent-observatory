@@ -5,7 +5,7 @@ titulo: "a Spec espera o detalhe"
 status: ready
 format_version: 3
 profile: standard
-effort: XS
+effort: S
 budget_iterations: 5
 agent: any
 parent: (none)
@@ -74,6 +74,7 @@ O detalhe da tarefa possui `carga.estado` e a Spec é carregada por `useSpec`. A
 eval_1() {
   npx vitest run tests/unit/spec-espera-detalhe.spec.ts --maxWorkers=1
 }
+eval_1
 ```
 
 ## Validation Card
@@ -108,6 +109,7 @@ agent_contract:
 eval_1() {
   npx vitest run tests/unit/spec-espera-detalhe.spec.ts --maxWorkers=1
 }
+eval_1
 ```
 
 ## Papéis
