@@ -221,7 +221,7 @@ for (const cenario of cenariosOA1) {
     await expect.poll(() => numeros(col)).toEqual([501, 502, 503, 504]);
     await expect(primeiro.getByTestId("quadro-titulo")).toHaveText("Avisar quando um modelo não tiver preço");
 
-    const aviso = col.locator(".quadro-selo-volta");
+    const aviso = cabeca.locator(".quadro-selo-volta");
     await expect(aviso).toBeVisible();
     await expect(aviso).toContainText(rotuloRobo[cenario.idioma]);
     const botaoRobo = selo.locator(".quadro-ordem");
@@ -249,11 +249,14 @@ for (const cenario of cenariosOA1) {
       await expect(aviso).toContainText(rotuloRobo[cenario.idioma]);
       await verificaTextoVisivel("ordem dos bots", selo, rotuloRoboCurto[cenario.idioma]);
       const caixaAviso = await aviso.boundingBox();
+      const caixaFiltro = await filtro.boundingBox();
+      const caixaRobo = await botaoRobo.boundingBox();
+      const caixaTotal = await total.boundingBox();
       const caixas = [
-        ["Filtrar", await filtro.boundingBox()],
+        ["Filtrar", caixaFiltro],
         ["primeiro título", await tituloPrimeiro.boundingBox()],
-        ["contagem", await total.boundingBox()],
-        ["robô", await botaoRobo.boundingBox()],
+        ["contagem", caixaTotal],
+        ["robô", caixaRobo],
       ] as const;
       expect(caixaAviso, "aviso tem caixa de layout").not.toBeNull();
       for (const [nome, caixa] of caixas) {
@@ -273,13 +276,19 @@ for (const cenario of cenariosOA1) {
       const caixaDoAviso = await aviso.evaluate((e) => {
         const r = e.getBoundingClientRect();
         const s = getComputedStyle(e);
-        return { altura: r.height, branco: s.whiteSpace, quebra: s.overflowWrap };
+        return { altura: r.height, branco: s.whiteSpace, quebra: s.overflowWrap, posicao: s.position };
       });
       expect(caixaDoAviso.branco, `${tela.largura}: texto do aviso não quebra`).toBe("nowrap");
       expect(caixaDoAviso.quebra, `${tela.largura}: texto não quebra entre letras`).toBe("normal");
+      if (["absolute", "fixed"].includes(caixaDoAviso.posicao))
+        problemasLayout.push(`${tela.largura}: aviso fora do fluxo (${caixaDoAviso.posicao})`);
+
+      const acima = (a: NonNullable<typeof caixaAviso>, b: NonNullable<typeof caixaAviso>) => a.y + a.height <= b.y;
       if (tela.largura < 900) {
-        const caixaSelo = await selo.boundingBox();
-        expect(caixaAviso!.y).toBeGreaterThan(caixaSelo!.y);
+        const antes = (a: NonNullable<typeof caixaAviso>, b: NonNullable<typeof caixaAviso>) =>
+          acima(a, b) || (!acima(b, a) && a.x + a.width <= b.x);
+        if (!antes(caixaFiltro!, caixaAviso!) || !antes(caixaAviso!, caixaRobo!))
+          problemasLayout.push("390: aviso fora da posição entre Filtrar e o robô");
         const toqueDesfazer = await desfazer.boundingBox();
         if (!toqueDesfazer) {
           problemasLayout.push("mobile: Desfazer sem caixa de toque");
@@ -291,15 +300,25 @@ for (const cenario of cenariosOA1) {
         if (!alvoPessoaMobile || alvoPessoaMobile.width < 44 || alvoPessoaMobile.height < 44)
           problemasLayout.push("mobile: caixa do ícone da pessoa abaixo de 44 × 44 px");
       } else {
-        const caixaDoAviso = await aviso.boundingBox();
-        expect(caixaDoAviso!.height, "aviso desktop em uma linha de no máximo 32 px").toBeLessThanOrEqual(32);
-        expect(caixaAviso!.y).toBeLessThan(caixas[0][1]!.y);
+        expect(caixaDoAviso.altura, "aviso desktop em uma linha de no máximo 32 px").toBeLessThanOrEqual(32);
+        const outrosNaCabeca = [
+          ["Filtrar", caixaFiltro],
+          ["robô", caixaRobo],
+          ["contagem", caixaTotal],
+          ["título da coluna", await cabeca.getByRole("heading").boundingBox()],
+          ["resumo", await cabeca.getByTestId("coluna-resumo").boundingBox()],
+          ["Recolher", await cabeca.getByTestId("coluna-mais").boundingBox()],
+        ] as const;
+        for (const [nome, caixa] of outrosNaCabeca) {
+          if (caixa && !acima(caixaAviso!, caixa) && !acima(caixa, caixaAviso!))
+            problemasLayout.push(`1272: aviso divide a linha com ${nome}`);
+        }
       }
-      const caixaRobo = await botaoRobo.boundingBox();
-      expect(caixaRobo).not.toBeNull();
       const numAntesClique = await numeros(col);
       const pedidosAntesClique = pedidos.length;
-      await page.mouse.click(caixaRobo!.x + caixaRobo!.width / 2, caixaRobo!.y + caixaRobo!.height / 2);
+      const alvoRobo = await botaoRobo.boundingBox();
+      expect(alvoRobo).not.toBeNull();
+      await page.mouse.click(alvoRobo!.x + alvoRobo!.width / 2, alvoRobo!.y + alvoRobo!.height / 2);
       expect(pedidos).toHaveLength(pedidosAntesClique);
       await expect.poll(() => numeros(col)).toEqual(numAntesClique);
       await expect(primeiro.getByTestId("quadro-titulo")).toHaveText("Avisar quando um modelo não tiver preço");
