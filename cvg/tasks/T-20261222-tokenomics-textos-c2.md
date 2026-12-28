@@ -58,18 +58,17 @@ O quadro-textos.md registra os três casos A-1, A-2 e A-2b observados em #b3. A-
 
 ## Behavior
 - **B-1** [pedido: "A-1 exige identificar a categoria no recorte global"] Quando o recorte global agrega tarefas sem factory, identificar literalmente “Sem factory” e reconciliar os totais entre as APIs envolvidas, preservando contagem e estimativa da categoria. A-1 não pode aparecer sem categoria nem divergir entre APIs.
-- **B-2** [pedido: “a tela deve distinguir duração igual a zero de ausência”] Quando a duração medida for zero, exibir literalmente “0 min”; não trocar o valor por “nenhum” nem pelo estado de ausência.
-- **B-3** [pedido: “omite o motivo ‘Não há registro de tempo desta tarefa.’”] No período alternativo sem registro para a tarefa, exibir “sem dado” junto do motivo literal “Não há registro de tempo desta tarefa.”; não inferir duração zero.
-- **B-4** Os textos novos ou alterados aparecem corretamente nas localidades suportadas pela tela, preservando a distinção entre categoria, zero e ausência.
-- **B-5** A prova desta folha cobre os textos A-1, A-2 e A-2b com fixture sintética. Os casos existentes `TH-12` e `TE-11` cobrem partes isoladas de A-3, mas nenhum prova a página filtrada a 390 e 1272 px em pt, es e en com texto sem corte e seções de hoje presentes. A-3 requer caso novo do worker de testes; não declarar coberto até haver essa evidência.
+- **B-2** [pedido: "a tela deve distinguir duração igual a zero de ausência"] Quando a duração medida for zero, exibir literalmente “0 min”; não trocar o valor por “nenhum” nem pelo estado de ausência.
+- **B-3** [pedido: "omite o motivo 'Não há registro de tempo desta tarefa.'"] No período alternativo sem registro para a tarefa, exibir “sem dado” junto do motivo literal “Não há registro de tempo desta tarefa.”; não inferir duração zero.
+- **B-4** [pedido: "A-3, Teste: a página filtrada a 390 e 1272 px, em pt, es e en, sem texto cortado; as seções de hoje seguem presentes."] O caso e2e A-3 deve abrir a página filtrada em 390 e 1272 px nos idiomas pt, es e en, verificar ausência de texto cortado e confirmar que as seções de hoje seguem presentes. Não declarar resultado até executar o caso integrado.
 
 ## Bordas
-- entrada: [pedido: "A-1 exige identificar a categoria no recorte global"] (eval_1) o agregado global inclui tarefas sem factory e mostra a categoria “Sem factory”.
-- legado: [pedido: "A seção #b3 mostra 4 tarefas e estimativa de 72 h"] (eval_1) preservar os valores 4 e 72 h ao expor a categoria.
-- colisao: [pedido: "distinguir duração igual a zero de ausência"] (eval_1) zero medido aparece como “0 min”, não como “sem dado”.
-- tempo: [pedido: "No período alternativo, #b3 mostra "sem dado""] (eval_1) a ausência permanece explícita no período alternativo.
-- falha: [pedido: "Não há registro de tempo desta tarefa."] (eval_1) apresentar esse motivo literal quando não existe registro, sem inventar valor.
-- real: [pedido: "A medição no error-context.md"] (eval_1) validar a tela e2e com fixture sintética, sem dados reais de pessoas ou projetos.
+- entrada: [pedido: "A-1 exige identificar a categoria no recorte global"] (eval_2) o agregado global inclui tarefas sem factory e mostra a categoria “Sem factory”.
+- legado: [pedido: "A seção #b3 mostra 4 tarefas e estimativa de 72 h"] (eval_2) preservar os valores 4 e 72 h ao expor a categoria.
+- colisao: [pedido: "a tela deve distinguir duração igual a zero de ausência"] (eval_2) zero medido aparece como “0 min”, não como “sem dado”.
+- tempo: [pedido: "No período alternativo, #b3 mostra 'sem dado' e omite o motivo 'Não há registro de tempo desta tarefa.'"] (eval_2) a ausência permanece explícita no período alternativo.
+- falha: [pedido: "Não há registro de tempo desta tarefa."] (eval_2) apresentar esse motivo literal quando não existe registro, sem inventar valor.
+- real: [pedido: "A medição no error-context.md"] (eval_2) validar a tela e2e com fixture sintética, sem dados reais de pessoas ou projetos.
 
 ## eval_1
 ```bash
@@ -90,17 +89,17 @@ eval_2() {
   export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib:${LD_LIBRARY_PATH:-}"
   npm run build 2>&1 | tail -40 || return 1
   test -f tests/e2e/tokenomics-textos-c2.spec.ts || return 1
-  flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tokenomics-textos-c2.spec.ts tests/e2e/tokenomics-historia.spec.ts tests/e2e/tokenomics-equipe.spec.ts -g "A-1:|A-2:|A-2b |TH-12 |TE-11 " 2>&1 | tail -40
+  flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tokenomics-textos-c2.spec.ts -g "A-1:|A-2:|A-2b |A-3:" 2>&1 | tail -40
 }
 ```
-A prova cobre as condições específicas A-1 (categoria “Sem factory” e totais reconciliados nas APIs), A-2 (zero como “0 min”) e A-2b (ausência com o motivo literal no período alternativo). O critério A-3, responsividade em três idiomas, é coberto pelas folhas já entregues e suas provas existentes; não se declara cobertura nova nesta folha. O arquivo e2e permanece coordenado por mediação.
+O eval_2 executa os casos A-1, A-2, A-2b e A-3 no arquivo e2e desta folha. A-3 é requisito, e seu resultado só pode ser afirmado depois de o caso escrito pelo worker de testes ser integrado e executado.
 
 ## Success Criteria
 ```bash
 eval_1
 eval_2
 ```
-A-1 exige categoria explícita e totais reconciliados nas APIs; A-2 exige “0 min” para zero medido; A-2b exige o motivo literal quando o período alternativo não tem registro. A-3 permanece pendente: `TH-12` e `TE-11` não cobrem juntos o cenário registrado. O worker de testes escreverá o caso correspondente e então a validação deve incluí-lo.
+A-1 exige categoria explícita e totais reconciliados nas APIs; A-2 exige “0 min” para zero medido; A-2b exige o motivo literal quando o período alternativo não tem registro; A-3 exige verificar dimensões, idiomas, texto sem corte e presença das seções de hoje.
 
 ## Validation Card
 ```yaml
@@ -109,14 +108,14 @@ success_criteria:
     description: "Tipos passam em até 2 minutos"
     runnable: bash
     check_type: deterministic
-    verifies: [B-1, B-2, B-3]
+    verifies: [B-1, B-2, B-3, B-4]
     terminal: true
     expected_duration_sec: 120
   - id: eval_2
-    description: "Build e textos A-1/A-2/A-2b; A-3 pendente de caso coordenado pelo worker de testes"
+    description: "Build e casos e2e A-1, A-2, A-2b e A-3"
     runnable: bash
     check_type: deterministic
-    verifies: [B-1, B-2, B-3, B-4, B-5]
+    verifies: [B-1, B-2, B-3, B-4]
     terminal: true
     expected_duration_sec: 240
 retry_policy:
