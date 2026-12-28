@@ -40,9 +40,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-28T14:55:02Z
 evidence_refs: []
 
 tests:
@@ -59,6 +59,10 @@ signed_off: true
 signed_off_by: supervisor:Sofia
 signed_off_at: 2026-12-28T14:19:52Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:df9ae7e05b5626a4f4858c95e3e2aa20077ecfd5c365eeb8d0ad769f3684cfcd
+accepted_tier: 1
+accepted_attempt_id: f4a305e2-4a4d-4619-902d-c853fbb8597b
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:df9ae7e05b5626a4f4858c95e3e2aa20077ecfd5c365eeb8d0ad769f3684cfcd
+acceptance_record_digest: sha256:8ce56605e25f4d4f7ce391d3f88f0780613d038378c2e5af4c399a3ba8d5fd18
 ---
 Papel: worker Eva | task-architect.
 
