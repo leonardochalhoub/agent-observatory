@@ -1,0 +1,18 @@
+# Catálogo do PROJETO: só os especialistas próprios dele. É opcional (o preflight não exige).
+# Os motores (claude, codex, grok...), o modelo e a escada vêm da Factory principal
+# (`~/fabrica`, skill `/factory`): não copie `engines:` nem `subagent_defaults:` para cá.
+# Os agentes da biblioteca (`python ~/fabrica/bin/agentes.py buscar <termos>`) valem sem entrada aqui.
+#
+# Cada `agent:` daqui vale como especialista na seção `## Papéis` de um spec.
+# `origin: projeto` exige `definicao: <arquivo no repo>` com papel, escopo, entradas, saídas
+# e não faz (skills/factory/references/especialistas.md); sem isso o preflight recusa.
+version: 1
+updated: AAAA-MM-DD
+
+roles:
+  dominio:
+    - { agent: conselheiro-do-dominio, origin: projeto, definicao: .claude/agents/conselheiro-do-dominio.md, use: "quando convocar este especialista" }
+
+# Papel que o projeto precisa e nenhum agente cobre: declare a lacuna em vez de improvisar.
+missing:
+  - { role: exemplo, note: "sem especialista; o executor escreve e o supervisor revisa" }

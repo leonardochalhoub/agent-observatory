@@ -2,9 +2,13 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.3 — Revisão dos Mestres
+
+Versão atual. O kit público da Factory passa a trazer a Factory 2.10.0 e o Converge completo.
+
 ## 0.7.2 — Revisão dos Mestres
 
-Versão atual. A `main` passa a ter as três fotos da aba Tokenomics e o kit público da Factory recebe duas lições.
+A `main` passa a ter as três fotos da aba Tokenomics e o kit público da Factory recebe duas lições.
 
 - Fotos `ceu`, `via` e `esteira` (CC0, Wikimedia Commons), com o crédito em `config/tokenomics.json`.
 - A tabela de commits abaixo já tinha um 0.7.2 (`4416dcbf9`), de uma numeração anterior; a versão atual é esta.

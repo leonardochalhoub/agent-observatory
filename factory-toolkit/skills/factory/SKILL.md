@@ -58,3 +58,5 @@ A demo cria a spec, emite o handoff, executa os evals e faz aceite independente 
 `"$CVG" --version` foi verificado com o CVG 0.2.0 bundled e Task-Spec 3.8.0 bundled. Esse comando de versão é autônomo; os demais comandos CVG requerem a instalação completa do Converge público, com suas skills e scripts, não incluídos neste recorte. Não use `cvg eval` offline. Para a primeira tarefa sem dependências privadas, use o fluxo demo acima. Em instalação sem shellcheck, instale a dependência documentada antes de usar gates que a exigem; não injete caminhos de uma Factory privada.
 
 Consulte as regras sobre assinatura, execução, prova e retomada no [índice público das lições](../factory-licoes/licoes/README.md), em especial as lições sobre assinatura e contrato, teste repetido, aceite e resultado antes de retomar.
+
+O fluxo completo do supervisor, como a Factory o usa, está em [`references/fluxo-completo.md`](references/fluxo-completo.md).

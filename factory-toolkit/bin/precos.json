@@ -1,0 +1,22 @@
+{
+  "_fonte": "https://platform.claude.com/docs/en/about-claude/pricing, conferido em 2026-12-25",
+  "_unidade": "USD por milhão de tokens. Faixa: 'ate' é o limite de tokens de entrada da resposta (entrada + escrita de cache + leitura de cache); 'ate' null vale para o resto",
+  "modelos": {
+    "claude-haiku-5-5": {
+      "faixas": [
+        {"ate": 100000, "entrada": 0.10, "escrita_5m": 0.125, "escrita_1h": 0.20, "leitura": 0.01, "saida": 0.50},
+        {"ate": null, "entrada": 0.50, "escrita_5m": 0.625, "escrita_1h": 1.00, "leitura": 0.05, "saida": 2.50}
+      ]
+    },
+    "claude-sonnet-5-6": {
+      "faixas": [
+        {"ate": null, "entrada": 2, "escrita_5m": 2.50, "escrita_1h": 4, "leitura": 0.10, "saida": 10}
+      ]
+    },
+    "claude-opus-5-6": {
+      "faixas": [
+        {"ate": null, "entrada": 4, "escrita_5m": 5, "escrita_1h": 8, "leitura": 0.20, "saida": 20}
+      ]
+    }
+  }
+}

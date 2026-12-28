@@ -1,0 +1,464 @@
+{
+  "versao": 1,
+  "tipos": [
+    {
+      "id": "spec",
+      "nivel": "etapa",
+      "nome": {"pt": "Spec da tarefa", "es": "Spec de la tarea", "en": "Task spec"},
+      "descricao": {
+        "pt": "Escreve o contrato com o pedido do dono, as bordas e os critérios antes de qualquer código.",
+        "es": "Escribe el contrato con el pedido del dueño, los bordes y los criterios antes de cualquier código.",
+        "en": "Writes the contract with the owner's request, the edge cases and the criteria before any code."
+      },
+      "reconhecer": {
+        "texto": {"pt": "o task-architect escreve o spec", "es": "task-architect escribe el spec", "en": "task-architect writes the spec"},
+        "papel": [],
+        "especialistas": ["task-architect"],
+        "caminhos": []
+      },
+      "papel": "supervisor",
+      "especialista": "task-architect",
+      "modelo": "claude-sonnet-5-6",
+      "esforco": "low",
+      "pontos": 1,
+      "risco": "nenhum",
+      "testes": {"unidade": "n/a", "tela": "n/a"},
+      "licoes": ["003-antes-de-assinar-o-spec", "004-antes-do-loop-e-do-aceite-preflight-nao"],
+      "skills": ["skills/task-spec"],
+      "exemplos": ["Spec de uma tela com dois critérios"],
+      "mudou_em": "2026-12-25"
+    },
+    {
+      "id": "licao-e-skill",
+      "nivel": "etapa",
+      "nome": {"pt": "Lição e skill", "es": "Lección y skill", "en": "Lesson and skill"},
+      "descricao": {
+        "pt": "Grava a lição da falha ou do acerto e atualiza a skill que vai usá-la na próxima tarefa.",
+        "es": "Registra la lección del fallo o del acierto y actualiza la skill que la usará en la próxima tarea.",
+        "en": "Records the lesson from a failure or a success and updates the skill that will use it next time."
+      },
+      "reconhecer": {
+        "texto": {"pt": "a folha mexe em skill ou em lição", "es": "la hoja toca skill o lección", "en": "the step touches a skill or a lesson"},
+        "papel": [],
+        "especialistas": [],
+        "caminhos": ["^skills/", "licoes/", "^factory/LESSONS\\.md$"]
+      },
+      "papel": "supervisor",
+      "especialista": "agentspec:python:code-documenter",
+      "modelo": "claude-haiku-5-5",
+      "esforco": "medium",
+      "pontos": 1,
+      "risco": "baixo",
+      "testes": {"unidade": "n/a", "tela": "n/a"},
+      "licoes": ["021-prova-por-registro-nao-por-comando-agent"],
+      "skills": ["skills/fabrica-licoes"],
+      "exemplos": ["Lição de uma reprovação de teste de fixture"],
+      "mudou_em": "2026-12-25"
+    },
+    {
+      "id": "conserto",
+      "nivel": "etapa",
+      "nome": {"pt": "Conserto", "es": "Arreglo", "en": "Fix"},
+      "descricao": {
+        "pt": "Corrige um script ou uma ferramenta depois de uma falha, sem abrir o escopo.",
+        "es": "Corrige un script o una herramienta después de un fallo, sin ampliar el alcance.",
+        "en": "Fixes a script or a tool after a failure, without widening the scope."
+      },
+      "reconhecer": {
+        "texto": {"pt": "o shell-script-specialist corrige o script", "es": "shell-script-specialist corrige el script", "en": "shell-script-specialist fixes the script"},
+        "papel": [],
+        "especialistas": ["agentspec:dev:shell-script-specialist"],
+        "caminhos": []
+      },
+      "papel": "worker",
+      "especialista": "agentspec:dev:shell-script-specialist",
+      "modelo": "claude-haiku-5-5",
+      "esforco": "medium",
+      "pontos": 1,
+      "risco": "baixo",
+      "testes": {"unidade": "bin/test_folha.py", "tela": "n/a"},
+      "licoes": ["005-ao-receber-uma-reprovacao", "012-processo-em-segundo-plano-worker-parado"],
+      "skills": ["skills/fabrica"],
+      "exemplos": ["Conserto de um gate que falhava com arquivo ausente"],
+      "mudou_em": "2026-12-25"
+    },
+    {
+      "id": "conferencia",
+      "nivel": "etapa",
+      "nome": {"pt": "Conferência", "es": "Revisión", "en": "Review"},
+      "descricao": {
+        "pt": "Revisa o código entregue contra o contrato e devolve o veredito com os achados.",
+        "es": "Revisa el código entregado contra el contrato y devuelve el veredicto con los hallazgos.",
+        "en": "Reviews the delivered code against the contract and returns the verdict with the findings."
+      },
+      "reconhecer": {
+        "texto": {"pt": "o code-reviewer é o worker da etapa", "es": "code-reviewer es el worker de la hoja", "en": "code-reviewer is the step's worker"},
+        "papel": [],
+        "especialistas": ["agentspec:python:code-reviewer"],
+        "caminhos": []
+      },
+      "papel": "juiz",
+      "especialista": "agentspec:python:code-reviewer",
+      "modelo": "claude-haiku-5-5",
+      "esforco": "medium",
+      "pontos": 1,
+      "risco": "nenhum",
+      "testes": {"unidade": "n/a", "tela": "n/a"},
+      "licoes": ["005-ao-receber-uma-reprovacao"],
+      "skills": ["skills/fabrica"],
+      "exemplos": ["Revisão de um módulo de leitura antes do aceite"],
+      "mudou_em": "2026-12-25"
+    },
+    {
+      "id": "amostra-e-desenho",
+      "nivel": "etapa",
+      "nome": {"pt": "Amostra e desenho", "es": "Muestra y diseño", "en": "Sample and design"},
+      "descricao": {
+        "pt": "Faz a amostra visual ou a foto do README para o dono aprovar antes do código final.",
+        "es": "Hace la muestra visual o la foto del README para que el dueño apruebe antes del código final.",
+        "en": "Makes the visual sample or the README picture for the owner to approve before the final code."
+      },
+      "reconhecer": {
+        "texto": {"pt": "a folha entrega imagem em docs/img", "es": "la hoja entrega imagen en docs/img", "en": "the step delivers an image in docs/img"},
+        "papel": [],
+        "especialistas": [],
+        "caminhos": ["^docs/img/", "\\.(png|jpe?g|webp)$"]
+      },
+      "papel": "worker",
+      "especialista": "agentspec:architect:genai-architect",
+      "modelo": "claude-haiku-5-5",
+      "esforco": "medium",
+      "pontos": 1,
+      "risco": "nenhum",
+      "testes": {"unidade": "n/a", "tela": "n/a"},
+      "licoes": ["036-html-para-gente-ver-captura-antes-de-ass"],
+      "skills": ["skills/fabrica"],
+      "exemplos": ["Amostra de um cartão com dados inventados"],
+      "mudou_em": "2026-12-25"
+    },
+    {
+      "id": "codigo-de-tela",
+      "nivel": "etapa",
+      "nome": {"pt": "Código de tela", "es": "Código de pantalla", "en": "Screen code"},
+      "descricao": {
+        "pt": "Escreve componentes, páginas e estilos que o dono vê no navegador.",
+        "es": "Escribe componentes, páginas y estilos que el dueño ve en el navegador.",
+        "en": "Writes components, pages and styles that the owner sees in the browser."
+      },
+      "reconhecer": {
+        "texto": {"pt": "a folha toca componente, página ou estilo", "es": "la hoja toca componente, página o estilo", "en": "the step touches a component, page or style"},
+        "papel": [],
+        "especialistas": [],
+        "caminhos": ["^(?!src/app/api/).*\\.(tsx|css|svg)$", "^src/components/", "^src/app/(?!api/)"]
+      },
+      "papel": "worker",
+      "especialista": "agentspec:python:python-developer",
+      "modelo": "claude-haiku-5-5",
+      "esforco": "medium",
+      "pontos": 2,
+      "risco": "baixo",
+      "testes": {"unidade": "tests/unit/static.spec.ts", "tela": "tests/e2e/casca.spec.ts"},
+      "licoes": ["014-escopo-grande-fatiar-nao-cortar-dono-202"],
+      "skills": ["skills/fabrica"],
+      "exemplos": ["Cartão com estado vazio e erro"],
+      "mudou_em": "2026-12-25"
+    },
+    {
+      "id": "codigo-de-servidor-e-dados",
+      "nivel": "etapa",
+      "nome": {"pt": "Código de servidor e dados", "es": "Código de servidor y datos", "en": "Server and data code"},
+      "descricao": {
+        "pt": "Escreve a leitura, a conta e a rota que servem os números e as listas para a tela.",
+        "es": "Escribe la lectura, la cuenta y la ruta que sirven los números y las listas a la pantalla.",
+        "en": "Writes the reading, the calculation and the route that serve the numbers and lists to the screen."
+      },
+      "reconhecer": {
+        "texto": {"pt": "a folha toca servidor, biblioteca ou SQL", "es": "la hoja toca servidor, biblioteca o SQL", "en": "the step touches server, library or SQL"},
+        "papel": [],
+        "especialistas": [],
+        "caminhos": ["^src/server/", "^src/app/api/", "^src/lib/", "\\.sql$", "^scripts/"]
+      },
+      "papel": "worker",
+      "especialista": "agentspec:python:python-developer",
+      "modelo": "claude-haiku-5-5",
+      "esforco": "medium",
+      "pontos": 2,
+      "risco": "baixo",
+      "testes": {"unidade": "tests/unit/metrics.spec.ts", "tela": "n/a"},
+      "licoes": ["035-caminho-exato-nunca-curinga-pedido-mudad"],
+      "skills": ["skills/task-spec"],
+      "exemplos": ["Conta de totais por tipo com dados inventados"],
+      "mudou_em": "2026-12-25"
+    },
+    {
+      "id": "rodada-testes-tela",
+      "nivel": "etapa",
+      "nome": {"pt": "Rodada de testes de tela", "es": "Ronda de pruebas de pantalla", "en": "Screen test round"},
+      "descricao": {
+        "pt": "Escreve ou roda os testes de navegador contra o servidor compilado, com a tela de verdade.",
+        "es": "Escribe o ejecuta las pruebas de navegador contra el servidor compilado, con la pantalla real.",
+        "en": "Writes or runs the browser tests against the built server, with the real screen."
+      },
+      "reconhecer": {
+        "texto": {"pt": "a folha toca testes de navegador", "es": "la hoja toca pruebas de navegador", "en": "the step touches browser tests"},
+        "papel": [],
+        "especialistas": [],
+        "caminhos": ["^tests/e2e/", "^e2e/", "\\.e2e\\.ts$"]
+      },
+      "papel": "worker",
+      "especialista": "agentspec:python:python-developer",
+      "modelo": "claude-haiku-5-5",
+      "esforco": "medium",
+      "pontos": 2,
+      "risco": "baixo",
+      "testes": {"unidade": "n/a", "tela": "tests/e2e/app.ts"},
+      "licoes": ["018-trecho-de-i-o-inteiro-antes-da-1a-rodada"],
+      "skills": ["skills/task-spec"],
+      "exemplos": ["Teste de foco por teclado num cartão"],
+      "mudou_em": "2026-12-25"
+    },
+    {
+      "id": "rodada-testes-unidade",
+      "nivel": "etapa",
+      "nome": {"pt": "Rodada de testes de unidade", "es": "Ronda de pruebas unitarias", "en": "Unit test round"},
+      "descricao": {
+        "pt": "Escreve ou roda os testes sem servidor e sem tela, que pegam a regra antes da tela.",
+        "es": "Escribe o ejecuta las pruebas sin servidor y sin pantalla, que atrapan la regla antes de la pantalla.",
+        "en": "Writes or runs the tests without server and without screen, which catch the rule before the screen."
+      },
+      "reconhecer": {
+        "texto": {"pt": "a folha toca testes unitários ou de integração", "es": "la hoja toca pruebas unitarias o de integración", "en": "the step touches unit or integration tests"},
+        "papel": [],
+        "especialistas": [],
+        "caminhos": ["^tests/unit/", "^tests/integration/", "^bin/test_[^/]+\\.py$"]
+      },
+      "papel": "worker",
+      "especialista": "agentspec:python:python-developer",
+      "modelo": "claude-haiku-5-5",
+      "esforco": "medium",
+      "pontos": 1,
+      "risco": "baixo",
+      "testes": {"unidade": "tests/unit/helpers.ts", "tela": "n/a"},
+      "licoes": ["029-datasets-dourados-quando-a-regra-muda-ag"],
+      "skills": ["skills/task-spec"],
+      "exemplos": ["Teste de uma regra de classificação com dados inventados"],
+      "mudou_em": "2026-12-25"
+    },
+    {
+      "id": "contrato-e-testes",
+      "nivel": "etapa",
+      "nome": {"pt": "Contrato e testes", "es": "Contrato y pruebas", "en": "Contract and tests"},
+      "descricao": {
+        "pt": "Escreve o contrato e os arquivos de conferência antes do código, para o laço ter o que provar.",
+        "es": "Escribe el contrato y los archivos de verificación antes del código, para que el bucle tenga qué probar.",
+        "en": "Writes the contract and the check files before the code, so the loop has something to prove."
+      },
+      "reconhecer": {
+        "texto": {"pt": "a folha toca contrato ou fixture", "es": "la hoja toca contrato o fixture", "en": "the step touches a contract or a fixture"},
+        "papel": [],
+        "especialistas": [],
+        "caminhos": ["^cvg/", "^tasks/", "^tests/fixtures/"]
+      },
+      "papel": "worker",
+      "especialista": "agentspec:python:python-developer",
+      "modelo": "claude-haiku-5-5",
+      "esforco": "medium",
+      "pontos": 1,
+      "risco": "nenhum",
+      "testes": {"unidade": "bin/test_spec.py", "tela": "n/a"},
+      "licoes": ["034-spec-commitado-antes-do-bind-contrato-so"],
+      "skills": ["skills/task-spec"],
+      "exemplos": ["Contrato de uma leitura nova com fixture inventada"],
+      "mudou_em": "2026-12-25"
+    },
+    {
+      "id": "traducao",
+      "nivel": "etapa",
+      "nome": {"pt": "Tradução", "es": "Traducción", "en": "Translation"},
+      "descricao": {
+        "pt": "Acrescenta ou corrige os textos nos três idiomas das tabelas de tradução.",
+        "es": "Añade o corrige los textos en los tres idiomas de las tablas de traducción.",
+        "en": "Adds or fixes the texts in the three languages of the translation tables."
+      },
+      "reconhecer": {
+        "texto": {"pt": "a folha mexe nas tabelas de i18n", "es": "la hoja toca las tablas de i18n", "en": "the step touches the i18n tables"},
+        "papel": [],
+        "especialistas": [],
+        "caminhos": ["^src/i18n/", "^i18n/", "^locales/"]
+      },
+      "papel": "worker",
+      "especialista": "agentspec:python:python-developer",
+      "modelo": "claude-haiku-5-5",
+      "esforco": "medium",
+      "pontos": 1,
+      "risco": "nenhum",
+      "testes": {"unidade": "tests/unit/idioma.spec.ts", "tela": "n/a"},
+      "licoes": ["022-texto-livre-nao-se-limpa-com-regras-agen"],
+      "skills": ["skills/fabrica"],
+      "exemplos": ["Tradução de um rótulo de botão nos três idiomas"],
+      "mudou_em": "2026-12-25"
+    },
+    {
+      "id": "entrega",
+      "nivel": "etapa",
+      "nome": {"pt": "Entrega", "es": "Entrega", "en": "Delivery"},
+      "descricao": {
+        "pt": "Prepara o pull request, a versão e a prévia para o dono ver o resultado.",
+        "es": "Prepara el pull request, la versión y la vista previa para que el dueño vea el resultado.",
+        "en": "Prepares the pull request, the version and the preview so the owner can see the result."
+      },
+      "reconhecer": {
+        "texto": {"pt": "a folha mexe em versão, changelog ou README", "es": "la hoja toca versión, changelog o README", "en": "the step touches version, changelog or README"},
+        "papel": [],
+        "especialistas": [],
+        "caminhos": ["^VERSION$", "^CHANGELOG", "^README", "^\\.github/"]
+      },
+      "papel": "supervisor",
+      "especialista": "agentspec:architect:genai-architect",
+      "modelo": "claude-sonnet-5-6",
+      "esforco": "low",
+      "pontos": 1,
+      "risco": "baixo",
+      "testes": {"unidade": "bin/test_entrega.py", "tela": "n/a"},
+      "licoes": ["004-antes-do-loop-e-do-aceite-preflight-nao"],
+      "skills": ["skills/fabrica"],
+      "exemplos": ["Versão nova com changelog e README em três idiomas"],
+      "mudou_em": "2026-12-25"
+    },
+    {
+      "id": "tela",
+      "nivel": "tarefa",
+      "nome": {"pt": "Tela", "es": "Pantalla", "en": "Screen"},
+      "descricao": {
+        "pt": "Tarefa que muda o que se vê no navegador: página, componente ou estilo.",
+        "es": "Tarea que cambia lo que se ve en el navegador: página, componente o estilo.",
+        "en": "Task that changes what is seen in the browser: page, component or style."
+      },
+      "reconhecer": {
+        "texto": {"pt": "arquivos de tela", "es": "archivos de pantalla", "en": "screen files"},
+        "papel": [],
+        "especialistas": [],
+        "caminhos": ["^(?!src/app/api/).*\\.(tsx|css|svg)$", "^src/components/", "^src/app/(?!api/)"]
+      },
+      "papel": "worker",
+      "especialista": "agentspec:python:python-developer",
+      "modelo": "claude-haiku-5-5",
+      "esforco": "medium",
+      "pontos": 2,
+      "risco": "baixo",
+      "testes": {"unidade": "tests/unit/static.spec.ts", "tela": "tests/e2e/casca.spec.ts"},
+      "licoes": ["014-escopo-grande-fatiar-nao-cortar-dono-202"],
+      "skills": ["skills/fabrica"],
+      "exemplos": ["Nova coluna numa tabela"],
+      "mudou_em": "2026-12-25"
+    },
+    {
+      "id": "banco",
+      "nivel": "tarefa",
+      "nome": {"pt": "Banco", "es": "Base de datos", "en": "Database"},
+      "descricao": {
+        "pt": "Tarefa que muda o esquema ou os dados do banco; pede ok do dono antes da entrega.",
+        "es": "Tarea que cambia el esquema o los datos de la base; pide el ok del dueño antes de la entrega.",
+        "en": "Task that changes the database schema or data; needs the owner's ok before delivery."
+      },
+      "reconhecer": {
+        "texto": {"pt": "arquivos de banco", "es": "archivos de base de datos", "en": "database files"},
+        "papel": [],
+        "especialistas": [],
+        "caminhos": ["\\.sql$", "^supabase/"]
+      },
+      "papel": "worker",
+      "especialista": "agentspec:data-engineering:sql-optimizer",
+      "modelo": "claude-sonnet-5-6",
+      "esforco": "high",
+      "pontos": 3,
+      "risco": "alto",
+      "testes": {"unidade": "tests/unit/migracao.spec.ts", "tela": "n/a"},
+      "licoes": ["008-gate-que-protege-processo-gate-recibo-se"],
+      "skills": ["skills/fabrica"],
+      "exemplos": ["Nova coluna com migração reversível"],
+      "mudou_em": "2026-12-25"
+    },
+    {
+      "id": "ferramenta",
+      "nivel": "tarefa",
+      "nome": {"pt": "Ferramenta", "es": "Herramienta", "en": "Tool"},
+      "descricao": {
+        "pt": "Tarefa que muda um script ou uma ferramenta de bin/ ou scripts/ da Factory.",
+        "es": "Tarea que cambia un script o una herramienta de bin/ o scripts/ de la Factory.",
+        "en": "Task that changes a script or a tool in the Factory's bin/ or scripts/."
+      },
+      "reconhecer": {
+        "texto": {"pt": "scripts e ferramentas", "es": "scripts y herramientas", "en": "scripts and tools"},
+        "papel": [],
+        "especialistas": [],
+        "caminhos": ["^bin/", "^scripts/", "\\.sh$"]
+      },
+      "papel": "worker",
+      "especialista": "agentspec:dev:shell-script-specialist",
+      "modelo": "claude-haiku-5-5",
+      "esforco": "medium",
+      "pontos": 1,
+      "risco": "baixo",
+      "testes": {"unidade": "bin/test_folha.py", "tela": "n/a"},
+      "licoes": ["012-processo-em-segundo-plano-worker-parado"],
+      "skills": ["skills/fabrica"],
+      "exemplos": ["Gate novo para o aceite"],
+      "mudou_em": "2026-12-25"
+    },
+    {
+      "id": "texto",
+      "nivel": "tarefa",
+      "nome": {"pt": "Texto", "es": "Texto", "en": "Text"},
+      "descricao": {
+        "pt": "Tarefa que muda documentação, configuração ou textos sem mexer em código.",
+        "es": "Tarea que cambia documentación, configuración o textos sin tocar código.",
+        "en": "Task that changes documentation, configuration or texts without touching code."
+      },
+      "reconhecer": {
+        "texto": {"pt": "documentos e configuração", "es": "documentos y configuración", "en": "documents and configuration"},
+        "papel": [],
+        "especialistas": [],
+        "caminhos": ["\\.(md|yaml|json)$", "^docs/"]
+      },
+      "papel": "worker",
+      "especialista": "agentspec:python:code-documenter",
+      "modelo": "claude-haiku-5-5",
+      "esforco": "low",
+      "pontos": 1,
+      "risco": "nenhum",
+      "testes": {"unidade": "tests/unit/docs.spec.ts", "tela": "n/a"},
+      "licoes": ["022-texto-livre-nao-se-limpa-com-regras-agen"],
+      "skills": ["skills/fabrica"],
+      "exemplos": ["Revisão de um README em três idiomas"],
+      "mudou_em": "2026-12-25"
+    },
+    {
+      "id": "servidor-e-dados",
+      "nivel": "tarefa",
+      "nome": {"pt": "Servidor e dados", "es": "Servidor y datos", "en": "Server and data"},
+      "descricao": {
+        "pt": "Tarefa que muda a leitura, a conta ou a rota no servidor; tipo de fallback quando nenhum outro casa.",
+        "es": "Tarea que cambia la lectura, la cuenta o la ruta en el servidor; tipo de respaldo cuando ningún otro casa.",
+        "en": "Task that changes reading, calculation or route on the server; fallback type when no other matches."
+      },
+      "reconhecer": {
+        "texto": {"pt": "código de servidor ou biblioteca", "es": "código de servidor o biblioteca", "en": "server or library code"},
+        "papel": [],
+        "especialistas": [],
+        "caminhos": ["\\.(ts|js|mjs)$", "^src/server/", "^src/lib/"]
+      },
+      "papel": "worker",
+      "especialista": "agentspec:python:python-developer",
+      "modelo": "claude-haiku-5-5",
+      "esforco": "medium",
+      "pontos": 2,
+      "risco": "baixo",
+      "testes": {"unidade": "tests/unit/metrics.spec.ts", "tela": "n/a"},
+      "licoes": ["035-caminho-exato-nunca-curinga-pedido-mudad"],
+      "skills": ["skills/task-spec"],
+      "exemplos": ["Conta nova de custo por tipo"],
+      "mudou_em": "2026-12-25"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+#!/usr/bin/env python3
+"""npm do registrador: roda o npm de verdade e anota o que passou (ver anota.py)."""
+import sys
+
+from anota import rodar
+
+sys.exit(rodar("npm", sys.argv[1:]))
