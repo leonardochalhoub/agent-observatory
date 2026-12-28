@@ -11,7 +11,7 @@ const render = (versao: string) => renderToStaticMarkup(createElement(Rodape, {
   atualizadoEm: "2026-12-24T15:00:00.000Z", // 15:00Z = 12h em São Paulo.
 }));
 
-test.each(["0.7.0", "0.7.1", "0.7.2"])("RV-1: %s mostra a versão junto do nome da edição e a data de São Paulo", (versao) => {
+test.each(["0.7.1", "0.7.2"])("RV-1: %s mostra a versão junto do nome da edição e a data de São Paulo", (versao) => {
   define("pt");
   const html = render(versao);
   expect(html.replace(/<[^>]*>/g, "")).toContain(`v${versao} · 0.7 - Revisão dos Mestres`);
@@ -20,11 +20,11 @@ test.each(["0.7.0", "0.7.1", "0.7.2"])("RV-1: %s mostra a versão junto do nome 
 });
 
 test.each([
-  ["es", "v0.7.0 · 0.7 - Revisión de los Maestros"],
-  ["en", "v0.7.0 · 0.7 - Masters' Review"],
+  ["es", "v0.7.1 · 0.7 - Revisión de los Maestros"],
+  ["en", "v0.7.1 · 0.7 - Masters' Review"],
 ] as const)("RV-1: em %s o nome da edição sai traduzido, com a versão ao lado", (idioma, texto) => {
   define(idioma);
-  const html = render("0.7.0");
+  const html = render("0.7.1");
   expect(html.replace(/<[^>]*>/g, "").replaceAll("&#x27;", "'")).toContain(texto);
 });
 

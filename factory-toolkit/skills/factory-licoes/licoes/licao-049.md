@@ -1,0 +1,12 @@
+# Lição didática 049
+- O aceite roda no branch que está em checkout: depois do loop, `git checkout task/<slug>` antes de `folha.py aceite`. No branch do supervisor (`spec/<slug>`) o checkout limpo não tem o código e o eval falha em ~1 min (`EVAL_FAILED` com erro de build, sem relação com a folha).
+- `cvg bind` e `cvg tasks gate --stamp` rodam o eval na base e passam de 2 min: rode em segundo plano (`folha.py fundo bind-<slug> -- ...` ou `nohup`), nunca em `timeout 115`; o timeout mata o bind sem gravar `cvg/execution` e o loop sai com `TASK_LOOP=ERROR`. Não use `pkill -f` para parar um gate: o padrão casa com o próprio shell; mate pelo PID.
+- O preflight confere cada `[pedido: "..."]` como trecho literal do `## Pedido do dono` (aspas internas contam): escreva o pedido sem aspas ao redor de "Mostrar mais N" e cite sem aspas. Mudar o spec depois do `gate --stamp` obriga a assinar de novo (e o gate leva minutos).
+- Validation Card com `verifies: [B-N]` de um B inexistente (spec copiado de outro com mais comportamentos) bloqueia o `gate --stamp`: ajuste os `verifies` ao copiar o spec.
+- Trocar lista por grupos recolhidos e por "Mostrar mais" tira linhas do DOM: todo e2e que conta ou lê passos precisa de um helper (`abrirGrupos`, `mostrarTudo` em `tests/e2e/grupos.ts`) que espera a primeira linha e clica até não sobrar botão; o helper tolera telas sem Passos (o E-PROV passa por todas). Contagem solta ("N passos", "mostrando X de Y", "Mostrar mais N") cai na varredura de números do E-PROV: esconda esses nós no teste, não ponha `Num` sem fonte.
+- Espaço no começo da célula de nome (`{" "}` fora do condicional) quebra os seletores `/^modelo.../` dos e2e: só a linha de grupo leva o espaço.
+- Botão novo herda a regra global de `button` (fundo `--color-subtle`, borda de contraste): `contexto de exemplo` CT-1 reprova qualquer sobrescrita de fundo ou borda.
+- A 390, a barra de controles com texto extra e a tabela em grade (`tr` como grid de 6 colunas, `align-items: start`) mantêm 44 a 56 px por passo; `align-items: center` desalinha a linha 2 quando só a Duração tem trilho.
+- Critério "grupos recolhidos ≤ 700 px na 77" só vale com a raiz fora do grupo se houver poucos passos diretos; na 77 a raiz tem 43 passos diretos, então a medida da fixture (4 grupos e 5 passos diretos) é que vale no teste.
+- **Estimativa:** considere separadamente loop, liquidação, aceite e conferência da área. `folha.py fim --liquidacao <min>` registra a liquidação e contribui para o piso da estimativa enquanto não há histórico suficiente.
+

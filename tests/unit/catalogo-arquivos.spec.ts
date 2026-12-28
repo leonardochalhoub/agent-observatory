@@ -1,4 +1,4 @@
-// Tarefa 352: cada campo dos 8 arquivos json e jsonl que o painel grava tem um texto no catálogo.
+// Cada campo dos arquivos que o painel grava tem um texto no catálogo.
 // Os arquivos são gravados pelas funções do painel, em pasta temporária, com dados inventados ("Loja Aurora").
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -105,10 +105,11 @@ const DERIVADOS: Record<string, Record<string, string>> = {
   "reconcile.json": { linha: "ok diffs external checked checked[].diff" },
   "horas.json": { linha: "versao horas data" },
   "planos/<impressao>.jsonl": { linha: "id em origem" },
+  "factory-toolkit/": {},
 };
 
 describe("catálogo dos arquivos", () => {
-  test("CA-1 são os 9 arquivos, todos com texto em cada campo; o derivado diz de onde vem e para onde vai", () => {
+  test("CA-1 são os 10 arquivos e diretórios, todos com texto em cada campo; o derivado diz de onde vem e para onde vai", () => {
     expect(Object.keys(arquivos).sort()).toEqual(Object.keys(DERIVADOS).sort());
     for (const [nome, { porque, tipos }] of Object.entries(arquivos)) {
       textoBom(porque, nome);

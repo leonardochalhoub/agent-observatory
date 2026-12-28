@@ -968,5 +968,9 @@ export const CATALOGO = {
         },
       },
     },
+    "factory-toolkit/": {
+      porque: "Cópia auditável de uma tag da Factory. O roteiro scripts/factory-toolkit.mjs prepara a pasta a partir da tag e de um manifesto; verify confere a cópia. A fonte é lida com Git, sem executar conteúdo da fonte.",
+      tipos: {},
+    },
   },
 } satisfies Catalogo;

@@ -8,6 +8,7 @@ import { REPO, walk } from "./helpers";
 
 /** arquivo → chamadas que criam ou escrevem conteúdo */
 const ESCRITORES: Record<string, number> = {
+  "scripts/factory-toolkit.mjs": 1, // grava factory-toolkit/ e registra a cópia no Git
   "scripts/horas.ts": 2, // docs/horas.json e os README
   "scripts/reconcile.ts": 2, // reconcile.json e a cópia temporária do banco do Codex
   "src/server/agile/pessoas.ts": 1, // pessoas.json
