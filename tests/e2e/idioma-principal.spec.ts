@@ -45,7 +45,7 @@ test("IP-2: cada indicador, aviso e período nos dois idiomas, com os números e
   const app = await start();
   const ESPERADO = {
     en: {
-      nomes: [/^API equivalent.*week$/, /^Tasks completed.*week$/, /^Agents.*week$/, /^Accepted on 1st try.*week$/],
+      nomes: ["API equivalent", "Tasks completed", "Agents", "Accepted on 1st try"],
       faixa: /^Agent time · no data$/,
       valores: [["≈ US$ 12,873.88", "▲ 12% vs. the previous week"], ["31", "▲ 11% vs. the previous week"], ["1,491", "▲ 66% vs. the previous week"], ["81%", "151 of 187 steps · ▲ 32 points"]],
       periodos: ["24 h", "Today", "Yesterday", "Week", "Month", "6 months", "12 months", "All time", "Custom"],
@@ -55,7 +55,7 @@ test("IP-2: cada indicador, aviso e período nos dois idiomas, com os números e
       avisos: ["⚠ No data from Orca since 12/22 18:35","⚠ 2 files were not read", "⚠ 1,640 calls with cost not calculated"],
     },
     es: {
-      nomes: [/^Equivalente en API.*semana$/, /^Tareas completadas.*semana$/, /^Agentes.*semana$/, /^Aceptadas a la primera.*semana$/],
+      nomes: ["Equivalente en API", "Tareas completadas", "Agentes", "Aceptadas a la primera"],
       faixa: /^Tiempo de los agentes · sin datos$/,
       valores: [["≈ US$ 12.873,88", "▲ 12% vs. la semana anterior"], ["31", "▲ 11% vs. la semana anterior"], ["1.491", "▲ 66% vs. la semana anterior"], ["81%", "151 de 187 etapas · ▲ 32 puntos"]],
       periodos: ["24 h", "Hoy", "Ayer", "Semana", "Mes", "6 meses", "12 meses", "Todo", "Personalizado"],
@@ -75,6 +75,13 @@ test("IP-2: cada indicador, aviso e período nos dois idiomas, com os números e
     expect(await Promise.all(ids.map(async (id) => [await numero(page, id).textContent(), await linha(page, id).textContent()])), i).toEqual(e.valores);
     await expect(page.getByRole("group", { name: e.grupo, exact: true }).getByRole("button"), i).toHaveText([...e.periodos]);
     await expect(page.getByTestId("dashboard-periodo"), i).toHaveText(e.periodo);
+    const [recorte] = e.periodo.split(" · ");
+    for (const id of ids) {
+      const indicador = page.getByTestId(`indicador-${id}`);
+      await indicador.locator(".indicador-info").click();
+      await expect(indicador.getByRole("region").locator("dt").filter({ hasText: e.grupo }).locator("+ dd"), i).toHaveText(recorte);
+      await page.keyboard.press("Escape");
+    }
     // três avisos: o cartão do canto diz quantos são; a lista abre com Ver detalhes
     await expect(page.getByTestId("aviso-canto"), i).toContainText(i === "en" ? "3 panel notices" : "3 avisos del panel");
     await page.getByTestId("aviso-canto").getByRole("button", { name: e.ver }).click();
