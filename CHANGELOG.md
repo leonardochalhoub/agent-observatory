@@ -2,9 +2,13 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.12 — Revisão dos Mestres
+
+Versão atual. kit recopiado da Factory 2.11.1: travas novas de supervisor e de bot, escada de modelos atualizada
+
 ## 0.7.11 — Revisão dos Mestres
 
-Versão atual. instalador do kit liga os dois ganchos de trava, avisa o que falta e traz um exemplo de factories.yaml
+instalador do kit liga os dois ganchos de trava, avisa o que falta e traz um exemplo de factories.yaml
 
 ## 0.7.10 — Revisão dos Mestres
 

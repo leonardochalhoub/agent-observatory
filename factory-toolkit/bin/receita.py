@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """F66 parte 4: a receita de cada grupo `tipo-tamanho` (modelo, esforço e prazo com que o laço começa).
 
-Ponto de partida: o anexo D (Haiku 5.5 high para nove grupos). Receita nova (`em-teste` no registro)
+Ponto de partida: o anexo D (Haiku 5.5 max para nove grupos). Receita nova (`em-teste` no registro)
 só entra pelo sorteio: o último dígito hexadecimal do sha1 do id, par = `nova`, ímpar = `atual`
 (fixado aqui: a spec não diz qual paridade é a nova). Só fica se a prova a mostrar mais rápida
 (Mann-Whitney unilateral a 10%, aproximação normal com correção de empates) e sem mais recusas.
@@ -21,10 +21,10 @@ from pathlib import Path
 import grupo
 from licao_do_especialista import anota, fatos_do_registro
 
-# R-22 (dono, 24/12 20h35): workers começam no mínimo em Haiku 5.5 high; Sonnet 5.6 low só depois de Haiku 5.5 max.
+# dono, 28/12: workers começam em Haiku 5.5 max (high e xhigh seguem válidos); Sonnet 5.6 entra em low e vai só até high, sem xhigh nem max.
 ESCADA = (("haiku-5.5", "high"), ("haiku-5.5", "xhigh"), ("haiku-5.5", "max"), ("sonnet-5.6", "low"), ("sonnet-5.6", "medium"),
-          ("sonnet-5.6", "high"), ("sonnet-5.6", "xhigh"), ("sonnet-5.6", "max"))
-ANEXO_D = {g: ("haiku-5.5", "high") for g in ("tela-S", "dado-S", "ferramenta-S", "banco-S", "tela-XS", "dado-XS", "ferramenta-XS", "texto-S", "banco-XS")}
+          ("sonnet-5.6", "high"))
+ANEXO_D = {g: ("haiku-5.5", "max") for g in ("tela-S", "dado-S", "ferramenta-S", "banco-S", "tela-XS", "dado-XS", "ferramenta-XS", "texto-S", "banco-XS")}
 PARTIDA = "v1"
 ALFA = 0.10
 CASOS_PRAZO = 8  # a partir daqui o prazo é a mediana do grupo (a spec não diz; ver Open Questions)

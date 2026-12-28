@@ -423,7 +423,7 @@ La factory sigue este flujo:
 
 _Basado en el material de Luan Moreno._
 
-**<!-- horas -->1.113,12<!-- /horas --> horas** de trabajo de los agentes, hasta la versión <!-- versao -->0.7.11<!-- /versao --> (<!-- data -->28/12/2026<!-- /data -->).
+**<!-- horas -->1.113,12<!-- /horas --> horas** de trabajo de los agentes, hasta la versión <!-- versao -->0.7.12<!-- /versao --> (<!-- data -->28/12/2026<!-- /data -->).
 
 La cuenta: suma el trabajo de cada agente de esta factory, que es el tiempo de los tramos con señal de uso; una espera de más de 10 min sin señal queda fuera. Los agentes que trabajaron a la vez cuentan cada uno, por eso el total supera las horas del reloj. Quien decide si un agente es de esta factory es la misma regla de la pestaña Factories (primero vale la de quien lo llamó; si no la hay, la del repositorio). No son horas de personas. Se actualiza solo con cada versión nueva (`npm run horas`).
 
@@ -466,7 +466,7 @@ bash factory-toolkit/instala.sh
 HOME="$(mktemp -d)" bash factory-toolkit/instala.sh
 ```
 
-El instalador también activa dos ganchos `PreToolUse` de Claude Code en `$HOME/.claude/settings.json`: solo se puede abrir un agente especialista, y se rechaza un worker fuera de la tabla de modelo y esfuerzo. Se suma a lo que ya existe, guarda antes una copia con fecha y no los repite en la segunda ejecución. `FACTORY_PASTAS` (carpetas separadas por `:`) limita el bloqueo de workers a esas carpetas; `FACTORY_SEM_TRAVAS=1` no activa ninguno. Avisa, sin detenerse, si faltan `gh`, `claude` u `orca`. Para listar tus factories, copia `factories.example.yaml` como `factories.yaml` en la carpeta instalada.
+El instalador también activa dos ganchos `PreToolUse` de Claude Code en `$HOME/.claude/settings.json`: solo se puede abrir un agente especialista, y se rechaza un worker fuera de la tabla de modelo y esfuerzo. Una sesión dentro de la carpeta de un bot (`$HOME/.orca/bots`) no abre workers directamente, incluso fuera de las carpetas configuradas. Se suma a lo que ya existe, guarda antes una copia con fecha y no los repite en la segunda ejecución. `FACTORY_PASTAS` (carpetas separadas por `:`) limita el bloqueo de workers a esas carpetas; `FACTORY_SEM_TRAVAS=1` no activa ninguno. Avisa, sin detenerse, si faltan `gh`, `claude` u `orca`. Para listar tus factories, copia `factories.example.yaml` como `factories.yaml` en la carpeta instalada.
 
 Lo que esta instalación no demuestra: bots, cola, automatizaciones, Teste Simples y una tarea de ejemplo con agentes reales. El kit lleva en `.agents` el Converge que usa la Factory (el instalador muestra `CVG_HOME`) y el índice de los 444 agentes públicos. En una carpeta personal vacía pasaron `cvg init`, `cvg loop --help` y cinco suites de pruebas del motor; un `cvg bind` o `cvg loop` real no está demostrado.
 

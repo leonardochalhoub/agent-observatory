@@ -194,6 +194,22 @@ resposta, e está há mais de 10 minutos pensando. o correto seria esse supervis
 leitura longa e rascunho de contrato ou de teste também vão para WORKERS especialistas, juntos quando não dependem um do
 outro. Rascunho ruim volta para o mesmo WORKER com a correção escrita.
 
+| SUPERVISOR | WORKER |
+|---|---|
+| dividir, escolher especialista, abrir WORKER | ler código e log, escrever |
+| assinar, decidir | juntar ramos, testes, build, comparação, varredura |
+| conferir relatório e diff, responder recado | commit, pull request, release e site |
+
+**O pedido diz quem faz (dono, 2026-12-28; lição 125).** Todo pedido a SUPERVISOR diz, passo a passo, quem faz e o que
+corre junto; passo sem dono é de WORKER. Suíte longa roda em partes, com log. A trava `trava_worker_comando.py` recusa
+suíte e build na sessão registrada como SUPERVISOR, nas pastas em que o gancho está ligado.
+
+**Antes de abrir ou retomar agente: raciocinar, agir e observar (dono, 2026-12-28; lição 126).**
+
+1. **Raciocinar:** qual é a tarefa? Já tem SUPERVISOR vivo? Vou abrir SUPERVISOR ou WORKER? O dono deu exceção com todas as letras? Pressa não é exceção.
+2. **Agir:** há SUPERVISOR vivo, mando o pedido a ele; não há, abro um. Bot nunca abre nem retoma WORKER.
+3. **Observar:** em até 60 segundos, conferir que o SUPERVISOR está vivo e que o WORKER aparece sob ele na tarefa. Não apareceu: parar, corrigir e só então seguir.
+
 **O primeiro WORKER em até 90 segundos (dono, 2026-12-23).** "Sempre que um supervisor for summonado, dentro de um certo tempo
 esperado ele deve estar com ao menos um worker attached"; "10 minutos não. 90 segundos". Depois do registro (`folha.py
 supervisor`), a primeira coisa é chamar esse WORKER, pela ferramenta Agent, que não espera vaga da máquina. Ler o código,
@@ -208,21 +224,29 @@ nenhum WORKER é normal (lição 089).
 
 Worker que edita código precisa de agente que escreve; só-lê serve para revisão. Confira a marca no `agentes.py buscar` antes de assinar: sem ferramenta de edição o laço termina sem mudar arquivo.
 
-## Modelo e escada (ordem do dono, 2026-12-26)
+## Ramos e entrega (ordem do dono, 2026-12-28)
 
-Desde 26/12/2026, novos SUPERVISORES e WORKERS usam modelos do Codex por padrão. Na revisão da tarde, o dono limitou
-todo WORKER a **GPT-6 Luna** ou **Haiku 5.5**, inclusive no laço. As sessões já abertas podem terminar como abriram.
+- Cada entrega sai de um ramo novo `feature/<slug>` a partir da `main`. Cada folha é um commit nesse ramo, e o ramo acumula até o PR.
+- Em projeto com versão, o mesmo commit sobe o último dígito nos arquivos onde a versão aparece (manifesto, CHANGELOG, README, rodapé).
+- Ordem: modificações na feature → PR → release → lições voltam ao loop.
+- Nenhum PR nem push novo para `painel-v1`.
+
+## Modelo e escada (ordem do dono, 2026-12-28)
+
+Desde 28/12/2026, nenhum SUPERVISOR nem WORKER novo roda em Codex. O dono fixou: SUPERVISOR em **Sonnet 5.6** esforço `high`,
+que sobe a `xhigh` ou `max`; WORKER em **Haiku 5.5** esforço `max`, que sobe para **Sonnet 5.6** de `low` até `high` se precisar.
+**Opus fica vedado em WORKER.** As sessões já abertas podem terminar como abriram.
 
 | Quem | Começa em | Sobe |
 |---|---|---|
-| SUPERVISOR novo | `gpt-6.2-sol` `low` | o esforço, por quem o abriu |
-| WORKER novo, inclusive o executor do `cvg loop` | `gpt-6-luna` ou Haiku 5.5, esforço `high`, sempre especialista | após falha de código, `xhigh` e `max` no mesmo modelo |
+| SUPERVISOR novo | **Sonnet 5.6** `high` | `xhigh` ou `max`, por quem o abriu |
+| WORKER novo, inclusive o executor do `cvg loop` | **Haiku 5.5** `max`, sempre especialista | **Sonnet 5.6** `low`, depois `medium` e `high`, após falha de código |
 
 O registro, o laço e o painel não dependem do fornecedor do modelo. Ao trocar de motor, confira na tela o nome e a
 especialidade do SUPERVISOR, o vínculo de cada WORKER com ele e o custo. WORKER em execução aparece no cartão antes de concluir.
 
 - **Quem sobe o WORKER é o SUPERVISOR,** uma tentativa por nível, e anota o motivo no `fim --notas`.
-- **Falhou em `max`:** pare e avise o coordenador com a causa.
+- **Falhou em Sonnet 5.6 `high`:** pare e avise o coordenador com a causa.
 - **Nunca repita o modelo e o esforço que falharam por código.** Quando parar e o que ler antes: lição 094.
 - **Antes de subir, leia a falha.** Contrato ou teste errado se corrige; falha de desenho muda o desenho, não o modelo.
 - **No laço, subir é rodar de novo a mesma folha** com o esforço seguinte, sem assinar outra vez. A tentativa nova começa do
@@ -230,23 +254,24 @@ especialidade do SUPERVISOR, o vínculo de cada WORKER com ele e o custo. WORKER
 - **O ciclo `-c2`** é para contrato ou teste corrigido. O `folha.py` recusa o `-c3`: se o `-c2` também falhar, abra uma tarefa
   nova com final `-d` (`<slug>-d`), partindo do código do `-c2`. Se o `-d` falhar, estacione a folha, sem merge, siga para a
   próxima e só informe o dono.
+- **Ordem do dono que muda modelo, esforço ou limite muda a trava no mesmo PR,** antes de abrir qualquer agente ([lição 124](../factory-licoes/licoes/README.md)). A trava é o padrão: só se libera o que o dono mandar por escrito.
 - Juiz, quando pedido: Codex.
 
-Para sessões novas no loop, use `--agent codex` e o id explícito do modelo, por exemplo:
+Para sessões novas no loop, use `--agent claude` e o alias do modelo, por exemplo:
 
 ```bash
-cvg loop --issue <spec> --agent codex --model gpt-6-luna --effort high
+cvg loop --issue <spec> --agent claude --model haiku --effort max
 ```
 
-O motor também aceita `--model gpt-6.2-sol` para a prova do runtime. O Sol é o modelo do SUPERVISOR.
 Para execução legada, os aliases Codex existentes continuam aceitos. Em execução Claude, `--model haiku` abre o **Haiku 5.5**,
 `--model sonnet` abre o **Sonnet 5.6** e `--model opus` abre o **Opus 5.6** (conferido em 23/12, na Claude Code 2.1.355).
 O id completo da família 5.6 ainda é recusado com exit 2: o motor só conhece `claude-haiku-5-5`, `claude-sonnet-5-5` e
 `claude-opus-5-5`, e troca cada um pelo apelido. `--effort` aceita `low|medium|high|xhigh|max`; outro valor o loop recusa
 antes de qualquer tentativa, nunca cai no padrão em silêncio. Claude aceita o conjunto inteiro; Codex usa os cinco esforços
 suportados por Luna e Sol; o `kimi` aceita o modelo e avisa `NOTE` quando o esforço não se aplica.
+Em WORKER, o hook de Bash (`trava_worker_comando.py`) recusa o `worker-start` fora desta tabela: Haiku em `high`, `xhigh` ou `max`; Sonnet em `low`, `medium` ou `high`; Opus nunca. A parada de WORKER irregular (`para_worker_irregular.py`) para Opus em qualquer esforço e Sonnet fora de `low`, `medium` e `high`.
 
-**Sessões Claude existentes:** o SUPERVISOR continua no modelo com que abriu. Para WORKER em Haiku, use `--agent claude --model haiku --effort high` e siga a escada acima.
+**Sessões Claude existentes:** o SUPERVISOR continua no modelo com que abriu. Para WORKER em Haiku, use `--agent claude --model haiku --effort max` e siga a escada acima.
 
 **Registro:** modelo e esforço do executor já saem sozinhos em `executores`. No `fim`, passe em `--notas` se subiu de
 degrau e a temperatura com a fonte: **Haiku 5.5** = 1.0 "padrão fixo da API"; Codex = "padrão do provedor, não
@@ -327,7 +352,7 @@ Consulte [Provas de interface, contrato e retomada](../factory-licoes/licoes/REA
    unidade e evals). Não repita o completo no fim da tarefa: ele é o do PR ("Teste de tela"). Teste só o que mede a mudança,
     sem repetir rodada larga, e o WORKER não roda suíte de tela inteira ([lição 101](../factory-licoes/licoes/README.md)).
 6. **Loop (Implementa e Verifica):** `CVG_CLAUDE_AGENT=<especialista do ## Papéis> python $F fundo loop -- cvg loop --issue <spec> --agent claude
-   --model sonnet --effort high` (sem `--verify`/`--judge`; sem `CVG_CLAUDE_AGENT` o `fundo` sai 2 e nada começa). **Nada com
+   --model haiku --effort max` (sem `--verify`/`--judge`; sem `CVG_CLAUDE_AGENT` o `fundo` sai 2 e nada começa). **Nada com
    defeito passa** (dono): todo defeito achado é corrigido com teste antes do merge.
 7. **Aceite (Evidência):** `python $F aceite <spec> --base <assinado>` (se sair 75, repita o mesmo
    comando). Sem juiz: checkout limpo no commit da folha, deps do projeto, eval do spec;
@@ -343,7 +368,7 @@ Consulte [Provas de interface, contrato e retomada](../factory-licoes/licoes/REA
    O script faz rebase na main (merge, se o branch já tem commit de merge), versão (o que o projeto troca junto vai em `factory/versao.sh <versão>`), push, PR,
    espera o CI e mergeia; conflito só de versão ele resolve. Não consulte o CI enquanto roda: o término te acorda.
    `ENTREGA=PAROU <motivo>` volta para você (conflito de código, check vermelho, código sem prova, algo inesperado):
-   resolva e rode de novo. Base que não é a main vai escrita: `--base painel-v1`. Nunca mergeia check vermelho.
+   resolva e rode de novo. Base que não é a main só com pedido do dono, e nunca `painel-v1` (ordem do dono, 2026-12-28). Nunca mergeia check vermelho.
    **Código sem prova não entra** (`bin/evidencia.py`): cada arquivo de código precisa ter sido mudado antes do aceite de
    uma tarefa que o cobre; migração, login e `.env` são seus e valem se entraram antes do aceite. Mudou depois? Folha nova.
    `--sem-tarefa "<motivo>"` é para desfazer, configuração e arquivo gerado, e o motivo abre o texto do PR. O risco e as

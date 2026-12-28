@@ -182,7 +182,7 @@ class Folha(Base):
             "regra vazia": ("--causa", "codigo", "--regra", ""),
             "regra de 241 caracteres": ("--causa", "codigo", "--regra", "a" * 241),
             "caminho de usuário Linux": ("--causa", "codigo", "--regra", "Veja /home/fulano/projeto"),
-            "caminho de usuário Mac": ("--causa", "codigo", "--regra", "Veja /Users/fulano/x"),
+            "caminho de usuário Mac": ("--causa", "codigo", "--regra", "Veja /Users/exemplo/x"),
             "caminho de usuário Windows": ("--causa", "codigo", "--regra", "Veja C:\\Users\\fulano"),
             "e-mail": ("--causa", "codigo", "--regra", "Avise fulano@exemplo.com"),
             "credencial": ("--causa", "codigo", "--regra", "Use o token ghp_" + "a" * 36),

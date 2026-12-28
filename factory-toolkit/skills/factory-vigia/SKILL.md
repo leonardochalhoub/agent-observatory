@@ -24,6 +24,20 @@ Vale o fato `estimativa` ou `assume` mais novo da tarefa (até 48 h). A cobertur
   `não lido`, com o motivo, e nada é mandado. Se alguém assumiu a tarefa, a ordem aberta da conversa anterior fecha
   (salvo se essa conversa cuida de outra tarefa).
 
+## SUPERVISOR trabalhando no lugar do WORKER (28/12, lição 125)
+
+SUPERVISOR com comando de execução próprio, ou mais de 5 minutos sem WORKER vivo, é sinal a cobrar.
+
+- **O Vigia já detecta:** só o teste solto do SUPERVISOR (sem registro de `testando` ou `conferindo`), e cobra quando ele
+  passa do limite da etapa (R-2). O sinal `parado` não serve aqui: com um comando vivo, a sessão não conta como parada.
+- **Não detecta:** build, junção de ramos, tipos ou outro comando que não seja teste, nem os 5 minutos sem WORKER vivo.
+  Até o código mudar (folha S), quem coordena confere isso à mão. Suíte e build, a trava do gancho recusa.
+
+## WORKER sem SUPERVISOR (28/12, lição 126)
+
+WORKER na tarefa sem SUPERVISOR acima dele é sinal a cobrar. **O Vigia não detecta isso hoje:** quem vê é o painel e quem
+coordena, na observação de 60 segundos. A trava do gancho só recusa o `worker-start` vindo de pasta de bot.
+
 ## Inventário do Orca (27/12)
 
 A cobertura parte do Orca, não da lista de fatos: conferir só os fatos deixou fora um item em andamento sem fato.
