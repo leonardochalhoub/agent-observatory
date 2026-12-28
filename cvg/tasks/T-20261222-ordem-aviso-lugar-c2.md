@@ -37,9 +37,10 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Aline
+signed_off_at: 2026-12-28T07:35:49Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:69f92e41bc861e1d26f8b5b2a22f622b765947f003a070ecc6fa4b5e426be11b
 ---
 Papel: worker Lia | task-architect.
 
