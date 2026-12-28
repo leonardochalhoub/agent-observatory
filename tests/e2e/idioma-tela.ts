@@ -69,6 +69,12 @@ export async function confereTela(browser: Browser, url: string, tela: Tela) {
     r.selectNodeContents(e);
     return { texto: (e.textContent ?? "").trim(), linhas: new Set([...r.getClientRects()].map((c) => Math.round(c.bottom))).size, corta: e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX !== "visible" };
   }));
+  // a lista fechada refaz quantos cartões cabem um instante depois de a janela mudar: mede só quando parar de mudar
+  const assentada = async (page: Page) => {
+    let antes = "";
+    await expect.poll(async () => { const agora = JSON.stringify(await linhas(page)); const igual = agora === antes; antes = agora; return igual; }, { message: "a tela assenta", intervals: [250] }).toBe(true);
+    return linhas(page);
+  };
   const base = await abreTelaEm(browser, url, "pt", tela);
   const nomes = await conteudo(base);
   expect(nomes.length, "a cena mostra conteúdo de operação").toBeGreaterThan(0);
@@ -76,7 +82,7 @@ export async function confereTela(browser: Browser, url: string, tela: Tela) {
   const medidas: Record<number, Awaited<ReturnType<typeof linhas>>> = {};
   for (const [width, height] of JANELAS) {
     await base.setViewportSize({ width, height });
-    medidas[width] = await linhas(base);
+    medidas[width] = await assentada(base);
   }
   await base.context().close();
 
@@ -91,7 +97,7 @@ export async function confereTela(browser: Browser, url: string, tela: Tela) {
       await page.setViewportSize({ width, height });
       // o gráfico se redesenha um instante depois de a janela mudar: espera assentar antes de acusar rolagem
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth), { message: `${r}: a página não rola de lado`, timeout: 3000 }).toBeLessThanOrEqual(0);
-      const [m, antes] = [await linhas(page), medidas[width]!];
+      const [m, antes] = [await assentada(page), medidas[width]!];
       expect(m.length, `${r}: os mesmos textos à vista`).toBe(antes.length);
       expect(m.filter((x, k) => x.corta || x.linhas > Math.max(1, antes[k]!.linhas)), `${r}: textos cortados ou com mais linhas que em português`).toEqual([]);
       if (width !== 984) {

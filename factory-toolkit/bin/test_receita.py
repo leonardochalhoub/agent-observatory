@@ -9,7 +9,7 @@ sys.path.insert(0, str(BIN))
 import test_folha  # noqa: E402 (o módulo, não as classes: os testes dele não rodam aqui)
 
 ESCADA = (("haiku-5.5", "high"), ("haiku-5.5", "xhigh"), ("haiku-5.5", "max"), ("sonnet-5.6", "low"), ("sonnet-5.6", "medium"),
-          ("sonnet-5.6", "high"), ("sonnet-5.6", "xhigh"), ("sonnet-5.6", "max"))
+          ("sonnet-5.6", "high"))
 GRUPOS_DO_ANEXO_D = ("tela-S", "dado-S", "ferramenta-S", "banco-S", "tela-XS", "dado-XS", "ferramenta-XS", "texto-S", "banco-XS")
 # Dispersão (log) da simulação do A-4: a cauda do meio da tabela. A de tela S (~1,47) dá potência ~0,6 e o 7 em 10 não se sustenta: ver Open Questions.
 SIGMA_CAUDA = 1.0
@@ -104,11 +104,11 @@ class Sorteio(Isolado):
 
 
 class Inicio(Isolado):
-    """B-2: os nove grupos do anexo D partem de Haiku 5.5 medium; grupo sem linha no anexo D não tem receita."""
+    """B-2: os nove grupos do anexo D partem de Haiku 5.5 max (dono, 28/12); grupo sem linha no anexo D não tem receita."""
 
-    def test_nove_grupos_do_anexo_d_partem_em_haiku_high(self):
+    def test_nove_grupos_do_anexo_d_partem_em_haiku_max(self):
         for g in GRUPOS_DO_ANEXO_D:
-            self.assertEqual(rc().inicio(g), ("haiku-5.5", "high"), g)
+            self.assertEqual(rc().inicio(g), ("haiku-5.5", "max"), g)
 
     def test_grupo_sem_linha_no_anexo_d_nao_tem_receita(self):
         for g in ("tela-M", "sem-grupo"):
@@ -139,7 +139,7 @@ class Escada(Isolado):
             self.assertEqual(rc().valida(m, e), "", (m, e))
 
     def test_fora_da_escada_e_recusada_com_motivo(self):
-        for m, e in (("haiku-5.5", "low"), ("haiku-5.5", "medium"), ("opus-5", "high")):
+        for m, e in (("haiku-5.5", "low"), ("haiku-5.5", "medium"), ("opus-5", "high"), ("sonnet-5.6", "xhigh"), ("sonnet-5.6", "max")):
             motivo = rc().valida(m, e)
             self.assertIsInstance(motivo, str, (m, e))
             self.assertTrue(motivo.strip(), (m, e))
@@ -150,9 +150,10 @@ class Veredito(Isolado):
     Inconclusivo e não demonstrado nunca viram nao_ajudou."""
 
     def test_sonnet_low_so_entra_depois_do_haiku_max(self):
-        # R-22 (ordem do dono, 24/12 20h35): Haiku 5.5 começa em high, sobe a xhigh e max; só então Sonnet 5.6 começa em low
+        # dono, 28/12: workers começam em Haiku 5.5 max; Sonnet 5.6 entra em low e vai só até high (sem xhigh nem max)
         e = list(rc().ESCADA)
         self.assertEqual([p for p in e if p[0] == "haiku-5.5"], [("haiku-5.5", "high"), ("haiku-5.5", "xhigh"), ("haiku-5.5", "max")])
+        self.assertEqual([p for p in e if p[0] == "sonnet-5.6"], [("sonnet-5.6", "low"), ("sonnet-5.6", "medium"), ("sonnet-5.6", "high")])
         self.assertEqual(e.index(("sonnet-5.6", "low")), e.index(("haiku-5.5", "max")) + 1)
 
     def test_mann_whitney_pequeno_quando_a_nova_e_menor(self):
@@ -258,7 +259,7 @@ class Linha(test_folha.Base):
 
     def test_sem_candidata_imprime_a_atual(self):
         r = self.pre(ident_com("atual"))
-        self.assertEqual(linhas_com(r.stdout, "RECEITA="), ["RECEITA=v1 atual modelo=haiku-5.5 esforco=high prazo_min=18"], r.stdout + r.stderr)
+        self.assertEqual(linhas_com(r.stdout, "RECEITA="), ["RECEITA=v1 atual modelo=haiku-5.5 esforco=max prazo_min=18"], r.stdout + r.stderr)
         saida = r.stdout.splitlines()
         i_grupo = next(i for i, l in enumerate(saida) if l.startswith("GRUPO="))
         i_receita = next(i for i, l in enumerate(saida) if l.startswith("RECEITA="))
@@ -274,7 +275,7 @@ class Linha(test_folha.Base):
     def test_candidata_sorteio_impar_fica_na_atual(self):
         self.registro(self.candidata())
         r = self.pre(ident_com("atual"))
-        self.assertEqual(linhas_com(r.stdout, "RECEITA="), ["RECEITA=v1 atual modelo=haiku-5.5 esforco=high prazo_min=18"], r.stdout + r.stderr)
+        self.assertEqual(linhas_com(r.stdout, "RECEITA="), ["RECEITA=v1 atual modelo=haiku-5.5 esforco=max prazo_min=18"], r.stdout + r.stderr)
 
     def test_grupo_fora_da_tabela_imprime_nenhuma(self):
         r = self.pre(ident_com("atual"), effort="M")
@@ -304,7 +305,7 @@ class Linha(test_folha.Base):
         for i, tamanho in enumerate(("S", "S", "XS", "XS")):  # os tamanhos de prazos()
             self.commit(f"cvg/tasks/T-20261201-antiga-{i}.md", spec(tamanho, touches=["components/Cartao.tsx"], ident=f"T-20261201-antiga-{i}"))
         r = self.pre(ident_com("atual"))
-        self.assertEqual(linhas_com(r.stdout, "RECEITA="), ["RECEITA=v1 atual modelo=haiku-5.5 esforco=high prazo_min=18"], r.stdout + r.stderr)
+        self.assertEqual(linhas_com(r.stdout, "RECEITA="), ["RECEITA=v1 atual modelo=haiku-5.5 esforco=max prazo_min=18"], r.stdout + r.stderr)
 
     def test_fim_grava_versao_e_lado(self):
         self.registro(self.candidata())

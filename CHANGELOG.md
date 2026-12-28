@@ -2,9 +2,29 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.14 — Revisão dos Mestres
+
+Versão atual. teste de idioma mede cada janela só depois de o quadro assentar
+
+## 0.7.13 — Revisão dos Mestres
+
+kit na Factory 2.11.2: a trava de worker reconhece o orca chamado por variável
+
+## 0.7.12 — Revisão dos Mestres
+
+kit recopiado da Factory 2.11.1: travas novas de supervisor e de bot, escada de modelos atualizada
+
+## 0.7.11 — Revisão dos Mestres
+
+instalador do kit liga os dois ganchos de trava, avisa o que falta e traz um exemplo de factories.yaml
+
+## 0.7.10 — Revisão dos Mestres
+
+teste de idioma da página principal: cena em janela alta e data com hora na coluna Concluída
+
 ## 0.7.9 — Revisão dos Mestres
 
-Versão atual. Conserta o teste que varre o repositório: os links para pastas do kit não derrubam mais a leitura.
+Conserta o teste que varre o repositório: os links para pastas do kit não derrubam mais a leitura.
 
 ## 0.7.8 — Revisão dos Mestres
 
