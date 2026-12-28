@@ -130,3 +130,29 @@ test("A-2b (Bordas tempo, A-1): o motivo de ausência permanece no período alte
   await expect(page.locator("#b3")).toContainText("Não há registro de tempo desta tarefa.");
   await expect(page.locator("#b3")).not.toContainText("0 min");
 });
+
+test("A-3: textos sem corte e seções de hoje presentes em 390 e 1272 px nos três idiomas", async ({ page, start }) => {
+  const app = await comFabricas(start);
+  const secoes = ["#b1", "#b2q", "#b3", "#b4", "#b5", "#b6", "#b7", "#b8", "#centavo"];
+  for (const idioma of ["pt", "es", "en"] as const) {
+    for (const largura of [390, 1272] as const) {
+      await abre(page, app, { idioma, largura });
+      const rotulo = `${idioma} ${largura}px`;
+      for (const seletor of secoes) {
+        await expect(page.locator(seletor), `${rotulo}: seção ${seletor}`).toBeVisible();
+        await expect(page.locator(seletor).locator("h1, h2, h3").first(), `${rotulo}: título ${seletor}`).toBeVisible();
+      }
+      const cortes = await page.locator("main *").evaluateAll((els) => els.flatMap((el) => {
+        const e = el as HTMLElement;
+        if (!e.textContent?.trim() || e.children.length) return [];
+        const s = getComputedStyle(e);
+        const r = e.getBoundingClientRect();
+        const clips = /hidden|clip/.test(`${s.overflow} ${s.overflowX} ${s.overflowY}`);
+        return clips && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1)
+          ? [`${e.tagName}.${e.className}: ${e.textContent.trim().slice(0, 48)}`] : [];
+      }));
+      expect(cortes, `${rotulo}: texto cortado`).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${rotulo}: rolagem lateral`).toBe(true);
+    }
+  }
+});
