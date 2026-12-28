@@ -41,8 +41,8 @@ tests:
     - tests/e2e/linhagem-setas.spec.ts
 signed_off: true
 signed_off_by: supervisor:Heitor
-signed_off_at: 2026-12-28T05:25:20Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:0ed392f1fce98c474d1f340d2262c4bd6111c050a856883769aea8439cb985b1
+signed_off_at: 2026-12-28T05:32:38Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:a97fd84bbf89a4e2052fba7340da0be3595d101681003abf8a416fd0770048b3
 ---
 Papel: worker Nina | especialista-telas.
 
