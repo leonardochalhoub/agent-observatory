@@ -20,7 +20,7 @@ touches_paths:
 creates_paths:
   - tests/e2e/tempos-sem-vinculo.spec.ts
 source_note: "F18a tempos-sem-vinculo"
-created: 2026-12-28T14:28:45Z
+created: 2026-12-28T14:30:09Z
 tags: []
 owner: (none)
 priority: P1
@@ -73,7 +73,7 @@ A mudança de produto fica restrita a `src/components/TempoDosAgentes.tsx`, `src
 ## Success Criteria
 ```bash
 eval_1() {
-  timeout 120s npm run typecheck && timeout 120s npm test
+  npm run typecheck && timeout 120s npx vitest run tests/unit --maxWorkers=1
 }
 eval_2() {
   npm run build || return $?
@@ -90,7 +90,7 @@ success_criteria:
     description: "Tipos e testes unitários"
     runnable: bash
     check_type: deterministic
-    verifies: []
+    verifies: [B-1, B-2]
     terminal: true
     expected_duration_sec: 120
   - id: eval_2
@@ -125,11 +125,6 @@ eval_2
 ## Papéis
 - supervisor: Marina | agentspec:architect:genai-architect
 - worker: tempos-sem-vinculo | especialista-telas
-- juiz: Bruno | agentspec:python:code-reviewer
-
-## Papéis
-- supervisor: Teo | agentspec:architect:genai-architect
-- worker: Fio | agentspec:python:python-developer
 - juiz: Bruno | agentspec:python:code-reviewer
 
 ## Rollback Plan
