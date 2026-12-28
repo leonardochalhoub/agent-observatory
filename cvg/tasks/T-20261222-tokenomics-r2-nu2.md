@@ -44,7 +44,7 @@ signed_off_at: (none)
 Papel: worker Clara | especialista-telas.
 
 ## Pedido do dono
-Pedido literal rastreável: "R-2 que inclui src/components/tokenomics/topo.tsx" e prova focal preexistente `tests/unit/idioma-cobertura.spec.ts`, com erros e códigos de saída preservados.
+Pedido literal rastreável: "R-2 que inclui src/components/tokenomics/topo.tsx"; "Prova focal preexistente tests/unit/idioma-cobertura.spec.ts"; "avaliações sem suprimir erros".
 Pedido literal: "R-2 que inclui src/components/tokenomics/topo.tsx". Prova focal preexistente: `tests/unit/idioma-cobertura.spec.ts`. Adicionar o inventário `tests/fixtures/idioma/tokenomics-topo.arquivos`; `src/components/tokenomics/topo.tsx` é somente leitura. NU-2 passou na origem atual e foi removido do escopo desta folha.
 
 ## Goal
@@ -55,12 +55,14 @@ Na origem painel-v1 atual, NU-2 passou pela prova `tests/unit/numero-na-lista.sp
 
 ## Behavior
 - **B-1** [pedido: "R-2 que inclui src/components/tokenomics/topo.tsx"] A avaliação focal prova R-2 pelo inventário `tests/fixtures/idioma/tokenomics-topo.arquivos`, que contém `src/components/tokenomics/topo.tsx`.
-- **B-3** [pedido: "Prova focal preexistente tests/unit/idioma-cobertura.spec.ts"] A avaliação roda `tests/unit/idioma-cobertura.spec.ts` e preserva o resultado e o código de saída.
+- **B-3** [pedido: "Prova focal preexistente tests/unit/idioma-cobertura.spec.ts"] A avaliação roda `tests/unit/idioma-cobertura.spec.ts` com mensagens e código de saída preservados.
 
 ## Bordas
 - entrada: [pedido: "R-2 que inclui src/components/tokenomics/topo.tsx"] (eval_1) o teste de idioma cobre o arquivo `topo.tsx` por meio do inventário.
 - tempo: [pedido: "Prova focal preexistente tests/unit/idioma-cobertura.spec.ts"] (eval_1) o teste focal termina com status de saída preservado.
-- falha: [pedido: "Prova focal preexistente tests/unit/idioma-cobertura.spec.ts"] (eval_1) qualquer falha retorna erro sem suprimir mensagens nem status.
+- falha: [pedido: "avaliações sem suprimir erros"] (eval_1) qualquer falha retorna erro sem suprimir mensagens nem status.
+- colisao: [pedido: "R-2 que inclui src/components/tokenomics/topo.tsx"] (eval_1) o caminho `src/components/tokenomics/topo.tsx` aparece uma vez no inventário e não duplica entrada existente.
+- real: n/a — esta folha só acrescenta um caminho ao inventário e valida com teste unitário focal, sem prova de interface.
 
 ## Vermelho na base
 - Na origem `0ff5b65da82a69926ecf1be6c553d8b8e11c790f`, a prova R-2 falhou porque `src/components/tokenomics/topo.tsx` não está listado no inventário de idioma. NU-2 passou (1 teste) e está fora desta folha.
@@ -70,7 +72,7 @@ Na origem painel-v1 atual, NU-2 passou pela prova `tests/unit/numero-na-lista.sp
 
 ## B-n
 - **B-1** [pedido: "R-2 que inclui src/components/tokenomics/topo.tsx"] R-2 de idioma inclui `topo.tsx`.
-- **B-3** [pedido: "avaliações sem suprimir erros"] As avaliações não convertem falha em sucesso.
+- **B-3** [pedido: "avaliações sem suprimir erros"] A avaliação focal preserva falha e código de saída.
 
 ## eval_1
 ```bash
