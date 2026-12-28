@@ -406,7 +406,6 @@ flowchart TB
 | `src/components/` | The screens |
 | `src/i18n/` | The texts in other languages |
 | `tests/` | Tests |
-| `factory/` | Records of the construction of the dashboard itself |
 
 ## How this dashboard was built 🏗️
 

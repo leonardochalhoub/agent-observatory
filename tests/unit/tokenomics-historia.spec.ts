@@ -4,6 +4,10 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, test } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { Foto } from "../../src/components/tokenomics/dia";
+import type { ChaveTk } from "../../src/components/format";
 
 const RAIZ = join(__dirname, "..", "..");
 const ler = (p: string) => readFileSync(join(RAIZ, p), "utf8");
@@ -13,30 +17,64 @@ const arquivosDe = (dir: string): string[] =>
     .filter((e) => e.isFile())
     .map((e) => relative(RAIZ, join(e.parentPath, e.name)));
 
-const FOTOS = ["ceu", "via", "esteira"] as const;
 
 describe("TKH-1 e TKH-2: fotos", () => {
-  test("TKH-1: cada foto é um WebP de até 300 KB, do tamanho da amostra (B-11)", () => {
-    for (const nome of FOTOS) {
+  // A regra é testada com bytes e crédito sintéticos. O pacote publicado pode não ter foto (`fotos: {}`): nesse caso, nada a conferir.
+  const webp = (tamanho: number): Buffer => {
+    const bytes = Buffer.alloc(tamanho);
+    bytes.write("RIFF", 0, "ascii");
+    bytes.writeUInt32LE(tamanho - 8, 4);
+    bytes.write("WEBP", 8, "ascii");
+    return bytes;
+  };
+  // cabeçalho RIFF....WEBP: sem isso não é WebP, mesmo com a extensão certa
+  const reprovaFoto = (bytes: Buffer): string | null => {
+    if (bytes.subarray(0, 4).toString("ascii") !== "RIFF") return "sem cabeçalho RIFF";
+    if (bytes.subarray(8, 12).toString("ascii") !== "WEBP") return "não é WEBP";
+    if (bytes.length > 300 * 1024) return "maior que 300 KB";
+    return null;
+  };
+  type Credito = { autor?: string; licenca?: string; pagina?: string };
+  type FotoCompleta = { autor: string; licenca: string; pagina: string };
+  const reprovaCredito = (f: Credito | undefined): string | null => {
+    if (!f) return "sem crédito";
+    if (!f.autor?.trim()) return "sem autor";
+    if (!["CC0", "CC BY 4.0", "CC BY-SA 4.0", "Domínio público"].includes(f.licenca ?? "")) return "licença não livre";
+    if (!/^https:\/\/commons\.wikimedia\.org\//.test(f.pagina ?? "")) return "página fora do Commons";
+    return null;
+  };
+  const sinteticas = JSON.parse(ler("tests/fixtures/tokenomics-fotos-sinteticas.json")) as Record<string, FotoCompleta>;
+  const publicado = (JSON.parse(ler("config/tokenomics.json")) as { fotos?: Record<string, FotoCompleta> }).fotos ?? {};
+
+  test("TKH-1: a regra aceita WebP sintético de até 300 KB e recusa cabeçalho errado ou tamanho acima", () => {
+    expect(reprovaFoto(webp(20 * 1024))).toBeNull();
+    expect(reprovaFoto(Buffer.from("JFIF0000000000", "ascii"))).toBe("sem cabeçalho RIFF");
+    expect(reprovaFoto(webp(301 * 1024))).toBe("maior que 300 KB");
+  });
+  test("TKH-1: cada foto publicada que tiver arquivo passa na regra", () => {
+    for (const nome of Object.keys(publicado)) {
       const caminho = join(RAIZ, "public", "tokenomics", `${nome}.webp`);
-      expect(existsSync(caminho), nome).toBe(true);
-      const bytes = readFileSync(caminho);
-      // cabeçalho RIFF....WEBP: sem isso não é WebP, mesmo com a extensão certa
-      expect(bytes.subarray(0, 4).toString("ascii"), nome).toBe("RIFF");
-      expect(bytes.subarray(8, 12).toString("ascii"), nome).toBe("WEBP");
-      expect(bytes.length, nome).toBeLessThanOrEqual(300 * 1024);
+      if (existsSync(caminho)) expect(reprovaFoto(readFileSync(caminho)), nome).toBeNull();
     }
   });
-  test("TKH-2: cada foto tem autor, licença livre e link da página de origem no config público (R-15)", () => {
-    // o bloco "fotos" vem do config/tokenomics.json da folha da base; esta folha só lê
-    const config = JSON.parse(ler("config/tokenomics.json")) as { fotos?: Record<string, { autor?: string; licenca?: string; pagina?: string }> };
-    for (const nome of FOTOS) {
-      const f = config.fotos?.[nome];
-      expect(f, nome).toBeDefined();
-      expect(f!.autor?.trim(), nome).not.toBe("");
-      expect(["CC0", "CC BY 4.0", "CC BY-SA 4.0", "Domínio público"], nome).toContain(f!.licenca);
-      expect(f!.pagina, nome).toMatch(/^https:\/\/commons\.wikimedia\.org\//);
+  test("TKH-2: a regra de crédito aceita o sintético e recusa o que falta", () => {
+    for (const nome of Object.keys(sinteticas)) expect(reprovaCredito(sinteticas[nome]), nome).toBeNull();
+    expect(reprovaCredito({ licenca: "CC0", pagina: "https://commons.wikimedia.org/wiki/File:Sintetica.jpg" })).toBe("sem autor");
+    expect(reprovaCredito({ autor: "Autor inventado", licenca: "Todos os direitos", pagina: "https://commons.wikimedia.org/wiki/File:Sintetica.jpg" })).toBe("licença não livre");
+    expect(reprovaCredito({ autor: "Autor inventado", licenca: "CC0", pagina: "https://exemplo.invalido/foto" })).toBe("página fora do Commons");
+  });
+  test("TKH-2: cada foto publicada tem crédito válido e arquivo com o mesmo nome (sem URL quebrada)", () => {
+    for (const nome of Object.keys(publicado)) {
+      expect(reprovaCredito(publicado[nome]), nome).toBeNull();
+      expect(existsSync(join(RAIZ, "public", "tokenomics", `${nome}.webp`)), nome).toBe(true);
     }
+  });
+  test("TKH-2: sem entrada de foto a figura não aparece; com foto sintética ela aponta para o arquivo dela", () => {
+    const figura = (nome: "ceu" | "via", fotos: Record<string, FotoCompleta>) =>
+      renderToStaticMarkup(createElement(Foto, { nome, fotos, alt: "Foto sintética" as ChaveTk, legenda: "Legenda sintética" as ChaveTk }));
+    expect(figura("ceu", {})).toBe("");
+    expect(figura("ceu", sinteticas)).toContain('src="/tokenomics/ceu.webp"');
+    for (const nome of Object.keys(publicado)) expect(figura(nome as "ceu" | "via", publicado), nome).toContain(`src="/tokenomics/${nome}.webp"`);
   });
 });
 

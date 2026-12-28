@@ -406,7 +406,6 @@ flowchart TB
 | `src/components/` | As telas |
 | `src/i18n/` | Os textos em outros idiomas |
 | `tests/` | Testes |
-| `factory/` | Registros da construção do próprio painel |
 
 ## Como este painel foi construído 🏗️
 

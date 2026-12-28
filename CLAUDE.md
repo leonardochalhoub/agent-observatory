@@ -11,7 +11,7 @@ Antes de agir, leia `.claude/rules/limites.md`: escopo, o que exige a autorizaç
 - A base é `painel-v1`. `main` só recebe no fim, depois do julgamento final do painel.
 - Nada real em commit, teste, PR, log ou foto: nem conversa, nem nome de projeto, nem título de tarefa, nem custo, nem caminho pessoal. Invente ("Loja Aurora").
 - Teste antes de dizer que está pronto; falha se relata como falha.
-- Factory: plano em `factory/TASKPLAN.md`, registro em `factory/runs.jsonl`, lições em `factory/LESSONS.md`, contratos em `cvg/tasks/` e `tasks/`. `cvg` roda com `CVG_HOME=~/fabrica/.agents`.
+- Factory: plano, registro de execuções, lições e contratos ficam fora deste repositório público. O painel lê esses registros só das pastas configuradas em `config/observatory.json`.
 
 ## Comandos
 
@@ -60,7 +60,7 @@ Se o navegador dos testes reclamar de `libasound.so.2`, aponte `LD_LIBRARY_PATH`
 | `tests/e2e` | Playwright contra o servidor compilado | `app.ts` |
 | `tests/fixtures` | dados inventados e gabarito | `make.ts`, `expected.json`, `idioma/` |
 | `tests/oracle` | segundo leitor independente, em Python | `reconcile.py` |
-| `cvg`, `tasks` | contratos e estado do Converge | `cvg/INDEX.md`, `tasks/_state.yaml` |
+| (fora deste repositório) | contratos e estado da Factory, não versionados aqui | — |
 | `factory` | registro e plano da Factory | `TASKPLAN.md`, `runs.jsonl`, `versao.sh` |
 | `docs` | fotos do README (`docs/img`) e total de horas (`docs/horas.json`) | |
 
