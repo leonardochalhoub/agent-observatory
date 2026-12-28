@@ -49,9 +49,10 @@ tests:
     - tests/e2e/traces-filtros-mais.spec.ts
     - tests/e2e/traces-temperatura.spec.ts
     - tests/e2e/traces-lista.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Sofia
+signed_off_at: 2026-12-28T02:24:04Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:ba42f5145e75b35fdcc31c3b1c8f338bca6792016b50bc195a7b2e0be19b8769
 ---
 Papel: worker Lista | especialista-telas.
 
