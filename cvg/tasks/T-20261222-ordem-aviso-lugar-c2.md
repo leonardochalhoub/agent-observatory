@@ -30,9 +30,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-28T08:05:04Z
 evidence_refs: []
 
 tests:
@@ -41,6 +41,10 @@ signed_off: true
 signed_off_by: supervisor:Aline
 signed_off_at: 2026-12-28T07:35:49Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:69f92e41bc861e1d26f8b5b2a22f622b765947f003a070ecc6fa4b5e426be11b
+accepted_tier: 1
+accepted_attempt_id: 7bd4adc6-ba5f-4884-91b0-f4902da4606b
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:69f92e41bc861e1d26f8b5b2a22f622b765947f003a070ecc6fa4b5e426be11b
+acceptance_record_digest: sha256:a874f95acd63a09cf0ff1021d46726d4523eef7e8f53f4f805954b8d41b6b2f5
 ---
 Papel: worker Lia | task-architect.
 
