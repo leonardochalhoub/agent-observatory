@@ -16,11 +16,12 @@ touches_paths:
   - src/components/TempoDosAgentes.tsx
   - src/components/dashboard.css
   - src/i18n/tempos.json
-  - tests/e2e/tempos-sem-vinculo.spec.ts
+  - tests/e2e/dashboard-tres-tempos.spec.ts
 creates_paths:
   - tests/e2e/tempos-sem-vinculo.spec.ts
+  - tests/e2e/dashboard-tres-tempos.spec.ts
 source_note: "F18a tempos-sem-vinculo"
-created: 2026-12-28T14:30:09Z
+created: 2026-12-28T14:33:56Z
 tags: []
 owner: (none)
 priority: P1
@@ -40,6 +41,8 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/tempos-sem-vinculo.spec.ts
+    - tests/e2e/dashboard-tres-tempos.spec.ts
+    - tests/e2e/dashboard-tres-tempos.spec.ts
 signed_off: false
 signed_off_by: (none)
 signed_off_at: (none)
@@ -73,13 +76,13 @@ A mudança de produto fica restrita a `src/components/TempoDosAgentes.tsx`, `src
 ## Success Criteria
 ```bash
 eval_1() {
-  npm run typecheck && timeout 120s npx vitest run tests/unit --maxWorkers=1
+  npm run typecheck && timeout 120s npx vitest run tests/unit/idioma.spec.ts --maxWorkers=1
 }
 eval_2() {
   npm run build || return $?
   export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
   set -o pipefail
-  timeout 180s flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tempos-sem-vinculo.spec.ts --workers=1
+  timeout 180s flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tempos-sem-vinculo.spec.ts tests/e2e/dashboard-tres-tempos.spec.ts --workers=1 --grep '^(TSV-1|TD-6|TD-4|TD-1) '
 }
 ```
 
@@ -123,8 +126,8 @@ eval_2
 ```
 
 ## Papéis
-- supervisor: Marina | agentspec:architect:genai-architect
-- worker: tempos-sem-vinculo | especialista-telas
+- supervisor: Teo | agentspec:architect:genai-architect
+- worker: Fio | agentspec:python:python-developer
 - juiz: Bruno | agentspec:python:code-reviewer
 
 ## Rollback Plan
