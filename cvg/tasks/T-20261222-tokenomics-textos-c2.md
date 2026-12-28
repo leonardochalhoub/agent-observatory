@@ -19,7 +19,7 @@ touches_paths:
 creates_paths:
   - tests/e2e/tokenomics-textos-c2.spec.ts
 source_note: "F18a tokenomics-textos-c2"
-created: 2026-12-28T05:29:08Z
+created: 2026-12-28T05:33:20Z
 tags: []
 owner: (none)
 priority: P1
@@ -46,35 +46,37 @@ signed_off_at: (none)
 Papel: worker Contrato | task-architect.
 
 ## Pedido do dono
-Corrigir os textos da página Tokenomics: A-1 identifica tarefas sem factory e reconcilia totais; A-2 mostra “0 min” para duração medida igual a zero; A-2b explica a ausência de registro no período alternativo.
-
-## Ciclo anterior
-Causa: o ciclo anterior classificou A-1, A-2 e A-2b como Código porque a tela omitia a categoria “Sem factory”, transformava duração zero em “nenhum” e não informava o motivo no mês. Correção: expor a categoria e reconciliar totais nas APIs; distinguir zero de ausência; exibir “Não há registro de tempo desta tarefa.” no período alternativo. Skill aplicada ao contrato: task-spec.
-
-## Vermelho na base
-A prova registrada em `tests/e2e/tokenomics-textos-c2.spec.ts` confirmou os três comportamentos vermelhos: A-1 omite “sem factory”; A-2 mostra “nenhum” em vez de “0 min”; A-2b, no mês, omite o motivo “Não há registro de tempo desta tarefa.”. Esses resultados são os já confirmados pelo registro da prova, não um resultado desta montagem.
+A-1: o recorte global identifica “Sem factory” e os totais ficam reconciliados entre as APIs. A-2: a duração medida igual a zero aparece como “0 min”. A-2b: no mês/período alternativo, quando não há registro, a tela apresenta “sem dado” junto do motivo “Não há registro de tempo desta tarefa.”. A-3: a página filtrada a 390 e 1272 px, em pt, es e en, sem texto cortado; as seções de hoje seguem presentes.
 
 ## Goal
-Corrigir a apresentação dos três estados de tempo e categoria no bloco Tokenomics, mantendo valores coerentes entre APIs e explicando a ausência de registro.
+Corrigir a apresentação da categoria sem factory, do tempo medido igual a zero e da ausência de registro no bloco Tokenomics, mantendo os totais reconciliados entre APIs e a apresentação legível nos recortes e idiomas pedidos.
 
 ## Context
-O quadro da tarefa 384 aponta três casos no bloco #b3. A-1: quatro tarefas e estimativa de 72 h aparecem sem identificar “Sem factory” no recorte global. A-2: uma medição zero aparece como “nenhum”, apagando a distinção entre zero e ausência. A-2b: no período alternativo/mês, a tela mostra “sem dado” sem o motivo literal. O protótipo `94ba48283` alterou somente `src/app/tokenomics/page.tsx`, `src/components/tokenomics/saiu.tsx` e `src/i18n/tokenomics.json`; o escopo de produto desta folha usa exatamente esses caminhos.
+O quadro da tarefa 384 aponta três casos no bloco #b3. A-1: quatro tarefas e estimativa de 72 h aparecem sem identificar “Sem factory” no recorte global e precisam reconciliar com os totais nas APIs. A-2: uma medição zero aparece como “nenhum”, apagando a distinção entre zero e ausência. A-2b: no mês/período alternativo, a tela mostra “sem dado” sem o motivo literal. A prova visual A-3 exige recorte filtrado, larguras 390 e 1272 px, idiomas pt/es/en, ausência de texto cortado e seções de hoje presentes. O protótipo 94ba48283 limita as alterações de produto a src/app/tokenomics/page.tsx, src/components/tokenomics/saiu.tsx e src/i18n/tokenomics.json.
 
 ## Behavior
-- **B-1** [pedido: "A-1 exige identificar a categoria no recorte global"] No recorte global, identificar “Sem factory” e reconciliar os totais entre APIs, preservando contagem e estimativa da categoria.
-- **B-2** [pedido: "a tela deve distinguir duração igual a zero de ausência"] Para duração medida igual a zero, exibir “0 min”; não apresentar “nenhum” nem confundir com ausência.
-- **B-3** [pedido: "No período alternativo, #b3 mostra 'sem dado' e omite o motivo 'Não há registro de tempo desta tarefa.'"] No mês/período alternativo sem registro para a tarefa, exibir “sem dado” e o motivo literal “Não há registro de tempo desta tarefa.”.
-- **B-4** [pedido: "A-3, Teste: a página filtrada a 390 e 1272 px, em pt, es e en, sem texto cortado; as seções de hoje seguem presentes."] O caso A-3 deve verificar a página filtrada a 390 e 1272 px nos idiomas pt, es e en, sem texto cortado, mantendo presentes as seções de hoje.
+- **B-1** [pedido: "A-1: o recorte global identifica ‘Sem factory’ e os totais ficam reconciliados entre as APIs."] No recorte global, identificar “Sem factory” e manter os totais reconciliados entre APIs, preservando contagem e estimativa da categoria.
+- **B-2** [pedido: "A-2: a duração medida igual a zero aparece como ‘0 min’."] Para duração medida igual a zero, exibir literalmente “0 min”, sem substituir por “nenhum” nem confundir com ausência.
+- **B-3** [pedido: "A-2b: no mês/período alternativo, quando não há registro, a tela apresenta ‘sem dado’ junto do motivo ‘Não há registro de tempo desta tarefa.’."] No mês/período alternativo sem registro, exibir “sem dado” junto do motivo literal “Não há registro de tempo desta tarefa.”.
+- **B-4** [pedido: "A-3: a página filtrada a 390 e 1272 px, em pt, es e en, sem texto cortado; as seções de hoje seguem presentes."] Na página filtrada, cobrir 390 e 1272 px nos idiomas pt, es e en, sem texto cortado, mantendo presentes as seções de hoje.
 
 ## Bordas
-- entrada: [pedido: "A-1 exige identificar a categoria no recorte global"] (eval_2) o recorte global identifica a categoria “Sem factory”.
-- legado: [pedido: "A seção #b3 mostra 4 tarefas e estimativa de 72 h"] (eval_2) a indicação de categoria preserva contagem 4 e estimativa 72 h e confere reconciliação entre APIs.
-- colisao: [pedido: "a tela deve distinguir duração igual a zero de ausência"] (eval_2) zero medido aparece como “0 min”, separado da ausência.
-- tempo: [pedido: "No período alternativo, #b3 mostra 'sem dado' e omite o motivo 'Não há registro de tempo desta tarefa.'"] (eval_2) no mês, preservar “sem dado” e apresentar o motivo literal.
-- falha: [pedido: "Não há registro de tempo desta tarefa."] (eval_2) ausência não é convertida em duração zero.
-- real: [pedido: "A-3, Teste: a página filtrada a 390 e 1272 px, em pt, es e en, sem texto cortado; as seções de hoje seguem presentes."] (eval_2) verificar no navegador com fixture sintética as dimensões, idiomas, recorte de texto e seções visíveis.
+- entrada: [pedido: "A-1: o recorte global identifica ‘Sem factory’ e os totais ficam reconciliados entre as APIs."] (eval_2) a categoria Sem factory está identificada no recorte global.
+- legado: [pedido: "A-1: o recorte global identifica ‘Sem factory’ e os totais ficam reconciliados entre as APIs."] (eval_2) contagem e estimativa permanecem associadas à categoria e os totais reconciliam entre APIs.
+- colisao: [pedido: "A-2: a duração medida igual a zero aparece como ‘0 min’."] (eval_2) duração zero é mostrada como 0 min e permanece distinta de ausência.
+- tempo: [pedido: "A-2b: no mês/período alternativo, quando não há registro, a tela apresenta ‘sem dado’ junto do motivo ‘Não há registro de tempo desta tarefa.’."] (eval_2) no mês/período alternativo, sem dado vem acompanhado do motivo literal.
+- falha: [pedido: "A-2b: no mês/período alternativo, quando não há registro, a tela apresenta ‘sem dado’ junto do motivo ‘Não há registro de tempo desta tarefa.’."] (eval_2) falta de registro não é convertida em zero.
+- real: [pedido: "A-3: a página filtrada a 390 e 1272 px, em pt, es e en, sem texto cortado; as seções de hoje seguem presentes."] (eval_2) prova visual em fixture sintética cobre ambas as larguras, os três idiomas, texto sem corte e presença das seções de hoje.
 
-## eval_1
+## Ciclo anterior
+- causa: O ciclo anterior classificou os três casos como Código porque A-1 omitia “Sem factory”, A-2 mostrava “nenhum” para zero medido e A-2b omitia o motivo da ausência no mês.
+- correcao: Identificar a categoria e reconciliar os totais entre APIs; exibir “0 min” para zero medido; exibir “sem dado” junto de “Não há registro de tempo desta tarefa.” no período alternativo.
+- skill: task-spec.
+
+## Vermelho na base
+A prova registrada em tests/e2e/tokenomics-textos-c2.spec.ts confirmou A-1 com omissão de Sem factory, A-2 com “nenhum” em vez de “0 min”, e A-2b no mês sem o motivo “Não há registro de tempo desta tarefa.”.
+
+## Success Criteria
 ```bash
 eval_1() {
   set -o pipefail
@@ -82,10 +84,6 @@ eval_1() {
   export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib:${LD_LIBRARY_PATH:-}"
   timeout 120 npm run typecheck 2>&1 | tail -40
 }
-```
-
-## eval_2
-```bash
 eval_2() {
   set -o pipefail
   cd "$(git rev-parse --show-toplevel)" || return 1
@@ -96,10 +94,7 @@ eval_2() {
   flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tokenomics-textos-c2.spec.ts -g "A-1:|A-2:|A-2b |A-3:" 2>&1 | tail -40
 }
 ```
-Não há resultado novo desta folha: o comando acima é o necessário para validar A-1, A-2, A-2b e A-3 depois de integrar o caso A-3 escrito pelo worker de testes.
-
-## Success Criteria
-A-1 identifica a categoria e mantém totais reconciliados; A-2 apresenta “0 min” para zero medido; A-2b informa o motivo da ausência no mês; A-3 prova a página filtrada em 390 e 1272 px nos três idiomas, sem texto cortado e com seções de hoje presentes.
+A-1 identifica Sem factory e mantém os totais reconciliados entre APIs; A-2 mostra “0 min” para zero medido; A-2b apresenta o motivo da ausência no mês; A-3 prova visualmente a página filtrada em 390 e 1272 px nos idiomas pt, es e en, sem texto cortado e com as seções de hoje presentes. Nenhum resultado novo é declarado antes de executar eval_1 e eval_2.
 
 ## Validation Card
 ```yaml
@@ -112,7 +107,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 120
   - id: eval_2
-    description: "Build e casos e2e A-1, A-2, A-2b e A-3"
+    description: "Build, A-1, A-2, A-2b e prova visual A-3"
     runnable: bash
     check_type: deterministic
     verifies: [B-1, B-2, B-3, B-4]
@@ -141,30 +136,7 @@ eval_1 && eval_2
 ```
 
 ## Papéis
-- supervisor: Elisa | task-architect
-- juiz: (none)
-
-## Rollback Plan
-Reverter apenas as alterações dos três caminhos de produto e o teste novo se não for possível preservar categoria, valores e explicação da ausência.
-
-## Observability Hooks
-(none)
-
-## Anti-Patterns
-- Mostrar zero medido como “nenhum” ou como ausência.
-- Omitir “Sem factory” no recorte global ou deixar totais divergentes entre APIs.
-- Omitir o motivo literal no período alternativo.
-- Usar dados reais na prova.
-
-## Do-Not-Touch
-- Alterar somente `src/components/tokenomics/saiu.tsx` e `src/i18n/tokenomics.json` em produto.
-- Não alterar o modelo, nem publicar.
-
-## Open Questions
-(none)
-
-## Papéis
-- supervisor: Teo | agentspec:architect:genai-architect
+- supervisor: Elisa | agentspec:architect:genai-architect
 - worker: Contrato | task-architect
 - juiz: Bruno | agentspec:python:code-reviewer
 
