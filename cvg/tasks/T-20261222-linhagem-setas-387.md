@@ -39,9 +39,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/linhagem-setas.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Heitor
+signed_off_at: 2026-12-28T05:25:20Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:0ed392f1fce98c474d1f340d2262c4bd6111c050a856883769aea8439cb985b1
 ---
 Papel: worker Nina | especialista-telas.
 
