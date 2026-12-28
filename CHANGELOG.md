@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.2 — Revisão dos Mestres
+
+Sobe a versão junto com a `main`. A tabela de commits já tinha um 0.7.2 de uma numeração anterior; a versão atual é esta.
+
 ## 0.7.1 — Revisão dos Mestres
 
 Atualiza a versão exibida no rodapé e os metadados da versão do painel.
