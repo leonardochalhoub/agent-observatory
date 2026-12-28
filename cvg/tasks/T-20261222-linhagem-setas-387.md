@@ -16,6 +16,7 @@ touches_paths:
   - src/components/Linhagem.tsx
   - src/components/linhagem.css
   - src/i18n/linhagem.json
+  - tests/e2e/linhagem-setas.spec.ts
 creates_paths: []
 source_note: "F18a linhagem-setas-387"
 created: 2026-12-28T02:51:05Z
