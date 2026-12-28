@@ -59,7 +59,7 @@ O detalhe da tarefa possui `carga.estado` e a Spec é carregada por `useSpec`. A
 - **B-3** [pedido: "só busca depois que o detalhe chegou"] Enquanto o detalhe não está em estado `ok`, não ocorre busca da Spec.
 - **B-4** [pedido: "só busca depois que o detalhe chegou"] Quando o detalhe chega a `ok`, a Spec é buscada e seus dados são apresentados como antes.
 - **B-5** [pedido: "a tela fica igual"] A tela da aba Spec mantém conteúdo, estados visíveis e apresentação atuais.
-- **B-6** [pedido: "só Spec.tsx e page.tsx"] A implementação toca somente os caminhos `src/components/Spec.tsx` e `src/app/tarefas/[numero]/page.tsx`.
+- **B-6** [pedido: "O call site deve usar"] A implementação toca somente os caminhos `src/components/Spec.tsx` e `src/app/tarefas/[numero]/page.tsx`.
 
 ## Bordas
 - entrada: [pedido: "a aba Spec só busca depois que o detalhe chegou"] (eval_1) Render inicial sem detalhe pronto não dispara busca.
