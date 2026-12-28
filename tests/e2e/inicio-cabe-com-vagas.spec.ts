@@ -29,6 +29,11 @@ for (const tema of ["light", "dark"] as const) {
       });
       await expect(page.getByTestId("quadro-vagas")).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollHeight), `${tema}/${idioma}: altura máxima`).toBeLessThanOrEqual(649);
+      if (idioma === "pt") {
+        const titulo = await page.locator(".quadro-cab h2").first().boundingBox();
+        const resumo = await page.getByTestId("vagas-resumo").boundingBox();
+        expect(resumo!.y, `${tema}: resumo alinhado ao título`).toBeCloseTo(titulo!.y, 0);
+      }
       await page.context().close();
     }
   });
