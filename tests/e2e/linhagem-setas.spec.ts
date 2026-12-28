@@ -77,20 +77,26 @@ test("LS-2 (B-3, B-5): em 1272 px cada seta atravessa vão de 184 px, tem traço
       const rootRect = grid.querySelector<HTMLElement>(".raiz")!.getBoundingClientRect();
       const left = lineRect.left < rootRect.left;
       const cardRect = left ? leftCard : rightCard;
-      const matrix = svg.getScreenCTM()!;
-      const vb = svg.viewBox.baseVal;
+      const matrix = path.getScreenCTM()!;
       const start = new DOMPoint(3, 12).matrixTransform(matrix);
       const tip = new DOMPoint(19, 12).matrixTransform(matrix);
+      const shaftY = (start.y + tip.y) / 2;
+      const pathStyle = getComputedStyle(path);
+      const strokeWidth = Number.parseFloat(pathStyle.strokeWidth);
+      const renderedStroke =
+        pathStyle.vectorEffect === "non-scaling-stroke"
+          ? strokeWidth
+          : strokeWidth * Math.hypot(matrix.c, matrix.d);
+      const shaftTop = shaftY - renderedStroke / 2;
       return {
         side: left ? "left" : "right",
-        stroke: getComputedStyle(path).strokeWidth,
+        renderedStroke,
         d: path.getAttribute("d"),
         gap: left ? rootRect.left - cardRect.right : cardRect.left - rootRect.right,
         lineStartError: Math.abs(start.x - (left ? cardRect.right : rootRect.right)),
         lineEndError: Math.abs(tip.x - (left ? rootRect.left : cardRect.left)),
-        centerError: Math.abs((start.y + tip.y) / 2 - (cardRect.top + cardRect.bottom) / 2),
-        labelAboveError: Math.abs(labelRect.bottom + 4 - lineRect.top),
-        viewBoxWidth: vb.width,
+        centerError: Math.abs(shaftY - (cardRect.top + cardRect.bottom) / 2),
+        labelToShaftTop: shaftTop - labelRect.bottom,
       };
     });
     return { arrows };
@@ -101,12 +107,12 @@ test("LS-2 (B-3, B-5): em 1272 px cada seta atravessa vão de 184 px, tem traço
   for (const arrow of medicao.arrows) {
     expect(arrow.gap, `${arrow.side}: vão entre bordas`).toBeCloseTo(184, 0);
     expect(Math.abs(arrow.gap - 184), `${arrow.side}: tolerância de ${TOLERANCIA_SUBPIXEL_PX}px no vão`).toBeLessThanOrEqual(TOLERANCIA_SUBPIXEL_PX);
-    expect(arrow.stroke, `${arrow.side}: traço`).toBe("2px");
+    expect(arrow.renderedStroke, `${arrow.side}: traço renderizado em px`).toBeCloseTo(2, 1);
     expect(arrow.d, `${arrow.side}: ponta à direita na chegada`).toBe("M3 12h16M13 6l6 6-6 6");
     expect(arrow.lineStartError, `${arrow.side}: início do traço junto à borda`).toBeLessThanOrEqual(TOLERANCIA_SUBPIXEL_PX);
     expect(arrow.lineEndError, `${arrow.side}: ponta junto à borda de chegada`).toBeLessThanOrEqual(TOLERANCIA_SUBPIXEL_PX);
     expect(arrow.centerError, `${arrow.side}: traço centrado no cartão lateral`).toBeLessThanOrEqual(TOLERANCIA_SUBPIXEL_PX);
-    expect(arrow.labelAboveError, `${arrow.side}: rótulo 4px acima`).toBeLessThanOrEqual(TOLERANCIA_SUBPIXEL_PX);
+    expect(arrow.labelToShaftTop, `${arrow.side}: distância do rótulo ao traço em px`).toBeCloseTo(4, 1);
   }
   await expect(page.locator(".escolha-txt")).toContainText(/(?:O valor vem de|El valor viene de|The value comes from)/);
 });
