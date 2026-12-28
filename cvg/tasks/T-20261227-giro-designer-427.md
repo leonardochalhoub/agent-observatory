@@ -38,6 +38,13 @@ tests:
 signed_off_by: supervisor:Gil
 signed_off_at: 2026-12-28T01:53:14Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:06b8115da0ae39fe088ec3b345110cb0a9246804e35af5dc876add8460498a72
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-28T02:05:17Z
+accepted_tier: 1
+accepted_attempt_id: dc2917bc-bcce-48a5-8a96-2eee69721699
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:06b8115da0ae39fe088ec3b345110cb0a9246804e35af5dc876add8460498a72
+acceptance_record_digest: sha256:5b4c76d68477cbeaa26b23395666117a6ca6b9452149433d9e7fa38601f67508
 ---
 Papel: worker Iris | react-specialist.
 
