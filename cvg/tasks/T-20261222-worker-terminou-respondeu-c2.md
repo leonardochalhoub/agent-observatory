@@ -41,9 +41,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/worker-terminou-respondeu.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Otávio
+signed_off_at: 2026-12-28T08:35:41Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:43c585840e736347405a61f6359a69b097c03cfddafaf7293dba1df20c293f36
 ---
 Papel: worker Lia | task-architect.
 
