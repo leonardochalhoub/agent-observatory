@@ -37,9 +37,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/idioma-cobertura.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Elisa
+signed_off_at: 2026-12-28T02:35:06Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:a6c9c270f0a31bda056377378d195a6eee642da8f4e1694ba679883522fbdc8c
 ---
 Papel: worker Clara | especialista-telas.
 
