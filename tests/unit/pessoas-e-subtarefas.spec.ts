@@ -240,7 +240,8 @@ test("B-6 (A-2) os dados da pessoa não saem: log, outras respostas, outros arqu
   expect(ondeAparece(SORTE)).toEqual(["pessoas.json"]);
   const doRepo = execFileSync("git", ["ls-files", "-co", "--exclude-standard", "-z"], { cwd: REPO, encoding: "utf8" }).split("\0").filter(Boolean);
   expect(doRepo.length).toBeGreaterThan(100);
-  expect(doRepo.filter((f) => existsSync(join(REPO, f)) && readFileSync(join(REPO, f)).includes(SORTE))).toEqual([]);
+  // o kit tem links para pastas: o conteúdo delas já está na lista, arquivo por arquivo
+  expect(doRepo.filter((f) => existsSync(join(REPO, f)) && statSync(join(REPO, f)).isFile() && readFileSync(join(REPO, f)).includes(SORTE))).toEqual([]);
 });
 
 test("B-7 subtarefa: cria com os padrões, muda, lista por história; o arquivo só cresce e aponta a pessoa por número", async () => {

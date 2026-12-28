@@ -2,9 +2,13 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.9 — Revisão dos Mestres
+
+Versão atual. Conserta o teste que varre o repositório: os links para pastas do kit não derrubam mais a leitura.
+
 ## 0.7.8 — Revisão dos Mestres
 
-Versão atual. Limpeza antes de publicar: sem bytecode do Python no kit, caminho genérico no script de cópia e licenças do Converge e do skill-creator declaradas.
+Limpeza antes de publicar: sem bytecode do Python no kit, caminho genérico no script de cópia e licenças do Converge e do skill-creator declaradas.
 
 ## 0.7.7 — Revisão dos Mestres
 
