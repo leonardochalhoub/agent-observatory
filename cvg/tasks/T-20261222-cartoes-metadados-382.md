@@ -18,6 +18,9 @@ touches_paths:
   - src/components/TempoDosAgentes.tsx
   - src/components/dashboard.css
   - src/i18n/fonte.json
+  - tests/e2e/idioma-principal.spec.ts
+  - tests/e2e/pagina-inicial.spec.ts
+  - tests/e2e/listas.spec.ts
 creates_paths:
   - tests/e2e/cartoes-metadados.spec.ts
 source_note: "F18a cartoes-metadados-382"
