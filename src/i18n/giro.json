@@ -21,5 +21,9 @@
   "não foi possível rodar ou gravar o giro": ["no fue posible ejecutar o guardar el giro", "the run could not be run or saved"],
   "não foi possível ler o histórico do giro": ["no fue posible leer el historial del giro", "the run history could not be read"],
   "Giro aqui": ["Giro aquí", "Run here"],
-  "sem registro neste giro": ["sin registro en este giro", "no record for this run"]
+  "sem registro neste giro": ["sin registro en este giro", "no record for this run"],
+  "Resumo do giro": ["Resumen del giro", "Run summary"],
+  "Tokens totais": ["Tokens totales", "Total tokens"],
+  "{n} chamadas": ["{n} llamadas", "{n} calls"],
+  "Ao terminar, sai o relatório em HTML.": ["Al terminar, sale el informe en HTML.", "When it finishes, the HTML report comes out."]
 }

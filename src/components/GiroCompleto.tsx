@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Fragment, useCallback, useEffect, useState, type FormEvent } from "react";
 import { useIdioma } from "./Idioma";
 import { t, traduz, type Chave } from "@/lib/idioma";
 import { percursoDoGiro } from "@/lib/percurso";
@@ -33,27 +33,46 @@ const tempo = (ms: number | null): string => (typeof ms === "number" ? `${ms} ${
 const dolar = (usd: number | null): string => (typeof usd === "number" ? `US$ ${usd.toFixed(6)}` : t("sem registro"));
 const htmlDo = (id: string): string => `/api/teste-simples/giro?html=${encodeURIComponent(id)}`;
 const semEtapa = (id: Etapa): EtapaResumo => ({ id, estado: "sem registro", em: null, ms: null, simulado: false, prova: null, agente: null });
+const chamadas = (n: number | null): string => (typeof n === "number" ? t("{n} chamadas", { n }) : t("sem registro"));
+// soma só se todas as parcelas foram medidas; uma parcela sem medida deixa a soma sem registro
+const soma = (valores: (number | null)[]): number | null => {
+  const medidos = valores.filter((v): v is number => typeof v === "number");
+  return valores.length > 0 && medidos.length === valores.length ? medidos.reduce((a, b) => a + b, 0) : null;
+};
 
+function Medida({ rotulo, valor }: { rotulo: string; valor: string }) {
+  return (
+    <div className="giro-medida">
+      <span className="giro-medida-rotulo">{rotulo}</span>{" "}
+      <strong className="giro-medida-valor">{valor}</strong>
+    </div>
+  );
+}
+
+// o modelo e o custo ficam no resumo fechado; o resto abre no <details>
 function AgenteDaEtapa({ agente }: { agente: UsoDoAgente | null }) {
   const tokens: [Chave, number | null | undefined][] = [
     ["entrada", agente?.tokens.entrada], ["escrita curta", agente?.tokens.escritaCurta], ["escrita longa", agente?.tokens.escritaLonga],
     ["leitura", agente?.tokens.leitura], ["saída", agente?.tokens.saida],
   ];
   return (
-    <dl className="giro-agente">
-      <dt>{t("Papel")}</dt>
-      <dd>{agente ? t(PAPEL[agente.papel]) : t("sem registro")}</dd>
-      <dt>{t("Especialista")}</dt>
-      <dd>{agente?.especialista ?? t("sem registro")}</dd>
-      <dt>{t("Modelo")}</dt>
-      <dd>{agente?.modelo ?? t("sem registro")}</dd>
-      <dt>{t("Chamadas")}</dt>
-      <dd>{numero(agente?.chamadas)}</dd>
-      <dt>{t("Tokens")}</dt>
-      <dd>{tokens.map(([nome, valor]) => `${t(nome)} ${numero(valor)}`).join(" · ")}</dd>
-      <dt>{t("Custo")}</dt>
-      <dd>{dolar(agente ? agente.usd : null)}</dd>
-    </dl>
+    <details className="giro-agente">
+      <summary>{`${agente?.modelo ?? t("sem registro")} · ${dolar(agente ? agente.usd : null)}`}</summary>
+      <dl>
+        <dt>{t("Papel")}</dt>
+        <dd>{agente ? t(PAPEL[agente.papel]) : t("sem registro")}</dd>
+        <dt>{t("Especialista")}</dt>
+        <dd>{agente?.especialista ?? t("sem registro")}</dd>
+        <dt>{t("Chamadas")}</dt>
+        <dd>{numero(agente?.chamadas)}</dd>
+        {tokens.map(([nome, valor]) => (
+          <Fragment key={nome}>
+            <dt>{t(nome)}</dt>
+            <dd>{numero(valor)}</dd>
+          </Fragment>
+        ))}
+      </dl>
+    </details>
   );
 }
 
@@ -120,6 +139,11 @@ export function GiroCompleto() {
   const atual = giros[0] ?? null;
   const etapas: EtapaResumo[] = atual ? atual.etapas : ETAPAS.map(semEtapa);
   const anteriores = giros.slice(1);
+  const usos = atual ? atual.etapas.flatMap((e) => (e.agente ? [e.agente] : [])) : [];
+  const tokensTotais = usos.length > 0
+    ? soma(usos.flatMap((u) => [u.tokens.entrada, u.tokens.escritaCurta, u.tokens.escritaLonga, u.tokens.leitura, u.tokens.saida]))
+    : null;
+  const chamadasTotais = usos.length > 0 ? soma(usos.map((u) => u.chamadas)) : null;
 
   return (
     <section className="giro">
@@ -128,10 +152,25 @@ export function GiroCompleto() {
         <label htmlFor="giro-palavra">{t("Uma palavra")}</label>
         <div className="giro-linha">
           <input id="giro-palavra" type="text" maxLength={40} autoComplete="off" value={palavra} onChange={(e) => setPalavra(e.target.value)} />
-          <button type="submit" disabled={enviando || palavra.trim() === ""}>{t("Rodar giro")}</button>
+          <button type="submit" disabled={enviando || palavra.trim() === ""} aria-describedby="giro-rodar-ajuda">{t("Rodar giro")}</button>
         </div>
+        <p id="giro-rodar-ajuda" className="giro-ajuda">{t("Ao terminar, sai o relatório em HTML.")}</p>
       </form>
       {erro ? <p role="alert" className="giro-erro">{erro}</p> : null}
+
+      <section className="giro-resumo" data-testid="giro-resumo">
+        <div className="giro-resumo-topo">
+          <h3>{t("Resumo do giro")}</h3>
+          {atual && atual.estado !== "concluido" ? <span className="giro-estado" data-cor="andamento">{t("parcial")}</span> : null}
+        </div>
+        <div className="giro-total" data-testid="giro-total">
+          <Medida rotulo={t("Tempo total")} valor={atual ? tempo(atual.totalMs) : t("sem registro")} />
+          <Medida rotulo={t("Custo")} valor={atual ? dolar(atual.totalUsd) : t("sem registro")} />
+          <Medida rotulo={t("Tokens totais")} valor={numero(tokensTotais)} />
+          <Medida rotulo={t("Chamadas")} valor={chamadas(chamadasTotais)} />
+        </div>{" "}
+        {atual ? <a className="giro-abrir"href={htmlDo(atual.id)} target="_blank" rel="noopener">{t("Abrir HTML")}</a> : null}
+      </section>
 
       <Fluxo percurso={percursoDoGiro(atual)} />
 
@@ -147,13 +186,6 @@ export function GiroCompleto() {
           </li>
         ))}
       </ol>
-
-      <div className="giro-total" data-testid="giro-total">
-        <span>{t("Total")}{atual && atual.estado !== "concluido" ? ` (${t("parcial")})` : ""}</span>
-        <span>{atual ? tempo(atual.totalMs) : t("sem registro")}</span>
-        <span>{atual ? dolar(atual.totalUsd) : t("sem registro")}</span>
-        {atual ? <a href={htmlDo(atual.id)} target="_blank" rel="noopener">{t("Abrir HTML")}</a> : null}
-      </div>
 
       {anteriores.length > 0 ? (
         <section className="giro-caixa">
