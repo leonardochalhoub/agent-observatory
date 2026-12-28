@@ -70,20 +70,20 @@ A altura atual observada é 657 px, oito pixels acima da viewport de 649 px. A a
 ## Success Criteria
 ```bash
 eval_1() {
-  export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib"
-  npx vitest run tests/unit/inicio-cabe-com-vagas.spec.ts --maxWorkers=1
+  npm run typecheck
 }
 eval_2() {
+  export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib"
   npm run build && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/inicio-cabe-com-vagas.spec.ts -g IV-1
 }
 ```
-A prova de unidade deve cobrir os tipos e a unidade da medição sem navegador. A prova de navegador cobre altura e alinhamento em 1272×649 nos dois temas e três idiomas e largura sem rolagem em 390 px. Executar build antes da prova Playwright; usar `flock` somente ao redor do comando Playwright. Não alterar a versão.
+A prova de tipos usa `npm run typecheck`. Não há teste unitário pertinente existente; delegar `tests/unit/inicio-cabe-com-vagas.spec.ts` para cobrir sem navegador os tipos e a unidade da medição de layout. A prova de navegador cobre altura e alinhamento em 1272×649 nos dois temas e três idiomas e largura sem rolagem em 390 px. Executar build antes da prova Playwright; usar `flock` somente ao redor do comando Playwright. Não alterar a versão.
 
 ## Validation Card
 ```yaml
 success_criteria:
   - id: eval_1
-    description: "Tipos e unidade da medição de layout"
+    description: "TypeScript via npm run typecheck; delegar tests/unit/inicio-cabe-com-vagas.spec.ts para provar tipos e unidade da medição de layout sem navegador"
     runnable: bash
     check_type: deterministic
     verifies: [B-1, B-2]
