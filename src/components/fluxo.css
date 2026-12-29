@@ -158,3 +158,5 @@
 .percurso-pergunta .percurso-modos button[aria-pressed="true"]{border-color:var(--fluxo-humano);color:var(--fluxo-humano);font-weight:700}
 .percurso-pergunta p{overflow-wrap:anywhere}
 .percurso-pergunta .percurso-ver{margin-left:8px;text-decoration:underline}
+/* o cartão da tarefa viva: fundo, borda e raio só por token, nos dois temas (R-21 a R-23); sem cor nem número copiado */
+.fluxo .fluxo-cartao{background:var(--fluxo-caixa);border:1px solid var(--color-border);border-radius:var(--run-raio)}

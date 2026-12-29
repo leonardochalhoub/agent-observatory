@@ -1,13 +1,13 @@
 "use client";
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { t, type Chave } from "@/lib/idioma";
-import type { Etapa, IdEtapa, RespostaFluxo } from "@/lib/fluxo";
+import type { CartaoDaTarefa, Etapa, IdEtapa, RespostaFluxo } from "@/lib/fluxo";
 import { deveRecarregar, LEVE_MS, PASSO_MS, planejaFila, type RespostaLeve } from "@/lib/fluxo-ao-vivo";
 import { estadoNaEtapa, ETAPAS_DO_PERCURSO, horaDeSaoPaulo, ligacaoProvada, trajeto, trajetoDoBalao, type CaixaDoMapa, type EstadoNaEtapa, type PassoDaPergunta, type PercursoDoMapa } from "@/lib/percurso";
 import { useBusca, useLiveCalmo } from "./data";
 import { Estado } from "./Estado";
 import { usePausa } from "./giro";
-import { dataCurta, int } from "./format";
+import { dataCurta, duration, int, usd } from "./format";
 import { pedidoDoPeriodo, usePeriodo } from "./FactoryNoTopo";
 import { Sigla, useSiglas, type Chaves } from "./Sigla";
 import "./fluxo.css";
@@ -157,6 +157,8 @@ function coresDasVivas(vivas: VivaDoFluxo[]) {
 }
 type Acesa = ReturnType<typeof coresDasVivas>[number];
 
+const naSeta = (a?: string, b?: string) => ({ lugar }: { lugar: VivaDoFluxo["lugar"] }) => lugar.tipo === "seta" && lugar.de === a && lugar.ate === b;
+
 /** As cores de um lugar, cada uma uma vez, na ordem do número da tarefa. */
 const unicas = (acesas: Acesa[]) => [...new Set(acesas.map((a) => a.slot))];
 
@@ -177,12 +179,11 @@ function Brilho({ acesas, cheia }: { acesas: Acesa[]; cheia?: boolean }) {
 /** As setas com tarefa viva: o trecho desenhado em LINHAS, na ida (mesmo par) ou na volta (par invertido). A volta das lições não acende aqui. */
 function SetasVivas({ base, vivas }: { base: string; vivas: Acesa[] }) {
   return LINHAS.filter((l) => !l.tracejada && l.de !== "retorno").map(({ pontos, de, ate }) => {
-    const passa = (a?: string, b?: string) => ({ lugar }: Acesa) => lugar.tipo === "seta" && lugar.de === a && lugar.ate === b;
-    const acesas = vivas.filter((v) => passa(de, ate)(v) || passa(ate, de)(v));
+    const acesas = vivas.filter((v) => naSeta(de, ate)(v) || naSeta(ate, de)(v));
     if (acesas.length === 0) return null;
     const cores = unicas(acesas);
     // com tarefas nos dois sentidos no mesmo trecho, vale a ida
-    const sentido = acesas.some(passa(de, ate)) ? "ida" : "volta";
+    const sentido = acesas.some(naSeta(de, ate)) ? "ida" : "volta";
     const p = pontos.split(" ").map((s) => s.split(",").map(Number) as [number, number]);
     const id = `${base}-mistura-${de}-${ate}`;
     return (
@@ -337,6 +338,118 @@ function Lista({ id, nome, etapa, fechar, siglas, percurso }: { siglas: Chaves; 
       ))}
     </>
   );
+}
+
+const ALVO: CSSProperties = { display: "inline-flex", alignItems: "center", minHeight: 44 };
+
+/** O cartão de uma tarefa viva: o que há sobre ela e, no lugar do que falta, o motivo por escrito. */
+export function FluxoCartao({ cartao }: { cartao: CartaoDaTarefa }) {
+  const { sigla, titulo, lugar, desde, supervisor, workers, custo, tempo, links } = cartao;
+  const texto = (m: CartaoDaTarefa["supervisor"]) => m.valor ?? t(m.motivo as Chave);
+  const etapa = FICHAS.find((f) => f.id === lugar)?.nome;
+  return (
+    <div className="fluxo-cartao" data-testid="fluxo-cartao" style={{ display: "flex", flexDirection: "column", gap: 4, padding: "8px 12px", fontSize: 12, overflowWrap: "anywhere" }}>
+      <strong className="fluxo-cartao-titulo">
+        {sigla} · {titulo}
+      </strong>
+      <span className="fluxo-cartao-linha">
+        {t("Lugar")}: {etapa ? t(etapa) : lugar} · {desde ? t("desde {data}", { data: dataCurta(desde) }) : t("sem dado")}
+      </span>
+      <span className="fluxo-cartao-linha">
+        {t("SUPERVISOR")}: {texto(supervisor)}
+      </span>
+      {workers.map((w, i) => (
+        <span key={i} className="fluxo-cartao-linha">
+          {t("WORKER")}: {w.nome} · {texto(w.especialidade)} · {texto(w.modelo)}
+        </span>
+      ))}
+      <span className="fluxo-cartao-linha">{custo.valor === null ? t(custo.motivo as Chave) : usd(custo.valor)}</span>
+      <span className="fluxo-cartao-linha">
+        {t("Tempo até agora")}: {tempo.valor === null ? t(tempo.motivo as Chave) : duration(tempo.valor)}
+      </span>
+      <span className="fluxo-cartao-links" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0 12px" }}>
+        <a href={links.tarefa} style={ALVO}>{t("Abrir tarefa")}</a> <a href={links.spec} style={ALVO}>{t("Abrir spec")}</a>{" "}
+        {links.pr ? <a href={links.pr} style={ALVO}>{t("Abrir PR")}</a> : t("sem PR")}
+      </span>
+    </div>
+  );
+}
+
+const SAIDA_MS = 650;
+
+/** O quadro que flutua junto de quem o abriu: `fixed` para a rolagem do desenho não cortar; abaixo ou acima, e com rolagem própria se não couber. */
+function CartaoSuspenso({ ancora, aoEntrar, aoSair, children }: { ancora: HTMLElement; aoEntrar: () => void; aoSair: () => void; children: ReactNode }) {
+  const caixa = useRef<HTMLDivElement>(null);
+  useAntesDePintar(() => {
+    const poe = () => {
+      const el = caixa.current;
+      if (!el) return;
+      const a = ancora.getBoundingClientRect();
+      const { offsetWidth: w, offsetHeight: h } = el;
+      const abaixo = a.bottom + 4;
+      el.style.top = `${abaixo + h <= window.innerHeight - 8 ? abaixo : Math.max(8, a.top - 4 - h)}px`;
+      el.style.left = `${Math.max(8, Math.min(a.left, document.documentElement.clientWidth - w - 8))}px`;
+    };
+    poe();
+    window.addEventListener("scroll", poe, true);
+    window.addEventListener("resize", poe);
+    return () => {
+      window.removeEventListener("scroll", poe, true);
+      window.removeEventListener("resize", poe);
+    };
+  });
+  return (
+    <div
+      ref={caixa}
+      data-cartao-suspenso
+      onPointerEnter={aoEntrar}
+      onPointerLeave={aoSair}
+      onFocus={aoEntrar}
+      onBlur={aoSair}
+      style={{ position: "fixed", zIndex: 30, display: "flex", flexDirection: "column", gap: 4, width: "min(320px, calc(100vw - 16px))", maxHeight: "calc(100vh - 16px)", overflowY: "auto" }}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** Abre e fecha o cartão: a saída espera 650 ms e não vale com o mouse ou o foco no cartão; Esc fecha e devolve o foco. */
+function useCartaoAberto() {
+  const [aberto, setAberto] = useState<{ chave: string; ancora: HTMLElement } | null>(null);
+  const relogio = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const devolvendo = useRef(false);
+  const fica = () => clearTimeout(relogio.current);
+  const abre = (chave: string, ancora: HTMLElement) => {
+    if (devolvendo.current) return;
+    fica();
+    setAberto({ chave, ancora });
+  };
+  const sai = () => {
+    fica();
+    relogio.current = setTimeout(() => {
+      const quadro = document.querySelector("[data-cartao-suspenso]");
+      setAberto((a) => (a && (quadro?.matches(":hover") || quadro?.contains(document.activeElement) || a.ancora.matches(":hover, :focus-visible")) ? a : null));
+    }, SAIDA_MS);
+  };
+  useEffect(() => () => clearTimeout(relogio.current), []);
+  useEffect(() => {
+    if (!aberto) return;
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault(); // este Esc é do cartão: a lista aberta fica
+      clearTimeout(relogio.current);
+      if (document.querySelector("[data-cartao-suspenso]")?.contains(document.activeElement)) {
+        devolvendo.current = true;
+        aberto.ancora.focus();
+        devolvendo.current = false;
+      }
+      setAberto(null);
+    };
+    // na captura: vem antes do Esc da lista
+    document.addEventListener("keydown", tecla, true);
+    return () => document.removeEventListener("keydown", tecla, true);
+  }, [aberto]);
+  return { aberto, abre, fica, sai };
 }
 
 /** A pausa da pílula ao vivo, lida só no navegador: no servidor a seção nunca está pausada. */
@@ -521,6 +634,47 @@ export function Fluxo({ factory, percurso }: { factory?: string; percurso?: Perc
   useEffect(() => setMontado(true), []);
   // o percurso e o giro não mostram tarefa viva; resposta sem `vivas` não acende nada
   const vivas = percurso ? [] : coresDasVivas((data as { vivas?: VivaDoFluxo[] } | undefined)?.vivas ?? []);
+  const suspenso = useCartaoAberto();
+  const cartoes = percurso ? [] : ((data as { cartoes?: CartaoDaTarefa[] } | undefined)?.cartoes ?? []);
+  const cartoesDe = (daqui: { tarefa: number }[]) => cartoes.filter((c) => daqui.some((v) => v.tarefa === c.numero));
+  const vivasDaTela = percurso ? [] : ((data as { vivas?: VivaDoFluxo[] } | undefined)?.vivas ?? []).filter((v) => v?.lugar);
+  const quadro = (chave: string, lista: CartaoDaTarefa[]) =>
+    suspenso.aberto?.chave === chave && lista.length > 0 && (
+      <CartaoSuspenso ancora={suspenso.aberto.ancora} aoEntrar={suspenso.fica} aoSair={suspenso.sai}>
+        {lista.map((c) => (
+          <FluxoCartao key={c.numero} cartao={c} />
+        ))}
+      </CartaoSuspenso>
+    );
+  // a área de toque de cada seta que sai desta etapa: no canto da seta ou, na reta, no meio. Vem antes das caixas no DOM, que ficam por cima
+  const toques = (de: IdEtapa) =>
+    LINHAS.filter((l) => !l.tracejada && l.de === de && l.de !== "retorno").map((l) => {
+      const lista = cartoesDe(vivasDaTela.filter((v) => naSeta(l.de, l.ate)(v) || naSeta(l.ate, l.de)(v)));
+      if (lista.length === 0) return null;
+      const p = l.pontos.split(" ").map((s) => s.split(",").map(Number) as [number, number]);
+      const [x, y] = p.length > 2 ? p[1]! : [(p[0]![0] + p[1]![0]) / 2, (p[0]![1] + p[1]![1]) / 2];
+      const chaveDaSeta = `seta:${l.de}-${l.ate}`;
+      return (
+        <Fragment key={chaveDaSeta}>
+          <button
+            type="button"
+            tabIndex={0}
+            data-testid="fluxo-seta-toque"
+            data-de={l.de}
+            data-ate={l.ate}
+            aria-label={`${nomeDaEtapa(l.de)} → ${nomeDaEtapa(l.ate as IdEtapa)}`}
+            aria-expanded={suspenso.aberto?.chave === chaveDaSeta}
+            onClick={(e) => suspenso.abre(chaveDaSeta, e.currentTarget)}
+            onPointerEnter={(e) => suspenso.abre(chaveDaSeta, e.currentTarget)}
+            onPointerLeave={suspenso.sai}
+            onFocus={(e) => suspenso.abre(chaveDaSeta, e.currentTarget)}
+            onBlur={suspenso.sai}
+            style={{ position: "absolute", left: horizontal(x), top: y, width: 24, height: 24, transform: "translate(-50%, -50%)", padding: 0, border: 0, borderRadius: 99, background: "transparent", cursor: "pointer" }}
+          />
+          {quadro(chaveDaSeta, lista)}
+        </Fragment>
+      );
+    });
   // o balão anda só quando o MESMO registro muda de passo; na primeira pintura, ou com outro registro, ele só aparece
   const chave = percurso?.chave;
   const alvo = destino?.id;
@@ -621,10 +775,18 @@ export function Fluxo({ factory, percurso }: { factory?: string; percurso?: Perc
               // o brilho é da ficha em que a pergunta está, e só enquanto anda
               const brilho = brilha && estado === "aqui";
               const acesas = vivas.filter((v) => v.lugar.tipo === "etapa" && v.lugar.etapa === f.id);
+              const lista = cartoesDe(vivasDaTela.filter((v) => v.lugar.tipo === "etapa" && v.lugar.etapa === f.id));
+              const chaveDaEtapa = `etapa:${f.id}`;
               return (
+                <Fragment key={f.id}>
+                {toques(f.id)}
                 <button
-                  key={f.id}
                   {...botao(f.id)}
+                  // no toque o clique abre a lista, como antes; o cartão é do mouse e do foco pelo teclado
+                  onPointerEnter={(e) => lista.length > 0 && e.pointerType !== "touch" && suspenso.abre(chaveDaEtapa, e.currentTarget)}
+                  onPointerLeave={suspenso.sai}
+                  onFocus={(e) => lista.length > 0 && e.currentTarget.matches(":focus-visible") && suspenso.abre(chaveDaEtapa, e.currentTarget)}
+                  onBlur={suspenso.sai}
                   data-percurso={estado === "aqui" || estado === "passou" ? estado : undefined}
                   data-brilha={brilho ? "sim" : undefined}
                   data-viva={acesas.length || undefined}
@@ -643,6 +805,8 @@ export function Fluxo({ factory, percurso }: { factory?: string; percurso?: Perc
                   {!soTeste && <Numero etapa={etapas[f.id]} unidade={f.unidade} />}
                   {estado && <Marca estado={estado} passagem={passos.findIndex((p) => p.etapa === f.id) + 1} giro={doGiro} />}
                 </button>
+                {quadro(chaveDaEtapa, lista)}
+                </Fragment>
               );
             })}
             {/* a resposta: a caixa na raia Humano, acima de Implementa; no celular, logo abaixo dela */}

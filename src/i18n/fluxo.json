@@ -62,5 +62,11 @@
   "Nenhum item agora.": ["Ningún elemento ahora.", "No items right now."],
   "sem dado: o painel não tem fonte para esta etapa": ["sin datos: el panel no tiene fuente para esta etapa", "no data: the panel has no source for this stage"],
   "sem dado: a fonte desta etapa não foi lida": ["sin datos: la fuente de esta etapa no se leyó", "no data: the source of this stage was not read"],
-  "parcial: há registro que não se lê, pode faltar item": ["parcial: hay un registro ilegible, puede faltar algo", "partial: a record cannot be read, items may be missing"]
+  "parcial: há registro que não se lê, pode faltar item": ["parcial: hay un registro ilegible, puede faltar algo", "partial: a record cannot be read, items may be missing"],
+  "Tempo até agora": ["Tiempo hasta ahora", "Time so far"],
+  "Lugar": ["Lugar", "Place"],
+  "Abrir tarefa": ["Abrir tarea", "Open task"],
+  "Abrir spec": ["Abrir spec", "Open spec"],
+  "Abrir PR": ["Abrir PR", "Open PR"],
+  "sem PR": ["sin PR", "no PR"]
 }

@@ -2,9 +2,13 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.56 — Revisão dos Mestres
+
+Versão atual. o cartão da etapa e da seta lista as tarefas vivas ali
+
 ## 0.7.55 — Revisão dos Mestres
 
-Versão atual. o fluxo ao vivo aplica as passagens novas em ordem, e a lição corre na seta de volta
+o fluxo ao vivo aplica as passagens novas em ordem, e a lição corre na seta de volta
 
 ## 0.7.54 — Revisão dos Mestres
 
