@@ -115,6 +115,44 @@ test("ACAB-1 390 px: 20 agentes por página com \"1–20 de 650\", Anterior e Pr
   await ctx.close();
 });
 
+test("ACAB-6 390 px com teclado: Próxima e Anterior levam o foco ao primeiro agente da página, com contorno de 2 px e sem tirar a leitura do lugar; o Tab seguinte fica no mesmo cartão", async ({ browser, start }) => {
+  const app = await start();
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await ctx.newPage();
+  await page.route("**/api/agentes**", (r) => r.fulfill({ json: { rows: agentesInventados(650), catalogoLido: true } }));
+  await page.goto(app.url("/agentes"));
+  const paginas = page.getByRole("navigation", { name: "Páginas de agentes" });
+  const status = paginas.getByRole("status");
+  const anterior = paginas.getByRole("button", { name: "Anterior" });
+  const proxima = paginas.getByRole("button", { name: "Próxima" });
+  const primeiro = page.locator(".cartao-agente").first();
+  const nome = primeiro.locator(".agente-nome");
+  const tarefa = primeiro.locator("a.sessao-tarefa");
+  // Próxima com Enter: o foco vai para o nome do primeiro agente da página 2, e o Tab seguinte é o link da tarefa dele
+  await proxima.focus();
+  await page.keyboard.press("Enter");
+  await expect(status).toHaveText("21–40 de 650");
+  await expect(nome).toHaveText("Agente 021 da Loja Aurora");
+  await expect(nome).toBeFocused();
+  await expect(nome).toHaveCSS("outline-style", "solid");
+  await expect(nome).toHaveCSS("outline-width", "2px");
+  await expect(nome).toBeInViewport();
+  await page.keyboard.press("Tab");
+  await expect(tarefa).toBeFocused();
+  // Anterior com Enter: volta ao primeiro agente da página 1, com o mesmo foco e o mesmo contorno
+  await anterior.focus();
+  await page.keyboard.press("Enter");
+  await expect(status).toHaveText("1–20 de 650");
+  await expect(nome).toHaveText("Agente 001 da Loja Aurora");
+  await expect(nome).toBeFocused();
+  await expect(nome).toHaveCSS("outline-style", "solid");
+  await expect(nome).toHaveCSS("outline-width", "2px");
+  await expect(nome).toBeInViewport();
+  await page.keyboard.press("Tab");
+  await expect(tarefa).toBeFocused();
+  await ctx.close();
+});
+
 test("ACAB-2 especialidade curta: \"genai-architect\" não quebra em 1272 nem em 390; o identificador inteiro aparece com mouse, toque ou foco; pesquisa e copia", async ({ browser, start }) => {
   const app = await start();
   for (const [largura, altura, toque] of [[1272, 649, false], [390, 844, true]] as const) {

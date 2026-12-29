@@ -2,9 +2,25 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.46 — Revisão dos Mestres
+
+Versão atual. No celular, ao fechar o painel do ⓘ, a página volta à rolagem de antes da abertura, e o ⓘ fica inteiro à vista com o foco (testado em Custo e Tempo). Mudança só de tela, sem migração.
+
+## 0.7.45 — Revisão dos Mestres
+
+Aba Agentes: ao trocar de página (Próxima ou Anterior), o foco vai para o nome do primeiro agente da página nova, e a leitura volta ao topo da lista. Mudança só de tela, sem migração.
+
+## 0.7.44 — Revisão dos Mestres
+
+Execução: o grafo volta ao alto da tela, e a comparação com o mesmo grupo desce para depois dele quando ainda não tem dado. No computador, o cabeçalho da execução fica mais baixo (a 1280 × 720, 79 px; antes 121 px) e o resumo do tempo corre na linha dos dados. No celular, o título de cada indicador usa 11,5 px. Mudança só de tela, sem migração.
+
+## 0.7.43 — Revisão dos Mestres
+
+No celular, a caixa de Vagas, CPU e RAM do quadro não tem mais borda, deixa 8 px até as abas e põe o rótulo sobre o valor. O olho do Vigia passa a desenhar 24 px (antes 14), com alvo de 44 px no celular e 32 px no computador; a linha do título segue com 32 px a 1272 px. Mudança só de tela, sem migração.
+
 ## 0.7.42 — Revisão dos Mestres
 
-Versão atual. No celular, a lista que escolhe a visão do Agile > Quadro volta a ocupar a linha inteira. Mudança só de tela, sem migração.
+No celular, a lista que escolhe a visão do Agile > Quadro volta a ocupar a linha inteira. Mudança só de tela, sem migração.
 
 ## 0.7.41 — Revisão dos Mestres
 

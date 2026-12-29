@@ -540,8 +540,16 @@ function ListaSessoes({ linhas, certo, registrosFactoryExcluidos }: {
   const ultima = Math.max(0, Math.ceil(filtradas.length / POR_PAGINA) - 1);
   const p = Math.min(pagina, ultima);
   const daPagina = filtradas.slice(p * POR_PAGINA, (p + 1) * POR_PAGINA);
+  // ao trocar de página, o botão que tinha o foco fica no fim da lista: o foco vai para o nome do primeiro agente, sem rolar (a leitura fica no começo da lista)
+  const focoNaPagina = useRef(false);
+  useEffect(() => {
+    if (!focoNaPagina.current) return;
+    focoNaPagina.current = false;
+    lista.current?.querySelector<HTMLButtonElement>(".agente-nome")?.focus({ preventScroll: true });
+  }, [p]);
   const irPara = (nova: number) => {
     if (nova < 0 || nova > ultima) return;
+    focoNaPagina.current = true;
     setPagina(nova);
     lista.current?.scrollTo({ top: 0 });
     lista.current?.scrollIntoView({ block: "start" });

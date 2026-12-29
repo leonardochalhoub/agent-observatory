@@ -92,7 +92,7 @@
 .vigia-agente .vigia { gap: 4px; min-width: 0; font-size: 13px; line-height: 19px; }
 .vigia-nome { color: var(--color-ink); font-weight: 600; }
 .vigia-agente .vigia-olho { width: 32px; height: 32px; margin: 0; }
-.vigia-agente .vigia-olho svg { width: 14px; height: 14px; }
+.vigia-agente .vigia-olho svg { width: 24px; height: 24px; }
 .vigia-agente .vg-dados { gap: 8px; min-width: 0; min-height: 32px; padding: 0; font-size: inherit; line-height: inherit; }
 .vigia-agente .vg-modelo { white-space: normal; overflow-wrap: anywhere; }
 

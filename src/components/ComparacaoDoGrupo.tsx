@@ -1,11 +1,11 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { t } from "@/lib/idioma";
 import type { Comparacao } from "@/server/contas-tarefas";
 import { contagem, duration, numero } from "./format";
 import { useIdioma } from "./Idioma";
 
-export function ComparacaoDoGrupo({ tarefa, trabalhoMs, desenhado = true }: { tarefa: number | null; trabalhoMs: number | null; desenhado?: boolean }) {
+export function ComparacaoDoGrupo({ tarefa, trabalhoMs, desenhado = true, children }: { tarefa: number | null; trabalhoMs: number | null; desenhado?: boolean; children?: ReactNode }) {
   useIdioma();
   const [resultado, setResultado] = useState<{ tarefa: number; comparacao: Comparacao | null } | null>(null);
 
@@ -37,12 +37,22 @@ export function ComparacaoDoGrupo({ tarefa, trabalhoMs, desenhado = true }: { ta
 
   const pendente = tarefa !== null && resultado?.tarefa !== tarefa;
   const comparacao = resultado && resultado.tarefa === tarefa ? resultado.comparacao : null;
-  return (
-    <section className="comparacao-grupo" data-testid="comparacao-grupo" aria-label={t("Comparação com o mesmo grupo")} aria-busy={pendente}>
-      {pendente ? <p>{t("Calculando a comparação")}</p> : comparacao && comparacao.casos >= 8
-        ? <Medidas c={comparacao} trabalhoMs={trabalhoMs} />
+  const medida = comparacao && comparacao.casos >= 8 ? comparacao : null;
+  // com o grafo como filho (aba da execução), o quadro sem dado não reserva altura e desce para depois dele
+  const depois = children !== undefined && !pendente && !medida;
+  const quadro = (
+    <section className={depois ? "comparacao-grupo sem-dado" : "comparacao-grupo"} data-testid="comparacao-grupo" aria-label={t("Comparação com o mesmo grupo")} aria-busy={pendente}>
+      {pendente ? <p>{t("Calculando a comparação")}</p> : medida
+        ? <Medidas c={medida} trabalhoMs={trabalhoMs} />
         : <p>{t("Comparação com o mesmo grupo: sem dado, o painel ainda não calcula essa comparação.")}</p>}
     </section>
+  );
+  return (
+    <>
+      {!depois && quadro}
+      {children}
+      {depois && quadro}
+    </>
   );
 }
 

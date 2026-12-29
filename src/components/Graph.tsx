@@ -809,9 +809,8 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
     if (no?.fila) return;
     abrir(no?.chave ? `grupo:${no.chave}` : String(no?.abre ?? id), voltar);
   };
-  return (
+  const corpo = (
     <>
-      {compararTempo && <ComparacaoDoGrupo tarefa={tree.tarefaComparacao ?? null} trabalhoMs={tree.tempo?.trabalhoMs ?? null} desenhado={medido(nodes, heights)} />}
       <button type="button" className="abrir-grafo" aria-expanded={aberto} onClick={() => setAbertoEm(aberto ? null : run)}>
         {t("Abrir o grafo")}
       </button>
@@ -927,5 +926,12 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
       <ListaTentativas lista={anteriores} trabalho={aberta} comFilhos={!!aberta && graph.comFilhos(aberta)} desenho={() => box.current} abrir={abrir} />
       {passos && <Spans run={run} />}
     </>
+  );
+  return compararTempo ? (
+    <ComparacaoDoGrupo tarefa={tree.tarefaComparacao ?? null} trabalhoMs={tree.tempo?.trabalhoMs ?? null} desenhado={medido(nodes, heights)}>
+      {corpo}
+    </ComparacaoDoGrupo>
+  ) : (
+    corpo
   );
 }
