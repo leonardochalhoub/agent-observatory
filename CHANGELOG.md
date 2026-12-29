@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.70 — Revisão dos Mestres
+
+- testes das abas e de Agentes seguem a tela atual
+
 ## 0.7.69 — Revisão dos Mestres
 
 - o menu Mais páginas cabe na janela e rola por dentro
