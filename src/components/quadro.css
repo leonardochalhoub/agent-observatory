@@ -385,16 +385,20 @@
     .quadro:not(.qe) .quadro-coluna-cab > .quadro-selo:has(.quadro-selo-volta) > span { grid-column: 1 / 4; }
   }
   .quadro-coluna-cab > .quadro-selo { grid-column: 2 / -1; grid-row: 2; }
-  /* a linha 4 é do aviso: reservada enquanto a coluna tem selo (28 px, a altura do aviso), para o cabeçalho não mudar de altura quando ele aparece */
-  .quadro-coluna-cab:has(> .quadro-selo) { grid-template-rows: auto minmax(24px, auto) auto minmax(28px, auto); }
-  /* com o aviso, a caixa do selo some e cada parte vira item do cabeçalho: o robô fica na linha 2 e o aviso, em linha própria, na linha 4, sem flutuar */
+  /* a cabeça tem três linhas (nome; total e ícone; resumo), sem linha reservada: o aviso usa a linha 2 e não muda a altura */
+  .quadro-coluna-cab:has(> .quadro-selo) { grid-template-rows: auto minmax(24px, auto) auto; }
+  /* com o aviso, a caixa do selo some e cada parte vira item do cabeçalho: o robô fica na linha 2 e o aviso, na mesma linha, à esquerda, sem flutuar */
   .quadro-coluna-cab > .quadro-selo:has(.quadro-selo-volta) { display: contents; }
   .quadro-coluna-cab > .quadro-selo:has(.quadro-selo-volta) > span { grid-column: 2 / -1; grid-row: 2; justify-self: end; align-self: center; font-size: 12px; line-height: 16px; color: var(--color-muted); }
-  .quadro-coluna-cab .quadro-selo .quadro-selo-volta { grid-column: 1 / -1; grid-row: 4; position: static; justify-self: start; width: max-content; max-width: 100%; white-space: nowrap; padding: 2px 2px; gap: 1px; }
+  /* o aviso fica no fluxo da linha 2, ao lado do robô, com 24 px (a linha do ícone): não engorda a cabeça */
+  .quadro-coluna-cab .quadro-selo .quadro-selo-volta { grid-column: 1 / -1; grid-row: 2; align-self: center; justify-self: start; position: static; top: auto; bottom: auto; width: max-content; max-width: 100%; white-space: nowrap; padding: 2px; gap: 1px; min-height: 24px; }
+  /* coluna estreita: o aviso vai para a linha 3, por cima do resumo; a margem negativa tira 6 px de cada lado da conta, então a linha 3 não cresce */
+  @container (max-width: 218px) {
+    .quadro-coluna-cab .quadro-selo .quadro-selo-volta { grid-row: 3; position: relative; z-index: 1; margin-block: -6px; }
+  }
 }
 @media (max-width: 900px) {
-  /* no celular, o aviso fica na linha 4, à esquerda do robô (depois de Filtrar, linha 3) */
-  .quadro-coluna .quadro-coluna-cab:has(> .quadro-selo .quadro-selo-volta) > .quadro-selo { grid-area: 4 / 1 / auto / -1; justify-self: stretch; display: flex; align-items: center; gap: 8px; }
-  .quadro-coluna-cab:has(.quadro-selo-volta) > .quadro-selo > span { order: 1; margin-left: auto; }
-  .quadro-selo .quadro-selo-volta { position: static; width: max-content; max-width: 100%; }
+  /* no celular, o aviso fica acima do selo, com a base na linha 2 (a do ícone): fora do fluxo, então não entra na altura do cabeçalho; cresce para cima se precisar e não cobre o Filtrar (linha 3) nem cartão */
+  .quadro-coluna-cab > .quadro-selo { position: relative; }
+  .quadro-coluna-cab > .quadro-selo > .quadro-selo-volta { position: absolute; top: -12px; left: auto; right: 0; transform: translateY(-100%); z-index: 2; width: max-content; background: var(--color-subtle); }
 }

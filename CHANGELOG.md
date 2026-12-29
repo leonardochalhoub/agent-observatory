@@ -2,9 +2,13 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.25 — Revisão dos Mestres
+
+Versão atual. Cabeçalho das colunas do quadro volta à altura de antes: a linha vazia que o aviso reservava sai, e o aviso de volta fica na linha do total (no aperto, na linha do resumo).
+
 ## 0.7.24 — Revisão dos Mestres
 
-Versão atual. O cartão do WORKER aberto por um SUPERVISOR mostra o resultado que o Orca registrou. Esse despacho não está nos links de nenhuma tarefa; o painel passa a lê-lo também do `orca orchestration worker-list` (só leitura): sucesso é Concluído, falha ou parada é Falhou, e sem registro o cartão continua cinza. A primeira leitura percorre a lista toda, as seguintes param na primeira página sem novidade (no mínimo duas). Lição 131 no factory-toolkit.
+O cartão do WORKER aberto por um SUPERVISOR mostra o resultado que o Orca registrou. Esse despacho não está nos links de nenhuma tarefa; o painel passa a lê-lo também do `orca orchestration worker-list` (só leitura): sucesso é Concluído, falha ou parada é Falhou, e sem registro o cartão continua cinza. A primeira leitura percorre a lista toda, as seguintes param na primeira página sem novidade (no mínimo duas). Lição 131 no factory-toolkit.
 
 ## 0.7.23 — Revisão dos Mestres
 

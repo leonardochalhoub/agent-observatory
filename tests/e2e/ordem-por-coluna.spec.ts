@@ -233,19 +233,22 @@ for (const { largura, idioma } of cenariosR2) {
         await titulo.scrollIntoViewIfNeeded();
         const estado = aberta ? "expandida" : "recolhida";
         const antes = await mede(`${estado}/sem aviso`);
+        const alturaSemAviso = (await cabeca.boundingBox())!.height;
         await pessoa.click();
         await expect(aviso).toBeVisible();
         const depois = await mede(`${estado}/com aviso`);
         expect.soft(depois, `${largura}/${idioma}/${id}: aviso preserva a coluna do título`).toEqual(antes);
         const caixaAviso = (await aviso.boundingBox())!;
-        const robo = (await selo.getByRole("img", { name: rotuloRobo[idioma], exact: true }).boundingBox())!;
         const filtro = (await cabeca.getByTestId("coluna-filtro").boundingBox())!;
-        expect.soft(caixaAviso.y, `${idioma}/${id}: aviso depois de Filtrar`).toBeGreaterThanOrEqual(filtro.y + filtro.height - 1);
+        const caixaColuna = (await secao.boundingBox())!;
+        // o aviso não entra na altura do cabeçalho, fica dentro da coluna e não cobre o Filtrar (em nenhuma largura)
+        expect.soft((await cabeca.boundingBox())!.height, `${largura}/${idioma}/${id}: altura do cabeçalho igual com e sem aviso`).toBe(alturaSemAviso);
+        expect.soft(caixaAviso.x >= caixaColuna.x - 0.5 && caixaAviso.x + caixaAviso.width <= caixaColuna.x + caixaColuna.width + 0.5, `${largura}/${idioma}/${id}: aviso dentro da coluna`).toBe(true);
+        const cruzaFiltro = !(caixaAviso.x + caixaAviso.width <= filtro.x || filtro.x + filtro.width <= caixaAviso.x || caixaAviso.y + caixaAviso.height <= filtro.y || filtro.y + filtro.height <= caixaAviso.y);
+        expect.soft(cruzaFiltro, `${largura}/${idioma}/${id}: aviso não cobre o Filtrar`).toBe(false);
         if (largura === 390) {
-          expect.soft(caixaAviso.y, `${idioma}/${id}: aviso na linha do robô`).toBeLessThan(robo.y + robo.height);
-          expect.soft(robo.y, `${idioma}/${id}: robô na linha do aviso`).toBeLessThan(caixaAviso.y + caixaAviso.height);
-        } else {
-          expect.soft(caixaAviso.y, `${idioma}/${id}: aviso abaixo do robô`).toBeGreaterThanOrEqual(robo.y + robo.height);
+          const toque = (await aviso.getByRole("button", { name: rotuloDesfazer[idioma], exact: true }).boundingBox())!;
+          expect.soft(toque.height, `${largura}/${idioma}/${id}: Desfazer com 44 px de alvo`).toBeGreaterThanOrEqual(44);
         }
         await aviso.getByRole("button", { name: rotuloDesfazer[idioma], exact: true }).click();
         await expect(pessoa).toBeVisible();
@@ -373,15 +376,12 @@ for (const cenario of cenariosOA1) {
       });
       expect(caixaDoAviso.branco, `${tela.largura}: texto do aviso não quebra`).toBe("nowrap");
       expect(caixaDoAviso.quebra, `${tela.largura}: texto não quebra entre letras`).toBe("normal");
-      if (["absolute", "fixed"].includes(caixaDoAviso.posicao))
-        problemasLayout.push(`${tela.largura}: aviso fora do fluxo (${caixaDoAviso.posicao})`);
 
       const acima = (a: NonNullable<typeof caixaAviso>, b: NonNullable<typeof caixaAviso>) => a.y + a.height <= b.y;
       if (tela.largura < 900) {
-        const antes = (a: NonNullable<typeof caixaAviso>, b: NonNullable<typeof caixaAviso>) =>
-          acima(a, b) || (!acima(b, a) && a.x + a.width <= b.x);
-        if (!antes(caixaFiltro!, caixaAviso!) || !antes(caixaAviso!, caixaRobo!))
-          problemasLayout.push("390: aviso fora da posição entre Filtrar e o robô");
+        // no celular o aviso fica acima do Filtrar e do robô: a linha do ícone, fora da conta da altura
+        if (!acima(caixaAviso!, caixaFiltro!) || !acima(caixaAviso!, caixaRobo!))
+          problemasLayout.push("390: aviso fora do lugar, acima do Filtrar e do robô");
         const toqueDesfazer = await desfazer.boundingBox();
         if (!toqueDesfazer) {
           problemasLayout.push("mobile: Desfazer sem caixa de toque");
@@ -402,9 +402,11 @@ for (const cenario of cenariosOA1) {
           ["resumo", await cabeca.getByTestId("coluna-resumo").boundingBox()],
           ["Recolher", await cabeca.getByTestId("coluna-mais").boundingBox()],
         ] as const;
+        // o aviso pode dividir a linha do ícone com o robô, mas não cobre nenhum outro elemento da cabeça
         for (const [nome, caixa] of outrosNaCabeca) {
-          if (caixa && !acima(caixaAviso!, caixa) && !acima(caixa, caixaAviso!))
-            problemasLayout.push(`1272: aviso divide a linha com ${nome}`);
+          const a = caixaAviso!;
+          const sobrepoe = !!caixa && !(a.x + a.width <= caixa.x || caixa.x + caixa.width <= a.x || a.y + a.height <= caixa.y || caixa.y + caixa.height <= a.y);
+          if (sobrepoe) problemasLayout.push(`1272: aviso cobre ${nome}`);
         }
       }
       const numAntesClique = await numeros(col);
