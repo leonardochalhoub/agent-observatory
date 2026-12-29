@@ -127,10 +127,11 @@ test("B-5 com o movimento reduzido no sistema, nada gira nem corre; com o movime
   expect((await estilo(page, '[data-sentido="volta"]')).anim).toBe("none");
 });
 
-test("B-6 o brilho não preenche a caixa: o fundo é o mesmo com e sem brilho, e a caixa isola o brilho", async ({ page }) => {
+test("B-6 o brilho não preenche a caixa: o miolo (papel) tem o fundo da caixa sem brilho, e a caixa isola o brilho", async ({ page }) => {
   await tema(page, "light");
-  const com = await estilo(page, '[data-testid="fluxo-etapa-implementa"]');
+  // o anel é o fundo da caixa com tarefa (B-9 de fluxo-brilho): o que não pode preencher é o miolo, o papel
+  const com = await estilo(page, '[data-testid="fluxo-etapa-implementa"] .fluxo-papel');
   const sem = await estilo(page, '[data-testid="fluxo-etapa-spec"]');
   expect(com.fundo).toBe(sem.fundo);
-  expect(com.isolamento).toBe("isolate");
+  expect((await estilo(page, '[data-testid="fluxo-etapa-implementa"]')).isolamento).toBe("isolate");
 });

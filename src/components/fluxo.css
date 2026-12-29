@@ -108,6 +108,8 @@
   animation: fluxo-gira 12s linear infinite; }
 /* o papel cobre o interior: o brilho aparece só na beirada, atrás da caixa */
 .fluxo .fluxo-papel { position: absolute; inset: var(--anel, 2px); border-radius: calc(8px - var(--anel, 2px)); background: var(--fluxo-caixa); z-index: 0; pointer-events: none; }
+/* a caixa com tarefa viva não tem borda: a faixa é o fundo dela (o degradê vem na inline) e o padding fica o de sempre, sem o do realce */
+.fluxo .fluxo-no[data-viva] { border: 0; padding: 2px 5px; }
 /* o texto fica por cima do papel; o anel do percurso (.anel) segue absoluto, como estava */
 .fluxo .fluxo-no > :not(.fluxo-brilho):not(.fluxo-papel):not(.anel) { position: relative; z-index: 1; }
 /* a seta entre etapas corre no sentido do movimento: para a frente na ida, para trás na volta */

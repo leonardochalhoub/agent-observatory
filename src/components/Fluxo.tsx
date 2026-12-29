@@ -162,16 +162,24 @@ const naSeta = (a?: string, b?: string) => ({ lugar }: { lugar: VivaDoFluxo["lug
 /** As cores de um lugar, cada uma uma vez, na ordem do número da tarefa. */
 const unicas = (acesas: Acesa[]) => [...new Set(acesas.map((a) => a.slot))];
 
-/** O brilho e o papel de uma caixa com tarefa viva; a força sai do CSS pelo --ganho. */
-function Brilho({ acesas, cheia }: { acesas: Acesa[]; cheia?: boolean }) {
+/** A mistura das cores de um lugar: um degradê cônico com as duas cores de cada combinação, e a primeira de novo no fim. */
+const mistura = (acesas: Acesa[]) => {
   const cores = unicas(acesas);
-  const mistura = [...cores.flatMap((k) => [`var(--brilho-${k}-a)`, `var(--brilho-${k}-b)`]), `var(--brilho-${cores[0]}-a)`];
-  const estilo = { "--ganho": 1 + 0.15 * (Math.min(acesas.length, 8) - 1), "--anel": "2.5px", "--mix": `conic-gradient(${mistura.join(", ")})` } as CSSProperties;
+  return `conic-gradient(${[...cores.flatMap((k) => [`var(--brilho-${k}-a)`, `var(--brilho-${k}-b)`]), `var(--brilho-${cores[0]}-a)`].join(", ")})`;
+};
+
+/** A espessura da faixa: 2,5 px com uma tarefa e 0,36 px a mais a cada tarefa. Para em oito, como o brilho: com dezenas, a faixa tomaria a caixa. */
+const espessura = (acesas: Acesa[]) => `${(2.5 + 0.36 * (Math.min(acesas.length, 8) - 1)).toFixed(2)}px`;
+
+/** O brilho e o papel de uma caixa com tarefa viva; a força sai do CSS pelo --ganho, e a faixa pelo --anel do papel. */
+function Brilho({ acesas, cheia }: { acesas: Acesa[]; cheia?: boolean }) {
+  const estilo = { "--ganho": 1 + 0.15 * (Math.min(acesas.length, 8) - 1), "--mix": mistura(acesas) } as CSSProperties;
+  const papel = { "--anel": espessura(acesas), ...(cheia ? { background: "var(--c)" } : {}) } as CSSProperties;
   return (
     <>
       <span className="fluxo-brilho" data-testid="fluxo-brilho" aria-hidden="true" style={estilo} />
       {/* na ficha cheia o papel repete a cor dela: o texto claro não pode ficar sobre fundo claro */}
-      <span className="fluxo-papel" aria-hidden="true" style={cheia ? { background: "var(--c)" } : undefined} />
+      <span className="fluxo-papel" aria-hidden="true" style={papel} />
     </>
   );
 }
@@ -775,6 +783,8 @@ export function Fluxo({ factory, percurso }: { factory?: string; percurso?: Perc
               // o brilho é da ficha em que a pergunta está, e só enquanto anda
               const brilho = brilha && estado === "aqui";
               const acesas = vivas.filter((v) => v.lugar.tipo === "etapa" && v.lugar.etapa === f.id);
+              // a faixa da caixa com tarefa viva é o fundo dela: o miolo (.fluxo-papel) cobre o meio
+              const fundoDaFaixa = acesas.length ? { backgroundImage: mistura(acesas) } : {};
               const lista = cartoesDe(vivasDaTela.filter((v) => v.lugar.tipo === "etapa" && v.lugar.etapa === f.id));
               const chaveDaEtapa = `etapa:${f.id}`;
               return (
@@ -793,7 +803,7 @@ export function Fluxo({ factory, percurso }: { factory?: string; percurso?: Perc
                   data-ultima={passagens.porEtapa[f.id]}
                   data-cores={acesas.length ? unicas(acesas).join(",") : undefined}
                   className={f.cheia ? "fluxo-no fluxo-cheio" : "fluxo-no"}
-                  style={{ ...cor(f.cor), left: horizontal(f.x0), width: largura(f.x0, f.x1), top: f.y, ...ordem(ORDEM * i) }}
+                  style={{ ...cor(f.cor), left: horizontal(f.x0), width: largura(f.x0, f.x1), top: f.y, ...ordem(ORDEM * i), ...fundoDaFaixa }}
                 >
                   {brilho && <span className="anel" data-gira aria-hidden="true"><span /></span>}
                   {acesas.length > 0 && <Brilho acesas={acesas} cheia={f.cheia} />}
