@@ -4,6 +4,8 @@ import { expect, test } from "./app";
 const agora = Date.now();
 const tarefa = (n: number) => ({
   numero: n, titulo: `Tarefa sintética ${n}`, resumo: `Resumo ${n}`, estado: n % 2 ? "done" : "in_progress", bot: n % 3 ? "bot-a" : "bot-b", criadaEm: new Date(agora - n * 3_600_000).toISOString(), atualizadaEm: new Date(agora).toISOString(),
+  // os sete marcos que o servidor manda (`Marcos`, src/server/tarefas.ts): um instante ISO, ou null no passo que não aconteceu
+  marcos: { pedida: new Date(agora - n * 3_600_000).toISOString(), comecou: new Date(agora - n * 3_600_000).toISOString(), esperandoVoce: null, esperando: null, ultimoSinal: null, concluida: n % 2 ? new Date(agora).toISOString() : null, cancelada: null },
   despachos: [], execucoes: [n], total: { tokens: { input: 1000, output: 0, cacheWriteShort: 0, cacheWriteLong: 0, cacheRead: 0, total: 1000 }, nanoUsd: 1_000_000_000, missing: 0, calls: 1, startedAt: null, endedAt: null, durationMs: 60_000, agents: 1 },
 });
 
