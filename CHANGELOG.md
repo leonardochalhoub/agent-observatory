@@ -2,9 +2,13 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.41 — Revisão dos Mestres
+
+Versão atual. Agile > Quadro: duas opções de texto, "Quadro geral" e "Por épico", e o botão Filtros com Épico e Agrupar por. Vale também no celular, que passa a ter as faixas por épico. Mudança só de tela, sem migração.
+
 ## 0.7.40 — Revisão dos Mestres
 
-Versão atual. A página de um trace lê os resumos e o responsável pelas sessões uma vez só, a do trace, a do pai e a dos filhos, em vez de uma vez por sessão, e fica mais leve.
+A página de um trace lê os resumos e o responsável pelas sessões uma vez só, a do trace, a do pai e a dos filhos, em vez de uma vez por sessão, e fica mais leve.
 
 ## 0.7.39 — Revisão dos Mestres
 
