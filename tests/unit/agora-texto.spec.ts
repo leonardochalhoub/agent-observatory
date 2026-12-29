@@ -67,4 +67,8 @@ describe("AT: a frase, o tempo e o cartão", () => {
     expect(["Nina", "Alice", "Iris", "Inês", "Beatriz", "Ruth", "Lis", "Carmen", "Sara", "Malu", "Noemi", "Nair", "Pilar", "Fabi", "Irene", "Simone", "Zoe"].map(generoDoNome)).toEqual(["f", "f", "f", "f", "f", "f", "f", "f", "f", "f", "f", "f", "f", "f", "f", "f", "f"]);
     expect(["Caio", "Juca", "Luca", "Joca", "Ricardo", "Bruno", "Zeca"].map(generoDoNome)).toEqual(["m", "m", "m", "m", "m", "m", "m"]);
   });
+
+  it("Aline, Clarice e Ondine são femininos, mesmo sem terminar em \"a\"", () => {
+    expect(["Aline", "Clarice", "Ondine"].map(generoDoNome)).toEqual(["f", "f", "f"]);
+  });
 });

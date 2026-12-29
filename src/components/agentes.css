@@ -99,6 +99,8 @@
 
 }
 
+.agentes-busca input::placeholder { color: var(--color-placeholder); opacity: 1; }
+
 /* Lista de sessões da amostra 389. */
 .agentes-sessoes .sessoes-tabela {
   table-layout: fixed;
@@ -182,3 +184,25 @@
     min-width: 0;
   }
 }
+
+/* nome, papel, especialidade, modelo e esforço na mesma linha de base */
+.agentes-lista .sessoes-tabela td { vertical-align: baseline; }
+
+/* a especialidade curta não quebra; o identificador inteiro abre embaixo e dá para selecionar e copiar */
+.esp { cursor: help; }
+.esp-curto { white-space: nowrap; }
+.esp-inteiro { display: none; font-size: 12px; color: var(--color-muted); overflow-wrap: anywhere; user-select: text; }
+.esp:is(:hover, :focus) .esp-inteiro { display: block; }
+
+.sessoes-paginas { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.sessoes-paginas button { min-width: 44px; min-height: 44px; padding: 0 12px; border: 1px solid var(--color-control-border); border-radius: var(--radius-sm); background: var(--color-subtle); color: var(--color-body); font: inherit; cursor: pointer; }
+.sessoes-paginas button[aria-disabled="true"] { opacity: 0.5; cursor: default; }
+
+/* 1272x649: a página não rola, só as linhas (os 60vh de cima deixavam 5 px sobrando) */
+@media (min-width: 761px) {
+  .agentes-sessoes .agentes-lista { max-height: calc(60vh - 16px); }
+}
+
+/* no cartão, a especialidade tem a linha inteira: o nome curto não quebra */
+.sessoes-cartoes .sessao-ficha, .sessao-detalhe .sessao-ficha { grid-auto-flow: row dense; }
+.sessao-ficha > div:nth-child(2) { grid-column: 1 / -1; }

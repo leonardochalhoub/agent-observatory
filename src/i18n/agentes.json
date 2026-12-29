@@ -4,6 +4,8 @@
   "{n} registros da Factory sem sessão própria ficaram fora da contagem.": ["Se excluyeron {n} registros de Factory sin sesión propia.", "{n} Factory records without their own sessions were excluded."],
   "SUPERVISORA": ["SUPERVISORA", "SUPERVISOR"],
   "JUÍZA": ["JUEZA", "JUDGE"],
+  "Páginas de agentes": ["Páginas de agentes", "Agent pages"],
+  "{a}–{b} de {n}": ["{a}–{b} de {n}", "{a}–{b} of {n}"],
   "Dados ausentes": ["Datos ausentes", "Missing data"],
   "nunca chamado": ["nunca llamado", "never called"],
   "Modelos": ["Modelos", "Models"],

@@ -11,7 +11,7 @@ type Etapa = PassoDaTela["etapa"];
 /** Hora de São Paulo em HH:MM (fuso fixo neste projeto); o mesmo `Intl` de `horaSP`, sem importar o servidor. */
 const HORA_SP = new Intl.DateTimeFormat("en-GB", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 
-const FEMININOS = new Set(["alice", "iris", "beatriz", "raquel", "ester", "isabel", "ines", "ruth", "lis", "carmen", "malu", "noemi", "nair", "pilar", "fabi", "irene", "simone", "zoe"]);
+const FEMININOS = new Set(["alice", "iris", "beatriz", "raquel", "ester", "isabel", "ines", "ruth", "lis", "carmen", "malu", "noemi", "nair", "pilar", "fabi", "irene", "simone", "zoe", "aline", "clarice", "ondine"]);
 const MASCULINOS_EM_A = new Set(["juca", "luca", "joca", "zeca"]);
 
 export function generoDoNome(nome: string): "f" | "m" {
