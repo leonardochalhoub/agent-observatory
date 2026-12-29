@@ -150,7 +150,8 @@ export default function Page() {
   };
   // A factory do seletor também é a da leitura do servidor.
   const e: Escolha = { p: escolha.p, f: factory, t: tarefa, de: escolha.de, ate: escolha.ate };
-  const { de, ate } = diasDo(e, dados.janela);
+  // as datas são as da leitura do servidor; enquanto a nova não chega, as da escolha
+  const { de, ate } = trocando ? diasDo(e, dados.janela) : dados.leitura;
   // a tarefa escolhida pode sair da resposta com a página aberta: volta a tudo
   const escolhida = e.t !== null && dados.tarefas.some((x) => chaveDaTarefa(x) === e.t) ? e.t : null;
   const c = calc(dados, CONFIG, { de, ate, f: e.f, t: escolhida });

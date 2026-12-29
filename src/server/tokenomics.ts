@@ -8,9 +8,9 @@ import type { OrcaItem, OrcaState } from "./adapters/orca";
 import { codigoDaResposta } from "./codigo";
 import type { Db } from "./db";
 import { pontosPorTarefa } from "./desempenho";
-import { donasPeloProjeto, factoryDaTarefa, lerDeclaracao, seguemATarefa, SEM_FACTORY, SEM_NOME } from "./factories";
+import { donasDe, factoryDaTarefa, lerDeclaracao, seguemATarefa, SEM_FACTORY, SEM_NOME } from "./factories";
 import { gastosDaResposta } from "./gastos";
-import { callsByRun, metric, repositorios } from "./metrics";
+import { callsByRun, metric } from "./metrics";
 import { primeiroEspecialista } from "./risco";
 import { tarefasDoOrca, type Tarefa } from "./tarefas";
 
@@ -470,10 +470,10 @@ export function montaContas(db: Db, agora: Date, subiuEm = arranque()) {
   const declaradas = lerDeclaracao().declaradas;
   const factories = [...declaradas.map((d) => ({ id: d.id, nome: d.nome, produto: d.id !== "principal" })), { id: SEM_FACTORY, nome: SEM_NOME, produto: false }];
   const tarefas = tarefasDoOrca(db, agora.getTime());
-  const base = donasPeloProjeto(db, declaradas, repositorios(db));
+  const base = donasDe(db).peloProjeto;
   const dona = seguemATarefa(base, tarefas);
 
-  const intervalos = intervalosDasExecucoes(db);
+  const intervalos = intervalosGuardados(db);
   const chamadas = callsByRun(db, [...intervalos.keys()]);
 
   // por dia e factory (e a linha `todas`): os intervalos cortados na meia-noite e o custo das chamadas do dia

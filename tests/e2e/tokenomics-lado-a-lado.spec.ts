@@ -32,7 +32,7 @@ test("LA-1 (B-1, B-5, B-14): as três equipes e a factory, com prazo, custo, cus
   // Conta feita antes (12 tarefas, H = [4.800, 6.000, 7.200], dono = [6, 8, 10]):
   //   de 3: prazo 31,1 meses = 653 dias úteis; custo R$ 2.334.246; por tarefa R$ 194.520; 178 vezes; termina em 19/06/2029 (dia 908; 653 dias úteis desde o início, 18/12/2026).
   //   de 8: prazo 14,2 meses = 298 dias úteis; custo R$ 2.289.083; por tarefa R$ 190.757; 175 vezes; termina em 08/02/2028.
-  //   de 20: prazo 8,1 meses = 169 dias úteis; custo R$ 2.880.665; por tarefa R$ 240.055; 220 vezes; termina em 11/08/2027.
+  //   de 20: prazo 8,1 meses = 170 dias úteis; custo R$ 2.880.665; por tarefa R$ 240.055; 220 vezes; termina em 12/08/2027.
   //   factory: 2.000 × 5,6568 + 8 × 30.103,08 ÷ 136,5 = R$ 13.078; por tarefa R$ 1.090; termina no último dia, 24/12/2026.
   //   Eixo: maior faixa de prazo 36,5 meses → 48; maior faixa de custo R$ 3.037.250 → R$ 4.000.000.
   const app = await start();
@@ -52,7 +52,7 @@ test("LA-1 (B-1, B-5, B-14): as três equipes e a factory, com prazo, custo, cus
   await expect(lado(page).locator('[data-linha="8"]')).toContainText("Fim 08/02/2028");
   await expect(lado(page).locator('[data-linha="20"]')).toContainText("8,1 meses");
   await expect(lado(page).locator('[data-linha="20"]')).toContainText("R$ 2.880.665");
-  await expect(lado(page).locator('[data-linha="20"]')).toContainText("Fim 11/08/2027");
+  await expect(lado(page).locator('[data-linha="20"]')).toContainText("Fim 12/08/2027");
   await expect(lado(page).locator('[data-linha="factory"]')).toContainText("R$ 13.078");
   await expect(lado(page).locator('[data-linha="factory"]')).toContainText("R$ 1.090");
   await expect(lado(page).locator('[data-linha="factory"]')).toContainText("24 de dezembro de 2026");

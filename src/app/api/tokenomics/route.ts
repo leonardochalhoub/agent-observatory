@@ -1,7 +1,7 @@
 import { bucketKey, CHAVES_DE_PERIODO, periodRange } from "@/lib/period";
 import { montaCamadas } from "@/server/camadas";
 import { dashboard } from "@/server/dashboard";
-import { lerDeclaracao } from "@/server/factories";
+import { comDonasFixas, lerDeclaracao } from "@/server/factories";
 import { badRequest, now, reply } from "@/server/runtime";
 import { montaContas } from "@/server/tokenomics";
 
@@ -24,7 +24,8 @@ export function GET(request: Request) {
       || (factory && !FACTORY.test(factory)) || (camada && !CAMADA.test(camada))
       || !Number.isSafeInteger(pagina) || pagina < 1) return badRequest();
 
-  return reply((db) => {
+  // a conta de donas vale para a resposta inteira: contas, camadas e topo
+  return reply((db) => comDonasFixas(db, () => {
     db.raw.exec("BEGIN");
     try {
       const agora = now();
@@ -50,5 +51,5 @@ export function GET(request: Request) {
       db.raw.exec("ROLLBACK");
       throw erro;
     }
-  }, request);
+  }), request);
 }

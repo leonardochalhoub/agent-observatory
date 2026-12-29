@@ -551,6 +551,23 @@ function chaveDasContas(db: Db): string {
   return JSON.stringify([linha, versaoDaDeclaracao()]);
 }
 
+/** Bancos com uma resposta em montagem: a conta de donas não se refaz no meio dela. */
+const FIXAS = new WeakSet<Db>();
+
+/**
+ * Faz a conta de donas uma vez e a mantém enquanto `f` roda (dentro de uma transação de leitura o dado não muda). Sem isto,
+ * a conta que passa de `VALE_MS` se refaz a cada chamada da mesma resposta.
+ */
+export function comDonasFixas<T>(db: Db, f: () => T): T {
+  donasDe(db);
+  FIXAS.add(db);
+  try {
+    return f();
+  } finally {
+    FIXAS.delete(db);
+  }
+}
+
 /**
  * A conta de donas do banco, numa conta só e guardada por banco: a mesma enquanto a chave não muda e não passaram 10 s;
  * senão, refaz. Quem chama lê daqui a base, a factory de cada execução e as tarefas, sem refazer a conta.
@@ -560,7 +577,7 @@ export function donasDe(db: Db): ContasDeDonas {
   const chave = chaveDasContas(db);
   const agora = Date.now();
   const guardada = CONTAS.get(db);
-  if (guardada !== undefined && guardada.chave === chave && agora - guardada.em < VALE_MS) return guardada.contas;
+  if (guardada !== undefined && (FIXAS.has(db) || (guardada.chave === chave && agora - guardada.em < VALE_MS))) return guardada.contas;
   const declaradas = lerDeclaracao().declaradas;
   // os repositórios saem uma vez por conta e seguem para a base pelo projeto (sem outra leitura igual)
   const projetos = repositorios(db);

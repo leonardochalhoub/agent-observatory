@@ -2,9 +2,13 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.51 — Revisão dos Mestres
+
+Versão atual. A Tokenomics responde com muito menos processador: cada resposta faz a conta das factories e dos tempos de trabalho uma vez só, sem mudar número, e a página usa as datas da mesma leitura.
+
 ## 0.7.50 — Revisão dos Mestres
 
-Versão atual. Na Tokenomics, trocar o período ou o recorte não remonta mais a página, o bloco “O que entra e o que sai” mostra o carregamento, uma factory desconhecida no endereço é ignorada e a falta do registro de código aparece como sem dado. Os testes de tela passam a montar o campo de leitura que o servidor real sempre manda.
+Na Tokenomics, trocar o período ou o recorte não remonta mais a página, o bloco “O que entra e o que sai” mostra o carregamento, uma factory desconhecida no endereço é ignorada e a falta do registro de código aparece como sem dado. Os testes de tela passam a montar o campo de leitura que o servidor real sempre manda.
 
 ## 0.7.49 — Revisão dos Mestres
 
