@@ -2,9 +2,13 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.27 — Revisão dos Mestres
+
+Versão atual. No celular (até 640 px), o aviso de volta à ordem dos bots não cobre mais o "Ver todas": ele fica ao lado do botão, só com o "Desfazer" à vista (o "Dos bots" logo abaixo diz o que é). A altura do cabeçalho não muda.
+
 ## 0.7.26 — Revisão dos Mestres
 
-Versão atual. A página de factories descobre sozinha as factories do computador (factory/factory.yaml ou factory/runs.jsonl), sem lista central escrita à mão.
+A página de factories descobre sozinha as factories do computador (factory/factory.yaml ou factory/runs.jsonl), sem lista central escrita à mão.
 
 ## 0.7.25 — Revisão dos Mestres
 
