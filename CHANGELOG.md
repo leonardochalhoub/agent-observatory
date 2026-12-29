@@ -2,9 +2,13 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.60 — Revisão dos Mestres
+
+Versão atual. Corrige o que a entrada do aviso da ordem diz a 390 px: até 640 px o aviso segue na linha do Ver todas, sem cobri-lo (regra da 0.7.27; medido a 390 px). De 641 a 900 px, a regra nova põe o aviso acima do selo, pelo CSS, sem medição no navegador; o comentário do CSS diz que pode cobrir o Ver todas.
+
 ## 0.7.59 — Revisão dos Mestres
 
-Versão atual. Comentários sem termos internos: os nomes internos saem do código e dos testes.
+Comentários sem termos internos: os nomes internos saem do código e dos testes.
 
 ## 0.7.58 — Revisão dos Mestres
 
