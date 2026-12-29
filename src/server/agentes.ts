@@ -29,7 +29,7 @@ export interface Identidade {
 
 const CABECALHO_DA_TAREFA = "=== TASK ===";
 /** A forma inteira da linha inicial, com os papéis que o `derive.ts` conhece: `Papel: <papel> <nome> | <especialidade>`. */
-const LINHA_PAPEL = /^Papel: (supervisor|worker|sub-worker|juiz) (.+?) \| (.+)$/;
+const LINHA_PAPEL = /^Papel: (supervisor|worker|sub-worker|juiz) (.+?) \| (.+)$/i;
 const IDENTIFICADOR_ESPECIALIDADE = /^[\p{L}\p{N}:_.-]+$/u;
 const ESPECIALIDADES_GENERICAS = new Set(["especialista", "agentspec"]);
 const PREPOSICOES_INICIAIS = new Set(["a", "ante", "após", "até", "com", "contra", "de", "desde", "em", "entre", "para", "perante", "por", "sem", "sob", "sobre", "trás"]);

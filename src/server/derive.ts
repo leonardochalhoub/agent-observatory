@@ -54,6 +54,9 @@ const SLACK_MS = 2_000;
 const LOOP_WINDOW_MS = 30 * 60_000;
 
 const PREAMBLE = /^(You are working inside Orca|Please carry out this task from my Orca coordinator)/;
+/** Linhas do preâmbulo: a conversa do próprio agente e a de quem o despachou (o `--from` do `worker-start`). */
+const PROPRIA_CONVERSA = /^Your Orca session ID is: orca_session_id:([0-9A-Za-z-]+)/im;
+const CONVERSA_DO_COORDENADOR = /^Your coordinator's Orca session ID is: orca_session_id:([0-9A-Za-z-]+)/im;
 
 /** Papéis que uma linha `Papel:` do pedido pode nomear. */
 const PAPEIS_DO_PEDIDO = ["supervisor", "worker", "sub-worker", "juiz"] as const;
@@ -69,8 +72,9 @@ export interface PedidoDaOrca {
 function papelDoPedido(body: string): PedidoDaOrca {
   const at = body.indexOf("=== TASK ===");
   const linha = at < 0 ? undefined : body.slice(at + "=== TASK ===".length).split("\n").map((l) => l.trim()).find((l) => l !== "");
-  const m = linha?.match(/^Papel: (supervisor|worker|sub-worker|juiz) (.+?) \| ([^;]+?)\s*(?:;|$)/);
-  return { papel: PAPEIS_DO_PEDIDO.find((p) => p === m?.[1]) ?? null, nome: m?.[2]?.trim() || null, especialista: m?.[3]?.trim() || null };
+  // quem despacha escreve o papel em maiúsculas ou minúsculas, com ou sem nome: os dois já apareceram
+  const m = linha?.match(/^Papel: (supervisor|worker|sub-worker|juiz)(?: (.+?))? \| ([^;]+?)\s*(?:;|$)/i);
+  return { papel: PAPEIS_DO_PEDIDO.find((p) => p === m?.[1]?.toLowerCase()) ?? null, nome: m?.[2]?.trim() || null, especialista: m?.[3]?.trim() || null };
 }
 
 /**
@@ -81,7 +85,8 @@ function anuncia(body: string, id: string, linha: RegExp): boolean {
   const despacho = new RegExp('"dispatchId"\\s*:\\s*"' + id + '"');
   let texto = body;
   for (let camada = 0; camada < 4; camada++) {
-    const linhas = texto.split("\n").filter((l) => linha.test(l));
+    // linha do `worker-list` (com `outcome=` ou `liveness=`) lista quem já existe: não prova que este comando criou o worker
+    const linhas = texto.split("\n").filter((l) => linha.test(l) && !/(?<![\w])(?:outcome|liveness)=/.test(l));
     if (linhas.length) return linhas.length === 1 && /(?<![\w])state=ready(?![\w-])/.test(linhas[0]!);
 
     const objetos = texto.match(/\{[^{}]*\}/g) ?? [];
@@ -132,7 +137,9 @@ function despachados(primeiras: Primeira[], byId: Map<number, Run>): Despacho[] 
 }
 
 /**
- * Worker da Orca → quem o abriu, pelo que ficou registrado (nenhum comando é lido): o `--dispatch-id` do preâmbulo
+ * Worker da Orca → quem o abriu, pelo que ficou registrado (nenhum comando é lido). Primeiro, o registro do próprio Orca nos
+ * dois preâmbulos: o coordenador que o worker cita é a conversa de uma única sessão despachada. Sem isso (quem abriu não foi
+ * despachado, como o chat de um bot), o `--dispatch-id` do preâmbulo
  * (primeira mensagem do worker) e um anúncio `state=ready` (linha ou JSON) no resultado de uma ferramenta chamada pouco
  * antes de ele nascer. Zero ou mais de uma sessão candidata: sem ligação, por nenhuma outra via de pasta. Sem anúncio
  * nenhum, vale a conversa citada no pedido (`sessaoDoBot`). Devolve cada worker da Orca com o que o pedido declara.
@@ -153,9 +160,21 @@ function deriveDispatch(db: Db, byId: Map<number, Run>, edge: Link, orca: OrcaSt
   // sessões por pasta, sem subagente nem juiz: a pasta do bot diz quais são as dele
   const sessoesDe = new Map<string, Run[]>();
   for (const r of byId.values()) if (r.cwd && r.kind !== "subagent" && !isJudge(r)) sessoesDe.set(r.cwd, [...(sessoesDe.get(r.cwd) ?? []), r]);
-  for (const { child, id, preamble, nasceu: born, pedido } of despachados(primeiras, byId)) {
+  const despachos = despachados(primeiras, byId);
+  const donasDaConversa = new Map<string, Run[]>();
+  for (const { child, preamble } of despachos) {
+    const conversa = preamble.match(PROPRIA_CONVERSA)?.[1];
+    if (conversa) donasDaConversa.set(conversa, [...(donasDaConversa.get(conversa) ?? []), child]);
+  }
+  for (const { child, id, preamble, nasceu: born, pedido } of despachos) {
     // worker da Orca só liga pelo despacho: sem candidato único, nem a pasta-mãe adivinha um criador
     pedidos.set(child.id, pedido);
+    // o Codex segue exigindo a prova oficial do `worker-show` (abaixo)
+    const donas = child.source === "codex" ? [] : donasDaConversa.get(preamble.match(CONVERSA_DO_COORDENADOR)?.[1] ?? "") ?? [];
+    if (donas.length === 1 && donas[0]!.id !== child.id) {
+      edge(donas[0]!, child, "spawn", "dispatch", `${id}: o coordenador no preâmbulo do worker é a conversa desta sessão`);
+      continue;
+    }
     const official = provas.get(child.id);
     const own = new RegExp(`(?<![\\w])dispatchId=${id}(?![0-9a-f])`);
     const parents = new Set<number>();
