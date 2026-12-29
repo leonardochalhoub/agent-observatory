@@ -24,27 +24,66 @@ async function confereFontesDosDados(meta: Locator, idioma: keyof typeof fontesD
   return style.height;
 }
 
+async function confereCalculoEHora(meta: Locator) {
+  const calculo = meta.locator("dd").filter({ hasText: /Significado.*Regra/s });
+  await expect(calculo.locator("p")).toHaveCount(1);
+  await expect(calculo.locator("p")).toContainText(/Significado.+Regra/s);
+  await expect(meta.getByText("Hora da leitura", { exact: true }).locator("+ dd")).toHaveText("22/12/2026 19:00:00");
+}
+
 test("A-1: cinco indicadores abrem metadados e a fonte correspondente no mesmo cartão", async ({ page, start }) => {
   const app = await start();
   await cena(page);
+  const pedidos: URLSearchParams[] = [];
+  let liberaCusto!: () => void;
+  const esperaCusto = new Promise<void>((resolve) => { liberaCusto = resolve; });
+  await page.route(/\/api\/provenance\?.*amostra=1/, async (route) => {
+    await esperaCusto;
+    await route.continue();
+  });
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.pathname === "/api/provenance") pedidos.push(url.searchParams);
+  });
   await page.goto(app.url("/"));
+  await expect(page.getByTestId("dashboard-periodo")).toContainText("dados de 22/12 19:00");
   for (const [id, lista] of Object.entries(destinos)) {
     const card = page.getByTestId(`indicador-${id}`);
     await expect(card.getByTestId("ver-fonte")).toHaveCount(0);
     await card.locator(".indicador-info").click();
     const meta = card.getByRole("region");
     await expect(meta.getByText("Fonte", { exact: true })).toBeVisible();
+    if (id === "custo") {
+      try {
+        await expect(meta).toContainText("Registros de chamadas aos modelos no período");
+        await expect(meta).toContainText("tokens × preço vigente");
+        await expect(meta).not.toContainText("Carregando");
+      } finally {
+        liberaCusto();
+      }
+    } else if (id === "tarefas") {
+      await expect(meta).toContainText("Cartões da coluna Concluída com término no período");
+    } else if (id === "aceite") {
+      await expect(meta).toContainText("Primeira tentativa de cada folha no período");
+    }
+    await confereCalculoEHora(meta);
+    await expect(meta.locator("code")).toHaveCount(0);
+    await expect(meta).not.toContainText("factory/runs.jsonl");
     const link = meta.getByRole("link", { name: "Abrir lista" });
     await expect(link).toHaveAttribute("href", new RegExp(`^/lista/${lista}[?]periodo=`));
     await expect(link).toHaveAttribute("href", (await card.locator(".indicador-numero a").getAttribute("href"))!);
     await confereFontesDosDados(meta);
     await page.keyboard.press("Escape");
   }
+  expect(pedidos.map((q) => [q.get("field"), q.get("amostra")])).toEqual([["usd", "1"]]);
   const tempo = page.getByTestId("tempos-faixa");
   await expect(tempo.getByTestId("ver-fonte")).toHaveCount(0);
   await tempo.locator(".indicador-info").click();
   const meta = tempo.getByRole("region");
-  await expect(meta.getByRole("link", { name: "Abrir lista" })).toHaveAttribute("href", /\/lista\/horas\?parte=agentes(?:&|$)/);
+  await expect(meta).toHaveClass(/indicador-meta-acabamento/);
+  await expect(meta).toContainText("Registros de trabalho de agentes e conversas");
+  await confereCalculoEHora(meta);
+  await expect(meta.getByRole("link", { name: "Abrir lista de Tempo dos agentes", exact: true })).toHaveAttribute("href", /\/lista\/horas\?parte=agentes(?:&|$)/);
   await confereFontesDosDados(meta);
   await page.keyboard.press("Escape");
   await expect(page.locator("footer").getByRole("link", { name: "De onde vêm os dados", exact: true })).toHaveAttribute("href", "/ingestao");
@@ -72,13 +111,13 @@ test("A-2: hover e foco mostram metadados, Esc fecha e restaura o foco, toque n�
   await expect(numero).toHaveAttribute("href", destino!);
 });
 
-test("A-3: ausências dizem não registrado e o link geral é pequeno e centralizado no cartão", async ({ page, start }) => {
+test("A-3: valor vazio de origem conhecida diz Sem dado e o link geral é pequeno e centralizado no cartão", async ({ page, start }) => {
   const app = await start();
   await cena(page);
   await page.goto(app.url("/"));
   await page.getByTestId("tempos-faixa").locator(".indicador-info").click();
   const meta = page.getByTestId("tempos-faixa").getByRole("region");
-  await expect(meta.getByText("Não registrado pela fonte", { exact: true }).first()).toBeVisible();
+  await expect(meta.locator(".indicador-meta-valor")).toHaveText("Sem dado");
   await confereFontesDosDados(meta);
 });
 
@@ -96,10 +135,10 @@ test("A-4: PT, EN e ES, claro e escuro, mantêm cartões e metadados legíveis; 
     const url = page.url();
     await info.tap();
     await expect(page).toHaveURL(url);
-    const meta = card.getByRole("region");
+    const meta = page.locator(`[id="${await info.getAttribute("aria-controls")}"]`);
     await expect(meta.getByText({ pt: "Regra", en: "Rule", es: "Regla" }[idioma], { exact: true })).toBeVisible();
     expect(await info.evaluate((e) => e.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
-    const link = meta.getByRole("link", { name: idioma === "en" ? "Open list" : "Abrir lista", exact: true });
+    const link = meta.getByRole("link", { name: idioma === "en" ? /^Open list for / : /^Abrir lista de / });
     expect(await link.evaluate((e) => e.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
     expect(await confereFontesDosDados(meta, idioma)).toBeGreaterThanOrEqual(44);
     await context.close();
@@ -122,3 +161,104 @@ test("A-5: em 1272 × 649 os cartões abertos não aumentam a altura e listas pr
   await page.goto(app.url("/lista/custo?periodo=mes"));
   await expect(page.getByTestId("ver-fonte")).toBeVisible();
 });
+
+test("A-5: acabamento desktop reposiciona o painel de 425 px e rola texto e ações juntos", async ({ page, start }) => {
+  const app = await start();
+  await page.setViewportSize({ width: 1272, height: 649 });
+  await cena(page);
+  await page.route(/\/api\/provenance\?.*amostra=1/, (route) => route.fulfill({
+    json: { rule: "Cada chamada entra uma vez. ".repeat(160), source: "Registros de chamadas aos modelos no período", items: [] },
+  }));
+  await page.goto(app.url("/"));
+  const card = page.getByTestId("indicador-custo");
+  const info = card.locator(".indicador-info");
+  const altura = () => page.evaluate(() => document.documentElement.scrollHeight);
+  const aceitas = page.getByTestId("indicador-aceite");
+  await expect(aceitas.locator(".indicador-numero")).toContainText("81%");
+  expect(await altura()).toBe(649);
+  await aceitas.locator(".indicador-info").click();
+  const curto = page.getByRole("region", { name: "Aceitas na 1ª tentativa" });
+  await expect(curto).toContainText("Primeira tentativa de cada folha no período");
+  expect((await curto.boundingBox())!.height).toBeLessThan(617);
+  await page.keyboard.press("Escape");
+  await info.press("Enter");
+  const meta = page.getByRole("region", { name: "Equivalente em API" });
+  await expect(meta.getByText("Regra", { exact: true })).toBeVisible();
+  await expect(meta).toContainText("Cada chamada entra uma vez.");
+  const box = (await meta.boundingBox())!;
+  expect.soft(box.width).toBe(425);
+  expect.soft(box.height).toBe(617);
+  expect.soft(box.y).toBeGreaterThanOrEqual(16);
+  expect.soft(box.y + box.height).toBeLessThanOrEqual(633);
+  expect.soft(await altura()).toBe(649);
+  await expect.soft(meta.getByRole("heading")).toHaveCSS("font-size", "18px");
+  await expect.soft(meta.locator(".indicador-meta-valor")).toHaveCSS("font-size", "25px", { timeout: 1000 });
+  const significado = meta.getByText("Significado", { exact: true });
+  const regra = meta.getByText("Regra", { exact: true });
+  await expect.soft(significado).toHaveCSS("font-size", "13px");
+  await expect.soft(regra).toHaveCSS("font-size", "13px");
+  const calculo = meta.locator("dd").filter({ has: page.getByText("Significado", { exact: true }) }).filter({ has: page.getByText("Regra", { exact: true }) });
+  await expect.soft(calculo).toHaveCount(1, { timeout: 1000 });
+  await expect.soft(calculo.locator("p")).toHaveCount(1, { timeout: 1000 });
+  await expect.soft(calculo).toHaveCSS("font-size", "13px", { timeout: 1000 });
+  expect.soft(await significado.evaluate((el) => (el.closest("p") ?? el.nextElementSibling)?.textContent)).toMatch(/chamadas/i);
+  const lista = meta.getByRole("link", { name: /^Abrir lista/ });
+  await expect.soft(lista).toHaveAccessibleName("Abrir lista de Equivalente em API");
+  await expect(lista).toHaveAttribute("href", (await card.locator(".indicador-numero a").getAttribute("href"))!);
+  const fonte = meta.getByRole("link", { name: "Fontes dos Dados", exact: true });
+  await expect(fonte).toHaveCSS("font-size", "12px");
+  await confereFontesDosDados(meta);
+  expect.soft((await fonte.boundingBox())!.y - ((await lista.boundingBox())!.y + (await lista.boundingBox())!.height)).toBeCloseTo(12, 0);
+  const antes = (await lista.boundingBox())!.y;
+  await meta.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+  expect.soft((await lista.boundingBox())!.y).toBeLessThan(antes);
+  await page.keyboard.press("Escape");
+  await expect(meta).toBeHidden();
+  await expect(info).toBeFocused();
+  expect(await altura()).toBe(649);
+});
+
+for (const idioma of ["pt", "en", "es"] as const) {
+  test(`A-4: acabamento móvel ${idioma} ocupa a linha da grade e devolve o foco`, async ({ browser, start }) => {
+    const app = await start();
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
+    await context.addCookies([{ name: "obs-idioma-escolhido", value: idioma, url: app.url("/") }]);
+    try {
+      const page = await context.newPage();
+      await cena(page);
+      await page.goto(app.url("/"));
+      const grade = page.getByTestId("indicadores");
+      const card = page.getByTestId("indicador-custo");
+      const vizinho = page.getByTestId("indicador-tarefas");
+      const proximaLinha = page.getByTestId("indicador-execucoes");
+      const info = card.locator(".indicador-info");
+      await expect(card.locator(".indicador-numero a")).toBeVisible();
+      await info.tap();
+      const id = await info.getAttribute("aria-controls");
+      const meta = grade.locator(`[id="${id}"]`);
+      await expect(meta).toBeVisible();
+      const [a, b, painel, abaixo] = await Promise.all([card, vizinho, meta, proximaLinha].map((el) => el.boundingBox()));
+      expect.soft(painel!.x).toBeCloseTo(a!.x, 0);
+      expect.soft(painel!.x + painel!.width).toBeCloseTo(b!.x + b!.width, 0);
+      expect.soft(painel!.y - Math.max(a!.y + a!.height, b!.y + b!.height)).toBeCloseTo(8, 0);
+      expect.soft(abaixo!.y).toBeGreaterThanOrEqual(painel!.y + painel!.height);
+      expect.soft(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+      const fechar = meta.getByRole("button", { name: { pt: "Fechar", en: "Close", es: "Cerrar" }[idioma], exact: true });
+      await expect.soft(fechar).toBeVisible({ timeout: 1000 });
+      for (const alvo of [info, fechar]) {
+        const box = await alvo.boundingBox({ timeout: 1000 }).catch(() => null);
+        expect.soft(box?.width ?? 0).toBeGreaterThanOrEqual(44);
+        expect.soft(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+      }
+      const abrir = { pt: /^Abrir lista de /, en: /^Open list for /, es: /^Abrir lista de / }[idioma];
+      await expect.soft(meta.getByRole("link", { name: abrir })).toBeVisible({ timeout: 1000 });
+      await confereFontesDosDados(meta, idioma);
+      await page.keyboard.press("Escape");
+      await expect(meta).toBeHidden();
+      await expect(info).toBeFocused();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+    } finally {
+      await context.close();
+    }
+  });
+}

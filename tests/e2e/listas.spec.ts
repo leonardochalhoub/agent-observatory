@@ -187,7 +187,7 @@ test("LT-4: metadados preservam a fonte do tempo e a lista de horas tem Ver a fo
   await expect(info).toBeVisible();
   expect(await info.evaluate((e) => e.closest("a") === null)).toBe(true);
   await info.click();
-  const fonteTempos = faixa.getByRole("region").getByRole("link", { name: "Abrir lista", exact: true });
+  const fonteTempos = faixa.getByRole("region").getByRole("link", { name: "Abrir lista de Tempo dos agentes", exact: true });
   await expect(fonteTempos).toHaveAttribute("href", "/lista/horas?parte=agentes&periodo=mes");
   await fonteTempos.click();
   await expect(page).toHaveURL(app.url("/lista/horas?parte=agentes&periodo=mes"));
@@ -244,11 +244,15 @@ test("LT-9: Tarefas e Aceitas têm \"Ver a fonte\" com a regra da amostra e a no
   await page.goto(app.url("/?periodo=mes"));
   await expect(numero(page, "tarefas")).toHaveText(/\d/);
   const regras = { tarefas: "Cartões da coluna Concluída com término no período", aceite: "Primeira tentativa de cada folha no período, aceita ou não" } as const;
+  const fontes = {
+    tarefas: "Tarefas do Orca e registros da factory",
+    aceite: "Registros de tentativas da factory",
+  } as const;
   for (const id of ["tarefas", "aceite"] as const) {
     await cartao(page, id).locator(".indicador-info").click();
     const meta = cartao(page, id).getByRole("region");
     await expect(meta.locator("dd"), id).toContainText([regras[id]]);
-    await expect(meta, id).toContainText("As linhas estão na lista");
+    await expect(meta.locator("dd"), id).toContainText([fontes[id]]);
     await page.keyboard.press("Escape");
     await expect(meta, id).toHaveCount(0);
   }

@@ -1,3 +1,4 @@
+import { metadadosDaLista, metadadosDoCusto } from "@/lib/provenance-metadados";
 import { CHAVES_DE_PERIODO, type PeriodKey } from "@/lib/period";
 import { donasDe } from "@/server/factories";
 import { provenance, sources, type SourceQuery } from "@/server/metrics";
@@ -37,6 +38,12 @@ export function GET(request: Request) {
     if (!period || !PERIODS.includes(period) || !day(from) || !day(to) || (period === "intervalo" && !(from && to))) return badRequest();
     if (factory !== undefined && !/^[\w-]{1,64}$/.test(factory)) return badRequest();
     query.finops = { period: period as PeriodKey, from, to, now: now(), project: get("project"), bucket: get("bucket"), model: get("model"), agent: get("agent"), billing: get("billing"), factory };
+  }
+  if (field === "tarefas" || field === "aceite") {
+    return Response.json({ ...metadadosDaLista[field], items: [] });
+  }
+  if (q.get("amostra") === "1" && field === "usd" && query.finops) {
+    return Response.json({ ...metadadosDoCusto, items: [] });
   }
   return reply((db) => sources(db, query, () => donasDe(db).dona));
 }

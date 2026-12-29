@@ -238,6 +238,74 @@ test("TD-1 A-1 sem factory agentes + conversa sem vínculo fecham em horas e cen
   expect(cortados, "nada cortado na faixa").toEqual([]);
 });
 
+test("TD-1 A-4 em 390 px, claro e escuro, com conversas de 1, 2 e 3 dígitos: Dessas conversas fica 4 a 6 px antes do valor, sem quebra; marcador de conversas a 7 px do valor, igual ao de agentes, alinhado ao rótulo de baixo (A-4)", async ({ page, start }) => {
+  const app = await start();
+  // só conversa sem vínculo, com `horas` h; agentes fixos. Dados inventados.
+  const conversas = (periodo: string, horas: number) => tresFalso(periodo, { origens: {
+    agentes: { ms: 149 * HORA, horas: 149, custoCentavos: 24_889, semPreco: [], execucoes: 1, cobertura: { estado: "com-dados" } },
+    conversasVinculadas: { ms: 0, horas: 0, custoCentavos: 0, semPreco: [], execucoes: 0, cobertura: { estado: "zero" } },
+    semVinculo: { ms: horas * HORA, horas, custoCentavos: horas * 50, semPreco: [], execucoes: 1, cobertura: { estado: "sem-vinculo" } },
+    total: { ms: (149 + horas) * HORA, horas: 149 + horas, custoCentavos: 24_889 + horas * 50, semPreco: [], execucoes: 1, cobertura: { estado: "com-dados" } },
+  } });
+  const c = await cena(page, { dashboard: (p) => tresFalso(p) });
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const cor of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: cor });
+    for (const horas of [7, 12, 128]) {
+      const rotulo = `${cor}, ${horas} h`;
+      c.dashboard = (p) => conversas(p, horas);
+      await page.goto(app.url("/"));
+      await expect(titulo(page)).toContainText("Tempo dos agentes");
+      await expect(numero(page, "conversas")).toHaveText(String(horas));
+      await expect(numero(page, "semVinculo")).toHaveText(String(horas));
+      const m = await page.evaluate(() => {
+        const el = (sel: string): Element => {
+          const e = document.querySelector(sel);
+          if (!e) throw new Error(`falta ${sel}`);
+          return e;
+        };
+        const caixa = (e: Element | Range) => { const b = e.getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, bottom: b.bottom }; };
+        // "Dessas conversas," é nó de texto solto dentro do detalhe, antes do valor
+        const detalhe = el('[data-testid="tempo-semVinculo"]');
+        const texto = [...detalhe.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.includes("Dessas conversas"));
+        if (!texto) throw new Error("falta o texto Dessas conversas");
+        const dessas = document.createRange();
+        dessas.selectNodeContents(texto);
+        const valorSem = el('[data-testid="tempo-semVinculo"] .tempo-sem-vinculo-valor');
+        // o valor é um link (a.abre, 44 px de largura e altura mínimas): conta as linhas do texto, não as caixas
+        const textoDoValor = document.createTreeWalker(valorSem, NodeFilter.SHOW_TEXT).nextNode();
+        if (!textoDoValor) throw new Error("falta o número sem vínculo");
+        const linhas = document.createRange();
+        linhas.selectNodeContents(textoDoValor);
+        return {
+          dessas: caixa(dessas),
+          valorSem: caixa(valorSem),
+          linhasDoValor: linhas.getClientRects().length,
+          nowrap: getComputedStyle(valorSem).whiteSpace,
+          marcaConv: caixa(el('[data-testid="tempo-conversas"] > .tempo-medida > .tempo-marca')),
+          valorConv: caixa(el('[data-testid="tempo-conversas"] > .tempo-medida > .tempo-numero')),
+          nomeConv: caixa(el('[data-testid="tempo-conversas"] > .tempo-nome')),
+          marcaAg: caixa(el('[data-testid="tempo-agentes"] > .tempo-medida > .tempo-marca')),
+          valorAg: caixa(el('[data-testid="tempo-agentes"] > .tempo-medida > .tempo-numero')),
+        };
+      });
+      const folga = m.valorSem.left - m.dessas.right;
+      const vao = m.valorConv.left - m.marcaConv.right;
+      const vaoAg = m.valorAg.left - m.marcaAg.right;
+      const centro = (r: { top: number; bottom: number }) => (r.top + r.bottom) / 2;
+      expect(Math.abs(centro(m.valorSem) - centro(m.dessas)), `${rotulo}: valor na mesma linha de Dessas conversas`).toBeLessThanOrEqual(3);
+      expect(folga, `${rotulo}: Dessas conversas a ${folga.toFixed(1)} px do valor (4 a 6)`).toBeGreaterThanOrEqual(3.5);
+      expect(folga, `${rotulo}: Dessas conversas a ${folga.toFixed(1)} px do valor (4 a 6)`).toBeLessThanOrEqual(6.5);
+      expect(m.nowrap, `${rotulo}: valor sem quebra`).toBe("nowrap");
+      expect(m.linhasDoValor, `${rotulo}: valor numa linha só`).toBe(1);
+      expect(Math.abs(vao - 7), `${rotulo}: marcador a ${vao.toFixed(1)} px do valor de conversas (7)`).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(vao - vaoAg), `${rotulo}: mesmo vão do valor de agentes`).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(m.marcaConv.left - m.nomeConv.left), `${rotulo}: marcador alinhado ao rótulo de baixo`).toBeLessThanOrEqual(0.5);
+      if (horas === 12) expect(Math.abs(m.valorConv.left - 216), `${rotulo}: valor de conversas em x=${m.valorConv.left.toFixed(1)} (216)`).toBeLessThanOrEqual(2);
+    }
+  }
+});
+
 test("TD-2 A-1 percorre os quatro períodos e mantém o custo da conversa sem preço (A-1, A-2, B-3, B-4, B-5)", async ({ page, start }) => {
   const app = await start();
   const c = await cena(page, { dashboard: (p) => tresTemposDaTabela(p) });
@@ -343,7 +411,7 @@ test("TD-3 A-3 factory separa conversa ligada, zero real, sem vínculo global, p
   await expect(faixa(page).getByTestId("fonte-tempos")).toHaveCount(0);
   await faixa(page).locator(".indicador-info").click();
   const meta = faixa(page).getByRole("region");
-  await expect(meta.getByRole("link", { name: "Abrir lista", exact: true })).toHaveAttribute("href", /\/lista\/horas\?parte=agentes/);
+  await expect(meta.getByRole("link", { name: "Abrir lista de Tempo dos agentes", exact: true })).toHaveAttribute("href", /\/lista\/horas\?parte=agentes/);
   await page.keyboard.press("Escape");
   await expect(meta).toHaveCount(0);
   await expect(page.getByTestId("tempos-faixa").getByTestId("ver-fonte")).toHaveCount(0);
