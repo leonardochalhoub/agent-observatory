@@ -88,7 +88,7 @@ Se o navegador dos testes reclamar de `libasound.so.2`, aponte `LD_LIBRARY_PATH`
 
 ### Rotas de `src/app/api`
 
-`agentes`; `agile` (`como`, `epicos`, `historias/[n]`, `pessoas`, `rituais`, `sprints`, `subtarefas`, `trabalho`); `bots`; `caminho`; `dashboard`; `desempenho`; `factories` (`fluxo`); `faixa`; `finops` (`tarefas`); `ingest`; `provenance`; `quadro` (`ordem`, `revisao`); `runs` (`[id]`, `[id]/agentes/[agente]`, `[id]/spans`, `[id]/spans/[passo]`, `[id]/spans/[passo]/io`, `[id]/tree`); `siglas`; `stream`; `tarefas/[n]` (`spec`, `comentarios`); `teste-simples/giro`; `tipos`; `tokenomics` (`camadas`, `chamadas`); `traces/[id]` (`json`, `passos`); `vigia` (`historico`).
+`agentes`; `agile` (`como`, `epicos`, `historias/[n]`, `pessoas`, `rituais`, `sprints`, `subtarefas`, `trabalho`); `bots`; `caminho`; `dashboard`; `desempenho`; `factories` (`fluxo`, `fluxo/leve`); `faixa`; `finops` (`tarefas`); `ingest`; `provenance`; `quadro` (`ordem`, `revisao`); `runs` (`[id]`, `[id]/agentes/[agente]`, `[id]/spans`, `[id]/spans/[passo]`, `[id]/spans/[passo]/io`, `[id]/tree`); `siglas`; `stream`; `tarefas/[n]` (`spec`, `comentarios`); `teste-simples/giro`; `tipos`; `tokenomics` (`camadas`, `chamadas`); `traces/[id]` (`json`, `passos`); `vigia` (`historico`).
 
 ## Como o dado anda
 
@@ -119,7 +119,8 @@ Procure antes de criar outra. Todo arquivo de `src/server` e dos adapters está 
 | `spans.ts`, `trace-passos.ts` | passos de uma execução (raiz, agentes, chamadas, ferramentas) e a história em passos, com as ferramentas de cada resposta |
 | `traces.ts` | lista de traces: uma linha por sessão, filtros, ordem, página e totais |
 | `faixa.ts` | listas de cada factory (tarefas, execuções, traces) e quem trabalha agora |
-| `fluxo.ts` | o que há em cada etapa do fluxo da Factory (quadro, passos, concluídas e lições); sem prova, `null` |
+| `fluxo.ts` | o que há em cada etapa do fluxo da Factory (passos, concluídas e lições) e o cartão de cada tarefa viva; a conta não roda o quadro inteiro; sem prova, `null` |
+| `registro-passagens.ts` | lê `passagens.jsonl` da Factory por cursor (só lê) e acha o lugar de cada tarefa viva; sem passagem, o lugar sai deduzido e o cartão diz isso |
 | `giro.ts` | modo "Giro completo" do Teste Simples: nove etapas registradas, tempo, tokens, chamadas e custo medidos, histórico em `OBS_GIRO_REGISTRO` |
 | `recorte.ts` | recorte (run, tarefa ou factory) das listas e o caminho de um alvo até a factory |
 | `factories.ts` | lê `factories.yaml` e junta as factories achadas no disco (`descoberta.ts`); junta execuções e tarefas a cada factory por prova do banco |

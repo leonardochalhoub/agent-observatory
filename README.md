@@ -235,6 +235,7 @@ OBS_FACTORIES=~/factories.yaml npm run start
 - `repos` takes the **name** of the repository (the folder's name), not the path. A repository can belong to only one factory.
 - Without the file, the screen warns `Não encontrei o arquivo factories.yaml.`; the factories found on disk still show, and the rest goes under "No factory".
 - Above the cards, the Factory flow shows what is at each stage right now; click a stage to open its list. A stage with no source says "no data".
+- The flow updates by itself every 5 s: each live task glows in the stage or arrow where it is, a lesson runs along the return arrow, and hovering (or tapping) a stage or arrow with activity opens a card with the tasks there. The passages come from `~/.local/state/fabrica/passagens.jsonl`, which the Factory writes; without that record, the place of a task opened before it is inferred, and the card says so.
 
 The Factories tab also finds factories on disk by itself. It scans your home folder down to 3 levels. `OBS_FACTORY_ROOTS` lists the folders to scan instead, separated by `:`; empty turns the scan off. Hidden folders, `node_modules` and symbolic links are skipped. A project with `factory/factory.yaml` or `factory/runs.jsonl` appears on its own, and its `factory.yaml` can set `id`, `nome` and `resumo`:
 
@@ -438,7 +439,7 @@ The factory follows this flow:
 
 _Based on material by Luan Moreno._
 
-**<!-- horas -->1,242.87<!-- /horas --> hours** of agent work, up to version <!-- versao -->0.7.57<!-- /versao --> (<!-- data -->2026-12-29<!-- /data -->).
+**<!-- horas -->1,242.87<!-- /horas --> hours** of agent work, up to version <!-- versao -->0.7.58<!-- /versao --> (<!-- data -->2026-12-29<!-- /data -->).
 
 How it is counted: the work of each agent of this factory, that is, the stretches with a usage signal, all added up; a wait of more than 10 min with no signal is left out. Agents that ran together each count, so the total is higher than the hours on the clock. The rule that decides whether an agent belongs to this factory is the same as in the Factories tab (the caller's factory comes first; without it, the repository's). These are not people's hours. It updates on its own with each new version (`npm run horas`).
 

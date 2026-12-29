@@ -2,9 +2,13 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.58 — Revisão dos Mestres
+
+Versão atual. documentação do fluxo ao vivo e do registro de passagens
+
 ## 0.7.57 — Revisão dos Mestres
 
-Versão atual. o brilho do quadro usa o token do cartão em andamento, e o aviso da ordem a 390 px sai da linha do Ver todas
+o brilho do quadro usa o token do cartão em andamento, e o aviso da ordem a 390 px sai da linha do Ver todas
 
 ## 0.7.56 — Revisão dos Mestres
 

@@ -235,6 +235,7 @@ OBS_FACTORIES=~/factories.yaml npm run start
 - `repos` leva o **nome** do repositório (o da pasta), não o caminho. Um repositório só pode ser de uma factory.
 - Sem o arquivo, a tela avisa `Não encontrei o arquivo factories.yaml.`; as factories encontradas no disco aparecem mesmo assim, e o resto fica em "Sem factory".
 - Acima dos cartões, o fluxo da Factory mostra o que há em cada etapa agora; o clique na etapa abre a lista dela. Etapa sem fonte diz "sem dado".
+- O fluxo se atualiza sozinho a cada 5 s: cada tarefa viva brilha na etapa ou na seta onde está, a lição corre na seta de volta, e passar o mouse (ou tocar) numa etapa ou seta com atividade abre o cartão das tarefas ali. As passagens vêm de `~/.local/state/fabrica/passagens.jsonl`, que a Factory grava; sem esse registro, o lugar de uma tarefa aberta antes dele é deduzido, e o cartão diz isso.
 
 A aba Factories também encontra sozinha as factories do disco. Ela varre a sua pasta pessoal até 3 níveis. `OBS_FACTORY_ROOTS` lista as pastas a varrer no lugar, separadas por `:`; vazia desliga a varredura. Pastas ocultas, `node_modules` e links simbólicos ficam de fora. Um projeto com `factory/factory.yaml` ou `factory/runs.jsonl` aparece sozinho, e o `factory.yaml` pode dizer `id`, `nome` e `resumo`:
 
@@ -438,7 +439,7 @@ A factory segue este fluxo:
 
 _Baseado no material de Luan Moreno._
 
-**<!-- horas -->1.242,87<!-- /horas --> horas** de trabalho dos agentes, até a versão <!-- versao -->0.7.57<!-- /versao --> (<!-- data -->29/12/2026<!-- /data -->).
+**<!-- horas -->1.242,87<!-- /horas --> horas** de trabalho dos agentes, até a versão <!-- versao -->0.7.58<!-- /versao --> (<!-- data -->29/12/2026<!-- /data -->).
 
 A conta: soma o trabalho de cada agente desta factory, que é o tempo dos trechos com sinal de uso; uma espera de mais de 10 min sem sinal fica de fora. Agentes que rodaram juntos contam cada um, por isso o total passa das horas do relógio. Quem decide se o agente é desta factory é a mesma regra da aba Factories (a de quem chamou vale primeiro; sem ela, a do repositório). Não são horas de pessoas. Atualiza sozinho a cada versão nova (`npm run horas`).
 
