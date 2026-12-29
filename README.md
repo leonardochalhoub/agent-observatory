@@ -36,17 +36,19 @@ On your company laptop, connect your official Claude Code license in Orca: agent
 
 ## What it is
 
-**agent-observatory** is a local platform for creating and managing **software factories** from moment zero.
+**agent-observatory** is a local platform for **Agentic Factory Engineering**. These are not "normal", old-style software factories: this is a different concept.
 
-It puts **Factory Engineering** into practice: instead of asking one agent at a time for code, you set up the system of agents that builds the product. The request becomes a spec, the spec becomes work for specialist SUPERVISORS and WORKERS, every delivery comes with its proof, and every lesson improves the next one.
+The **Factory Engineer** works with several factories, for different projects, and uses architectural agentic engineering to manage a **swarm of agents** in real time, with costs estimated and/or controlled to the cent.
 
-It is a path to **AI-Native Engineering**: engineering in which agents are part of the process from the start, and people decide what to build and approve what carries risk.
+A factory's flow ingests the specs, breaks them into less complex tasks, executes them, tests them, finds errors and looks for solutions that become lessons for future loops, almost automatically.
 
-In one place, you install the Factory, follow each task live and see how long it took, what it would cost in dollars and what was learned. It works with **Claude Code** and **Codex**.
+When the human controls the flow at every step, it is as if all the **lights** were on. Now imagine stepping out of that flow, leaving decisions more automatic, as if you were switching the lights off and taking part only in what is essential up to a delivery: the well-known **HITL** (human in the loop). That is called a **Dark Factory**.
+
+In one place, you install the Factory, follow each task live and see how long it took, what it would cost in dollars and what was learned. It works with **Claude Code** and **Codex**. It is a path to **AI-Native Engineering**: agents are part of the process from the start, and people decide what to build and approve what carries risk.
 
 ## Project and human role
 
-This is an initial prototype, with the goal of becoming open source and helping the community advance AI engineering. It is specialized for a local database. Cloud database support is a natural candidate for suggested future work, with latency taken into account. The Factory does not run on its own: a person adjusts the task, specification and model along the way, and reviews the work.
+This is an initial prototype, with the goal of becoming open source and helping the community advance AI engineering. It is specialized for a local database. Cloud database support is a natural candidate for suggested future work, with latency taken into account. A Dark Factory is a direction, not the current state: today the Factory does not run entirely on its own, and a person adjusts the task, specification and model along the way, and reviews the work.
 
 The learning behind this project draws on lessons from Luan Moreno and Rafael Rodrigues, professors at [Engenharia de Dados Academy](https://meuscursos.engenhariadedadosacademy.com.br/). This acknowledgment does not imply their review or approval of the project.
 
@@ -454,7 +456,7 @@ The factory follows this flow:
 
 _Based on material by Luan Moreno._
 
-**<!-- horas -->1,246.04<!-- /horas --> hours** of agent work, up to version <!-- versao -->0.7.64<!-- /versao --> (<!-- data -->2026-12-29<!-- /data -->).
+**<!-- horas -->1,246.89<!-- /horas --> hours** of agent work, up to version <!-- versao -->0.7.65<!-- /versao --> (<!-- data -->2026-12-29<!-- /data -->).
 
 How it is counted: the work of each agent of this factory, that is, the stretches with a usage signal, all added up; a wait of more than 10 min with no signal is left out. Agents that ran together each count, so the total is higher than the hours on the clock. The rule that decides whether an agent belongs to this factory is the same as in the Factories tab (the caller's factory comes first; without it, the repository's). These are not people's hours. It updates on its own with each new version (`npm run horas`).
 

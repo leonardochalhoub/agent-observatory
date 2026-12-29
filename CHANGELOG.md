@@ -2,9 +2,13 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.65 — Revisão dos Mestres
+
+Versão atual. Docs: os três README explicam a Agentic Factory Engineering, o Factory Engineer, a swarm de agentes, o HITL e a Dark Factory.
+
 ## 0.7.64 — Revisão dos Mestres
 
-Versão atual. Docs: os três README passam a apresentar o agent-observatory como plataforma de factories de software e a citar Factory Engineering e AI-Native Engineering.
+Docs: os três README passam a apresentar o agent-observatory como plataforma de factories de software e a citar Factory Engineering e AI-Native Engineering.
 
 ## 0.7.63 — Revisão dos Mestres
 
