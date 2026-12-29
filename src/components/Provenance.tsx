@@ -1,5 +1,5 @@
 "use client";
-import { createPortal } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 import { Capped } from "./Capped";
 import { createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useBusca, useRevision } from "./data";
@@ -162,6 +162,7 @@ export function FonteDoIndicador({ nome, significado, cartao, valor, fonteLocal,
   const area = useRef<HTMLDivElement>(null);
   const painel = useRef<HTMLDivElement>(null);
   const fecharBotao = useRef<HTMLButtonElement>(null);
+  const rolagemAntes = useRef(0);
   const [movel, setMovel] = useState(false);
   const id = useId();
   const query = new URLSearchParams(Object.entries(src ?? {}).flatMap(([k, v]) => v === undefined || v === "" ? [] : [[k, String(v)]])).toString();
@@ -211,6 +212,11 @@ export function FonteDoIndicador({ nome, significado, cartao, valor, fonteLocal,
     // a resposta muda a altura do painel: reposiciona no mesmo commit, sem esperar o quadro do ResizeObserver
   }, [aberta, cartao, movel, pedido.data, pedido.falhou]);
 
+  // no celular a abertura rola a página até o painel: guarda a rolagem de antes para devolvê-la ao fechar
+  useLayoutEffect(() => {
+    if (aberta && movel) rolagemAntes.current = window.scrollY;
+  }, [aberta, movel]);
+
   // no celular o painel entra no fluxo, abaixo da dobra: rola até ele e leva o foco; a resposta muda a altura, então confere de novo
   useLayoutEffect(() => {
     const el = painel.current;
@@ -224,7 +230,9 @@ export function FonteDoIndicador({ nome, significado, cartao, valor, fonteLocal,
 
   const fechar = () => {
     botao.current?.focus({ preventScroll: true });
-    setModo(null);
+    // o espaço do fim da página sai junto com o painel: fecha antes e só então devolve a rolagem de antes da abertura
+    flushSync(() => setModo(null));
+    if (movel) window.scrollTo({ top: rolagemAntes.current, behavior: "instant" });
   };
 
   useEffect(() => {

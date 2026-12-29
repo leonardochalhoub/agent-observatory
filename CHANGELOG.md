@@ -2,9 +2,13 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.46 — Revisão dos Mestres
+
+Versão atual. No celular, ao fechar o painel do ⓘ, a página volta à rolagem de antes da abertura, e o ⓘ fica inteiro à vista com o foco (testado em Custo e Tempo). Mudança só de tela, sem migração.
+
 ## 0.7.45 — Revisão dos Mestres
 
-Versão atual. Aba Agentes: ao trocar de página (Próxima ou Anterior), o foco vai para o nome do primeiro agente da página nova, e a leitura volta ao topo da lista. Mudança só de tela, sem migração.
+Aba Agentes: ao trocar de página (Próxima ou Anterior), o foco vai para o nome do primeiro agente da página nova, e a leitura volta ao topo da lista. Mudança só de tela, sem migração.
 
 ## 0.7.44 — Revisão dos Mestres
 

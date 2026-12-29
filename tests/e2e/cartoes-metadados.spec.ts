@@ -257,6 +257,41 @@ test("A-6: em 390 × 844, tocar em cada ⓘ rola até o painel ficar a 16 px do 
   }
 });
 
+test("A-8: em 390 × 844, Custo e Tempo: ao fechar por Esc, por Fechar ou pelo segundo toque, a rolagem volta à de antes e o ⓘ fica inteiro à vista com o foco", async ({ browser, start }) => {
+  const app = await start();
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  await context.addCookies([{ name: "obs-idioma-escolhido", value: "pt", url: app.url("/") }]);
+  try {
+    const page = await context.newPage();
+    await cena(page);
+    await page.goto(app.url("/"));
+    // como o A-4: só mede depois que os números chegam; antes disso a tela ainda pode trocar o ⓘ
+    await expect(page.getByTestId("indicador-custo").locator(".indicador-numero a")).toBeVisible();
+    const infos = { custo: page.getByTestId("indicador-custo").locator(".indicador-info"), tempo: page.getByTestId("tempos-faixa").locator(".indicador-info") };
+    await expect(infos.tempo).toBeVisible();
+    for (const [cartao, info] of Object.entries(infos)) {
+      for (const fecho of ["Esc", "Fechar", "segundo toque"]) {
+        const caso = `${cartao} por ${fecho}`;
+        // ⓘ inteiro à vista antes de abrir: essa rolagem é a que o fechamento tem de devolver
+        await info.scrollIntoViewIfNeeded();
+        const antes = await page.evaluate(() => window.scrollY);
+        await info.tap();
+        const meta = page.locator(`[id="${await info.getAttribute("aria-controls")}"]`);
+        await expect(meta, caso).toBeFocused();
+        if (fecho === "Esc") await page.keyboard.press("Escape");
+        else if (fecho === "Fechar") await meta.getByRole("button", { name: "Fechar", exact: true }).tap();
+        else await info.tap();
+        await expect(meta, caso).toBeHidden();
+        await expect(info, caso).toBeFocused();
+        await expect(info, caso).toBeInViewport({ ratio: 1 });
+        expect(await page.evaluate(() => window.scrollY), caso).toBeCloseTo(antes, 0);
+      }
+    }
+  } finally {
+    await context.close();
+  }
+});
+
 test("A-7: em 1272 × 649 as duas ações do painel ficam num rodapé de 96 px; só o corpo rola e o rodapé não cobre a última linha", async ({ page, start }) => {
   const app = await start();
   await page.setViewportSize({ width: 1272, height: 649 });
