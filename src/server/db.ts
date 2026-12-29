@@ -140,3 +140,16 @@ export function openDb(path: string, { readOnly = false } = {}): Db {
   }
   return { raw, close: () => raw.close() };
 }
+
+/**
+ * Roda `conta` sobre uma só leitura do banco: o que a ingestão gravar no meio não entra em parte das somas.
+ * SAVEPOINT, e não BEGIN, porque quem chama pode já estar numa transação.
+ */
+export function numaLeitura<T>(db: Db, conta: () => T): T {
+  db.raw.exec("SAVEPOINT leitura");
+  try {
+    return conta();
+  } finally {
+    db.raw.exec("RELEASE leitura");
+  }
+}
