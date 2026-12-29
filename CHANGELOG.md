@@ -2,9 +2,13 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.22 — Revisão dos Mestres
+
+Versão atual. README ganha, nos três idiomas, o grafo de conhecimento (Second Brain) nos próximos passos do Roteiro: é o último passo da Factory Engineering e não se confunde com os gráficos e animações do painel. Lição 129 no factory-toolkit: termo de professor se confirma antes de entrar em documento.
+
 ## 0.7.21 — Revisão dos Mestres
 
-Versão atual. Recópia do kit (Factory 2.13.0): o fecho da tarefa recusa git pendente.
+Recópia do kit (Factory 2.13.0): o fecho da tarefa recusa git pendente.
 
 ## 0.7.20 — Revisão dos Mestres
 

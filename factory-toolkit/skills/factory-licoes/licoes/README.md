@@ -1,6 +1,6 @@
 # Índice de lições
 
-122 lições da Factory, com títulos generalizados.
+123 lições da Factory, com títulos generalizados.
 - [Lição didática 001](licao-001.md)
 - [Lição didática 002](licao-002.md)
 - [Lição didática 003](licao-003.md)
@@ -123,3 +123,4 @@
 - [Lição didática 120](licao-120.md)
 - [Lição didática 121](licao-121.md)
 - [Lição didática 122](licao-122.md)
+- [Lição didática 129](licao-129.md)
