@@ -2,9 +2,13 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.62 — Revisão dos Mestres
+
+Versão atual. Docs: ordem da aba Factories na lista de telas
+
 ## 0.7.61 — Revisão dos Mestres
 
-Versão atual. Retira a mudança do aviso da ordem a 390 px: o quadro volta a ser como na main, menos o raio do brilho do cartão em andamento, que vem do token.
+Retira a mudança do aviso da ordem a 390 px: o quadro volta a ser como na main, menos o raio do brilho do cartão em andamento, que vem do token.
 
 ## 0.7.60 — Revisão dos Mestres
 

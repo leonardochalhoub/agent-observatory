@@ -313,7 +313,6 @@ Si los dos lectores no tienen diferencias, el comando termina bien. Eso no confi
 
 - 📊 **Panel**: ¿qué está pasando ahora y cómo fue el período? Trae el **Tablero Kanban**, con una columna para cada estado de la tarea.
 - 🧭 **Agile**: ¿cómo van las épicas, las historias y los sprints?
-- 🏭 **Factories**: ¿cuánto trabajó y gastó cada equipo de agentes?
   - La pestaña se abre en las **Épicas**. Un botón cambia de vista: **Épicas**, **Tablero**, **Backlog**, **Línea de tiempo**, **Informes**, **Cómo trabajamos**, **Agenda** y **Personas**.
   - **Personas** guarda quién hace el trabajo (nombre, función y contacto opcional) solo en tu computadora. La historia abierta al lado admite **subtareas** con nombre, fecha límite, puntos, estado y persona; sus puntos no se suman a la historia ni a la épica.
 - 🏭 **Factories**: ¿cuánto trabajó y gastó cada equipo de agentes?
@@ -450,7 +449,7 @@ La factory sigue este flujo:
 
 _Basado en el material de Luan Moreno._
 
-**<!-- horas -->1.244,14<!-- /horas --> horas** de trabajo de los agentes, hasta la versión <!-- versao -->0.7.61<!-- /versao --> (<!-- data -->29/12/2026<!-- /data -->).
+**<!-- horas -->1.244,14<!-- /horas --> horas** de trabajo de los agentes, hasta la versión <!-- versao -->0.7.62<!-- /versao --> (<!-- data -->29/12/2026<!-- /data -->).
 
 La cuenta: suma el trabajo de cada agente de esta factory, que es el tiempo de los tramos con señal de uso; una espera de más de 10 min sin señal queda fuera. Los agentes que trabajaron a la vez cuentan cada uno, por eso el total supera las horas del reloj. Quien decide si un agente es de esta factory es la misma regla de la pestaña Factories (primero vale la de quien lo llamó; si no la hay, la del repositorio). No son horas de personas. Se actualiza solo con cada versión nueva (`npm run horas`).
 

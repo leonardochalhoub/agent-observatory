@@ -313,7 +313,6 @@ With no mismatch between the two readers, the command ends successfully. That do
 
 - 📊 **Dashboard**: what is happening now, and how did the period go? It shows the **Kanban board**, with one column for each task state.
 - 🧭 **Agile**: how are the epics, the stories and the sprints going?
-- 🏭 **Factories**: how much did each team of agents work and spend?
   - The tab opens on **Epics**. A button switches the view: **Epics**, **Board**, **Backlog**, **Timeline**, **Reports**, **How we work**, **Calendar** and **People**.
   - **People** keeps who does the work (name, role and optional contact) only on your computer. A story opened on the side accepts **subtasks** with name, due date, points, status and person; their points are not added to the story or the epic.
 - 🏭 **Factories**: how much did each team of agents work and spend?
@@ -450,7 +449,7 @@ The factory follows this flow:
 
 _Based on material by Luan Moreno._
 
-**<!-- horas -->1,244.14<!-- /horas --> hours** of agent work, up to version <!-- versao -->0.7.61<!-- /versao --> (<!-- data -->2026-12-29<!-- /data -->).
+**<!-- horas -->1,244.14<!-- /horas --> hours** of agent work, up to version <!-- versao -->0.7.62<!-- /versao --> (<!-- data -->2026-12-29<!-- /data -->).
 
 How it is counted: the work of each agent of this factory, that is, the stretches with a usage signal, all added up; a wait of more than 10 min with no signal is left out. Agents that ran together each count, so the total is higher than the hours on the clock. The rule that decides whether an agent belongs to this factory is the same as in the Factories tab (the caller's factory comes first; without it, the repository's). These are not people's hours. It updates on its own with each new version (`npm run horas`).
 
