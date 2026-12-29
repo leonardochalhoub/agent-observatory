@@ -17,6 +17,7 @@ export function caixaDaTarefa({
   livreNaBarra,
   larguraLegenda,
   frase = 0,
+  abaixo = 0,
 }: {
   janela: number;
   topo: number;
@@ -25,9 +26,11 @@ export function caixaDaTarefa({
   larguraLegenda: number;
   /** altura da frase do passo com a margem de cima: o piso desce o mesmo tanto, para a página não crescer */
   frase?: number;
+  /** altura da nota sem dado embaixo do grafo, com a margem de cima: a caixa cede o mesmo tanto, pelo mesmo motivo */
+  abaixo?: number;
 }): { caixa: number; legenda: LugarLegenda } {
-  const a = Math.floor(janela - topo - BORDA_GRUPO - MARGEM - rodape);
-  const piso = PISO - frase;
+  const a = Math.floor(janela - topo - BORDA_GRUPO - MARGEM - rodape - abaixo);
+  const piso = PISO - frase - abaixo;
   if (livreNaBarra >= larguraLegenda + FOLGA_BARRA) return { caixa: Math.max(a, piso), legenda: "barra" };
   if (a - PE >= DESENHO_MINIMO) return { caixa: a, legenda: "pe" };
   return { caixa: Math.max(a, piso), legenda: "fora" };
