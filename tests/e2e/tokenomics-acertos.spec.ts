@@ -111,7 +111,7 @@ test("TA-2 (B-5, B-6, B-7): a letra, a tabela, os cartões e a setinha são os d
   // a faixa da equipe é desenhada em um eixo que começa em zero (anexo E: a escala logarítmica sai)
   await expect(page.locator("#b6 svg.eixo")).toBeVisible();
   await expect(page.locator("#b6 svg.eixo text").first()).toHaveText("0×");
-  await expect(page.locator("#b6 .card.est")).toContainText("horas de agente por hora sua");
+  await expect(page.locator("#b6 .card.est")).toContainText("horas de execução por hora sua");
   // a obra vem em itálico na citação que sobra (bloco 3, p. 77); a do bloco 5 saiu com #b5 (contrato, Behavior B-15 e Context)
   await expect(page.locator("blockquote footer i")).toHaveText(["Tokenomics"]);
 });

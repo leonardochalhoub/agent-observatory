@@ -229,7 +229,7 @@ test("B-1 A1-CROSS-CHECK: a primeira leitura mantém o mesmo corte nas três vis
   expect(depois.custo.nanoUsd, "uma coleta posterior inclui mais US$ 1").toBe(5_000_000_000);
 
   const horasCartao = await page.getByTestId("tokenomics-topo-atividade").locator("dd").first().innerText();
-  await page.getByRole("button", { name: "Horas", exact: true }).click();
+  await page.getByRole("button", { name: "Horas de execução", exact: true }).click();
   // O gráfico mede intervalos de atividade: 6 min em cada dia com uso.
   await expect(serie).toHaveText(["0,1 h", "0,1 h", "sem dado"]);
   const horasSerie = await serie.allTextContents();

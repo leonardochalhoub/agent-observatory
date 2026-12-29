@@ -1,5 +1,5 @@
 // Gráfico no tempo do bloco "O que entra e o que sai": dois painéis, o que entrou e o que saiu, no mesmo eixo de tempo e a partir
-// de zero na mesma escala. Em Hoje, uma barra por hora (texto, não botão); nos outros períodos, uma barra por dia, que leva a página a ele.
+// de zero em escalas independentes. Em Hoje, uma barra por hora (texto, não botão); nos outros períodos, uma barra por dia, que leva a página a ele.
 // Cada barra tem o número em texto (aria-label), então o gráfico também se lê sem ver; a barra focada ou sob o mouse o escreve na tela.
 import { useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import type { Balde } from "@/server/camadas-tempo";
@@ -30,8 +30,9 @@ const detalhado = (b: Balde): b is Balde & Required<Pick<Balde, typeof PARTES[nu
   PARTES.every(([parte]) => b[parte] !== undefined);
 
 export function CamadasGrafico({ buckets, hora, irPara }: Props) {
-  // O total da pilha de entrada e a saída usam o mesmo zero e o mesmo máximo de antes.
-  const max = Math.max(1, ...buckets.flatMap((b) => [b.entra, b.sai]));
+  // A saída é muito menor que a entrada: na escala comum o painel dela parecia vazio.
+  const maxEntrada = Math.max(0, ...buckets.map((b) => b.entra));
+  const maxSaida = Math.max(0, ...buckets.map((b) => b.sai));
   const [foco, setFoco] = useState<Ponto | null>(null);
   const [mouse, setMouse] = useState<Ponto | null>(null);
   const [toque, setToque] = useState<Ponto | null>(null);
@@ -50,10 +51,12 @@ export function CamadasGrafico({ buckets, hora, irPara }: Props) {
     <div className="camadas-grafico">
       {PAINEIS.map((nome) => {
         const titulo = tk(nome === "entrou" ? "Entrou no período" : "Saiu no período");
+        const max = Math.max(1, nome === "entrou" ? maxEntrada : maxSaida);
         return (
           <div key={nome} className="camadas-grafico-painel" data-grafico={nome} role="group" aria-label={titulo}>
             <p className="camadas-grafico-titulo">
               {titulo} <span className="camadas-selo">{tk(hora ? "Por hora" : "Por dia")}</span>
+              {nome === "saiu" && <span> · {tk("Escala própria: de 0 a {max} tokens", { max: int(maxSaida) })}</span>}
             </p>
             <div className="camadas-grafico-leitura">
               {/* O mesmo valor é lido no nome acessível do ponto. */}

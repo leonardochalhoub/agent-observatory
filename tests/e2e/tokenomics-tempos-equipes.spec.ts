@@ -128,3 +128,101 @@ test("A2 B-1..B-6: B-4 ausência e bordas arredondadas nos três idiomas", async
     await expect(prazo).toContainText(esperado[idioma].prazo);
   }
 });
+
+// A2b (B-1, B-7 e B-8; B-5/B-6 onde pertinente). Independe da A2a: `abreA2b` não espera o bloco de equipe e os
+// títulos começam com "A2b", então `-g "A2b B-"` não pega os da A2a. Mira os blocos que o patch A2b mexe: topo
+// (Tempo de atividade, Tokens processados), beaba e horas24 (Horas de execução, Conversa aberta) e o painel
+// "Saiu no período" de camadas-grafico. Fixtures sintéticas: DADOS_A2A e a resposta de camadas abaixo.
+// As camadas chegam na própria resposta de /api/tokenomics (`leitura`), lidas pelo topo e pelo gráfico.
+async function abreA2b(page: Page, app: App, largura: number, idioma: "pt" | "es" | "en", tema: "claro" | "escuro", camadas: object | null = null) {
+  await page.context().addCookies([{ name: "obs-idioma-escolhido", value: idioma, url: app.origin }]);
+  await page.context().addCookies([{ name: "obs-tema", value: tema === "escuro" ? "dark" : "light", url: app.origin }]);
+  await page.emulateMedia({ colorScheme: tema === "escuro" ? "dark" : "light" });
+  await page.setViewportSize({ width: largura, height: 700 });
+  await page.route(/\/api\/tokenomics(\?.*)?$/, (r) => r.fulfill({ json: { ...DADOS_A2A, leitura: { ...DADOS_A2A.leitura, camadasRaiz: camadas, camadas } } }));
+  await page.route(/\/api\/factories(\?.*)?$/, (r) => r.fulfill({ json: fabricasDe(new URL(r.request().url()).searchParams.get("periodo") ?? "semana") }));
+  await page.goto(app.url("/tokenomics?periodo=6meses"));
+}
+
+test("A2b B-1/B-5: Tempo de atividade, Horas de execução e Conversa aberta têm nome e definição próprios nos três idiomas", async ({ page, start }) => {
+  const app = await start();
+  // Simplificação deliberada: os valores de referência (37,7 h, 25,9 h, 38,6 h) não são afirmados aqui. Eles dependem
+  // de /api/dashboard e das contas da Tokenomics; sem rota sintética completa, o número viria do banco de fixture.
+  // Upgrade: rotear /api/dashboard com tempo.ms = 135720000 e afirmar os valores na prova do navegador.
+  const casos = [
+    {
+      idioma: "pt", tema: "claro", largura: 1272,
+      atividade: "Tempo de atividade", execucao: "Horas de execução", aberta: "Conversa aberta",
+      defExecucao: "Horas de execução somam o tempo de trabalho de cada agente, inclusive quando trabalham em paralelo.",
+      defAberta: "Conversa aberta conta do começo ao fim de cada conversa registrada, incluindo pausas no recorte.",
+    },
+    {
+      idioma: "es", tema: "escuro", largura: 390,
+      atividade: "Tiempo de actividad", execucao: "Horas de ejecución", aberta: "Conversación abierta",
+      defExecucao: "Las horas de ejecución suman el tiempo de trabajo de cada agente, incluso cuando trabajan en paralelo.",
+      defAberta: "Conversación abierta cuenta desde el inicio hasta el final de cada conversación registrada, incluidas las pausas del período.",
+    },
+    {
+      idioma: "en", tema: "claro", largura: 1272,
+      atividade: "Activity time", execucao: "Execution hours", aberta: "Open conversation",
+      defExecucao: "Execution hours add up each agent’s working time, including when agents work in parallel.",
+      defAberta: "Open conversation counts from the start to the end of each recorded conversation, including idle time in the selected period.",
+    },
+  ] as const;
+  for (const c of casos) {
+    await abreA2b(page, app, c.largura, c.idioma, c.tema);
+    await expect(page.getByTestId("tokenomics-topo-atividade").locator("dt")).toHaveText(c.atividade);
+    await expect(page.getByRole("heading", { name: c.execucao, exact: true })).toBeVisible();
+    await expect(page.getByTestId("duas-contas")).toContainText(c.aberta);
+    await expect(page.getByText(c.defExecucao, { exact: true })).toBeVisible();
+    await expect(page.getByText(c.defAberta)).toBeVisible();
+  }
+});
+
+test("A2b B-7: total inventado de tokens cabe em uma linha a 390 px", async ({ page, start }) => {
+  const app = await start();
+  const camadas = {
+    nivel: "tudo", caminho: [{ nivel: "tudo", id: "tudo", nome: "Tudo" }],
+    total: { chamadas: 1, ferramentas: 0, nova: 999999999999, gravada: 999999999999, relida: 999999999999, sai: 999999999999, raciocinio: null, nanoUsd: null, semPreco: 0 },
+    linhas: [], quantas: 0, pagina: null, paginas: null, noTempo: [],
+  };
+  for (const c of [{ largura: 390, idioma: "es", tema: "escuro" }, { largura: 1272, idioma: "en", tema: "claro" }] as const) {
+    await abreA2b(page, app, c.largura, c.idioma, c.tema, camadas);
+    const cartao = page.getByTestId("tokenomics-topo-tokens");
+    await expect(cartao).toBeVisible();
+    await expect(cartao.locator("dd").first()).toContainText(c.idioma === "es" ? "3.999.999.999.996" : "3,999,999,999,996");
+    const g = await cartao.locator("dd").first().evaluate((el) => { const r = document.createRange(); r.selectNodeContents(el); return { linhas: new Set(Array.from(r.getClientRects()).map((x) => Math.round(x.top))).size, scroll: el.scrollWidth, cliente: el.clientWidth }; });
+    expect(g.linhas).toBe(1);
+    expect(g.scroll).toBeLessThanOrEqual(g.cliente);
+  }
+});
+
+test("A2b B-8: Saiu no período tem escala própria rotulada desde zero, com altura proporcional", async ({ page, start }) => {
+  const app = await start();
+  const camadas = {
+    nivel: "tudo", caminho: [{ nivel: "tudo", id: "tudo", nome: "Tudo" }],
+    total: { chamadas: 3, ferramentas: 0, nova: 80, gravada: 20, relida: 40, sai: 909, raciocinio: null, nanoUsd: null, semPreco: 0 },
+    linhas: [], quantas: 0, pagina: null, paginas: null,
+    noTempo: [
+      { chave: "2026-12-18", entra: 1000, sai: 900, chamadas: 1 },
+      { chave: "2026-12-19", entra: 1000000, sai: 9, chamadas: 1 },
+      { chave: "2026-12-20", entra: 500, sai: 0, chamadas: 1 },
+    ],
+  };
+  const casos = [
+    { largura: 1272, idioma: "pt", tema: "claro", rotulo: "Escala própria: de 0 a 900 tokens" },
+    { largura: 390, idioma: "es", tema: "escuro", rotulo: "Escala propia: de 0 a 900 tokens" },
+    { largura: 390, idioma: "en", tema: "claro", rotulo: "Separate scale: 0 to 900 tokens" },
+  ] as const;
+  for (const c of casos) {
+    await abreA2b(page, app, c.largura, c.idioma, c.tema, camadas);
+    const saiu = page.locator('[data-grafico="saiu"]');
+    await expect(saiu).toContainText(c.rotulo);
+    const barras = saiu.locator("[data-dia]");
+    await expect(barras).toHaveCount(3);
+    const altura = async (i: number) => Number((await barras.nth(i).evaluate((el) => el.querySelector<HTMLElement>(".camadas-grafico-barra")!.style.height)).replace("%", ""));
+    expect(await altura(0)).toBeCloseTo(100, 5); // 900 / 900
+    expect(await altura(1)).toBeCloseTo(1, 5); // 9 / 900, sem piso em px
+    expect(await altura(2)).toBe(0); // 0 / 900
+  }
+});

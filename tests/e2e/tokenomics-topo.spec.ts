@@ -109,7 +109,7 @@ test("A-1: os quatro totais, os dias e as origens fecham na janela global e na P
 test("A-1: clicar em Horas troca a série para a soma de atividade do Dashboard", async ({ page, start }) => {
   const app = await comFabricas(start);
   await abre(page, app);
-  await page.getByRole("button", { name: "Horas" }).click();
+  await page.getByRole("button", { name: "Horas de execução" }).click();
   await expect(top(page, "dia-item").locator(".topo-dia-valor")).toHaveText(["6 h", "9 h", "12 h", "15 h"]); // 6+9+12+15=42 h, igual ao Dashboard.
 });
 

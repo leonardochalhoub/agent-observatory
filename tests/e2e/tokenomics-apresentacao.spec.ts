@@ -242,7 +242,7 @@ test("TC2-1 (B-18): o slide 4 mostra o total, as conversas com bots e as factori
 test("TC2-2 (B-19): o slide 3 mostra o tempo de conversa aberta que a aba mostra (9,0 h), não sem dado", async ({ page, start }) => {
   const app = await start();
   await abre(page, app, "pt", COM_NUMEROS);
-  await expect(page.getByTestId("duas-contas")).toContainText("9,0 h de conversa aberta");
+  await expect(page.getByTestId("duas-contas")).toContainText("Conversa aberta: 9,0 h");
   const arquivo = await baixa(page, /16:9/);
   await page.goto(`${pathToFileURL(await salvo(arquivo)).href}#3`);
   await expect(page.locator('section.slide.on[data-l="pt"]')).toContainText("9,0 h");

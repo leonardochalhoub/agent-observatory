@@ -71,7 +71,7 @@ export function Beaba({ periodo, de, ate, factory, tarefa, c }: Props) {
           <div className="card">
             <h3>{tk("Horas de execução")}</h3>
             <p className="beaba-num" data-num="horas"><b>{horas(agente)}</b></p>
-            <p>{tk("O tempo que os agentes passaram trabalhando.")}</p>
+            <p>{tk("Horas de execução somam o tempo de trabalho de cada agente, inclusive quando trabalham em paralelo.")}</p>
           </div>
           <div className="card">
             <h3>{tk("Entregas")}</h3>

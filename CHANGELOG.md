@@ -2,9 +2,13 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.49 — Revisão dos Mestres
+
+Versão atual. Na Tokenomics, Tempo de atividade, Horas de execução e Conversa aberta têm nome e definição próprios; no celular o total de tokens aparece inteiro, com os cartões do topo em uma coluna; o gráfico "Saiu no período" tem escala própria, rotulada desde zero.
+
 ## 0.7.48 — Revisão dos Mestres
 
-Versão atual. Na Tokenomics, a equipe mostra o início e o fim em dias úteis e o custo como meses pagos × custo mensal; um dia e um mês saem no singular; sem código novo no período aparece o texto, nunca zero.
+Na Tokenomics, a equipe mostra o início e o fim em dias úteis e o custo como meses pagos × custo mensal; um dia e um mês saem no singular; sem código novo no período aparece o texto, nunca zero.
 
 ## 0.7.47 — Revisão dos Mestres
 

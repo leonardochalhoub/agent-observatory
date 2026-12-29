@@ -73,7 +73,7 @@ export function Topo({ f, c, r, tokensDoRecorte, diasCivis24h }: {
   else if (alvo) {
     atividade = alvo.tempo.ms === null
       ? { valor: tk("sem dado"), motivo: tk("sem dado: a conta de tempo não chegou") }
-      : { valor: horasTexto(alvo.tempo.ms / HORA_MS), motivo: tk("Intervalos de atividade do resumo FinOps.") };
+      : { valor: horasTexto(alvo.tempo.ms / HORA_MS), motivo: tk("Soma os intervalos observados de cada execução com uso registrado, limitados ao recorte.") };
   }
 
   // Tarefas concluídas de produto com custo no recorte. No total, o custo sem factory sai do numerador (como na amostra); a factory já vem sem ele.
@@ -109,7 +109,7 @@ export function Topo({ f, c, r, tokensDoRecorte, diasCivis24h }: {
       <p className="topo-nota">{tk("Série diária de execuções não sintéticas, no nível da página.")}</p>
       <div className="topo-medida" role="group" aria-label={tk("Medida do gráfico")}>
         <button type="button" aria-pressed={medida === "usd"} onClick={() => setMedida("usd")}>{tk("US$")}</button>
-        <button type="button" aria-pressed={medida === "horas"} onClick={() => setMedida("horas")}>{tk("Horas")}</button>
+        <button type="button" aria-pressed={medida === "horas"} onClick={() => setMedida("horas")}>{tk("Horas de execução")}</button>
       </div>
       {c.dias.length === 0 ? (
         <p className="topo-nota">{tk("sem dado neste período")}</p>

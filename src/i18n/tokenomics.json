@@ -7,7 +7,6 @@
   "O filtro de tarefa não se aplica aos totais do topo e do Centavo.": ["El filtro de tarea no se aplica a los totales superiores ni a los de Centavo.", "The task filter does not apply to the top or Centavo totals."],
   "Linhas de uso no recorte da página.": ["Filas de uso en la selección de la página.", "Usage rows in the page selection."],
   "Estimativa de API do resumo FinOps.": ["Estimación de API del resumen de FinOps.", "API equivalent estimate from the FinOps summary."],
-  "Intervalos de atividade do resumo FinOps.": ["Intervalos de actividad del resumen de FinOps.", "Activity intervals from the FinOps summary."],
   "Série diária de execuções não sintéticas, no nível da página.": ["Serie diaria de ejecuciones no sintéticas, al nivel de la página.", "Daily series of non-synthetic runs at the page level."],
   "{n} linhas de uso no nível aberto.": ["{n} filas de uso en el nivel abierto.", "{n} usage rows at the current level."],
   "Gastos da factory, incluindo registros sintéticos da Fábrica. Bots ficam na visão geral.": ["Gastos de la factory, incluidos los registros sintéticos de la Fábrica. Los bots aparecen en la vista general.", "Factory spending, including synthetic Factory records. Bots are in the overall view."],
@@ -45,7 +44,6 @@
   "O que o agente reaproveita e custa menos.": ["Lo que el agente reutiliza y cuesta menos.", "What the agent reuses, at a lower cost."],
   "viraram": ["se convirtieron en", "turned into"],
   "Horas de execução": ["Horas de ejecución", "Execution hours"],
-  "O tempo que os agentes passaram trabalhando.": ["El tiempo que los agentes pasaron trabajando.", "The time the agents spent working."],
   "Entregas": ["Entregables", "Deliveries"],
   "Tarefas que ficaram concluídas.": ["Tareas que quedaron concluidas.", "Tasks that were completed."],
 
@@ -73,10 +71,7 @@
   "Baixo": ["Bajo", "Low"],
   "Provável": ["Probable", "Likely"],
   "Alto": ["Alto", "High"],
-  "O cenário baixo divide pouco trabalho por muito tempo seu. O alto, o contrário. Hora de agente não entra.": ["El escenario bajo divide poco trabajo por mucho tiempo tuyo. El alto, al contrario. La hora de agente no entra.", "The low scenario divides little work by a lot of your time. The high one, the opposite. Agent hours are not counted."],
   "Parcial: só {n} de {m} tarefas têm estimativa.": ["Parcial: solo {n} de {m} tareas tienen estimación.", "Partial: only {n} of {m} tasks have an estimate."],
-  "Outro número, menor: horas de agente por hora sua, cerca de {n}.": ["Otro número, menor: horas de agente por hora tuya, unas {n}.", "Another, smaller number: agent hours per hour of yours, about {n}."],
-  "São {ag} de agente para {suas} suas.": ["Son {ag} de agente para {suas} tuyas.", "That is {ag} of agent time for {suas} of yours."],
   "Estimativa: provável {p}, entre {a} e {b}": ["Estimación: probable {p}, entre {a} y {b}", "Estimate: likely {p}, between {a} and {b}"],
 
   "Cúpulas de um observatório numa colina, com lago e montanhas ao fundo.": ["Cúpulas de un observatorio en una colina, con lago y montañas al fondo.", "Domes of an observatory on a hill, with a lake and mountains behind."],
@@ -131,7 +126,6 @@
   "Mediana: metade das tarefas levou menos que isso, metade levou mais. Tempo de relógio do início ao fim.": ["Mediana: la mitad de las tareas tardó menos que eso, la mitad más. Tiempo de reloj de principio a fin.", "Median: half of the tasks took less than this, half took more. Clock time from start to end."],
   "Soma das estimativas de quanto uma pessoa levaria em cada tarefa. É estimativa, não medição.": ["Suma de las estimaciones de cuánto tardaría una persona en cada tarea. Es una estimación, no una medición.", "Sum of the estimates of how long one person would take on each task. It is an estimate, not a measurement."],
   "Relógio (medido)": ["Reloj (medido)", "Clock time (measured)"],
-  "Tempo de agente (medido)": ["Tiempo de agente (medido)", "Agent time (measured)"],
   "Tempo de agente": ["Tiempo de agente", "Agent time"],
   "Custo em preço de tabela": ["Coste a precio de tabla", "Cost at list price"],
   "Paradas": ["Paradas", "Stops"],
@@ -295,7 +289,6 @@
   "As suas horas são um piso.": ["Tus horas son un piso.", "Your hours are a floor."],
   "Só aparece o que deixou registro; pensar, ler e testar fora da conversa não entra. Se você gastou mais, o N vezes é menor.": ["Solo aparece lo que dejó registro; pensar, leer y probar fuera de la conversación no entra. Si gastaste más, el N veces es menor.", "Only what left a record shows; thinking, reading and testing outside the chat are not counted. If you spent more, N times is smaller."],
   "Elas saem de {m} mensagens e {r} respostas no período inteiro.": ["Salen de {m} mensajes y {r} respuestas en todo el período.", "They come from {m} messages and {r} replies over the whole period."],
-  "Hora de agente conta todo tempo com registro, inclusive espera curta pelo serviço.": ["La hora de agente cuenta todo el tiempo con registro, incluida la espera corta por el servicio.", "Agent hours count all recorded time, including short waits for the service."],
   "A conta ajuda o time: não desconta férias, contratação nem tarefa esperando outra.": ["La cuenta ayuda al equipo: no descuenta vacaciones, contratación ni tareas esperando a otra.", "The count favors the team: it does not discount vacations, hiring or tasks waiting on each other."],
   "Não foi medido: qualidade do que foi entregue, horas reais de uma equipe e cobrança real.": ["No se midió: calidad de lo entregado, horas reales de un equipo ni el cobro real.", "Not measured: quality of what was delivered, a team's real hours and the real charge."],
   "Fontes": ["Fuentes", "Sources"],
@@ -379,10 +372,6 @@
   "Preço de tabela da API: o que estas chamadas custariam pela API. Não é cobrança.": ["Precio de lista de la API: lo que costarían estas llamadas por la API. No es un cobro.", "API list price: what these calls would cost through the API. Not a charge."],
   "Houve agente trabalhando em {n} de {m} horas.": ["Hubo agente trabajando en {n} de {m} horas.", "There was an agent working in {n} of {m} hours."],
   "Nenhuma hora passou ainda neste recorte.": ["Todavía no pasó ninguna hora en este recorte.", "No hour has passed yet in this range."],
-  "{h} h de agente trabalhando": ["{h} h de agente trabajando", "{h} h of agent work"],
-  "{h} h de conversa aberta, como no Dashboard": ["{h} h de conversación abierta, como en el Dashboard", "{h} h of open conversation, as on the Dashboard"],
-  "conversa aberta: sem dado": ["conversación abierta: sin dato", "open conversation: no data"],
-  "Horas de agente somam o trabalho de cada agente. A conversa aberta conta do começo ao fim, mesmo parada: é a conta do Dashboard.": ["Las horas de agente suman el trabajo de cada agente. La conversación abierta cuenta desde el principio hasta el final, aunque esté parada: es la cuenta del Dashboard.", "Agent hours add up the work of each agent. Open conversation counts from start to end, even when idle: it is the Dashboard's count."],
   "A conta começa em 12/12, o primeiro dia das factories.": ["La cuenta empieza el 12/12, el primer día de las factories.", "The count starts on 12/12, the first day of the factories."],
   "As 24 horas de hoje": ["Las 24 horas de hoy", "The 24 hours of today"],
   "As 24 horas do recorte": ["Las 24 horas del recorte", "The 24 hours of the period"],
@@ -495,6 +484,7 @@
   "Falta o registro do código por dia.": ["Falta el registro del código por día.", "The per-day code record is missing."],
   "Entrou no período": ["Entró en el período", "In during the period"],
   "Saiu no período": ["Salió en el período", "Out during the period"],
+  "Escala própria: de 0 a {max} tokens": ["Escala propia: de 0 a {max} tokens", "Separate scale: 0 to {max} tokens"],
   "Por hora": ["Por hora", "By hour"],
   "Por dia": ["Por día", "By day"],
   "{dia}: entrou {entrou}, saiu {saiu}, {n} chamadas": ["{dia}: entró {entrou}, salió {saiu}, {n} llamadas", "{dia}: in {entrou}, out {saiu}, {n} calls"],
@@ -510,7 +500,6 @@
   "Tempo de atividade": ["Tiempo de actividad", "Activity time"],
   "Custo por tarefa": ["Costo por tarea", "Cost per task"],
   "US$": ["US$", "US$"],
-  "Horas": ["Horas", "Hours"],
   "conversas vinculadas": ["conversaciones vinculadas", "linked conversations"],
   "Por dia no recorte": ["Por día en el período", "Per day in this period"],
   "Medida do gráfico": ["Medida del gráfico", "Chart measure"],
@@ -530,6 +519,26 @@
   "Partes da entrada": ["Partes de la entrada", "Input breakdown"],
   "Tempo até a produtividade": ["Tiempo hasta la productividad", "Time to productivity"],
   "Tempo até o primeiro especialista iniciar": ["Tiempo hasta que empiece el primer especialista", "Time until the first specialist starts"],
+  "Soma os intervalos observados de cada execução com uso registrado, limitados ao recorte.": [
+    "Suma los intervalos observados de cada ejecución con uso registrado, limitados al período.",
+    "Adds the observed spans of runs with recorded usage, clipped to the selected period."
+  ],
+  "Conversa aberta": [
+    "Conversación abierta",
+    "Open conversation"
+  ],
+  "Horas de execução somam o tempo de trabalho de cada agente, inclusive quando trabalham em paralelo.": [
+    "Las horas de ejecución suman el tiempo de trabajo de cada agente, incluso cuando trabajan en paralelo.",
+    "Execution hours add up each agent’s working time, including when agents work in parallel."
+  ],
+  "Conversa aberta conta do começo ao fim de cada conversa registrada, incluindo pausas no recorte.": [
+    "Conversación abierta cuenta desde el inicio hasta el final de cada conversación registrada, incluidas las pausas del período.",
+    "Open conversation counts from the start to the end of each recorded conversation, including idle time in the selected period."
+  ],
+  "{medida}: {valor}": [
+    "{medida}: {valor}",
+    "{medida}: {valor}"
+  ],
   "1 dia útil": [
     "1 día hábil",
     "1 working day"
@@ -577,5 +586,21 @@
   "Sem código novo no período": [
     "Sin código nuevo en el período",
     "No new code in this period"
+  ],
+  "As horas de execução incluem esperas curtas pelo serviço quando registradas.": [
+    "Las horas de ejecución incluyen las esperas breves del servicio cuando quedan registradas.",
+    "Execution hours include short service waits when recorded."
+  ],
+  "Outro número, menor: horas de execução por hora sua, cerca de {n}.": [
+    "Otra cifra, menor: horas de ejecución por hora tuya, unas {n}.",
+    "A smaller figure: about {n} execution hours per hour of your time."
+  ],
+  "São {ag} de execução para {suas} suas.": [
+    "Son {ag} de ejecución por {suas} tuyas.",
+    "That is {ag} of execution for {suas} of your time."
+  ],
+  "O cenário baixo divide pouco trabalho por muito tempo seu. O alto, o contrário. Horas de execução ficam fora da conta.": [
+    "El escenario bajo divide poco trabajo por mucho tiempo tuyo. El alto hace lo contrario. Las horas de ejecución quedan fuera del cálculo.",
+    "The low scenario divides less work by more of your time. The high scenario does the reverse. Execution hours are excluded."
   ]
 }

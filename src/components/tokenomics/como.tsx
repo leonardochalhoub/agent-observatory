@@ -46,7 +46,7 @@ export function Como({ c, dados, fontes, horasUteis, abre }: { c: Conta; dados: 
         <ul>
           <li><b>{tk("As suas horas são um piso.")}</b> {tk("Só aparece o que deixou registro; pensar, ler e testar fora da conversa não entra. Se você gastou mais, o N vezes é menor.")}</li>
           <li>{tk("Elas saem de {m} mensagens e {r} respostas no período inteiro.", { m: numero(dados.dono.mensagens), r: numero(dados.dono.respostas) })}</li>
-          <li>{tk("Hora de agente conta todo tempo com registro, inclusive espera curta pelo serviço.")}</li>
+          <li>{tk("As horas de execução incluem esperas curtas pelo serviço quando registradas.")}</li>
           <li>{tk("A conta ajuda o time: não desconta férias, contratação nem tarefa esperando outra.")}</li>
           <li>{tk("Não foi medido: qualidade do que foi entregue, horas reais de uma equipe e cobrança real.")}</li>
         </ul>
