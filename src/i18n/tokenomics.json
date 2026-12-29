@@ -529,5 +529,53 @@
   "Entrada lida do cache": ["Entrada leída de la caché", "Input read from cache"],
   "Partes da entrada": ["Partes de la entrada", "Input breakdown"],
   "Tempo até a produtividade": ["Tiempo hasta la productividad", "Time to productivity"],
-  "Tempo até o primeiro especialista iniciar": ["Tiempo hasta que empiece el primer especialista", "Time until the first specialist starts"]
+  "Tempo até o primeiro especialista iniciar": ["Tiempo hasta que empiece el primer especialista", "Time until the first specialist starts"],
+  "1 dia útil": [
+    "1 día hábil",
+    "1 working day"
+  ],
+  "menos de 0,1 mês": [
+    "menos de 0,1 mes",
+    "less than 0.1 month"
+  ],
+  "{m} mês": [
+    "{m} mes",
+    "{m} month"
+  ],
+  "Início {inicio} · Fim {fim}": [
+    "Inicio {inicio} · Fin {fim}",
+    "Start {inicio} · End {fim}"
+  ],
+  "{n} mês pago × {custo} por mês": [
+    "{n} mes pagado × {custo} por mes",
+    "{n} paid month × {custo} per month"
+  ],
+  "{n} meses pagos × {custo} por mês": [
+    "{n} meses pagados × {custo} por mes",
+    "{n} paid months × {custo} per month"
+  ],
+  "As tarefas até o dia seguem a estimativa de produtividade durante a rampa.": [
+    "Las tareas hasta el día seleccionado siguen la estimación de productividad durante la adaptación.",
+    "Tasks through the selected day follow the ramp-up productivity estimate."
+  ],
+  "O mês de contratação não é pago.": [
+    "El mes de contratación no se paga.",
+    "The hiring month is unpaid."
+  ],
+  "Custo mensal inclui salário, encargos e benefícios. O custo do período é meses pagos × custo mensal.": [
+    "El costo mensual incluye salario, cargas y beneficios. El costo del período es meses pagados × costo mensual.",
+    "Monthly cost includes salary, payroll charges and benefits. Period cost is paid months × monthly cost."
+  ],
+  "Calendário de segunda a sexta, sem excluir feriados. O primeiro dia útil conta como dia 1.": [
+    "Calendario de lunes a viernes, sin excluir festivos. El primer día hábil cuenta como día 1.",
+    "The calendar runs Monday to Friday and includes holidays. The first working day counts as day 1."
+  ],
+  "Faixa: {a} a {b}.": [
+    "Rango: de {a} a {b}.",
+    "Range: {a} to {b}."
+  ],
+  "Sem código novo no período": [
+    "Sin código nuevo en el período",
+    "No new code in this period"
+  ]
 }

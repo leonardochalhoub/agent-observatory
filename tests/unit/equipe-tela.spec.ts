@@ -2,8 +2,12 @@
 // e `contaDaEquipe` leva a equipe montada até a conta de src/lib/equipe.ts. Dados INVENTADOS (tests/e2e/tokenomics-dados.ts, DADOS_TRES).
 // Cada número tem a conta ao lado, feita antes em script (aritmética), fora do repositório.
 import { describe, expect, test } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { calc, contaDaEquipe, type ContasJson, type Filtro } from "../../src/lib/tokenomics";
 import { equipeDoConfig, seuTempoReais, type EquipeCfg } from "../../src/lib/equipe";
+import { Equipe } from "../../src/components/tokenomics/equipe";
+import { define, type Idioma } from "../../src/lib/idioma";
 import config from "../../config/tokenomics.json";
 import { DADOS_TRES, JANELA } from "../e2e/tokenomics-dados";
 
@@ -65,5 +69,45 @@ describe("ligação da aba à conta nova (B-5, B-6, B-7, B-8, B-11)", () => {
     const sem = contaDaEquipe(c, CFG as never, { gerente: 1, analista: 1 });
     expect(sem.prazo).toBeNull();
     expect(sem.motivo).toBe("falta quem construa");
+  });
+
+  test("EQ-T9 (B-4/B-6, render do cartão): exatamente um dia usa o singular em PT, ES e EN", () => {
+    const eqUmDia = {
+      ...conta,
+      prazo: {
+        ...conta.prazo!,
+        diasUteis: [1, 1, 1] as [number, number, number],
+        meses: [1 / 21, 1 / 21, 1 / 21] as [number, number, number],
+      },
+    };
+    const props = {
+      c,
+      eq: eqUmDia,
+      cfg: CFG.equipe,
+      quantos: OITO,
+      padrao: OITO,
+      tamanho: 8,
+      de: JANELA.de,
+      escolheTamanho: () => {},
+      mudaQuantos: () => {},
+      horasUteis: CFG.equipe.horasUteisDia,
+      terceira: undefined,
+      tudo: false,
+      fontes: [],
+      abre: () => {},
+    };
+    const esperado: [Idioma, string][] = [
+      ["pt", "1,0 dia útil"],
+      ["es", "1,0 día hábil"],
+      ["en", "1.0 working day"],
+    ];
+    try {
+      for (const [idioma, singular] of esperado) {
+        define(idioma);
+        expect.soft(renderToStaticMarkup(createElement(Equipe, props)), idioma).toContain(`<b>${singular}</b>`);
+      }
+    } finally {
+      define("pt");
+    }
   });
 });

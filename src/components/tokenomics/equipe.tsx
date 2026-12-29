@@ -3,6 +3,7 @@ import { useState } from "react";
 import { concentracao10, type Conta, type Fonte } from "@/lib/tokenomics";
 import { ajusta, itensPessoa, type Conta as ContaEquipe, type Equipe as Quantos, type EquipeCfg } from "@/lib/equipe";
 import { numero, tk, type ChaveTk } from "../format";
+import { DatasEquipe, diasUteis, meses, MesesPagos } from "./prazo";
 import { Medido, Ref, type Janela } from "./saiu";
 
 /** Estimativa conferida por outro caminho; só vem se a resposta trouxer. */
@@ -13,8 +14,6 @@ const finito = (v: number | null | undefined): v is number => typeof v === "numb
 const reais = (v: number | null | undefined, casas = 0, unidade?: ChaveTk) => (finito(v) ? `R$ ${numero(v, casas)}${unidade ? ` ${tk(unidade)}` : ""}` : tk("sem dado"));
 // A fonte de um item pode juntar duas ("Marsh, 2025; IBGE, Censo 2022"): cada parte passa pela tabela.
 const fonteTk = (de: string) => de.split("; ").map((parte) => tk(parte as ChaveTk)).join("; ");
-const diasUteis = (v: number | null | undefined) => (finito(v) ? tk("{n} dias úteis", { n: numero(v, v < 10 ? 1 : 0) }) : tk("sem dado"));
-const meses = (v: number | null | undefined, casas: number) => (finito(v) ? tk("{m} meses", { m: numero(v, casas) }) : tk("sem dado"));
 
 /** Nome de cada item da lista de um papel (os nove de `itensPessoa`). */
 const ROTULO: Record<string, ChaveTk> = {
@@ -96,6 +95,7 @@ type Props = {
   quantos: Quantos;
   padrao: Quantos;
   tamanho: number;
+  de: string;
   escolheTamanho: (n: number) => void;
   mudaQuantos: (q: Quantos) => void;
   horasUteis: number;
@@ -105,7 +105,7 @@ type Props = {
   abre: (j: Janela) => void;
 };
 
-export function Equipe({ c, eq, cfg, quantos, padrao, tamanho, escolheTamanho, mudaQuantos, horasUteis, terceira, tudo, fontes, abre }: Props) {
+export function Equipe({ c, eq, cfg, quantos, padrao, tamanho, de, escolheTamanho, mudaQuantos, horasUteis, terceira, tudo, fontes, abre }: Props) {
   // quais papéis estão com a lista de itens aberta (o estado fica ao atualizar a resposta)
   const [abertos, setAbertos] = useState<string[]>([]);
   const titulo = <h2>{tk("E se fosse uma equipe?")}</h2>;
@@ -196,12 +196,16 @@ export function Equipe({ c, eq, cfg, quantos, padrao, tamanho, escolheTamanho, m
         {eq.prazo && dU && ms ? (
           <>
             <p className="eq-total">
-              <b>{diasUteis(dU[1])}</b> <span>{tk("≈ {m} meses", { m: numero(ms[1], 1) })}</span>
+              <b>{diasUteis(Math.ceil(dU[1]))}</b> <span>{meses(ms[1], 1)}</span>
             </p>
-            <p className="leg">{tk("Faixa: de {a} a {b} dias úteis.", { a: numero(dU[0]), b: numero(dU[2]) })}</p>
+            <DatasEquipe de={de} dias={dU[1]} />
+            <p className="leg">{tk("Calendário de segunda a sexta, sem excluir feriados. O primeiro dia útil conta como dia 1.")}</p>
+            <p className="leg">{tk("Faixa: {a} a {b}.", { a: diasUteis(Math.ceil(dU[0])), b: diasUteis(Math.ceil(dU[2])) })}</p>
             <p>
-              <b>{reais(eq.prazo.custo[1])}</b> {tk("no período (prazo × custo por mês)")}
+              <b>{reais(eq.prazo.custo[1])}</b> {tk("no período")}
             </p>
+            <MesesPagos total={eq.prazo.mesesPagos[1]} custo={reais(eq.custoMes[1], 2)} />
+            <p className="leg">{!cfg.descontos.contratar.paga && tk("O mês de contratação não é pago.")}</p>
             <p className="leg">{tk("Trabalho: {m}. Os descontos abaixo somam a este prazo.", { m: meses(eq.prazo.linhas[0]?.meses[1], 2) })}</p>
             <ul className="eq-descontos" data-descontos>
               {eq.prazo.linhas.slice(1).map((l) => {
@@ -210,7 +214,7 @@ export function Equipe({ c, eq, cfg, quantos, padrao, tamanho, escolheTamanho, m
                 const rotulo: ChaveTk = l.id === "ferias" ? "Férias" : l.id === "contratar" ? "Contratar" : "Rampa";
                 return (
                   <li key={l.id}>
-                    <b>{tk(rotulo)}</b> {meses(l.meses[1], 2)}, {paga ? reais(l.custo[1], 0, "no período") : tk("não pago")}. <span className="leg">{tk("Fonte")}: {fonteTk(de)}</span>
+                    <b>{tk(rotulo)}</b> {meses(l.meses[1], 2)}{!paga && <>, {tk("não pago")}</>}. <span className="leg">{tk("Fonte")}: {fonteTk(de)}</span>
                   </li>
                 );
               })}

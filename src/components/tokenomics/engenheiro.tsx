@@ -39,6 +39,7 @@ const semZeros = (v: number) => numero(v, String(v).split(".")[1]?.length ?? 0);
 /** A segunda conta, pelo tamanho do código: as linhas, a fórmula, a fonte e o que a enfraquece. Sem número grande. */
 function SegundaConta({ k, cfg, diasMes, horasUteisDia }: { k: ContaCodigo; cfg: CodigoCfg; diasMes: number; horasUteisDia: number }) {
   const { N, linhas, soDeUma } = k;
+  if (!linhas || linhas.codigo === 0) return <p>{tk("Sem código novo no período")}</p>;
   const m = cfg.cenarios;
   return (
     <>
@@ -47,7 +48,7 @@ function SegundaConta({ k, cfg, diasMes, horasUteisDia }: { k: ContaCodigo; cfg:
       </p>
       <p className="faixaN">{N ? tk("entre {a} e {b}", { a: vezes(N[0]), b: vezes(N[2]) }) : tk("sem dado")}</p>
       <p className="leg">
-        {linhas ? tk("{c} linhas de código e {t} de teste no período", { c: numero(linhas.codigo), t: numero(linhas.teste) }) : tk("sem dado")}
+        {tk("{c} linhas de código e {t} de teste no período", { c: numero(linhas.codigo), t: numero(linhas.teste) })}
       </p>
       {soDeUma && <p className="leg">{tk("Linhas só desta factory; o número é de todas, porque as suas mensagens não dizem de qual factory são.")}</p>}
       <p className="leg">
@@ -133,8 +134,7 @@ export function Engenheiro({ c, eq, cfg, verTudo, codigo, cfgCodigo }: { c: Cont
             <SegundaConta k={codigo} cfg={cfgCodigo} diasMes={cfg.diasMes} horasUteisDia={cfg.horasUteisDia} />
           ) : (
             <>
-              <p><b>{tk("sem dado")}</b></p>
-              <p>{tk("Falta o registro do código por dia.")}</p>
+              <p>{tk("Sem código novo no período")}</p>
             </>
           )}
         </div>

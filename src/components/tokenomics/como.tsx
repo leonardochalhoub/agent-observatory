@@ -32,7 +32,7 @@ export function Como({ c, dados, fontes, horasUteis, abre }: { c: Conta; dados: 
           <li>{tk("Unidade: tarefa pedida e concluída em factory de produto.")}</li>
           <li>{tk("Horas de relógio de várias factories não se somam: vale o tempo em que ao menos uma trabalhava.")}</li>
           <li>{tk("Prazo da equipe = horas de pessoa ÷ (o que a equipe rende × horas úteis por dia), com férias, contratação e rampa.")}</li>
-          <li>{tk("Custo por mês = salário, encargos e benefícios de cada pessoa. Custo do período = prazo em meses × custo por mês.")}</li>
+          <li>{tk("Custo mensal inclui salário, encargos e benefícios. O custo do período é meses pagos × custo mensal.")} {tk("O mês de contratação não é pago.")}</li>
           <li>{tk("Na equipe, a ponta baixa junta o que encurta e barateia: menos trabalho, mais horas úteis por dia e salário menor. A alta junta o contrário.")}</li>
           <li>{tk("N vezes: provável ÷ provável; ponta baixa = baixo ÷ alto; ponta alta = alto ÷ baixo.")}</li>
         </ul>

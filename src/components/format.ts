@@ -178,6 +178,11 @@ export function duracaoTarefa(min: number | null): string {
   return `${(min / 60).toLocaleString(localAtual(), { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: "always" })}\u00a0h`;
 }
 export { porcento } from "@/lib/numero";
+/** "2027-02-17" por extenso no idioma ("17/02/2027"): dia de calendário, sem mudar o fuso. */
+export const diaInteiro = (iso: string): string =>
+  new Intl.DateTimeFormat(localAtual(), { year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(`${iso}T12:00:00`));
+/** Até `casas` decimais, sem zeros à direita nem separador de milhar. */
+export const numeroAte = (v: number, casas: number) => v.toLocaleString(localAtual(), { maximumFractionDigits: casas });
 /** "2026-12-20" vira "20/12": o dia do grupo, sem mudar o fuso (ele já vem calculado). */
 export const diaCurto = (iso: string) => (/^\d{4}-\d{2}-\d{2}$/.test(iso) ? datas(`${iso.slice(8)}/${iso.slice(5, 7)}`) : t(NO_DATA));
 /** A hora de um minuto do dia: 600 é "10:00". É a única formatação de hora da agenda da sprint. */

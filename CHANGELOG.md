@@ -2,9 +2,13 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.48 — Revisão dos Mestres
+
+Versão atual. Na Tokenomics, a equipe mostra o início e o fim em dias úteis e o custo como meses pagos × custo mensal; um dia e um mês saem no singular; sem código novo no período aparece o texto, nunca zero.
+
 ## 0.7.47 — Revisão dos Mestres
 
-Versão atual. Na Tokenomics, o cartão do topo e os gráficos usam a mesma leitura do período e da factory. O especialista aparece pelo nome curto; o servidor devolve o identificador completo, validado pela lista conhecida e pelo catálogo de agentes, e o que não é conhecido sai como "especialidade não declarada". Traces e Execuções seguem como antes.
+Na Tokenomics, o cartão do topo e os gráficos usam a mesma leitura do período e da factory. O especialista aparece pelo nome curto; o servidor devolve o identificador completo, validado pela lista conhecida e pelo catálogo de agentes, e o que não é conhecido sai como "especialidade não declarada". Traces e Execuções seguem como antes.
 
 ## 0.7.46 — Revisão dos Mestres
 
