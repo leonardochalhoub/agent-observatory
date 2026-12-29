@@ -6,7 +6,7 @@ import type { OrcaItem, OrcaState } from "./adapters/orca";
 import { agoraDasTarefas, lerPassos, type Agora } from "./agora";
 import type { Db } from "./db";
 import { descendentesPorSpawn, estadosDe } from "./estados";
-import { alcance, clock, idDoDespacho, metricOfRuns, perguntasDasExecucoes, primeiroPedido, tituloDoDespacho, trechosDasExecucoes, vidasDasExecucoes, type FiltroComparacaoTempo, type Metric } from "./metrics";
+import { alcance, clock, idDoDespacho, metricOfRuns, perguntasDasExecucoes, primeiroPedido, primeirosPedidos, tituloDoDespacho, trechosDasExecucoes, vidasDasExecucoes, type FiltroComparacaoTempo, type Metric } from "./metrics";
 import { lePainel } from "./painel-arquivo";
 import type { QuemEsta } from "./quem-esta";
 import { FECHADOS, voltas } from "./volta";
@@ -190,16 +190,60 @@ function situacao(item: OrcaItem, agora: number, despachos: Despacho[], voltouEm
   return agora - ultimoSinal > FOLGA_MS ? "planned" : "in_progress";
 }
 
+/**
+ * O que cada conexão já leu do pedido de cada execução: o `--dispatch-id` (ou `null`, pedido válido sem despacho), a fonte
+ * (`run.src_path`) e a assinatura do cursor dela na leitura. Uma execução só volta a ser consultada quando a fonte dela muda.
+ */
+interface Lembrado { fonte: string; sig: string; despacho: string | null }
+const lembradoPorConexao = new WeakMap<Db, Map<number, Lembrado>>();
+
+/** Assinatura de cada fonte no cursor: muda quando o cursor volta, quando `size = -1` pede releitura, ou quando o arquivo muda ou é trocado. */
+function assinaturasDasFontes(db: Db): Map<string, string> {
+  const linhas = db.raw.prepare("SELECT path, inode, size, mtime, offset, line, removed, updated_at FROM cursor").all() as Record<string, unknown>[];
+  return new Map(linhas.map((l) => [String(l.path), JSON.stringify(l)]));
+}
+
+/** Supervisor de cada `--dispatch-id`: a 1ª execução (menor id) que o traz no preâmbulo. `primeirosPedidos` só recebe as execuções que a conexão não resolveu ou cuja fonte mudou. */
+function supervisorDeOrca(db: Db): Map<string, number> {
+  const runs = db.raw.prepare("SELECT id, src_path FROM run ORDER BY id").all() as { id: number; src_path: string | null }[];
+  const fontes = assinaturasDasFontes(db);
+  const lembrado = lembradoPorConexao.get(db) ?? new Map<number, Lembrado>();
+  lembradoPorConexao.set(db, lembrado);
+  const sigDe = (fonte: string) => fontes.get(fonte) ?? "";
+  // o que já foi resolvido e continua valendo: mesma fonte, mesma assinatura do cursor
+  const resolvido = new Map<number, string | null>();
+  for (const r of runs) {
+    const l = lembrado.get(r.id);
+    if (l !== undefined && r.src_path !== null && l.fonte === r.src_path && l.sig === sigDe(r.src_path)) resolvido.set(r.id, l.despacho);
+  }
+  const novos = runs.filter((r) => !resolvido.has(r.id));
+  const pedidos = primeirosPedidos(db, novos.map((r) => r.id));
+  for (const r of novos) {
+    const pedido = pedidos.get(r.id);
+    lembrado.delete(r.id);
+    // pedido ausente ou vazio não vira resultado: a próxima consulta tenta de novo
+    if (!pedido || pedido.trim() === "") continue;
+    const despacho = idDoDespacho(pedido) ?? null;
+    resolvido.set(r.id, despacho);
+    // execução sem fonte não é lembrada: nada diz quando o pedido dela muda
+    if (r.src_path !== null) lembrado.set(r.id, { fonte: r.src_path, sig: sigDe(r.src_path), despacho });
+  }
+  const vivos = new Set(runs.map((r) => r.id));
+  for (const id of lembrado.keys()) if (!vivos.has(id)) lembrado.delete(id);
+  const porDespacho = new Map<string, number>();
+  // em ordem crescente de id: a primeira execução de cada despacho é a de menor id
+  for (const r of runs) {
+    const despacho = resolvido.get(r.id);
+    if (despacho && !porDespacho.has(despacho)) porDespacho.set(despacho, r.id);
+  }
+  return porDespacho;
+}
+
 /** Tarefas do Orca, da mais nova para a mais antiga; despachos em ordem de início. Sem Orca ou sem itens, `[]`. */
 export function tarefasDoOrca(db: Db, agora = clock()): Tarefa[] {
   const itens = itensDoOrca(db);
   if (!itens.length) return [];
-  // supervisor de cada `--dispatch-id`: a primeira execução (menor id) que o traz no preâmbulo
-  const supervisorDe = new Map<string, number>();
-  for (const [runId, pedido] of primeiroPedido(db)) {
-    const id = idDoDespacho(pedido);
-    if (id !== undefined && !supervisorDe.has(id)) supervisorDe.set(id, runId);
-  }
+  const supervisorDe = supervisorDeOrca(db);
   // os despachos de cada item, em ordem de início; o SUPERVISOR de cada um é a 1ª execução do alcance
   const lidos = itens.map((item) => {
     const base = item.dispatches.map((d): Omit<Despacho, "voltou"> => {
