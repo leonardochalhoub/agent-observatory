@@ -2,9 +2,13 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.24 — Revisão dos Mestres
+
+Versão atual. O cartão do WORKER aberto por um SUPERVISOR mostra o resultado que o Orca registrou. Esse despacho não está nos links de nenhuma tarefa; o painel passa a lê-lo também do `orca orchestration worker-list` (só leitura): sucesso é Concluído, falha ou parada é Falhou, e sem registro o cartão continua cinza. A primeira leitura percorre a lista toda, as seguintes param na primeira página sem novidade (no mínimo duas). Lição 131 no factory-toolkit.
+
 ## 0.7.23 — Revisão dos Mestres
 
-Versão atual. O cartão da tarefa volta a mostrar o WORKER e a especialidade declarada. O WORKER fica ligado ao SUPERVISOR pelo identificador da conversa de quem o despachou, que está no preâmbulo dele (sessões do Claude Code; o Codex segue pela prova do `worker-show`). Uma linha de `worker-list` não conta mais como criação: repetida por outra sessão, ela deixava o WORKER sem ligação. A linha `Papel:` vale em maiúsculas e sem nome. Lição 130 no factory-toolkit.
+O cartão da tarefa volta a mostrar o WORKER e a especialidade declarada. O WORKER fica ligado ao SUPERVISOR pelo identificador da conversa de quem o despachou, que está no preâmbulo dele (sessões do Claude Code; o Codex segue pela prova do `worker-show`). Uma linha de `worker-list` não conta mais como criação: repetida por outra sessão, ela deixava o WORKER sem ligação. A linha `Papel:` vale em maiúsculas e sem nome. Lição 130 no factory-toolkit.
 
 ## 0.7.22 — Revisão dos Mestres
 
