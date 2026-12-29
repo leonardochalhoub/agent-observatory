@@ -162,7 +162,7 @@ test("A-5: em 1272 × 649 os cartões abertos não aumentam a altura e listas pr
   await expect(page.getByTestId("ver-fonte")).toBeVisible();
 });
 
-test("A-5: acabamento desktop reposiciona o painel de 425 px e rola texto e ações juntos", async ({ page, start }) => {
+test("A-5: acabamento desktop reposiciona o painel de 425 px, rola só o corpo e deixa as ações no rodapé", async ({ page, start }) => {
   const app = await start();
   await page.setViewportSize({ width: 1272, height: 649 });
   await cena(page);
@@ -208,14 +208,102 @@ test("A-5: acabamento desktop reposiciona o painel de 425 px e rola texto e aç�
   const fonte = meta.getByRole("link", { name: "Fontes dos Dados", exact: true });
   await expect(fonte).toHaveCSS("font-size", "12px");
   await confereFontesDosDados(meta);
-  expect.soft((await fonte.boundingBox())!.y - ((await lista.boundingBox())!.y + (await lista.boundingBox())!.height)).toBeCloseTo(12, 0);
+  expect.soft((await fonte.boundingBox())!.y - ((await lista.boundingBox())!.y + (await lista.boundingBox())!.height)).toBeCloseTo(8, 0);
+  // só o corpo rola; as ações ficam no rodapé (A-7 mede o rodapé inteiro)
   const antes = (await lista.boundingBox())!.y;
-  await meta.evaluate((el) => { el.scrollTop = el.scrollHeight; });
-  expect.soft((await lista.boundingBox())!.y).toBeLessThan(antes);
+  const corpo = meta.locator(".indicador-meta-rolagem");
+  await corpo.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+  expect.soft(await corpo.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  expect.soft((await lista.boundingBox())!.y).toBe(antes);
   await page.keyboard.press("Escape");
   await expect(meta).toBeHidden();
   await expect(info).toBeFocused();
   expect(await altura()).toBe(649);
+});
+
+test("A-6: em 390 × 844, tocar em cada ⓘ rola até o painel ficar a 16 px do topo, leva o foco a ele e o devolve ao ⓘ ao fechar", async ({ browser, start }) => {
+  const app = await start();
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  await context.addCookies([{ name: "obs-idioma-escolhido", value: "pt", url: app.url("/") }]);
+  try {
+    const page = await context.newPage();
+    await cena(page);
+    await page.goto(app.url("/"));
+    for (const cartao of ["indicador-custo", "indicador-tarefas", "indicador-execucoes", "indicador-aceite", "tempos-faixa"]) {
+      const info = page.getByTestId(cartao).locator(".indicador-info");
+      await info.tap();
+      const meta = page.locator(`[id="${await info.getAttribute("aria-controls")}"]`);
+      await expect(meta).toBeFocused();
+      await expect.poll(() => meta.evaluate((el) => el.getBoundingClientRect().top)).toBeCloseTo(16, 0);
+      await expect(meta.getByRole("heading", { level: 3 })).toBeInViewport({ ratio: 1 });
+      const fechar = meta.getByRole("button", { name: "Fechar", exact: true });
+      await expect(fechar).toBeInViewport({ ratio: 1 });
+      await fechar.tap();
+      await expect(meta).toBeHidden();
+      await expect(info).toBeFocused();
+    }
+    // Esc também fecha e devolve o foco ao ⓘ da faixa de tempo
+    const faixa = page.getByTestId("tempos-faixa");
+    const infoTempo = faixa.locator(".indicador-info");
+    await infoTempo.tap();
+    const metaTempo = faixa.getByRole("region");
+    await expect(metaTempo).toBeFocused();
+    await expect.poll(() => metaTempo.evaluate((el) => el.getBoundingClientRect().top)).toBeCloseTo(16, 0);
+    await page.keyboard.press("Escape");
+    await expect(metaTempo).toBeHidden();
+    await expect(infoTempo).toBeFocused();
+  } finally {
+    await context.close();
+  }
+});
+
+test("A-7: em 1272 × 649 as duas ações do painel ficam num rodapé de 96 px; só o corpo rola e o rodapé não cobre a última linha", async ({ page, start }) => {
+  const app = await start();
+  await page.setViewportSize({ width: 1272, height: 649 });
+  await cena(page);
+  await page.route(/\/api\/provenance\?.*amostra=1/, (route) => route.fulfill({
+    json: { rule: "Cada chamada entra uma vez. ".repeat(160), source: "Registros de chamadas aos modelos no período", items: [] },
+  }));
+  await page.goto(app.url("/"));
+  const card = page.getByTestId("indicador-custo");
+  const info = card.locator(".indicador-info");
+  await info.click();
+  const meta = card.getByRole("region");
+  const topo = meta.locator(".indicador-meta-topo");
+  const corpo = meta.locator(".indicador-meta-rolagem");
+  const acoes = meta.locator(".indicador-meta-acoes");
+  const lista = acoes.getByRole("link", { name: /^Abrir lista/ });
+  const fonte = acoes.getByRole("link", { name: "Fontes dos Dados", exact: true });
+  const caixa = (alvo: Locator) => alvo.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return { y: r.top, bottom: r.bottom, h: r.height };
+  });
+  // espera a resposta da fonte: ela muda a altura do corpo e o rodapé
+  await expect(corpo).toContainText("Cada chamada entra uma vez.");
+  const [l, f, r] = [await caixa(lista), await caixa(fonte), await caixa(acoes)];
+  expect(l.h).toBeCloseTo(44, 0);
+  expect(f.h).toBeCloseTo(44, 0);
+  expect(f.y - l.bottom).toBeCloseTo(8, 0);
+  expect(r.h).toBeCloseTo(96, 0);
+  // a roda do mouse sobre o texto rola o corpo; topo e rodapé ficam no lugar
+  const topoAntes = (await caixa(topo)).y;
+  await corpo.hover();
+  await page.mouse.wheel(0, 240);
+  await expect.poll(() => corpo.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  expect((await caixa(topo)).y).toBe(topoAntes);
+  expect((await caixa(acoes)).y).toBe(r.y);
+  expect((await caixa(lista)).y).toBe(l.y);
+  expect((await caixa(fonte)).y).toBe(f.y);
+  // no fim do corpo, a última linha fica inteira acima do rodapé
+  await corpo.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+  expect(await corpo.evaluate((el) => el.scrollTop + el.clientHeight - el.scrollHeight)).toBeCloseTo(0, 0);
+  const ultima = await caixa(corpo.locator(":scope > *").last());
+  const corpoCaixa = await caixa(corpo);
+  expect(ultima.bottom).toBeLessThanOrEqual(corpoCaixa.bottom + 0.5);
+  expect(ultima.bottom).toBeLessThanOrEqual(r.y + 0.5);
+  await page.keyboard.press("Escape");
+  await expect(meta).toBeHidden();
+  await expect(info).toBeFocused();
 });
 
 for (const idioma of ["pt", "en", "es"] as const) {
