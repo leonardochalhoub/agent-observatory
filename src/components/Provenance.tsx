@@ -208,7 +208,8 @@ export function FonteDoIndicador({ nome, significado, cartao, valor, fonteLocal,
       window.removeEventListener("scroll", reposiciona, true);
       el.style.removeProperty("inset");
     };
-  }, [aberta, cartao, movel]);
+    // a resposta muda a altura do painel: reposiciona no mesmo commit, sem esperar o quadro do ResizeObserver
+  }, [aberta, cartao, movel, pedido.data, pedido.falhou]);
 
   const fechar = () => {
     botao.current?.focus({ preventScroll: true });

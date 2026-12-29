@@ -2,9 +2,13 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.30 — Revisão dos Mestres
+
+Versão atual. O painel de fonte de um indicador, no computador, se reposiciona assim que a resposta chega e não fica para fora da janela.
+
 ## 0.7.29 — Revisão dos Mestres
 
-Versão atual. Cada indicador da página inicial abre um cartão com o significado, o período, a factory, a fonte, o cálculo e a hora da leitura, também no celular. No Tempo dos agentes, valor vazio de origem conhecida diz "Sem dado".
+Cada indicador da página inicial abre um cartão com o significado, o período, a factory, a fonte, o cálculo e a hora da leitura, também no celular. No Tempo dos agentes, valor vazio de origem conhecida diz "Sem dado".
 
 ## 0.7.28 — Revisão dos Mestres
 
