@@ -2,9 +2,13 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.68 — Revisão dos Mestres
+
+Versão atual. README nos três idiomas: advertências de uso e um resumo do livro 21 Lessons for the 21st Century, de Yuval Noah Harari, com citações e referência.
+
 ## 0.7.67 — Revisão dos Mestres
 
-Versão atual. Caixa com tarefa viva: o anel é sólido e colorido, com a faixa em degradê das cores das tarefas; ela tem 2,5 px com uma tarefa e cresce 0,36 px a cada uma, até oito.
+Caixa com tarefa viva: o anel é sólido e colorido, com a faixa em degradê das cores das tarefas; ela tem 2,5 px com uma tarefa e cresce 0,36 px a cada uma, até oito.
 
 ## 0.7.66 — Revisão dos Mestres
 

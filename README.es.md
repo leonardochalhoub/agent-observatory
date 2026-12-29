@@ -19,6 +19,61 @@ Toda prueba necesita un porqué, y lo que se aprende en una tarea ahorra la sigu
 Toma el repositorio, pon tus specs, mira cómo se convierten en ejecuciones y tarjetas, y contribuye.
 En la notebook de la empresa, conecta en Orca tu licencia oficial de Claude Code: agent-observatory lee la telemetría localmente, y lo que va al modelo sigue las reglas de tu empresa.
 
+### Advertencias
+
+1. **Este repositorio es muy adictivo.** Las notebooks pasan a estar encendidas las 24 horas, durante varios días seguidos. Como mucho, a veces hay que reiniciar, porque se acaba la memoria.
+2. **Sé responsable con los DATOS que generas y pones en tránsito.** No puedes usar tu cuenta personal de Anthropic en tu empresa ni en tu cliente. Puedes usar la cuenta corporativa, en la notebook de la empresa o del cliente.
+
+**La gobernanza de la IA** es muy importante. Este repositorio es poderoso, y quien lo usa debe cuidar de todo lo que está pasando, aunque sea de forma macro (Dark Factory). Si gastas 15 mil euros de la empresa en un día, la culpa es tuya. La idea de todo esto es exactamente la contraria: que seamos unos cracks y hagamos el trabajo cada vez más eficiente y barato.
+
+Para cerrar: la seguridad de los datos importa, y por eso me gusta el modelo 100% local. ¿Puedes enviar los logs a un storage? Puedes. Pero ¿hace falta? ¿De verdad hace falta? Los logs permiten la auditoría total de tu trabajo, si es necesario o útil.
+
+**Sean responsables con este repositorio y con el uso de la IA, especialmente en el mundo corporativo.**
+
+## El gran resumen: 21 lecciones para el siglo XXI
+
+Uno de los libros detrás de esta conversación es *21 Lessons for the 21st Century*, de **Yuval Noah Harari** (2018). La tesis: la tecnología de la información y la biotecnología llegaron juntas y sacuden el trabajo, la libertad y la igualdad, más rápido de lo que la política logra seguir.
+
+**Quien construye también responde.** El mensaje para quienes hacemos ingeniería es directo:
+
+> "Los filósofos son personas muy pacientes, pero los ingenieros son mucho menos pacientes, y los inversores son los menos pacientes de todos." (Harari, 2018, p. xiv)
+
+> "Las revoluciones en la biotecnología y en la tecnología de la información las hacen ingenieros, emprendedores y científicos que apenas son conscientes de las implicaciones políticas de sus decisiones, y que ciertamente no representan a nadie." (Harari, 2018, p. 7)
+
+**El empleo está en juego, pero el futuro no está escrito.** Harari da la alerta y, en el mismo libro, admite la duda:
+
+> "La revolución tecnológica podría pronto empujar a miles de millones de humanos fuera del mercado laboral y crear una nueva y enorme clase inútil, lo que llevaría a convulsiones sociales y políticas que ninguna ideología existente sabe manejar." (Harari, 2018, p. 18)
+
+> "No tenemos ni idea de cómo será el mercado laboral en 2050." (Harari, 2018, p. 19)
+
+> "Obviamente, la mayor parte de esto es solo especulación." (Harari, 2018, p. 32)
+
+**Personas con IA, y personas antes que empleos.** Uno de los caminos posibles es la colaboración, y lo que se protege es a la gente:
+
+> "Si es así, el mercado laboral de 2050 bien podría caracterizarse por la cooperación entre humanos e IA, y no por la competencia." (Harari, 2018, p. 29)
+
+> "Estos modelos deberían guiarse por el principio de proteger a los humanos, y no los empleos." (Harari, 2018, p. 37)
+
+**El peligro está en quien manda en la máquina.** Por eso existe la gobernanza:
+
+> "El verdadero problema de los robots no es su propia inteligencia artificial, sino la estupidez y la crueldad naturales de sus amos humanos." (Harari, 2018, p. 62)
+
+> "[...] por cada dólar y cada minuto que invertimos en mejorar la inteligencia artificial, sería sensato invertir un dólar y un minuto en hacer avanzar la conciencia humana." (Harari, 2018, pp. 70–71)
+
+**Los datos son el nuevo poder.** Un motivo más para que guste lo que corre localmente:
+
+> "Si queremos evitar la concentración de toda la riqueza y todo el poder en manos de una pequeña élite, la clave es regular la propiedad de los datos." (Harari, 2018, p. 77)
+
+> "Si recibes tus noticias gratis, es muy posible que el producto seas tú." (Harari, 2018, p. 243)
+
+**Reinvéntate, con claridad.** La habilidad que no pasa de moda es volver a aprender:
+
+> "Para seguir el ritmo del mundo de 2050, no solo tendrás que inventar nuevas ideas y productos: sobre todo, tendrás que reinventarte una y otra vez." (Harari, 2018, p. 262)
+
+> "En un mundo inundado de información irrelevante, la claridad es poder." (Harari, 2018, p. ix)
+
+**Referencia:** Harari, Yuval Noah. *21 Lessons for the 21st Century*. Londres: Jonathan Cape, 2018. E-book: Vintage, ISBN 978-1-4735-5471-9. Las páginas son las de la edición impresa en inglés, marcadas en el e-book. Citas en traducción nuestra. En español, el libro se publicó como *21 lecciones para el siglo XXI*.
+
 <p align="center">
   <a href="README.md"><img src="docs/img/bandeira-en.svg" alt="Bandera de Estados Unidos" width="28" height="20"></a> <a href="README.md">English</a>
   &nbsp;&nbsp;
@@ -456,7 +511,7 @@ La factory sigue este flujo:
 
 _Basado en el material de Luan Moreno._
 
-**<!-- horas -->1.249,68<!-- /horas --> horas** de trabajo de los agentes, hasta la versión <!-- versao -->0.7.67<!-- /versao --> (<!-- data -->29/12/2026<!-- /data -->).
+**<!-- horas -->1.250,15<!-- /horas --> horas** de trabajo de los agentes, hasta la versión <!-- versao -->0.7.68<!-- /versao --> (<!-- data -->29/12/2026<!-- /data -->).
 
 La cuenta: suma el trabajo de cada agente de esta factory, que es el tiempo de los tramos con señal de uso; una espera de más de 10 min sin señal queda fuera. Los agentes que trabajaron a la vez cuentan cada uno, por eso el total supera las horas del reloj. Quien decide si un agente es de esta factory es la misma regla de la pestaña Factories (primero vale la de quien lo llamó; si no la hay, la del repositorio). No son horas de personas. Se actualiza solo con cada versión nueva (`npm run horas`).
 
