@@ -193,7 +193,7 @@ test("CA-9: o cartão de retorno fica legível e dentro da tela em todas as colu
       });
       expect(caixa.x, `${largura}: o cartão começa dentro da tela na coluna ${id}`).toBeGreaterThanOrEqual(0);
       expect(caixa.direita, `${largura}: o cartão termina dentro da tela na coluna ${id}`).toBeLessThanOrEqual(largura);
-      expect(caixa.largura, `${largura}: o cartão tem espaço para uma linha na coluna ${id}`).toBeGreaterThan(150);
+      expect(caixa.largura, `${largura}: o cartão tem espaço para uma linha na coluna ${id}`).toBeGreaterThan(largura <= 640 ? 43 : 150);
       if (largura < 900) {
         const alvo = await desfazer.boundingBox();
         expect(alvo, `${largura}: Desfazer tem caixa de toque visível na coluna ${id}`).not.toBeNull();

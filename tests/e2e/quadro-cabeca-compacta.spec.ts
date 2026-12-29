@@ -48,8 +48,8 @@ const rotuloRobo = { pt: "Ordem dos bots", es: "Orden de los bots", en: "Bots' o
 const rotuloDesfazer = { pt: "Desfazer", es: "Deshacer", en: "Undo" } as const;
 
 /** A ordem guardada muda a lista de Planejada no GET seguinte, como o servidor faria; cada POST fica anotado. */
-async function prepara(page: Page) {
-  const estado = { versao: 1, lista: [] as number[] };
+async function prepara(page: Page, lista: number[] = []) {
+  const estado = { versao: 1, lista };
   const pedidos: Pedido[] = [];
   const ordenaPelo = <T extends { numero: number }>(cs: T[]) => {
     const pos = (t: T, i: number) => (estado.lista.includes(t.numero) ? estado.lista.indexOf(t.numero) : estado.lista.length + i);
@@ -166,4 +166,44 @@ for (const idioma of ["pt", "es", "en"] as const) {
     await expect.poll(() => numeros(page, "planejada")).toEqual([502, 501, 503, 504]);
     await expect(planejada.getByTestId("coluna-ordem").getByRole("button", { name: rotuloPessoa[idioma], exact: true })).toBeVisible();
   });
+}
+
+for (const [largura, altura] of [[390, 844], [1272, 649]] as const) {
+  for (const idioma of ["pt", "es", "en"] as const) {
+    test(`CC-3 ${largura} × ${altura} ${idioma}: o aviso da ordem não cobre nenhum botão nem cartão e não muda a altura do cabeçalho`, async ({ page, start }) => {
+      const app = await start();
+      await prepara(page, [502]);
+      await page.context().addCookies([{ name: "obs-idioma-escolhido", value: idioma, url: app.origin }]);
+      await page.clock.setFixedTime(new Date(AGORA));
+      await page.setViewportSize({ width: largura, height: altura });
+      await page.goto(app.url("/"));
+      const planejada = coluna(page, "planejada");
+      const voltar = planejada.getByTestId("coluna-ordem").getByRole("button", { name: rotuloPessoa[idioma], exact: true });
+      await expect(voltar).toBeVisible();
+      const antes = await alturaCabeca(page, "planejada");
+      await voltar.click();
+      const aviso = planejada.locator(".quadro-selo-volta");
+      await expect(aviso).toBeVisible();
+      await expect(planejada.getByTestId("coluna-mais")).toBeVisible();
+      expect(await alturaCabeca(page, "planejada"), "a altura do cabeçalho não muda").toBe(antes);
+      if (largura > 900) expect(antes).toBe(80);
+      const cobertos = await aviso.evaluate((el) => {
+        const a = el.getBoundingClientRect();
+        return [...document.querySelectorAll<HTMLElement>('.quadro button, [data-testid="quadro-cartao"]')]
+          .filter((o) => !el.contains(o))
+          .filter((o) => {
+            const b = o.getBoundingClientRect();
+            return b.width > 0 && a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
+          })
+          .map((o) => o.getAttribute("aria-label") ?? o.textContent);
+      });
+      expect(cobertos).toEqual([]);
+      // no celular o "Dos bots" logo abaixo já identifica o aviso: à vista fica só o Desfazer
+      const aVista = largura > 640 ? aviso : aviso.getByRole("button", { name: rotuloDesfazer[idioma], exact: true });
+      expect((await inspect(aVista)).cut, "o que está à vista aparece inteiro").toEqual([]);
+      const caixa = (await aviso.boundingBox())!;
+      expect(caixa.x).toBeGreaterThanOrEqual(0);
+      expect(caixa.x + caixa.width).toBeLessThanOrEqual(largura);
+    });
+  }
 }

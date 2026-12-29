@@ -402,3 +402,11 @@
   .quadro-coluna-cab > .quadro-selo { position: relative; }
   .quadro-coluna-cab > .quadro-selo > .quadro-selo-volta { position: absolute; top: -12px; left: auto; right: 0; transform: translateY(-100%); z-index: 2; width: max-content; background: var(--color-subtle); }
 }
+/* até 640 px: o aviso é um item da linha 1, entre o número e o "Ver todas", sem flutuar por cima de nada. O "Dos bots" logo abaixo
+   já diz o que ele é, então à vista fica só o Desfazer (o texto continua para o leitor de tela). */
+@media (max-width: 640px) {
+  .quadro:not(.qe) .quadro-coluna-cab > .quadro-selo:has(.quadro-selo-volta) { display: contents; }
+  .quadro:not(.qe) .quadro-coluna-cab > .quadro-selo:has(.quadro-selo-volta) > span { grid-area: 3 / 4; justify-self: end; align-self: center; font-size: 12px; line-height: 16px; color: var(--color-muted); }
+  .quadro:not(.qe) .quadro-coluna-cab > .quadro-selo > .quadro-selo-volta { grid-area: 1 / 3; justify-self: end; align-self: center; position: static; transform: none; min-height: 0; margin-block: -1px; padding: 0; gap: 0; }
+  .quadro:not(.qe) .quadro-selo-volta > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
