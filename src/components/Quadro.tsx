@@ -7,6 +7,7 @@ import { useSearchParams } from "next/navigation";
 import { comFactory, qsDoPeriodo, usePeriodo } from "./FactoryNoTopo";
 import { BotaoPosicao, FaixaFalha, SeloOrdem, useArrasto, Vao, type NaMao } from "./MoverCartao";
 import type { quadro } from "@/server/quadro";
+import type { UsoMaquina } from "@/server/uso-maquina";
 import { cartaoDoPasso } from "@/lib/agora-texto";
 import { ICONE_ESTADO } from "@/lib/estado";
 import { chaveDoFiltro, guardaTexto, leTexto, procura, type Achado, type Campo, type CampoId, type Faixa } from "@/lib/filtro-quadro";
@@ -26,7 +27,7 @@ import { BotaoTirar, ConfirmaTirar, FalhaTirar } from "./TirarCartao";
 import { Vigia } from "./Vigia";
 import "./quadro.css";
 
-type Dados = ReturnType<typeof quadro>;
+type Dados = ReturnType<typeof quadro> & { maquina?: UsoMaquina };
 type Periodo = Dados["periodo"]["chave"];
 type Coluna = Dados["colunas"][number];
 type Item = Coluna["cartoes"][number];
@@ -1204,18 +1205,55 @@ function lugaresDe(caixa: HTMLElement | null): { els: Map<number, HTMLElement>; 
   return { els, lugares };
 }
 
-/** Resumo de ocupação da fila, na linha do título: a altura de linha é a do título (19 px), para as duas caixas começarem no mesmo y. */
-function VagasDoQuadro({ vagas }: { vagas: NonNullable<Dados["vagas"]> }) {
+function MedidasDoVigia({ vagas, maquina, idioma }: Pick<Dados, "vagas" | "maquina"> & { idioma: Idioma }) {
+  const ausente = t("não registrado");
+  const numero = new Intl.NumberFormat(idioma, { maximumFractionDigits: 1 });
+  const percentual = (valor?: number) => valor === undefined ? ausente : `${numero.format(valor)}%`;
+  const capacidade = maquina?.ramTotalGb === undefined ? undefined : t("{n} GB", { n: numero.format(maquina.ramTotalGb) });
+  const ram = maquina?.ramPct;
+  const medidas = [
+    {
+      id: "vagas",
+      rotulo: t("Vagas"),
+      valor: vagas ? t("{n} de {total}", { n: int(vagas.ocupadas), total: int(vagas.limite) }) : ausente,
+      icone: <path d="M3 5h18v14H3Zm6 0v14m6-14v14" />,
+    },
+    {
+      id: "cpu",
+      rotulo: t("CPU"),
+      valor: percentual(maquina?.cpuPct),
+      icone: <path d="M6 6h12v12H6Zm4 4h4v4h-4ZM9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4" />,
+    },
+    {
+      id: "ram",
+      rotulo: ram === undefined && capacidade ? t("RAM · {n}", { n: capacidade }) : t("RAM"),
+      valor: ram !== undefined && capacidade ? `${percentual(ram)} / ${capacidade}` : percentual(ram),
+      icone: <path d="M2 7h20v10H2Zm4 3v4m4-4v4m4-4v4m4-4v4M6 17v3m6-3v3m6-3v3" />,
+    },
+  ];
+
   return (
-    <div className="quadro-vagas" data-testid="quadro-vagas" style={{ lineHeight: "19px" }}>
-      <p data-testid="vagas-resumo">{t("{n} de {total} vagas ocupadas", { n: int(vagas.ocupadas), total: int(vagas.limite) })}</p>
-    </div>
+    <dl className="vigia-medidas" data-testid="vigia-medidas">
+      {medidas.map(({ id, rotulo, valor, icone }) => (
+        <div key={id} data-testid={id === "vagas" ? "quadro-vagas" : undefined}>
+          <dt>
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7">
+              {icone}
+            </svg>
+            {rotulo}
+          </dt>
+          <dd data-testid={`vigia-${id}`}>
+            <span data-testid={id === "vagas" ? "vagas-resumo" : undefined}>{valor}</span>
+          </dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
 /** Quadro ao vivo. `dados` é a última resposta boa (fica na tela durante a troca de período); `pendente` marca a troca. */
 export function Quadro({ dados, factory, passa, semNada, pendente, falhou, tentar, altura }: { dados: Dados | null; factory: string | null; passa?: Passa; semNada: boolean; pendente: boolean; falhou: boolean; tentar: () => void; altura?: number }) {
-  useIdioma();
+  const { idioma } = useIdioma();
   const [pausa] = usePausa();
   const siglas = useSiglas();
   const id = useId();
@@ -1336,17 +1374,21 @@ export function Quadro({ dados, factory, passa, semNada, pendente, falhou, tenta
   }, [historia, colunaPedida !== null, temSiglas]);
 
   return (
-    <section ref={raiz} data-testid="quadro" className="quadro" aria-busy={pendente} aria-labelledby={`${id}-titulo`} data-pausado={pausa ? "" : undefined}>
+    <section ref={raiz} data-testid="quadro" className="quadro quadro-inicial" aria-busy={pendente} aria-labelledby={`${id}-titulo`} data-pausado={pausa ? "" : undefined}>
       <div className="quadro-cab">
         <h2 id={`${id}-titulo`}>{t("Quadro Kanban")}</h2>
         <a className="quadro-link" data-testid="ver-projeto" href={linkDoQuadro("/agile?visao=quadro", periodoDoLink, factory)}>
           {t("Ver no projeto")}
         </a>
-        {dados?.vagas && <VagasDoQuadro vagas={dados.vagas} />}
-        <Vigia quadroFalhou={falhou} />
-        <div className="quadro-cab-direita">
-          <AoVivo />
+        <div className="vigia-faixa" data-testid="vigia-faixa">
+          <div className="vigia-agente" data-testid="vigia-agente">
+            <Vigia quadroFalhou={falhou} />
+          </div>
+          <MedidasDoVigia vagas={dados?.vagas ?? null} maquina={dados?.maquina} idioma={idioma} />
         </div>
+      </div>
+      <div hidden>
+        <AoVivo />
       </div>
       {vistos && <AbasDoQuadro dados={vistos} aba={aba} setEscolhida={setEscolhida} />}
       {!dados && (

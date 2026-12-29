@@ -2,9 +2,13 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.31 — Revisão dos Mestres
+
+Versão atual. No alto do Quadro Kanban, o Vigia passa a dividir a linha com três medidas: vagas ocupadas, CPU e RAM da máquina. Medida sem dado aparece como "não registrado".
+
 ## 0.7.30 — Revisão dos Mestres
 
-Versão atual. O painel de fonte de um indicador, no computador, se reposiciona assim que a resposta chega e não fica para fora da janela.
+O painel de fonte de um indicador, no computador, se reposiciona assim que a resposta chega e não fica para fora da janela.
 
 ## 0.7.29 — Revisão dos Mestres
 

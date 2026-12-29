@@ -276,6 +276,7 @@ export function Vigia({ quadroFalhou = false }: { quadroFalhou?: boolean }) {
           <span className="vigia-quadro-texto">{t("Atualização do quadro: tentando de novo")}</span>
         </span>
       )}
+      <span className="vigia-nome">{t("Vigia")}</span>
       {/* o nome do botão é o texto visível; a ação de abrir os detalhes fica na descrição */}
       <span id={`${id}-detalhes`} className="sr-only">
         {t("Ver detalhes")}
