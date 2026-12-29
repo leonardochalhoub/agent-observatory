@@ -2,9 +2,13 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.35 — Revisão dos Mestres
+
+Versão atual. No celular o painel do ⓘ rola até ficar à vista e recebe o foco. No computador as duas ações ficam fixas num rodapé e só o texto rola.
+
 ## 0.7.34 — Revisão dos Mestres
 
-Versão atual. Aba Agentes: no celular a lista tem 20 agentes por página; a especialidade aparece pelo nome curto, com o identificador inteiro no mouse, foco ou toque; o papel segue o gênero do nome; o texto de exemplo da busca fica mais claro; e no computador só as linhas rolam. Mudança só de tela, sem migração.
+Aba Agentes: no celular a lista tem 20 agentes por página; a especialidade aparece pelo nome curto, com o identificador inteiro no mouse, foco ou toque; o papel segue o gênero do nome; o texto de exemplo da busca fica mais claro; e no computador só as linhas rolam. Mudança só de tela, sem migração.
 
 ## 0.7.33 — Revisão dos Mestres
 

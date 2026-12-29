@@ -211,6 +211,17 @@ export function FonteDoIndicador({ nome, significado, cartao, valor, fonteLocal,
     // a resposta muda a altura do painel: reposiciona no mesmo commit, sem esperar o quadro do ResizeObserver
   }, [aberta, cartao, movel, pedido.data, pedido.falhou]);
 
+  // no celular o painel entra no fluxo, abaixo da dobra: rola até ele e leva o foco; a resposta muda a altura, então confere de novo
+  useLayoutEffect(() => {
+    const el = painel.current;
+    if (!cartao || !aberta || !movel || !el) return;
+    window.scrollBy({ top: el.getBoundingClientRect().top - 16, behavior: "instant" });
+  }, [aberta, cartao, movel, pedido.data, pedido.falhou]);
+
+  useLayoutEffect(() => {
+    if (cartao && aberta && movel) painel.current?.focus({ preventScroll: true });
+  }, [aberta, cartao, movel]);
+
   const fechar = () => {
     botao.current?.focus({ preventScroll: true });
     setModo(null);
@@ -252,7 +263,7 @@ export function FonteDoIndicador({ nome, significado, cartao, valor, fonteLocal,
   const fonteDoCartao = pedido.data?.source ?? fonteLocal?.note;
   const destinoMovel = cartao && movel ? area.current?.closest(cartao === "tempo" ? ".tempos" : ".indicadores") : null;
   const acabamento = cartao && aberta && (
-    <div ref={painel} className="indicador-meta indicador-meta-acabamento" data-indicador={cartao} id={id} role="region" aria-label={nome}>
+    <div ref={painel} className="indicador-meta indicador-meta-acabamento" data-indicador={cartao} id={id} role="region" aria-label={nome} tabIndex={-1}>
       <div className="indicador-meta-topo">
         <h3>{nome}</h3>
         <button type="button" ref={fecharBotao} onClick={fechar} onKeyDown={(e) => {
@@ -262,21 +273,23 @@ export function FonteDoIndicador({ nome, significado, cartao, valor, fonteLocal,
           }
         }}>{t("Fechar")}</button>
       </div>
-      <strong className="indicador-meta-valor">{valor && valor !== "–" ? valor : cartao === "tempo" && fonteLocal ? t("Sem dado") : ausente}</strong>
-      <dl>
-        <div><dt>{t("Período")}</dt><dd>{periodo}</dd></div>
-        <div><dt>{t("Factory")}</dt><dd>{factory}</dd></div>
-        <div><dt>{t("Fonte")}</dt><dd>{fonteDoCartao ? traduz(fonteDoCartao) : espera}</dd></div>
-        <div>
-          <dt>{t("Cálculo")}</dt>
-          <dd>
-            <p><b>{t("Significado")}</b> {significado.replace(/\.$/, "")} · <b>{t("Regra")}</b> {calculo}</p>
-          </dd>
-        </div>
-        <div><dt>{t("Hora da leitura")}</dt><dd>{horaDaLeitura ? dateTime(horaDaLeitura) : ausente}</dd></div>
-      </dl>
-      {pedido.data?.note && <p>{traduz(pedido.data.note)}</p>}
-      {detalhes}
+      <div className="indicador-meta-rolagem">
+        <strong className="indicador-meta-valor">{valor && valor !== "–" ? valor : cartao === "tempo" && fonteLocal ? t("Sem dado") : ausente}</strong>
+        <dl>
+          <div><dt>{t("Período")}</dt><dd>{periodo}</dd></div>
+          <div><dt>{t("Factory")}</dt><dd>{factory}</dd></div>
+          <div><dt>{t("Fonte")}</dt><dd>{fonteDoCartao ? traduz(fonteDoCartao) : espera}</dd></div>
+          <div>
+            <dt>{t("Cálculo")}</dt>
+            <dd>
+              <p><b>{t("Significado")}</b> {significado.replace(/\.$/, "")} · <b>{t("Regra")}</b> {calculo}</p>
+            </dd>
+          </div>
+          <div><dt>{t("Hora da leitura")}</dt><dd>{horaDaLeitura ? dateTime(horaDaLeitura) : ausente}</dd></div>
+        </dl>
+        {pedido.data?.note && <p>{traduz(pedido.data.note)}</p>}
+        {detalhes}
+      </div>
       <div className="indicador-meta-acoes">
         {href && <a className="indicador-meta-lista" href={href}>{t("Abrir lista de {indicador}", { indicador: nome })}</a>}
         <a className="indicador-meta-fontes" href={fontesHref}>{t("Fontes dos Dados")}</a>
@@ -302,7 +315,10 @@ export function FonteDoIndicador({ nome, significado, cartao, valor, fonteLocal,
           }
         }}
         onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) setModo("focus"); }}
-        onClick={() => setModo((atual) => atual === "click" ? null : "click")}
+        onClick={() => {
+          if (movel && modo === "click") fechar();
+          else setModo((atual) => atual === "click" ? null : "click");
+        }}
       >
         <svg aria-hidden="true" focusable="false" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
           <circle cx="8" cy="8" r="6.5" />

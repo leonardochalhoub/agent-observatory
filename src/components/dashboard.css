@@ -214,9 +214,7 @@
 .indicador-meta-acabamento {
   width: min(425px, calc(100vw - 32px));
   max-height: calc(100dvh - 32px);
-  overflow: auto;
-  scrollbar-gutter: stable both-edges;
-  overscroll-behavior: contain;
+  overflow: hidden;
   padding: 17px 19px;
   gap: 6px;
 }
@@ -225,6 +223,9 @@
 .indicador-meta-topo button { cursor: pointer; }
 .indicador-meta-valor { font-size: 25px; line-height: 1.25; letter-spacing: -.8px; }
 .indicador-meta-acabamento > * { flex-shrink: 0; }
+/* topo e rodapé fixos por estrutura: só o miolo encolhe e rola */
+.indicador-meta-acabamento > .indicador-meta-rolagem { flex: 0 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 6px; }
+.indicador-meta-rolagem > * { flex-shrink: 0; }
 .indicador-meta-acabamento dl { display: block; font-size: 13px; }
 .indicador-meta-acabamento dl > div {
   display: grid;
@@ -234,8 +235,8 @@
   padding-block: 10px;
 }
 .indicador-meta-acabamento p { margin: 0; font-size: 13px; }
-.indicador-meta-acoes { display: flex; flex-direction: column; gap: 12px; }
-.indicador-meta-acoes a { min-height: 40px; margin: 0; }
+.indicador-meta-acoes { display: flex; flex-direction: column; gap: 8px; }
+.indicador-meta-acoes a { min-height: 44px; margin: 0; }
 .indicador-meta-acoes .indicador-meta-lista {
   align-self: stretch;
   justify-content: center;
@@ -253,6 +254,8 @@
 }
 
 @media (max-width: 560px) {
+  /* rolagem de sobra para o topo do painel aberto chegar a 16 px do topo, mesmo no fim da página */
+  body:has(.indicador-meta-acabamento) { padding-bottom: calc(100dvh - 32px); }
   .indicadores > .indicador[data-testid="indicador-custo"],
   .indicadores > .indicador[data-testid="indicador-tarefas"] { order: 0; }
   .indicadores > .indicador[data-testid="indicador-execucoes"],
