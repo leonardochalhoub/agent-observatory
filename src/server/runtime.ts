@@ -15,6 +15,8 @@ interface Runtime {
   prontas?: Prontas;
   /** as da aba Desempenho e a tabela da lista de Traces, com fila e linha próprias */
   naHora?: Prontas;
+  /** a página de cada tarefa (`/api/tarefas/<n>`), com fila e linha próprias: não espera as contas das outras telas */
+  tarefas?: Prontas;
 }
 
 const store = globalThis as typeof globalThis & { observatory?: Runtime };
@@ -55,11 +57,14 @@ export function urlsDeCamadas(ids: string[]): string[] {
   return [...new Set(urls)];
 }
 
+/** Só o detalhe de uma tarefa: a lista (`/api/tarefas`) e as subrotas ficam de fora. */
+const ehDeTarefa = (alvo: string): boolean => /^\/api\/tarefas\/\d+(\?|$)/.test(alvo);
+
 /** A fila que `aquece` usa para um endereço: a da hora (Traces e as de DA_HORA) ou a normal. */
 const ehDaHora = (alvo: string): boolean => alvo === TRACES || DA_HORA.some((p) => alvo.startsWith(p));
 
 /**
- * As duas filas. Cada resposta 200 guardada regrava o arquivo ao lado do banco com as respostas das duas;
+ * As três filas. Cada resposta 200 guardada regrava o arquivo ao lado do banco com as respostas das três;
  * `gravou()` diz se a última gravação deu certo.
  */
 function criaFilas(dbPath: string, avisa: () => void) {
@@ -67,11 +72,12 @@ function criaFilas(dbPath: string, avisa: () => void) {
   const versao = versaoDoBuild(process.cwd());
   let gravado = false;
   const grava = () => {
-    gravado = gravaArquivo(caminho, versao, [...prontas.guardadas(), ...naHora.guardadas()]);
+    gravado = gravaArquivo(caminho, versao, [...prontas.guardadas(), ...naHora.guardadas(), ...tarefas.guardadas()]);
   };
   const prontas = criaProntas(linhaPesada(dbPath), avisa, Date.now, false, grava);
   const naHora = criaProntas(linhaPesada(dbPath), avisa, Date.now, true, grava);
-  return { caminho, versao, prontas, naHora, gravou: () => gravado };
+  const tarefas = criaProntas(linhaPesada(dbPath), avisa, Date.now, false, grava);
+  return { caminho, versao, prontas, naHora, tarefas, gravou: () => gravado };
 }
 
 /**
@@ -106,8 +112,8 @@ export function runtime(): Runtime {
     }
     const listeners = new Set<Listener>();
     const avisa = () => listeners.forEach((l) => l([]));
-    const { caminho, versao, prontas, naHora, gravou } = criaFilas(dbPath, avisa);
-    store.observatory = { db, config, listeners, prontas, naHora };
+    const { caminho, versao, prontas, naHora, tarefas, gravou } = criaFilas(dbPath, avisa);
+    store.observatory = { db, config, listeners, prontas, naHora, tarefas };
     // as camadas vêm depois das dez de OITO; os ids saem da declaração (`lerDeclaracao`, só o arquivo, sem banco) ao ligar. Se ela lançar, sobe só com OITO
     let camadas: string[] = [];
     try {
@@ -117,7 +123,7 @@ export function runtime(): Runtime {
       camadas = [];
     }
     const alvos = [...OITO, ...camadas];
-    const filaDo = (alvo: string): Prontas => (ehDaHora(alvo) ? naHora : prontas);
+    const filaDo = (alvo: string): Prontas => (ehDaHora(alvo) ? naHora : ehDeTarefa(alvo) ? tarefas : prontas);
     if (volta) {
       void voltaDasContas(alvos, filaDo, gravou);
       return store.observatory;
@@ -134,6 +140,7 @@ export function runtime(): Runtime {
         // a mudança entra antes do aviso: quem pedir por causa dele já não recebe a resposta velha
         prontas.mudou();
         naHora.mudou();
+        tarefas.mudou();
         listeners.forEach((l) => l(ids));
       });
       worker.unref();
@@ -149,6 +156,8 @@ export function runtime(): Runtime {
       worker.on("exit", again);
     };
     start();
+    // já ao ligar: a 1ª conta de tarefa de uma linha lê os pedidos de todas as execuções. A tarefa 0 não existe (404, nada é guardado)
+    tarefas.atualiza(`${BASE}/api/tarefas/0`).catch(() => {});
     aquece(alvos.map((alvo) => ({ fila: filaDo(alvo), url: BASE + alvo })));
   }
   return store.observatory;
@@ -208,9 +217,10 @@ function linhaPesada(dbPath: string): (url: string) => Promise<Corpo> {
 
 /** A ordem ou a Revisão foi gravada: as respostas prontas ficam velhas e cada tela aberta é avisada. */
 export function avisaGravacao(): void {
-  const { prontas, naHora, listeners } = runtime();
+  const { prontas, naHora, tarefas, listeners } = runtime();
   prontas?.mudou();
   naHora?.mudou();
+  tarefas?.mudou();
   listeners.forEach((l) => l([]));
 }
 
@@ -237,7 +247,7 @@ export function reply(make: (db: Db) => unknown, pesada?: Request): Response | P
   if (!pesada) return responde(make);
   const { pathname, search } = new URL(pesada.url);
   const daHora = DA_HORA.includes(pathname);
-  const prontas = daHora ? runtime().naHora : runtime().prontas;
+  const prontas = daHora ? runtime().naHora : ehDeTarefa(pathname) ? runtime().tarefas : runtime().prontas;
   if (!prontas) return responde(make);
   const em = Date.now();
   return prontas.pede(BASE + pathname + search).then(pronta, () => {
