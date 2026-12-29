@@ -80,7 +80,8 @@ export function centavosDe(partes: number[], total: number): number[] {
 
 /** O recorte: as linhas do período e, com uma factory escolhida, só as dela (a linha de bots não entra). */
 export function resumo(gastos: Gastos, { de, ate, factory }: Recorte): Resumo {
-  const linhas = gastos.linhas.filter((l) => l.dia >= de && l.dia <= ate && (factory === null || (l.factory === factory && l.papel !== "bot")));
+  const noRecorte = (l: Linha) => factory === null || (factory === "sem-factory" ? l.factory === null : l.factory === factory && l.papel !== "bot");
+  const linhas = gastos.linhas.filter((l) => l.dia >= de && l.dia <= ate && noRecorte(l));
   const soma = (f: (l: Linha) => boolean) => linhas.filter(f).reduce((s, l) => s + l.nano, 0);
   const dentroDe = (papel: Papel) => soma((l) => l.factory !== null && l.papel === papel);
   const dentro = soma((l) => l.factory !== null && l.papel !== "bot");

@@ -1,10 +1,8 @@
 // Bloco "O que entra e o que sai" (T-20261222-camadas-primeiro e camadas-fundo): tudo, factory, tarefa, agente (as chamadas de 25 em 25)
-// e o gráfico no tempo. Clique ou Enter desce; Esc e "Voltar" sobem. A conta está em `server/camadas.ts`; aqui só se escreve. A resposta
-// de outro nível nunca aparece: a busca troca de URL e descarta a antiga.
+// e o gráfico no tempo. Clique ou Enter desce; Esc e "Voltar" sobem. A conta vem da leitura da página.
 import { useEffect, useRef, useState } from "react";
-import { papelNaTela, type Papel } from "@/lib/papel";
+import { especialistaRotulo, papelNaTela, type Papel } from "@/lib/papel";
 import type { Camadas, Caminho, Chamada, Execucao, Linha, Soma } from "@/server/camadas";
-import { useBatida, useBusca } from "../data";
 import { dateTime, dolar, int, traduzTk, tk } from "../format";
 import { CamadasGrafico } from "./camadas-grafico";
 
@@ -18,9 +16,9 @@ const SEM_FACTORY = "sem-factory";
 
 interface Props {
   periodo: string;
-  /** só vale com `periodo` = intervalo */
-  de: string;
-  ate: string;
+  dados: Camadas | null;
+  paginaPedida: number;
+  irDePagina: (n: number) => void;
   /** a factory escolhida na página (corta tudo, como o FinOps); `null` sem factory */
   factory: string | null;
   /** o nível do endereço (`tudo`, `f<id>`, `f<id>.fora`, `t<n>` ou `a<n>`); `null` sem parâmetro */
@@ -65,23 +63,8 @@ function descidaDa(dados: Camadas, id: number | string): string | null {
   return null;
 }
 
-export function CamadasEntraSai({ periodo, de, ate, factory, camada, mudaCamada, irPara }: Props) {
-  // sem `camada`, uma factory escolhida abre no nível dela; senão, tudo
+export function CamadasEntraSai({ periodo, dados, factory, camada, mudaCamada, irPara, paginaPedida, irDePagina }: Props) {
   const nivelPedido = camada ?? (factory ? `f${factory}` : TUDO);
-  // a página de chamadas é da execução que está aberta: trocar de nível volta à primeira
-  const [pagina, setPagina] = useState({ nivel: nivelPedido, n: 1 });
-  const paginaPedida = pagina.nivel === nivelPedido ? pagina.n : 1;
-  const params = new URLSearchParams({ periodo, camada: nivelPedido });
-  // a primeira página é o padrão do servidor: só a segunda em diante vai na URL
-  if (paginaPedida > 1) params.set("pagina", String(paginaPedida));
-  if (periodo === "intervalo") {
-    params.set("from", de);
-    params.set("to", ate);
-  }
-  if (factory) params.set("factory", factory);
-  const busca = useBusca<Camadas>(`/api/tokenomics/camadas?${params.toString()}`, useBatida(10_000));
-  // a resposta só serve se for do nível que está no endereço (a busca troca de URL e não guarda a antiga)
-  const dados = busca.data;
 
   // "Ver todas" vale só para o nível em que foi pedido; voltar de nível não o fecha sem querer
   const [todasDe, setTodasDe] = useState<string | null>(null);
@@ -136,19 +119,14 @@ export function CamadasEntraSai({ periodo, de, ate, factory, camada, mudaCamada,
       </ul>
 
       {dados === null ? (
-        busca.falhou ? (
-          <div className="camadas-corpo">
-            <p role="alert">{tk("Não foi possível carregar os dados.")}</p>
-            <button type="button" onClick={busca.tentar}>{tk("Tentar de novo")}</button>
-          </div>
-        ) : (
-          <div className="camadas-corpo" data-carregando="true">
-            <p role="status">{tk("Carregando")}</p>
-          </div>
-        )
+        <div className="camadas-sem-dado" data-sem-dado="true" role="status">
+          <p>{tk("Não há dado neste período para este nível")}</p>
+          {nivelPedido !== TUDO && <button type="button" onClick={sobe}>{tk("Voltar")}</button>}
+        </div>
       ) : (
         <>
           <Corpo
+            periodo={periodo}
             dados={dados}
             todas={todas}
             setTodas={(v) => setTodasDe(v ? nivelPedido : null)}
@@ -158,7 +136,7 @@ export function CamadasEntraSai({ periodo, de, ate, factory, camada, mudaCamada,
             aberta={aberta}
             setAberta={setAberta}
             pagina={dados.pagina ?? 1}
-            irDePagina={(n) => setPagina({ nivel: nivelPedido, n })}
+            irDePagina={irDePagina}
           />
           <CamadasGrafico buckets={dados.noTempo ?? []} hora={periodo === "dia" || periodo === "ontem" || periodo === "24h"} irPara={irPara} />
           <Faixa dados={dados} todas={todas} />
@@ -169,6 +147,7 @@ export function CamadasEntraSai({ periodo, de, ate, factory, camada, mudaCamada,
 }
 
 interface CorpoProps {
+  periodo: string;
   dados: Camadas;
   todas: boolean;
   setTodas: (v: boolean) => void;
@@ -181,7 +160,7 @@ interface CorpoProps {
   irDePagina: (n: number) => void;
 }
 
-function Corpo({ dados, todas, setTodas, desce, sobe, mudaCamada, aberta, setAberta, pagina, irDePagina }: CorpoProps) {
+function Corpo({ periodo, dados, todas, setTodas, desce, sobe, mudaCamada, aberta, setAberta, pagina, irDePagina }: CorpoProps) {
   const { nivel, caminho, linhas } = dados;
   const agente = nivel === "agente";
   const visiveis = agente || todas ? linhas : linhas.slice(0, LIMITE);
@@ -210,6 +189,8 @@ function Corpo({ dados, todas, setTodas, desce, sobe, mudaCamada, aberta, setAbe
         )}
       </nav>
 
+      {periodo === "24h" && <p className="leg">{tk("Em 24h, este total usa os dias civis inteiros de São Paulo tocados pelo período.")}</p>}
+      <p className="leg">{tk("{n} linhas de uso no nível aberto.", { n: int(dados.total.chamadas) })}</p>
       {linhas.length === 0 ? (
         <div className="camadas-sem-dado" data-sem-dado="true" role="status">
           <p>{tk("Não há dado neste período para este nível")}</p>
@@ -253,7 +234,7 @@ function LinhaDeNivel({ item, nivel, eixo, desce, posicao, dados }: { item: Linh
       {nivel === "tarefa" && "papel" in item && (
         <>
           <span>{item.papel === null ? tk("papel não declarado") : papelNaTela(item.papel as Papel)}</span>
-          <span>{item.especialista ?? tk("especialidade não declarada")}</span>
+          <span>{item.especialista === null ? tk("especialidade não declarada") : especialistaRotulo({ especialista: item.especialista, catalogo: null })}</span>
           <span>{tk("Modelo")} <b>{item.modelos.length > 0 ? item.modelos.join(", ") : tk("modelo não registrado")}</b></span>
         </>
       )}

@@ -117,10 +117,10 @@ describe("CH-3 (B-6): quem só comparado", () => {
     expect((db.raw.prepare("SELECT count(*) AS n FROM usage").get() as { n: number }).n).toBe(antes);
   });
 
-  test("especialidade com HTML volta como texto cru no JSON, sem escapar", () => {
-    const r = chamadasRecentes(db, AGORA, lerFiltro(url({ quem: "<b>x</b>" }))!);
-    expect(r.chamadas).toHaveLength(1);
-    expect(r.chamadas[0]?.quem).toBe("<b>x</b>");
+  test("especialidade com HTML é desconhecida: não casa pelo texto e sai como não declarada", () => {
+    expect(chamadasRecentes(db, AGORA, lerFiltro(url({ quem: "<b>x</b>" }))!).chamadas).toEqual([]);
+    const r = chamadasRecentes(db, AGORA, lerFiltro(url({ quem: "especialidade não declarada" }))!);
+    expect(r.chamadas.map((c) => [c.trace, c.quem])).toEqual([[3, "especialidade não declarada"]]);
   });
 });
 

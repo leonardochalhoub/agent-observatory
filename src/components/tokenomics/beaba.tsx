@@ -35,45 +35,52 @@ export function Beaba({ periodo, de, ate, factory, tarefa, c }: Props) {
   const agente = tarefa ? (c.um?.horasAgente ?? null) : soma(c.dias, (x) => x.horasAgente).v;
 
   return (
-    <section id="beaba" aria-labelledby="beaba-h">
-      <h2 id="beaba-h">{tk("Como os tokens viraram trabalho")}</h2>
-      {busca.falhou && (
-        <p role="alert">
-          {tk("Não foi possível carregar os dados.")} <button type="button" onClick={busca.tentar}>{tk("Tentar de novo")}</button>
-        </p>
-      )}
-      <div className="beaba-grade beaba-tokens">
-        <div className="card">
-          <h3>{tk("Entrada")}</h3>
-          <p className="beaba-num" data-num="entrada"><b>{tokens(total?.nova)}</b> {tk("tokens")}</p>
-          <p>{tk("O que o agente lê pela primeira vez.")}</p>
+    <div role="group" aria-labelledby="beaba-h" aria-describedby="beaba-leitura">
+      <p className="leg" id="beaba-leitura">
+        {tk("Entrada, saída e cache têm uma leitura separada, com instante próprio.")}
+        {periodo !== "intervalo" && <> {tk("A janela desses tokens não é limitada pelo histórico da página.")}</>}
+        {periodo === "24h" && <> {tk("Esses tokens usam uma janela móvel de 24 horas.")}</>}
+      </p>
+      <section id="beaba" aria-labelledby="beaba-h">
+        <h2 id="beaba-h">{tk("Como os tokens viraram trabalho")}</h2>
+        {busca.falhou && (
+          <p role="alert">
+            {tk("Não foi possível carregar os dados.")} <button type="button" onClick={busca.tentar}>{tk("Tentar de novo")}</button>
+          </p>
+        )}
+        <div className="beaba-grade beaba-tokens">
+          <div className="card">
+            <h3>{tk("Entrada")}</h3>
+            <p className="beaba-num" data-num="entrada"><b>{tokens(total?.nova)}</b> {tk("tokens")}</p>
+            <p>{tk("O que o agente lê pela primeira vez.")}</p>
+          </div>
+          <div className="card">
+            <h3>{tk("Saída")}</h3>
+            <p className="beaba-num" data-num="saida"><b>{tokens(total?.sai)}</b> {tk("tokens")}</p>
+            <p>{tk("O que o agente escreve.")}</p>
+          </div>
+          <div className="card">
+            <h3>{tk("Cache")}</h3>
+            <p className="beaba-num" data-num="gravada"><b>{tokens(total?.gravada)}</b> {tk("gravados no cache")}</p>
+            <p className="beaba-num" data-num="relida"><b>{tokens(total?.relida)}</b> {tk("relidos do cache")}</p>
+            <p>{tk("O que o agente reaproveita e custa menos.")}</p>
+          </div>
         </div>
-        <div className="card">
-          <h3>{tk("Saída")}</h3>
-          <p className="beaba-num" data-num="saida"><b>{tokens(total?.sai)}</b> {tk("tokens")}</p>
-          <p>{tk("O que o agente escreve.")}</p>
+        <p className="beaba-viraram">{tk("viraram")}</p>
+        <div className="beaba-grade beaba-saidas">
+          <div className="card">
+            <h3>{tk("Horas de execução")}</h3>
+            <p className="beaba-num" data-num="horas"><b>{horas(agente)}</b></p>
+            <p>{tk("O tempo que os agentes passaram trabalhando.")}</p>
+          </div>
+          <div className="card">
+            <h3>{tk("Entregas")}</h3>
+            {/* a mesma conta de "O que saiu" (#b3) */}
+            <p className="beaba-num" data-num="entregas"><b>{c.base.length ? numero(c.base.length) : tk("nenhuma")}</b></p>
+            <p>{tk("Tarefas que ficaram concluídas.")}</p>
+          </div>
         </div>
-        <div className="card">
-          <h3>{tk("Cache")}</h3>
-          <p className="beaba-num" data-num="gravada"><b>{tokens(total?.gravada)}</b> {tk("gravados no cache")}</p>
-          <p className="beaba-num" data-num="relida"><b>{tokens(total?.relida)}</b> {tk("relidos do cache")}</p>
-          <p>{tk("O que o agente reaproveita e custa menos.")}</p>
-        </div>
-      </div>
-      <p className="beaba-viraram">{tk("viraram")}</p>
-      <div className="beaba-grade beaba-saidas">
-        <div className="card">
-          <h3>{tk("Horas de execução")}</h3>
-          <p className="beaba-num" data-num="horas"><b>{horas(agente)}</b></p>
-          <p>{tk("O tempo que os agentes passaram trabalhando.")}</p>
-        </div>
-        <div className="card">
-          <h3>{tk("Entregas")}</h3>
-          {/* a mesma conta de "O que saiu" (#b3) */}
-          <p className="beaba-num" data-num="entregas"><b>{c.base.length ? numero(c.base.length) : tk("nenhuma")}</b></p>
-          <p>{tk("Tarefas que ficaram concluídas.")}</p>
-        </div>
-      </div>
-    </section>
+      </section>
+    </div>
   );
 }

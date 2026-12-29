@@ -5,7 +5,6 @@ import { useState } from "react";
 import type { Conta, DiaFactory } from "@/lib/tokenomics";
 import type { Camadas, Soma } from "@/server/camadas";
 import type { Bloco, Origens, dashboard } from "@/server/dashboard";
-import { useBatida, useBusca } from "../data";
 import { diaCurto, dolar, int, numero, tk, type ChaveTk } from "../format";
 import "./topo.css";
 
@@ -18,7 +17,6 @@ type Medida = "usd" | "horas";
 type Celula = { valor: string; motivo?: string | null };
 
 const HORA_MS = 3_600_000;
-const CARREGANDO = "…";
 /** Horas sem casa decimal quando são inteiras ("42 h"); com uma casa quando não ("0,5 h"). */
 const horasTexto = (h: number) => `${numero(h, Number.isInteger(h) ? 0 : 1)} h`;
 
@@ -39,70 +37,55 @@ function Cartao({ id, rotulo, celula }: { id: string; rotulo: string; celula: Ce
   );
 }
 
-export function Topo({ periodo, de, ate, f, c }: {
-  /** o período da página (`intervalo` usa `de` e `ate`, os da conta de dias) */
-  periodo: string;
-  de: string;
-  ate: string;
-  /** a factory escolhida no alto; "" = todas */
+export function Topo({ f, c, r, tokensDoRecorte, diasCivis24h }: {
   f: string;
   c: Conta;
+  r: Resposta | null;
+  tokensDoRecorte: Camadas | null;
+  diasCivis24h: boolean;
 }) {
   const [medida, setMedida] = useState<Medida>("usd");
-  const pedido = new URLSearchParams({ periodo });
-  const tokensPedido = new URLSearchParams({ periodo, camada: f ? `f${f}` : "tudo" });
-  if (periodo === "intervalo") {
-    pedido.set("from", de);
-    pedido.set("to", ate);
-    tokensPedido.set("from", de);
-    tokensPedido.set("to", ate);
-  }
-  if (f) tokensPedido.set("factory", f);
-  const dash = useBusca<Resposta>(`/api/dashboard?${pedido}`, useBatida(10_000));
-  const tok = useBusca<Camadas>(`/api/tokenomics/camadas?${tokensPedido}`, useBatida(10_000));
-
-  const r = dash.data;
   // o recorte da factory escolhida; sem ela, o total. Factory sem trabalho no período não tem recorte (`null`).
   const alvo: Alvo | null = r === null ? null : f ? (r.porFactory[f] ?? null) : r;
   const semTrabalho = tk("sem dado: a factory não tem trabalho neste período");
   const semConta = tk("sem dado: a conta de custo não chegou");
   const motivoCusto = (a: Alvo) => (a.custo.modelosSemPreco.length > 0 ? tk("custo não calculado: falta o preço deste modelo") : semConta);
 
-  let equivalente: Celula = { valor: CARREGANDO };
+  let equivalente: Celula = { valor: tk("sem dado") };
   if (r && !alvo) equivalente = { valor: tk("sem dado"), motivo: semTrabalho };
   else if (alvo) {
     equivalente = alvo.custo.nanoUsd === null
       ? { valor: tk("sem dado"), motivo: motivoCusto(alvo) }
-      : { valor: dolar(alvo.custo.nanoUsd / 1e9), motivo: tk("Custo é estimativa em equivalente de API, não é cobrança.") };
+      : { valor: dolar(alvo.custo.nanoUsd / 1e9), motivo: tk("Estimativa de API do resumo FinOps.") };
   }
 
-  let tokens: Celula = { valor: CARREGANDO };
-  if (tok.falhou && !tok.data) tokens = { valor: tk("sem dado"), motivo: tk("sem dado: a conta de tokens não chegou") };
-  else if (tok.data) {
-    const total = tokensDe(tok.data.total);
+  let tokens: Celula = { valor: tk("sem dado") };
+  if (!tokensDoRecorte) tokens = { valor: tk("sem dado"), motivo: tk("sem dado: a conta de tokens não chegou") };
+  else {
+    const total = tokensDe(tokensDoRecorte.total);
     tokens = total === null
       ? { valor: tk("sem dado"), motivo: tk("sem dado: a conta de tokens não chegou") }
-      : { valor: int(total), motivo: tok.data.total.chamadas === 0 ? tk("nenhuma chamada neste recorte") : null };
+      : { valor: int(total), motivo: tokensDoRecorte.total.chamadas === 0 ? tk("nenhuma chamada neste recorte") : tk("Linhas de uso no recorte da página.") };
   }
 
-  let atividade: Celula = { valor: CARREGANDO };
+  let atividade: Celula = { valor: tk("sem dado") };
   if (r && !alvo) atividade = { valor: tk("sem dado"), motivo: semTrabalho };
   else if (alvo) {
     atividade = alvo.tempo.ms === null
       ? { valor: tk("sem dado"), motivo: tk("sem dado: a conta de tempo não chegou") }
-      : { valor: horasTexto(alvo.tempo.ms / HORA_MS) };
+      : { valor: horasTexto(alvo.tempo.ms / HORA_MS), motivo: tk("Intervalos de atividade do resumo FinOps.") };
   }
 
   // Tarefas concluídas de produto com custo no recorte. No total, o custo sem factory sai do numerador (como na amostra); a factory já vem sem ele.
   const tarefas = c.unid.filter((x) => x.usd !== null).length;
   const semVinculo = r ? r.origens.semVinculo.custoCentavos : null;
-  let porTarefa: Celula = { valor: CARREGANDO };
+  let porTarefa: Celula = { valor: tk("sem dado") };
   if (r && !alvo) porTarefa = { valor: tk("sem dado"), motivo: semTrabalho };
   else if (alvo) {
     const numerador = alvo.custo.nanoUsd === null ? null : f ? alvo.custo.nanoUsd : semVinculo === null ? null : alvo.custo.nanoUsd - semVinculo * 1e7;
     if (numerador === null) porTarefa = { valor: tk("sem dado"), motivo: motivoCusto(alvo) };
     else if (tarefas === 0) porTarefa = { valor: tk("sem dado"), motivo: tk("sem tarefa concluída com custo neste recorte") };
-    else porTarefa = { valor: dolar(numerador / 1e9 / tarefas), motivo: tk("média de {n} tarefas concluídas com custo", { n: numero(tarefas) }) };
+    else porTarefa = { valor: dolar(numerador / 1e9 / tarefas), motivo: tk("Resumo FinOps por {n} tarefas concluídas de produto com custo", { n: numero(tarefas) }) };
   }
 
   const valorDia = (d: DiaFactory): number | null => (medida === "usd" ? d.usd : d.horasAgente);
@@ -115,20 +98,15 @@ export function Topo({ periodo, de, ate, f, c }: {
   return (
     <div className="topo">
       <h2>{tk("Números e gráficos do recorte")}</h2>
-      <dl className="topo-cartoes" aria-busy={r === null}>
+      {diasCivis24h && <p className="topo-nota">{tk("Em 24h, este total usa os dias civis inteiros de São Paulo tocados pelo período.")}</p>}
+      <dl className="topo-cartoes">
         <Cartao id="equivalente" rotulo={tk("Equivalente em API")} celula={equivalente} />
         <Cartao id="tokens" rotulo={tk("Tokens processados")} celula={tokens} />
         <Cartao id="atividade" rotulo={tk("Tempo de atividade")} celula={atividade} />
         <Cartao id="custo-tarefa" rotulo={tk("Custo por tarefa")} celula={porTarefa} />
       </dl>
-      {dash.falhou && r === null ? (
-        <div role="alert">
-          <p className="topo-nota">{tk("Não foi possível carregar os dados.")}</p>
-          <button type="button" className="pausar" onClick={dash.tentar}>{tk("Tentar de novo")}</button>
-        </div>
-      ) : null}
-
       <h3>{tk("Por dia no recorte")}</h3>
+      <p className="topo-nota">{tk("Série diária de execuções não sintéticas, no nível da página.")}</p>
       <div className="topo-medida" role="group" aria-label={tk("Medida do gráfico")}>
         <button type="button" aria-pressed={medida === "usd"} onClick={() => setMedida("usd")}>{tk("US$")}</button>
         <button type="button" aria-pressed={medida === "horas"} onClick={() => setMedida("horas")}>{tk("Horas")}</button>

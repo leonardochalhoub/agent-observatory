@@ -2,6 +2,7 @@
 // corte do gasto (só chamada que já está no total). Atualiza a cada 10 s; a lista anterior fica até a nova chegar.
 import { useEffect, useState } from "react";
 import { localAtual } from "@/lib/idioma";
+import { especialistaRotulo } from "@/lib/papel";
 import { useBatida, useBusca } from "../data";
 import { int, precoDe, tk } from "../format";
 
@@ -81,7 +82,7 @@ export function ListaDeChamadas({ de, ate, factory, corte, caminho }: Props) {
                 <time className="centavo-hora" dateTime={c.em}>
                   {horaDe(c.em, loc)}
                 </time>
-                <span className="centavo-quem">{c.quem ?? tk("sem especialidade")}</span>
+                <span className="centavo-quem">{c.quem === null ? tk("especialidade não declarada") : especialistaRotulo({ especialista: c.quem, catalogo: null })}</span>
                 <span className="centavo-preco num">{c.nano === null ? tk("sem preço") : precoDe(c.nano)}</span>
               </li>
             ))}

@@ -2,9 +2,13 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.47 — Revisão dos Mestres
+
+Versão atual. Na Tokenomics, o cartão do topo e os gráficos usam a mesma leitura do período e da factory. O especialista aparece pelo nome curto; o servidor devolve o identificador completo, validado pela lista conhecida e pelo catálogo de agentes, e o que não é conhecido sai como "especialidade não declarada". Traces e Execuções seguem como antes.
+
 ## 0.7.46 — Revisão dos Mestres
 
-Versão atual. No celular, ao fechar o painel do ⓘ, a página volta à rolagem de antes da abertura, e o ⓘ fica inteiro à vista com o foco (testado em Custo e Tempo). Mudança só de tela, sem migração.
+No celular, ao fechar o painel do ⓘ, a página volta à rolagem de antes da abertura, e o ⓘ fica inteiro à vista com o foco (testado em Custo e Tempo). Mudança só de tela, sem migração.
 
 ## 0.7.45 — Revisão dos Mestres
 

@@ -83,7 +83,7 @@ export const test = base.extend<{ start: (o?: StartOpts) => Promise<App> }>({
       writeFileSync(cfg, JSON.stringify({ ...JSON.parse(readFileSync(configPath, "utf8")), port }));
       const env: any = {
         ...process.env, NODE_ENV: "production", TZ: "UTC", NEXT_TELEMETRY_DISABLED: "1", PORT: String(port),
-        OBS_CONFIG: cfg, OBS_DB: join(tmp, "obs.db"), OBS_FACTORIES: join(tmp, "factories.yaml"), OBS_AGILE: agile, OBS_NOW: expected.periods.now, FABRICA_VIGIA_DIR: vigia, OBS_FILA: join(tmp, "fila.log"), OBS_VAGAS: undefined, ...opts.env,
+        OBS_CONFIG: cfg, OBS_DB: join(tmp, "obs.db"), OBS_FACTORIES: join(tmp, "factories.yaml"), OBS_AGILE: agile, OBS_NOW: expected.periods.now, FABRICA_VIGIA_DIR: vigia, OBS_FILA: join(tmp, "fila.log"), OBS_VAGAS: undefined, OBS_AGENTES: join(tmp, "sem-catalogo.jsonl"), ...opts.env,
       };
       for (const k of Object.keys(env)) if (env[k] === undefined) delete env[k];
       const [cmd, args] = opts.npm
