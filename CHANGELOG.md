@@ -2,9 +2,13 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.63 — Revisão dos Mestres
+
+Versão atual. A página de uma tarefa passa a ter linha de conta própria, aquecida logo ao ligar: a primeira abertura depois de o site reiniciar não espera mais as contas das outras telas. Nenhum número muda.
+
 ## 0.7.62 — Revisão dos Mestres
 
-Versão atual. Docs: ordem da aba Factories na lista de telas
+Docs: ordem da aba Factories na lista de telas
 
 ## 0.7.61 — Revisão dos Mestres
 

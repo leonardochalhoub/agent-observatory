@@ -90,7 +90,11 @@ async function liga() {
   vi.stubEnv("OBS_FACTORIES", `${dir}/sem-factories.yaml`);
   const rt = await import("../../src/server/runtime");
   rt.runtime();
-  const contas = () => linhas.filter((l) => l.arquivo.href.includes("respostas-worker"));
+  const respostas = () => linhas.filter((l) => l.arquivo.href.includes("respostas-worker"));
+  /** as linhas das abas; a das tarefas, que também é aquecida ao ligar, fica em `daTarefa` */
+  const ehDaTarefa = (l: any) => urls(l)[0]?.startsWith("/api/tarefas/");
+  const contas = () => respostas().filter((l) => !ehDaTarefa(l));
+  const daTarefa = () => respostas().find(ehDaTarefa);
   const ingestao = () => linhas.find((l) => l.arquivo.href.includes("ingest-worker"));
   const responde = (l: any, corpo: string) => l.emit("message", { id: l.pedidas.at(-1).id, status: 200, corpo });
   const pede = (caminho: string) => {
@@ -98,7 +102,7 @@ async function liga() {
     void Promise.resolve(rt.reply(() => ({}), new Request(`http://127.0.0.1:4317${caminho}`))).then(async (r) => (visto.corpo = await r.text()));
     return visto;
   };
-  return { contas, ingestao, responde, pede };
+  return { contas, daTarefa, ingestao, responde, pede };
 }
 const urls = (l: any) => l.pedidas.map((p: any) => new URL(p.url).pathname + new URL(p.url).search);
 const ABA = "/api/desempenho?periodo=mes";
@@ -155,5 +159,26 @@ describe("ao ligar", () => {
     responde(contas().find((l) => urls(l).at(-1) === SEIS[1]), "traces");
     await passa();
     expect(urls(contas().at(-1))).toEqual([DASH, "/api/quadro?periodo=semana"]);
+  });
+});
+
+describe("a linha das tarefas", () => {
+  it("LT-1: aquece ao ligar, não espera a conta lenta das abas e o dado novo pede conta nova", async () => {
+    const { contas, daTarefa, ingestao, responde, pede } = await liga();
+    // sem esperar os 5 s das outras; a tarefa 0 não existe
+    expect(urls(daTarefa())).toEqual(["/api/tarefas/0"]);
+    daTarefa().emit("message", { id: daTarefa().pedidas[0].id, status: 404, corpo: "" });
+    await passa(5_000);
+    expect(contas().flatMap(urls)).toEqual([DASH]);
+    // o Dashboard não responde: a tarefa sai assim mesmo
+    const tarefa = pede("/api/tarefas/7");
+    await passa();
+    expect(urls(daTarefa()).at(-1)).toBe("/api/tarefas/7");
+    responde(daTarefa(), "sete");
+    await vi.waitFor(() => expect(tarefa.corpo).toBe("sete"));
+    ingestao().emit("message", []);
+    pede("/api/tarefas/7");
+    await passa();
+    expect(urls(daTarefa()).filter((u: string) => u === "/api/tarefas/7")).toHaveLength(2);
   });
 });
