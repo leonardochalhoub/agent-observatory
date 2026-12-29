@@ -15,6 +15,7 @@ export default defineConfig({
     // integração sobe servidores e usa portas e banco: um arquivo por vez
     fileParallelism: false,
     // o registro da Factory nunca é lido nos testes: a pasta é temporária, nova a cada rodada (e pode não existir)
-    env: { OBS_AGILE: join(tmpdir(), `obs-agile-teste-${process.pid}`) },
+    // e nenhum teste varre as pastas de quem roda: sem raiz, a descoberta de factories não lê o computador
+    env: { OBS_AGILE: join(tmpdir(), `obs-agile-teste-${process.pid}`), OBS_FACTORY_ROOTS: "" },
   },
 })

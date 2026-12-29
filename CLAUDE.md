@@ -38,7 +38,7 @@ Requer Node 22.13 ou mais novo (`node:sqlite`) e `python3` para a conferência.
 
 Conferência completa: `npm run typecheck && npm run build && npm test && npm run e2e`.
 
-Variáveis: `OBS_CONFIG` (padrão `config/observatory.json`), `OBS_DB` (`data/obs.db`), `OBS_FACTORIES` (`~/fabrica/factories.yaml`), `OBS_NOW` (data ISO fixa, para teste), `OBS_REPORT` (`data/reconcile.json`), `FABRICA_DESEMPENHO_DIR` (`~/.local/share/factory`), `OBS_TIPOS` (`~/fabrica/tipos/tipos.json`), `OBS_PRICES` (`config/prices.json`), `OBS_AGENTES` (`~/fabrica/agentes/indice.jsonl`), `OBS_AGILE` (`~/.local/share/factory/agile`), `FACTORY_SPECS_DIR` (`~/.local/share/factory/specs`), `FABRICA_AGORA_DIR` (`~/.local/state/fabrica/agora`), `FABRICA_VIGIA_DIR` (`~/.local/state/fabrica/vigia`), `OBS_FILA` (`~/.local/state/professor/log/vaga-cheia.log`), `OBS_VAGAS` (7), `OBS_GIRO_REGISTRO` (`~/.local/state/agent-observatory/giro.jsonl`), `OBS_GIRO_CLAUDE` (`claude`), `PORT` (4317).
+Variáveis: `OBS_CONFIG` (padrão `config/observatory.json`), `OBS_DB` (`data/obs.db`), `OBS_FACTORIES` (`~/fabrica/factories.yaml`), `OBS_FACTORY_ROOTS` (`~`; vazia desliga), `OBS_NOW` (data ISO fixa, para teste), `OBS_REPORT` (`data/reconcile.json`), `FABRICA_DESEMPENHO_DIR` (`~/.local/share/factory`), `OBS_TIPOS` (`~/fabrica/tipos/tipos.json`), `OBS_PRICES` (`config/prices.json`), `OBS_AGENTES` (`~/fabrica/agentes/indice.jsonl`), `OBS_AGILE` (`~/.local/share/factory/agile`), `FACTORY_SPECS_DIR` (`~/.local/share/factory/specs`), `FABRICA_AGORA_DIR` (`~/.local/state/fabrica/agora`), `FABRICA_VIGIA_DIR` (`~/.local/state/fabrica/vigia`), `OBS_FILA` (`~/.local/state/professor/log/vaga-cheia.log`), `OBS_VAGAS` (7), `OBS_GIRO_REGISTRO` (`~/.local/state/agent-observatory/giro.jsonl`), `OBS_GIRO_CLAUDE` (`claude`), `PORT` (4317).
 
 Se o navegador dos testes reclamar de `libasound.so.2`, aponte `LD_LIBRARY_PATH` para a pasta `lib` do ambiente conda `dev-env`.
 
@@ -122,7 +122,8 @@ Procure antes de criar outra. Todo arquivo de `src/server` e dos adapters está 
 | `fluxo.ts` | o que há em cada etapa do fluxo da Factory (quadro, passos, concluídas e lições); sem prova, `null` |
 | `giro.ts` | modo "Giro completo" do Teste Simples: nove etapas registradas, tempo, tokens, chamadas e custo medidos, histórico em `OBS_GIRO_REGISTRO` |
 | `recorte.ts` | recorte (run, tarefa ou factory) das listas e o caminho de um alvo até a factory |
-| `factories.ts` | lê `factories.yaml`; junta execuções e tarefas a cada factory por prova do banco |
+| `factories.ts` | lê `factories.yaml` e junta as factories achadas no disco (`descoberta.ts`); junta execuções e tarefas a cada factory por prova do banco |
+| `descoberta.ts` | factories achadas no disco: varre `OBS_FACTORY_ROOTS` (até 3 níveis) e lê cada projeto com `factory/factory.yaml` ou `factory/runs.jsonl`; só lê |
 | `tarefas.ts` | tarefas = itens do Orca; liga cada despacho às execuções pelo `--dispatch-id` |
 | `quadro.ts` | tarefas do Orca em cinco colunas, cada uma uma vez, com motivo e números |
 | `quem-esta.ts` | quem está com a tarefa e desde quando, sem passo gravado, pela mesma conta do quadro |

@@ -2,9 +2,13 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.26 — Revisão dos Mestres
+
+Versão atual. A página de factories descobre sozinha as factories do computador (factory/factory.yaml ou factory/runs.jsonl), sem lista central escrita à mão.
+
 ## 0.7.25 — Revisão dos Mestres
 
-Versão atual. Cabeçalho das colunas do quadro volta à altura de antes: a linha vazia que o aviso reservava sai, e o aviso de volta fica na linha do total (no aperto, na linha do resumo).
+Cabeçalho das colunas do quadro volta à altura de antes: a linha vazia que o aviso reservava sai, e o aviso de volta fica na linha do total (no aperto, na linha do resumo).
 
 ## 0.7.24 — Revisão dos Mestres
 
@@ -124,7 +128,7 @@ Mantém a edição `0.7 - Revisão dos Mestres` e a medição publicada de 967,7
 
 ## 0.7.0 — Revisão dos Mestres
 
-Versão atual. O rodapé mostra `v0.7.0 · 0.7 - Revisão dos Mestres` em português, espanhol e inglês (`Revisión de los Maestros`, `Masters' Review`).
+O rodapé mostra `v0.7.0 · 0.7 - Revisão dos Mestres` em português, espanhol e inglês (`Revisión de los Maestros`, `Masters' Review`).
 
 - `package.json` e `package-lock.json` em 0.7.0.
 - `README.md`, `README.pt-BR.md` e `README.es.md` com a versão 0.7.0 e o total de horas de `docs/horas.json` (967,79 h, 2026-12-27).

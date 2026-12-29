@@ -233,8 +233,22 @@ OBS_FACTORIES=~/factories.yaml npm run start
 
 - `id`: letras minúsculas, números y guion. `nome` y `repos` son obligatorios. `resumo` es opcional.
 - `repos` lleva el **nombre** del repositorio (el de la carpeta), no la ruta. Un repositorio solo puede ser de una factory.
-- Sin el archivo, la pantalla avisa `Não encontrei o arquivo factories.yaml.` y todo queda en «Sin factory».
+- Sin el archivo, la pantalla avisa `Não encontrei o arquivo factories.yaml.`; las factories encontradas en el disco aparecen igual, y lo demás queda en «Sin factory».
 - Encima de las tarjetas, el flujo de la Factory muestra qué hay en cada etapa ahora; al hacer clic en una etapa se abre su lista. Una etapa sin fuente dice «sin datos».
+
+La pestaña Factories también encuentra sola las factories del disco. Recorre tu carpeta personal hasta 3 niveles. `OBS_FACTORY_ROOTS` lista las carpetas a recorrer en su lugar, separadas por `:`; vacía apaga el recorrido. Las carpetas ocultas, `node_modules` y los enlaces simbólicos quedan fuera. Un proyecto con `factory/factory.yaml` o `factory/runs.jsonl` aparece solo, y el `factory.yaml` puede indicar `id`, `nome` y `resumo`:
+
+```yaml
+id: loja-aurora
+nome: Loja Aurora
+resumo: Sitio web e inventario de la tienda.
+```
+
+- Sin `factory.yaml`, o sin `id` válido en él, el nombre de la carpeta da el `id` (minúsculas, sin acentos, otros caracteres como guiones). La pantalla avisa cuando el `factory.yaml` no tiene un `id` válido.
+- Un worktree no cuenta: vale el repositorio principal. Una copia con el mismo commit raíz y sin `factory.yaml` entra en la factory que ya tiene ese commit. Dos carpetas con `factory.yaml` propio y `id` distinto son dos factories.
+- Una carpeta sin git, o sin commit, solo cuenta con `factory.yaml`.
+- La lista central gana en `id` y `nome`.
+- Un proyecto encontrado solo por el recorrido aparece, pero sin ejecuciones: `factory/runs.jsonl` sigue leyéndose solo de `factory_repos`, de los repositorios de Orca y de los repositorios de las sesiones de Claude Code.
 
 ## Puestos de la cola 🎟️
 
@@ -424,7 +438,7 @@ La factory sigue este flujo:
 
 _Basado en el material de Luan Moreno._
 
-**<!-- horas -->1.150,95<!-- /horas --> horas** de trabajo de los agentes, hasta la versión <!-- versao -->0.7.25<!-- /versao --> (<!-- data -->28/12/2026<!-- /data -->).
+**<!-- horas -->1.151,32<!-- /horas --> horas** de trabajo de los agentes, hasta la versión <!-- versao -->0.7.26<!-- /versao --> (<!-- data -->28/12/2026<!-- /data -->).
 
 La cuenta: suma el trabajo de cada agente de esta factory, que es el tiempo de los tramos con señal de uso; una espera de más de 10 min sin señal queda fuera. Los agentes que trabajaron a la vez cuentan cada uno, por eso el total supera las horas del reloj. Quien decide si un agente es de esta factory es la misma regla de la pestaña Factories (primero vale la de quien lo llamó; si no la hay, la del repositorio). No son horas de personas. Se actualiza solo con cada versión nueva (`npm run horas`).
 

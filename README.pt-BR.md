@@ -233,8 +233,22 @@ OBS_FACTORIES=~/factories.yaml npm run start
 
 - `id`: letras minúsculas, números e hífen. `nome` e `repos` são obrigatórios. `resumo` é opcional.
 - `repos` leva o **nome** do repositório (o da pasta), não o caminho. Um repositório só pode ser de uma factory.
-- Sem o arquivo, a tela avisa `Não encontrei o arquivo factories.yaml.` e tudo fica em "Sem factory".
+- Sem o arquivo, a tela avisa `Não encontrei o arquivo factories.yaml.`; as factories encontradas no disco aparecem mesmo assim, e o resto fica em "Sem factory".
 - Acima dos cartões, o fluxo da Factory mostra o que há em cada etapa agora; o clique na etapa abre a lista dela. Etapa sem fonte diz "sem dado".
+
+A aba Factories também encontra sozinha as factories do disco. Ela varre a sua pasta pessoal até 3 níveis. `OBS_FACTORY_ROOTS` lista as pastas a varrer no lugar, separadas por `:`; vazia desliga a varredura. Pastas ocultas, `node_modules` e links simbólicos ficam de fora. Um projeto com `factory/factory.yaml` ou `factory/runs.jsonl` aparece sozinho, e o `factory.yaml` pode dizer `id`, `nome` e `resumo`:
+
+```yaml
+id: loja-aurora
+nome: Loja Aurora
+resumo: Site e estoque da loja.
+```
+
+- Sem `factory.yaml`, ou sem `id` válido nele, o nome da pasta dá o `id` (minúsculas, sem acento, outros caracteres viram traço). A tela avisa quando o `factory.yaml` não tem `id` válido.
+- Worktree não conta: vale o repositório principal. Cópia com o mesmo commit raiz e sem `factory.yaml` entra na factory que já tem esse commit. Duas pastas com `factory.yaml` próprio e `id` diferente são duas factories.
+- Pasta sem git, ou sem commit, só conta com `factory.yaml`.
+- A lista central vence em `id` e `nome`.
+- Projeto achado só pela varredura aparece, mas sem execuções: o `factory/runs.jsonl` continua sendo lido só de `factory_repos`, dos repositórios do Orca e dos repositórios das sessões do Claude Code.
 
 ## Vagas da fila 🎟️
 
@@ -424,7 +438,7 @@ A factory segue este fluxo:
 
 _Baseado no material de Luan Moreno._
 
-**<!-- horas -->1.150,95<!-- /horas --> horas** de trabalho dos agentes, até a versão <!-- versao -->0.7.25<!-- /versao --> (<!-- data -->28/12/2026<!-- /data -->).
+**<!-- horas -->1.151,32<!-- /horas --> horas** de trabalho dos agentes, até a versão <!-- versao -->0.7.26<!-- /versao --> (<!-- data -->28/12/2026<!-- /data -->).
 
 A conta: soma o trabalho de cada agente desta factory, que é o tempo dos trechos com sinal de uso; uma espera de mais de 10 min sem sinal fica de fora. Agentes que rodaram juntos contam cada um, por isso o total passa das horas do relógio. Quem decide se o agente é desta factory é a mesma regra da aba Factories (a de quem chamou vale primeiro; sem ela, a do repositório). Não são horas de pessoas. Atualiza sozinho a cada versão nova (`npm run horas`).
 
