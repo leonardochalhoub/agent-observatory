@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.69 — Revisão dos Mestres
+
+- o menu Mais páginas cabe na janela e rola por dentro
+
 ## 0.7.68 — Revisão dos Mestres
 
 Versão atual. README nos três idiomas: advertências de uso e um resumo do livro 21 Lessons for the 21st Century, de Yuval Noah Harari, com citações e referência.
