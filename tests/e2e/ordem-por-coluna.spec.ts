@@ -257,6 +257,50 @@ for (const { largura, idioma } of cenariosR2) {
   });
 }
 
+// a 390 px o aviso de mudança de ordem não cobre Ver todas nem o primeiro cartão. Dados inventados (Loja Aurora).
+for (const idioma of ["pt", "es", "en"] as const) {
+  test(`OA-AVISO-390 ${idioma}: o aviso não cobre Ver todas nem o primeiro cartão, em cada coluna`, async ({ page, start }) => {
+    const app = await start({ env: { OBS_VAGAS: "8" } });
+    const quadro = quadroFalso();
+    const lista = quadro.colunas.map((c, i) => {
+      const codigo = ["criado", "andamento", "esperando", "falhou", "concluido"][i];
+      c.cartoes = Array.from({ length: 12 }, (_, j) => cartao(700 + i * 20 + j, `Loja Aurora ${j + 1}`, codigo, c.nome, j + 1));
+      c.total = c.cartoes.length;
+      return c.cartoes[0].numero;
+    });
+    const acoes = Object.fromEntries(quadro.colunas.map((c) => [c.id, "topo"]));
+    await cena(page, { quadro: () => ({ ...quadro, ordem: { lista, versao: 0 }, autoria: { acoes, antigos: [] } }) });
+    let versao = 0;
+    await page.route("**/api/quadro/ordem", (route) => route.fulfill({ json: { versao: ++versao } }));
+    await avisosFalsos(page);
+    await page.context().addCookies([{ name: "obs-idioma-escolhido", value: idioma, url: app.origin }]);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.clock.setFixedTime(new Date(AGORA));
+    await page.goto(app.url("/"));
+    await page.evaluate(() => document.fonts.ready);
+    const cruza = (a: { x: number; y: number; width: number; height: number }, b: { x: number; y: number; width: number; height: number }) =>
+      !(a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y);
+
+    for (const { id } of quadro.colunas) {
+      await page.getByTestId(`aba-${id}`).click();
+      const secao = page.getByTestId(`coluna-${id}`);
+      const cabeca = secao.locator(".quadro-coluna-cab");
+      const pessoa = cabeca.getByTestId("coluna-ordem").getByRole("button", { name: rotuloPessoa[idioma], exact: true });
+      const aviso = cabeca.locator(".quadro-selo-volta");
+      await expect(pessoa).toBeVisible();
+      await pessoa.click();
+      await expect(aviso).toBeVisible();
+      const caixaAviso = (await aviso.boundingBox())!;
+      const verTodas = (await cabeca.getByTestId("coluna-mais").boundingBox())!;
+      const primeiro = (await secao.getByTestId("quadro-item").first().boundingBox())!;
+      expect.soft(cruza(caixaAviso, verTodas), `${id}/${idioma}: aviso não cobre Ver todas`).toBe(false);
+      expect.soft(cruza(caixaAviso, primeiro), `${id}/${idioma}: aviso não cobre o primeiro cartão`).toBe(false);
+      await aviso.getByRole("button", { name: rotuloDesfazer[idioma], exact: true }).click();
+      await expect(pessoa).toBeVisible();
+    }
+  });
+}
+
 for (const cenario of cenariosOA1) {
   test(`OA-LUGAR ${cenario.idioma}/${cenario.tema}: aviso, ordem e cabeça em desktop e mobile`, async ({ page, start }) => {
     const app = await start();
