@@ -347,6 +347,10 @@ test("AQ-4 (A-8, R-10, R-11): arrastar dentro da faixa muda a ordem no Dashboard
   await abre(page, app, aviso, "/agile?visao=quadro", 1272, 800);
   await quadroPronto(page);
   const cel = celula(faixaDe(page, EP1), "planejada");
+  // o 505 precisa estar inteiro à vista e fora dos cabeçalhos presos: centra o 504 (o do meio) e o hover espera o cartão assentar e confere que ele recebe o ponteiro
+  await um(page, 504).evaluate((e) => e.scrollIntoView({ block: "center" }));
+  await um(page, 505).hover();
+  await expect(um(page, 505), "o 505 à vista antes do arrasto").toBeInViewport();
   // as três à vista são 503, 504 e 505 (lugares 1 a 3). 505 vai para cima do 503: solta a 4 px do alto dele
   const topo503 = (await um(page, 503).boundingBox())!;
   const x503 = (await centro(um(page, 503))).x;
@@ -382,6 +386,10 @@ test("AQ-5 (A-8, R-13): com a gravação falhando, o cartão volta ao lugar, o a
   await abre(page, app, aviso, "/agile?visao=quadro", 1272, 800);
   await quadroPronto(page);
   const cel = celula(faixaDe(page, EP1), "planejada");
+  // o 505 inteiro à vista e recebendo o ponteiro antes do arrasto (o mesmo critério de AQ-4): centra o 504 e o hover espera o cartão assentar
+  await um(page, 504).evaluate((e) => e.scrollIntoView({ block: "center" }));
+  await um(page, 505).hover();
+  await expect(um(page, 505), "o 505 à vista antes do arrasto").toBeInViewport();
   const topo503 = (await um(page, 503).boundingBox())!;
   await arrasta(page, um(page, 505), (await centro(um(page, 503))).x, topo503.y + 4);
   await page.mouse.up();
