@@ -4,17 +4,28 @@
 .quadro { margin-top: 0; min-width: 0; }
 .quadro[aria-busy="true"] .quadro-grade { opacity: 0.45; }
 
-/* a linha do título tem a pílula de 32 px (B-2): a linha não é mais baixa que ela */
 .quadro-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; min-height: 32px; }
+.quadro-inicial > .quadro-cab { column-gap: 8px; }
 .quadro-cab h2 { margin: 0; font-size: 14px; line-height: 19px; font-weight: 600; color: var(--color-ink); }
-.quadro-cab-direita { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
 
-/* as vagas da fila, logo abaixo do título; a lista quebra linha */
-.quadro-vagas { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; min-width: 0; font-size: 13px; line-height: 18px; color: var(--color-body); font-variant-numeric: tabular-nums; }
-.quadro-vagas p { margin: 0; font-weight: 600; color: var(--color-ink); }
-.quadro-vagas ul { display: flex; flex-wrap: wrap; gap: 2px 16px; min-width: 0; margin: 0; padding: 0; list-style: none; }
-.quadro-vagas li { min-width: 0; overflow-wrap: anywhere; }
-.quadro-vaga-atrasada { color: var(--erro); font-weight: 600; }
+.vigia-faixa { display: flex; flex: 1 1 auto; align-items: center; gap: 8px; min-width: 0; }
+.vigia-agente { min-width: 0; }
+.vigia-medidas { display: flex; flex: none; align-items: center; gap: 8px; height: 32px; margin: 0; margin-inline-start: auto; font-size: 13px; line-height: 19px; color: var(--color-body); }
+.vigia-medidas > div, .vigia-medidas dt { display: flex; align-items: center; gap: 4px; }
+.vigia-medidas dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.vigia-medidas dd > span { display: block; }
+.vigia-medidas svg { flex: none; width: 14px; height: 14px; }
+
+@media (max-width: 900px) {
+  .vigia-faixa { flex-basis: 100%; flex-direction: column; align-items: stretch; gap: 4px; }
+  .vigia-medidas {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); box-sizing: border-box; height: 44px;
+    margin-inline-start: 0; padding-inline: 8px; font-size: 12px; line-height: 14px;
+    background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: 8px;
+  }
+  .vigia-medidas > div { display: grid; justify-items: center; min-width: 0; text-align: center; }
+  .vigia-medidas dt, .vigia-medidas dd { overflow-wrap: anywhere; }
+}
 
 /* cinco colunas; as bordas caem em múltiplos de 4 px (com o zoom do Windows em 150%, o anel que gira mostra um degrau), e a sobra se reparte entre as colunas.
    Com erro vazia fica estreita, de 112 px, acima de 900 px */
@@ -47,17 +58,6 @@
   .quadro-abas svg { flex: none; color: var(--cor); }
   /* marcada: contorno de 2 px na cor da situação e fundo tingido; o texto segue na cor do texto */
   .quadro-abas button[aria-pressed="true"] { color: var(--color-ink); background: color-mix(in srgb, var(--cor) 16%, var(--color-subtle)); border-color: var(--cor); box-shadow: inset 0 0 0 1px var(--cor); }
-  /* o olho do Vigia (F297) divide a linha: o "ao vivo" passa a duas linhas de 14 px e deixa o lugar do custo, sem a linha crescer */
-  .quadro-cab:has(.vigia) { column-gap: 4px; }
-  /* com a pílula na linha, o olho e o custo descem para uma linha só deles, de largura inteira, depois do título e dos controles (B-1) */
-  .quadro-cab:has(.ao-pilula, .quadro-pausa, .desconectado) .vigia { order: 1; flex-basis: 100%; }
-}
-/* no celular, com o olho do Vigia e a pílula, o título "Quadro" sai só da vista (o leitor de tela ainda o lê): os dois cabem numa linha de 32 px */
-@media (max-width: 520px) {
-  .quadro-cab:has(.vigia):has(.ao-pilula) h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .quadro-cab:has(.vigia):has(.ao-pilula) .vigia { flex: 1 1 0; min-width: 144px; }
-  /* sem guardar lugar para "atualizando…", que em espanhol empurrava a pílula para a linha de baixo */
-  .quadro-cab:has(.vigia) .ao-texto::after { content: none; }
 }
 
 .quadro-coluna {
@@ -343,7 +343,6 @@
   .quadro:not(.qe) .quadro-grade::after { content: none; }
 
   /* o Vigia tem a sua linha, depois do título e dos controles */
-  .quadro:not(.qe) .quadro-cab .vigia { order: 1; flex: 0 0 100%; min-width: 0; height: 44px; margin-bottom: 4px; }
 
   /* cabeçalho em linhas: nome, número e setinha; resumo; filtro */
   .quadro:not(.qe) .quadro-coluna-cab { grid-template-columns: max-content max-content minmax(0, 1fr) auto; align-items: center; column-gap: 8px; }

@@ -89,6 +89,21 @@
   .vigia-olho { width: 44px; margin-inline: 0; }
 }
 
+.vigia-agente .vigia { gap: 4px; min-width: 0; font-size: 13px; line-height: 19px; }
+.vigia-nome { color: var(--color-ink); font-weight: 600; }
+.vigia-agente .vigia-olho { width: 32px; height: 32px; margin: 0; }
+.vigia-agente .vigia-olho svg { width: 14px; height: 14px; }
+.vigia-agente .vg-dados { gap: 8px; min-width: 0; min-height: 32px; padding: 0; font-size: inherit; line-height: inherit; }
+.vigia-agente .vg-modelo { white-space: normal; overflow-wrap: anywhere; }
+
+@media (max-width: 900px) {
+  .vigia-agente .vigia { font-size: 12px; line-height: 14px; }
+  .vigia-agente .vigia-olho { width: 44px; height: 44px; }
+  .vigia-agente .vg-dados { flex-direction: row; flex-wrap: wrap; align-content: center; justify-content: flex-start; gap: 0 8px; min-height: 44px; }
+  .vigia-agente .vg-modelo { display: inline; }
+  .vigia-agente .vg-ponto { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+}
+
 /* leitura resumida de /vigia; blocos separados e uma coluna em celular */
 .vg-pagina { min-width: 0; }
 .vg-pagina > :is(.vg-destaque, .vg-placar-bloco, .vg-leitura, .vg-historico) { min-width: 0; margin-block: 16px; }
