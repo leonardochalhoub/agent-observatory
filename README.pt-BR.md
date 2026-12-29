@@ -36,17 +36,19 @@ No notebook da empresa, ligue no Orca a sua licença oficial do Claude Code: o a
 
 ## O que é
 
-O **agent-observatory** é uma plataforma local para criar e administrar **factories de software** desde o momento zero.
+O **agent-observatory** é uma plataforma local de **Agentic Factory Engineering**. Não são software factories "normais" ou "antigas": é outro conceito.
 
-Ele põe em prática a **Factory Engineering**: em vez de pedir código a um agente por vez, você monta o sistema de agentes que constrói o produto. O pedido vira spec, a spec vira trabalho de SUPERVISORES e WORKERS especialistas, cada entrega traz a sua prova, e cada lição melhora a próxima.
+O **Factory Engineer** trabalha com diversas factories, para diferentes projetos, e ativa engenharia agêntica arquitetural para administrar uma **swarm de agentes** em tempo real, com custos estimados e/ou controlados nos centavos.
 
-É um caminho para a **AI-Native Engineering**: a engenharia em que os agentes fazem parte do processo desde o começo, e as pessoas decidem o que construir e aprovam o que tem risco.
+O fluxo de uma factory faz a ingestão das specs, transforma-as em tarefas de menor complexidade, executa-as, testa-as, encontra erros e busca soluções que viram lições para loops futuros, quase automaticamente.
 
-No mesmo lugar, você instala a Factory, acompanha cada tarefa ao vivo e vê quanto tempo levou, quanto custaria em dólar e o que se aprendeu. Funciona com **Claude Code** e **Codex**.
+Quando o humano controla o fluxo em todas as etapas, é como se todas as **lâmpadas** estivessem ligadas. Imagine agora esse fluxo com você se retirando dele, deixando decisões mais automáticas, como se fosse apagando as luzes, para só participar do mais essencial até uma entrega: o famoso **HITL** (human in the loop, a pessoa no circuito). A isso se chama uma **Dark Factory**.
+
+No mesmo lugar, você instala a Factory, acompanha cada tarefa ao vivo e vê quanto tempo levou, quanto custaria em dólar e o que se aprendeu. Funciona com **Claude Code** e **Codex**. É um caminho para a **AI-Native Engineering**: os agentes fazem parte do processo desde o começo, e as pessoas decidem o que construir e aprovam o que tem risco.
 
 ## Projeto e participação humana
 
-Este é um protótipo inicial, com a ideia de se tornar código aberto e ajudar a comunidade a avançar na engenharia de IA. Ele é especializado em banco de dados local. O suporte a bancos na nuvem é um próximo passo natural para sugestões, levando a latência em conta. A Factory não roda sozinha: uma pessoa ajusta a tarefa, a spec e o modelo ao longo do caminho e revisa o trabalho.
+Este é um protótipo inicial, com a ideia de se tornar código aberto e ajudar a comunidade a avançar na engenharia de IA. Ele é especializado em banco de dados local. O suporte a bancos na nuvem é um próximo passo natural para sugestões, levando a latência em conta. A Dark Factory é uma direção, não o estado atual: hoje a Factory não roda inteiramente sozinha, e uma pessoa ajusta a tarefa, a spec e o modelo ao longo do caminho e revisa o trabalho.
 
 O aprendizado por trás deste projeto aproveita lições dos professores Luan Moreno e Rafael Rodrigues, da [Engenharia de Dados Academy](https://meuscursos.engenhariadedadosacademy.com.br/). Este crédito não significa que eles revisaram ou aprovaram o projeto.
 
@@ -454,7 +456,7 @@ A factory segue este fluxo:
 
 _Baseado no material de Luan Moreno._
 
-**<!-- horas -->1.246,04<!-- /horas --> horas** de trabalho dos agentes, até a versão <!-- versao -->0.7.64<!-- /versao --> (<!-- data -->29/12/2026<!-- /data -->).
+**<!-- horas -->1.246,89<!-- /horas --> horas** de trabalho dos agentes, até a versão <!-- versao -->0.7.65<!-- /versao --> (<!-- data -->29/12/2026<!-- /data -->).
 
 A conta: soma o trabalho de cada agente desta factory, que é o tempo dos trechos com sinal de uso; uma espera de mais de 10 min sem sinal fica de fora. Agentes que rodaram juntos contam cada um, por isso o total passa das horas do relógio. Quem decide se o agente é desta factory é a mesma regra da aba Factories (a de quem chamou vale primeiro; sem ela, a do repositório). Não são horas de pessoas. Atualiza sozinho a cada versão nova (`npm run horas`).
 

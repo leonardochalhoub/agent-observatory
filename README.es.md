@@ -36,17 +36,19 @@ En la notebook de la empresa, conecta en Orca tu licencia oficial de Claude Code
 
 ## Qué es
 
-**agent-observatory** es una plataforma local para crear y administrar **factories de software** desde el momento cero.
+**agent-observatory** es una plataforma local de **Agentic Factory Engineering**. No son software factories "normales" o "antiguas": es otro concepto.
 
-Pone en práctica la **Factory Engineering**: en lugar de pedir código a un agente a la vez, montas el sistema de agentes que construye el producto. El pedido se convierte en spec, la spec se convierte en trabajo de SUPERVISORES y WORKERS especialistas, cada entrega trae su prueba y cada lección mejora la siguiente.
+El **Factory Engineer** trabaja con diversas factories, para distintos proyectos, y activa ingeniería agéntica arquitectural para administrar un **swarm de agentes** en tiempo real, con costos estimados y/o controlados al centavo.
 
-Es un camino hacia la **AI-Native Engineering**: la ingeniería en la que los agentes forman parte del proceso desde el principio, y las personas deciden qué construir y aprueban lo que tiene riesgo.
+El flujo de una factory ingiere las specs, las convierte en tareas de menor complejidad, las ejecuta, las prueba, encuentra errores y busca soluciones que se vuelven lecciones para loops futuros, casi automáticamente.
 
-En un mismo lugar, instalas la Factory, sigues cada tarea en vivo y ves cuánto tiempo llevó, cuánto costaría en dólares y qué se aprendió. Funciona con **Claude Code** y **Codex**.
+Cuando el humano controla el flujo en todas las etapas, es como si todas las **lámparas** estuvieran encendidas. Imagina ahora ese flujo contigo retirándote de él, dejando decisiones más automáticas, como si fueras apagando las luces, para participar solo en lo más esencial hasta una entrega: el famoso **HITL** (human in the loop, la persona en el circuito). A eso se le llama una **Dark Factory**.
+
+En un mismo lugar, instalas la Factory, sigues cada tarea en vivo y ves cuánto tiempo llevó, cuánto costaría en dólares y qué se aprendió. Funciona con **Claude Code** y **Codex**. Es un camino hacia la **AI-Native Engineering**: los agentes forman parte del proceso desde el principio, y las personas deciden qué construir y aprueban lo que tiene riesgo.
 
 ## Proyecto y participación humana
 
-Este es un prototipo inicial, con la idea de convertirse en código abierto y ayudar a la comunidad a avanzar en ingeniería de IA. Está especializado en una base de datos local. La compatibilidad con bases de datos en la nube es un próximo paso natural para sugerencias, teniendo en cuenta la latencia. Factory no funciona por sí sola: una persona ajusta la tarea, la especificación y el modelo durante el proceso, y revisa el trabajo.
+Este es un prototipo inicial, con la idea de convertirse en código abierto y ayudar a la comunidad a avanzar en ingeniería de IA. Está especializado en una base de datos local. La compatibilidad con bases de datos en la nube es un próximo paso natural para sugerencias, teniendo en cuenta la latencia. Una Dark Factory es una dirección, no el estado actual: hoy Factory no funciona enteramente por sí sola, y una persona ajusta la tarea, la especificación y el modelo durante el proceso, y revisa el trabajo.
 
 El aprendizaje detrás de este proyecto recoge lecciones de los profesores Luan Moreno y Rafael Rodrigues, de [Engenharia de Dados Academy](https://meuscursos.engenhariadedadosacademy.com.br/). Este reconocimiento no implica que hayan revisado ni aprobado el proyecto.
 
@@ -454,7 +456,7 @@ La factory sigue este flujo:
 
 _Basado en el material de Luan Moreno._
 
-**<!-- horas -->1.246,04<!-- /horas --> horas** de trabajo de los agentes, hasta la versión <!-- versao -->0.7.64<!-- /versao --> (<!-- data -->29/12/2026<!-- /data -->).
+**<!-- horas -->1.246,89<!-- /horas --> horas** de trabajo de los agentes, hasta la versión <!-- versao -->0.7.65<!-- /versao --> (<!-- data -->29/12/2026<!-- /data -->).
 
 La cuenta: suma el trabajo de cada agente de esta factory, que es el tiempo de los tramos con señal de uso; una espera de más de 10 min sin señal queda fuera. Los agentes que trabajaron a la vez cuentan cada uno, por eso el total supera las horas del reloj. Quien decide si un agente es de esta factory es la misma regla de la pestaña Factories (primero vale la de quien lo llamó; si no la hay, la del repositorio). No son horas de personas. Se actualiza solo con cada versión nueva (`npm run horas`).
 
