@@ -3,7 +3,7 @@
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --fluxo-humano:#e879d9; --fluxo-agente:#a493ff; --fluxo-gate:#4ade80; --fluxo-harness:#f0b429; --fluxo-sobre:#14060f; --fluxo-faixa:#141418; --fluxo-caixa:#1c1c22; --fluxo-linha:#8b8b96; } }
 :root[data-theme="dark"] { --fluxo-humano:#e879d9; --fluxo-agente:#a493ff; --fluxo-gate:#4ade80; --fluxo-harness:#f0b429; --fluxo-sobre:#14060f; --fluxo-faixa:#141418; --fluxo-caixa:#1c1c22; --fluxo-linha:#8b8b96; }
 
-/* o brilho do fluxo: as doze combinações da amostra aprovada pelo Designer (N de 0 a 11, -a e -b). No claro, as cores claras; no escuro, as escuras */
+/* o brilho do fluxo: as doze combinações da amostra aprovada (N de 0 a 11, -a e -b). No claro, as cores claras; no escuro, as escuras */
 :root {
   --brilho-0-a:#008999; --brilho-0-b:#394fe0; --brilho-1-a:#cb1467; --brilho-1-b:#c67000; --brilho-2-a:#779600; --brilho-2-b:#00814f;
   --brilho-3-a:#7136db; --brilho-3-b:#b719be; --brilho-4-a:#b78700; --brilho-4-b:#d82e28; --brilho-5-a:#008979; --brilho-5-b:#8245d2;

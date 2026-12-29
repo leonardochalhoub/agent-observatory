@@ -6,7 +6,7 @@ import { expect, test, type Page } from "@playwright/test";
 const GLOBALS = fileURLToPath(new URL("../../src/app/globals.css", import.meta.url));
 const FLUXO = fileURLToPath(new URL("../../src/components/fluxo.css", import.meta.url));
 
-// as doze combinações da amostra aprovada pelo Designer: [escuro a, escuro b, claro a, claro b]
+// as doze combinações da amostra aprovada: [escuro a, escuro b, claro a, claro b]
 const PARES: [string, string, string, string][] = [
   ["#46efff", "#6592ff", "#008999", "#394fe0"],
   ["#ff78b5", "#ffba52", "#cb1467", "#c67000"],

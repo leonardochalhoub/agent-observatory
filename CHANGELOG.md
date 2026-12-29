@@ -2,9 +2,13 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.59 — Revisão dos Mestres
+
+Versão atual. Comentários sem termos internos: os nomes internos saem do código e dos testes.
+
 ## 0.7.58 — Revisão dos Mestres
 
-Versão atual. documentação do fluxo ao vivo e do registro de passagens
+documentação do fluxo ao vivo e do registro de passagens
 
 ## 0.7.57 — Revisão dos Mestres
 

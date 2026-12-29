@@ -96,7 +96,7 @@ function paraLugar(t: Tarefa, andamento: boolean, passos: Agora[], prAbertos: Re
     atualizadaEm: t.atualizadaEm,
     prAberto: andamento && prAbertos.has(t.numero),
     passo: andamento ? passoDaTarefa(passos) : null,
-    // esta folha não tem fato de spec: sem passo nem PR, a tarefa em andamento cai em pedido → spec pela criação
+    // sem fato de spec: sem passo nem PR, a tarefa em andamento cai em pedido → spec pela criação
     spec: null,
   };
 }

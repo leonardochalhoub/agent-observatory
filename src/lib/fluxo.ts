@@ -42,7 +42,7 @@ export interface EntradaDoCartao {
   numero: number;
   sigla: string;
   titulo: string;
-  /** o lugar como o cartão mostra: uma etapa ou uma seta entre duas. Texto, não união: o formato da seta ainda não está fixado no servidor (folha g2); quando estiver, tipar como união */
+  /** o lugar como o cartão mostra: uma etapa ou uma seta entre duas. Texto, não união: o formato da seta ainda não está fixado no servidor; quando estiver, tipar como união */
   lugar: string;
   /** a hora em que a tarefa entrou nesse lugar, em ISO */
   desde: string | null;

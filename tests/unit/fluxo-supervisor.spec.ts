@@ -79,7 +79,7 @@ async function cena({ registro = true } = {}) {
   return { db, agora };
 }
 
-/** os cartões da resposta (folha dados-servidor); a base ainda não tem o campo */
+/** os cartões da resposta; a base ainda não tem o campo */
 const cartoes = (f: RespostaFluxo) => (f as unknown as { cartoes: { numero: number; supervisor: unknown }[] }).cartoes;
 /** os hrefs de todas as etapas: a tarefa que está em alguma etapa aparece aqui */
 const emEtapa = (f: RespostaFluxo) => Object.values(f.etapas).flatMap((e) => e.itens.map((i) => i.href));

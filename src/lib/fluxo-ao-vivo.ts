@@ -4,7 +4,7 @@
 /** Intervalo do pedido leve: a cada 5 s (D7). */
 export const LEVE_MS = 5_000;
 
-/** Intervalo entre uma passagem da fila e a seguinte: 1,4 s (D7). Não trocar sem a pessoa responsável. */
+/** Intervalo entre uma passagem da fila e a seguinte: 1,4 s (D7). Não trocar sem decisão da pessoa responsável pelo projeto. */
 export const PASSO_MS = 1_400;
 
 /**
