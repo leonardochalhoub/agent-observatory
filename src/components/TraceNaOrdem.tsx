@@ -417,7 +417,7 @@ function Trace({ id }: { id: string }) {
             <div className="tno-eixo" aria-hidden="true">
               <div className="tno-eixo-pista">
                 {[0, 0.25, 0.5, 0.75, 1].map((f) => (
-                  <span key={f} style={{ left: `${f * 100}%` }}>{escala === null ? (f === 0 ? tempoExato(0) : "–") : tempoExato(escala * f)}</span>
+                  <span key={f} style={{ left: `${f * 100}%` }}>{escala === null ? (f === 0 ? tempoExato(0) : "–") : (escala > 60_000 ? duration : tempoExato)(escala * f)}</span>
                 ))}
               </div>
               <span className="tno-eixo-duracao">{t("Duração")}</span>

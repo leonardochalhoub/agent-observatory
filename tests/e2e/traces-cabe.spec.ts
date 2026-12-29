@@ -98,6 +98,7 @@ test("TCB-4: a lista Ordem e o botão de sentido mandam na tabela, no pedido e n
   const pedidos: URLSearchParams[] = [];
   await cena(page, pedidos);
   await page.goto(app.url("/traces"));
+  await expect(linhas(page)).toHaveCount(30);
   const ultima = () => [pedidos.at(-1)?.get("sort"), pedidos.at(-1)?.get("dir")].join(":");
   const COSTUME = ["Mais recentes", "Mais demorados", "Mais tokens", "Mais caros", "Mais spans", "Mais ferramentas", "Mais erros", "Nome (A–Z)"];
   const inverter = page.getByRole("button", { name: "Inverter a ordem" });
@@ -149,8 +150,10 @@ test("TCB-6: Só com erro é uma caixa de 20 px com ✓, e o rótulo inteiro, de
     await page.setViewportSize({ width: w, height: h });
     await page.goto(app.url("/traces"));
     await expect(linhas(page)).toHaveCount(30); // o rótulo vem pronto do servidor: sem a lista, o clique chega antes de a página responder
+    if (w === 390) await page.getByRole("button", { name: "Filtros", exact: true }).click();
     const rotulo = page.locator("label", { hasText: "Só com erro" });
     const caixa = rotulo.getByRole("checkbox");
+    await rotulo.scrollIntoViewIfNeeded();
     const r = (await rotulo.boundingBox())!;
     expect(r.height, `${w}: alvo`).toBeGreaterThanOrEqual(44);
     const desenho = () => caixa.evaluate((e) => { const s = getComputedStyle(e, "::before"); return { w: s.width, h: s.height, marca: s.content.includes("✓"), fundo: s.backgroundColor }; });

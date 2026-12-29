@@ -2,9 +2,21 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.40 — Revisão dos Mestres
+
+Versão atual. A página de um trace lê os resumos e o responsável pelas sessões uma vez só, a do trace, a do pai e a dos filhos, em vez de uma vez por sessão, e fica mais leve.
+
+## 0.7.39 — Revisão dos Mestres
+
+No trace, o eixo do tempo mostra minutos e horas acima de um minuto. A 390 px ficam só começo, meio e fim, sem marcas sobrepostas, e os botões Entrada, Saída e Metadados têm alvo de 44 px; as linhas dos passos ganham o mesmo respiro em cima e embaixo.
+
+## 0.7.38 — Revisão dos Mestres
+
+A lista de traces vira tabela, com os filtros (papel, projeto, tarefa, modelo e só com erro) e as escolhas ativas em pílulas que se tiram com um clique. A especialidade aparece curta, e o nome completo abre num cartão. No computador, o seletor de período vai para a faixa do alto da página.
+
 ## 0.7.37 — Revisão dos Mestres
 
-Versão atual. A primeira abertura de uma tarefa depois de ligar o painel lê o pedido das execuções em sequência, sem saltar pelo índice.
+A primeira abertura de uma tarefa depois de ligar o painel lê o pedido das execuções em sequência, sem saltar pelo índice.
 
 ## 0.7.36 — Revisão dos Mestres
 

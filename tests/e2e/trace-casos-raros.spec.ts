@@ -51,7 +51,8 @@ test("TCR-1 (guarda): JUIZ só com contexto, trace em andamento e trace sem pass
 test("TCR-2 (guarda): falha do trace, dos passos e do /io mostra a frase e 'Tentar de novo', que recupera sem perder a lista", async ({ page, start }) => {
   const app = await start();
   let falhasDoIo = 1;
-  await cena(page, { io: (p) => (falhasDoIo-- > 0 ? "falha" : io(p)) });
+  // o passo que falhou (f3-2) já abre a Saída e pede o /io sozinho: a falha e o painel são os do primeiro passo
+  await cena(page, { io: (p) => (p === "m1" && falhasDoIo-- > 0 ? "falha" : io(p)) });
   for (const rota of [`**/api/traces/${TRACE_ID}`, `**/api/traces/${TRACE_ID}/passos`]) {
     let falhas = 1;
     await page.route(rota, (route) => (falhas-- > 0 ? route.fulfill({ status: 500, json: { erro: "falha interna" } }) : route.fallback()));
@@ -62,11 +63,12 @@ test("TCR-2 (guarda): falha do trace, dos passos e do /io mostra a frase e 'Tent
   await de_novo.click();
   await expect(page.getByText("Não foi possível ler os passos deste trace.")).toBeVisible();
   await de_novo.click();
-  await page.getByTestId("passo").first().getByRole("button", { name: "Entrada", exact: true }).click();
-  await expect(painel(page).getByRole("alert")).toContainText("Não foi possível ler a entrada e a saída deste passo.");
+  const primeiro = page.getByTestId("passo").first();
+  await primeiro.getByRole("button", { name: "Entrada", exact: true }).click();
+  await expect(primeiro.getByTestId("painel").getByRole("alert")).toContainText("Não foi possível ler a entrada e a saída deste passo.");
   await expect(page.getByTestId("passo").first()).toBeVisible();
-  await painel(page).getByRole("button", { name: "Tentar de novo" }).click();
-  await expect(painel(page)).toContainText("Entrada do passo m1");
+  await primeiro.getByTestId("painel").getByRole("button", { name: "Tentar de novo" }).click();
+  await expect(primeiro.getByTestId("painel")).toContainText("Entrada do passo m1");
 });
 
 test("TCR-3 (guarda): com 5.310 passos a primeira tela sai em até 1 s, com no máximo 400 linhas, e a busca acha o passo 5.000", async ({ page, start }) => {

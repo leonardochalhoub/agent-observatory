@@ -98,9 +98,20 @@
   margin-left: 4px;
 }
 .tno .tno-rotulo-passo .tno-parte-btn {
+  position: relative;
   height: 22px;
-  min-width: 0;
+  min-width: 44px;
   padding-inline: 4px;
+}
+/* o desenho fica baixo, o alvo do toque tem 44 px */
+.tno-rotulo-passo .tno-parte-btn::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  height: 44px;
+  transform: translateY(-50%);
 }
 .tno-icone {
   flex: none;
@@ -268,10 +279,12 @@
   .tno-eixo-duracao {
     display: none;
   }
-  .tno-passo, .tno-passo:first-child {
-    grid-template-rows: 51px 12px;
+  /* 4 px em cima e embaixo; a linha continua com 64 px */
+  .tno .tno-passo {
+    grid-template-rows: 46px 9px;
+    padding-block: 4px;
   }
-  .tno-passo:first-child { grid-template-rows: 52px 12px; }
+  .tno .tno-passo:first-child { grid-template-rows: 47px 9px; }
   .tno-rotulo-passo {
     grid-area: 1 / 1;
     flex-direction: column;
@@ -292,7 +305,7 @@
     margin-left: 0;
   }
   .tno .tno-rotulo-passo .tno-parte-btn {
-    height: 24px;
+    height: 20px;
     line-height: 10px;
     white-space: normal;
   }
@@ -312,6 +325,8 @@
 
 .tno-detalhes-quem { display: none; }
 @media (max-width: 599px) {
+  /* no celular ficam começo, meio e fim: cinco marcas com horas não cabem */
+  .tno-eixo-pista span:nth-child(even) { display: none; }
   .tno { gap: 4px; }
   .tno-cab .tno-meta { column-gap: 8px; }
   .tno-cab .tno-meta > :is([data-dado="especialista"], [data-dado="temperatura"], [data-dado="quem"]) { display: none; }
