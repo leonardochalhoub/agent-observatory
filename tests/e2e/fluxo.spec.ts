@@ -2,10 +2,10 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./app";
 
-const IDS = ["pedido", "spec", "aprova", "plano", "implementa", "verifica", "evidencia", "pr", "release", "retorno", "supervisor"];
+const IDS = ["pedido", "spec", "aprova", "plano", "implementa", "verifica", "evidencia", "pr", "release", "retorno"];
 const SEM_FONTE = ["spec", "aprova", "plano"];
 const item = (n: number, over: Record<string, unknown> = {}) => ({ texto: `Loja Aurora ${n}`, href: `/tarefas/${n}`, worker: null, especialista: null, desde: null, ...over });
-const etapas = (n: Record<string, unknown[]>, parciais: string[] = []) => Object.fromEntries(IDS.map((id) => [id, SEM_FONTE.includes(id) ? { n: null, parcial: false, itens: [] } : { n: (n[id] ?? []).length, parcial: parciais.includes(id), itens: n[id] ?? [] }]));
+const etapas = (n: Record<string, unknown[]>, parciais: string[] = []) => Object.fromEntries([...IDS, "supervisor"].map((id) => [id, SEM_FONTE.includes(id) ? { n: null, parcial: false, itens: [] } : { n: (n[id] ?? []).length, parcial: parciais.includes(id), itens: n[id] ?? [] }]));
 const corpo = (n: Record<string, unknown[]>, parciais: string[] = []) => ({ periodo: { chave: "semana", rotulo: "21/12/2026 a 27/12/2026" }, registro: parciais.length ? "parcial" : "lido", etapas: etapas(n, parciais) });
 const TODAS = corpo({ pedido: [item(1), item(2)], implementa: [item(7, { worker: "Nina", especialista: "especialista-telas", desde: "2026-12-24T14:00:00Z" })], evidencia: [item(7)] }, ["evidencia"]);
 const AURORA = corpo({ pedido: [item(1)] });

@@ -209,7 +209,7 @@
 .quadro-meta .passo-icone { margin-right: 4px; vertical-align: -2px; }
 
 /* em andamento: o anel gira no sentido horário, em 10 s; quem sai da pausa roda */
-.quadro-cartao[data-estado="andamento"] { border-color: transparent; box-shadow: 0 0 12px var(--run-g); }
+.quadro-cartao[data-estado="andamento"] { border-color: transparent; box-shadow: 0 0 var(--run-raio) var(--run-g); }
 .quadro-cartao[data-estado="andamento"]::before {
   content: ""; position: absolute; z-index: -1; left: 50%; top: 50%; width: 160vmax; height: 160vmax; translate: -50% -50%;
   background: conic-gradient(from 135deg, var(--run-a), var(--run-b) 25%, var(--run-c) 50%, var(--run-a) 75%, var(--run-a));

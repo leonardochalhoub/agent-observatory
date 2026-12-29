@@ -54,13 +54,19 @@
   "conferindo": ["revisando", "checking"],
   "tarefa em teste": ["tarea en prueba", "task in test"],
   "tarefas em teste": ["tareas en prueba", "tasks in test"],
-  "Com o SUPERVISOR": ["Con el SUPERVISOR", "With the SUPERVISOR"],
   "em andamento, sem passo gravado que diga a fase": ["en curso, sin paso guardado que diga la fase", "in progress, with no saved step that says the stage"],
   "entregando": ["entregando", "delivering"],
   "lição nova": ["lección nueva", "new lesson"],
   "lições novas": ["lecciones nuevas", "new lessons"],
+  "sem lição nova": ["sin lección nueva", "no new lesson"],
   "Nenhum item agora.": ["Ningún elemento ahora.", "No items right now."],
   "sem dado: o painel não tem fonte para esta etapa": ["sin datos: el panel no tiene fuente para esta etapa", "no data: the panel has no source for this stage"],
   "sem dado: a fonte desta etapa não foi lida": ["sin datos: la fuente de esta etapa no se leyó", "no data: the source of this stage was not read"],
-  "parcial: há registro que não se lê, pode faltar item": ["parcial: hay un registro ilegible, puede faltar algo", "partial: a record cannot be read, items may be missing"]
+  "parcial: há registro que não se lê, pode faltar item": ["parcial: hay un registro ilegible, puede faltar algo", "partial: a record cannot be read, items may be missing"],
+  "Tempo até agora": ["Tiempo hasta ahora", "Time so far"],
+  "Lugar": ["Lugar", "Place"],
+  "Abrir tarefa": ["Abrir tarea", "Open task"],
+  "Abrir spec": ["Abrir spec", "Open spec"],
+  "Abrir PR": ["Abrir PR", "Open PR"],
+  "sem PR": ["sin PR", "no PR"]
 }

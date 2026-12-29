@@ -235,6 +235,7 @@ OBS_FACTORIES=~/factories.yaml npm run start
 - `repos` lleva el **nombre** del repositorio (el de la carpeta), no la ruta. Un repositorio solo puede ser de una factory.
 - Sin el archivo, la pantalla avisa `Não encontrei o arquivo factories.yaml.`; las factories encontradas en el disco aparecen igual, y lo demás queda en «Sin factory».
 - Encima de las tarjetas, el flujo de la Factory muestra qué hay en cada etapa ahora; al hacer clic en una etapa se abre su lista. Una etapa sin fuente dice «sin datos».
+- El flujo se actualiza solo cada 5 s: cada tarea viva brilla en la etapa o en la flecha donde está, una lección recorre la flecha de vuelta, y al pasar el mouse (o tocar) una etapa o flecha con actividad se abre la tarjeta de las tareas que hay ahí. Las pasadas vienen de `~/.local/state/fabrica/passagens.jsonl`, que escribe la Factory; sin ese registro, el lugar de una tarea abierta antes se deduce, y la tarjeta lo dice.
 
 La pestaña Factories también encuentra sola las factories del disco. Recorre tu carpeta personal hasta 3 niveles. `OBS_FACTORY_ROOTS` lista las carpetas a recorrer en su lugar, separadas por `:`; vacía apaga el recorrido. Las carpetas ocultas, `node_modules` y los enlaces simbólicos quedan fuera. Un proyecto con `factory/factory.yaml` o `factory/runs.jsonl` aparece solo, y el `factory.yaml` puede indicar `id`, `nome` y `resumo`:
 
@@ -438,7 +439,7 @@ La factory sigue este flujo:
 
 _Basado en el material de Luan Moreno._
 
-**<!-- horas -->1.242,75<!-- /horas --> horas** de trabajo de los agentes, hasta la versión <!-- versao -->0.7.52<!-- /versao --> (<!-- data -->29/12/2026<!-- /data -->).
+**<!-- horas -->1.244,14<!-- /horas --> horas** de trabajo de los agentes, hasta la versión <!-- versao -->0.7.61<!-- /versao --> (<!-- data -->29/12/2026<!-- /data -->).
 
 La cuenta: suma el trabajo de cada agente de esta factory, que es el tiempo de los tramos con señal de uso; una espera de más de 10 min sin señal queda fuera. Los agentes que trabajaron a la vez cuentan cada uno, por eso el total supera las horas del reloj. Quien decide si un agente es de esta factory es la misma regla de la pestaña Factories (primero vale la de quien lo llamó; si no la hay, la del repositorio). No son horas de personas. Se actualiza solo con cada versión nueva (`npm run horas`).
 

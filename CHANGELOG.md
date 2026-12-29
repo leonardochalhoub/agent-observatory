@@ -2,9 +2,45 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.61 — Revisão dos Mestres
+
+Versão atual. Retira a mudança do aviso da ordem a 390 px: o quadro volta a ser como na main, menos o raio do brilho do cartão em andamento, que vem do token.
+
+## 0.7.60 — Revisão dos Mestres
+
+Corrige o texto sobre o aviso da ordem: ele fica como na main, pela regra da 0.7.27.
+
+## 0.7.59 — Revisão dos Mestres
+
+Comentários sem termos internos: os nomes internos saem do código e dos testes.
+
+## 0.7.58 — Revisão dos Mestres
+
+documentação do fluxo ao vivo e do registro de passagens
+
+## 0.7.57 — Revisão dos Mestres
+
+o brilho do quadro usa o token do cartão em andamento
+
+## 0.7.56 — Revisão dos Mestres
+
+o cartão da etapa e da seta lista as tarefas vivas ali
+
+## 0.7.55 — Revisão dos Mestres
+
+o fluxo ao vivo aplica as passagens novas em ordem, e a lição corre na seta de volta
+
+## 0.7.54 — Revisão dos Mestres
+
+o brilho do fluxo aparece nas etapas, nas setas e nos cores de cada tarefa viva
+
+## 0.7.53 — Revisão dos Mestres
+
+o fluxo acha o lugar de cada tarefa viva pelo registro de passagens
+
 ## 0.7.52 — Revisão dos Mestres
 
-Versão atual. Na Tokenomics, os meses pagos aparecem com no máximo duas casas e o rótulo passou a ser “meses pagos × custo mensal”, nos três idiomas; o total em dinheiro não muda.
+Na Tokenomics, os meses pagos aparecem com no máximo duas casas e o rótulo passou a ser “meses pagos × custo mensal”, nos três idiomas; o total em dinheiro não muda.
 
 ## 0.7.51 — Revisão dos Mestres
 
