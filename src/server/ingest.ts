@@ -660,7 +660,8 @@ export async function ingestAll(db: Db, config: Config, adapters?: SourceAdapter
   if (!adapters && config.orca_bin) {
     const inicio = performance.now();
     try {
-      const seen = JSON.parse(redactJson(await readOrca(config.orca_bin))) as OrcaState;
+      const jaLido = getMeta(db, "orca");
+      const seen = JSON.parse(redactJson(await readOrca(config.orca_bin, jaLido ? (JSON.parse(jaLido) as OrcaState).workers : undefined))) as OrcaState;
       if (seen.items) {
         const guardado = getMeta(db, "orca");
         seen.items = await comHistorico(config.orca_bin, seen.items, guardado ? (JSON.parse(guardado) as OrcaState).items : undefined);

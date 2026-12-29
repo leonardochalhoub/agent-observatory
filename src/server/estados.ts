@@ -117,12 +117,16 @@ function estadosDoOrca(db: Db): { porRef: Map<string, DespachoOrca>; porUltimo: 
   const porRef = new Map<string, DespachoOrca>();
   const porUltimo = new Map<string, DespachoOrca>();
   const estado = consulta<{ value: string }>(db, "SELECT value FROM meta WHERE key = 'orca'")[0]?.value;
-  for (const item of estado ? ((JSON.parse(estado) as OrcaState).items ?? []) : [])
+  const orca = estado ? (JSON.parse(estado) as OrcaState) : undefined;
+  for (const item of orca?.items ?? [])
     for (const d of item.dispatches) {
       const valor: DespachoOrca = { estado: d.state, fim: d.settledAt };
       porRef.set(d.ref, valor);
       if (d.latest) porUltimo.set(d.latest, valor);
     }
+  // sub-despacho (WORKER aberto por SUPERVISOR) não está em item nenhum: vale o fim do `worker-list`; o do item tem preferência
+  for (const [ref, fim] of Object.entries(orca?.workers ?? {}))
+    if (!porRef.has(ref) && !porUltimo.has(ref)) porRef.set(ref, { estado: fim, fim: null });
   return { porRef, porUltimo };
 }
 

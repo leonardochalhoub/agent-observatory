@@ -69,9 +69,18 @@ export interface OrcaState {
   goneChats?: string[];
   /** tarefas de todos os bots; ausente = estado antigo ou leitura dos itens que falhou (vale o anterior) */
   items?: OrcaItem[];
+  /**
+   * despacho → como o Orca o fechou (`worker-list`): o WORKER aberto por um SUPERVISOR não está nos links de nenhum item.
+   * Ausente = estado antigo ou leitura que falhou (vale o anterior).
+   */
+  workers?: Record<string, FimDoWorker>;
   /** id do bot → nome; quem o Orca deixou de mostrar continua com o nome antigo */
   bots?: Record<string, string>;
 }
+export type FimDoWorker = "completed" | "failed" | "stopped";
+/** Só estado fechado conta; `ready` e o que o painel não conhece ficam de fora. */
+const FIM_DO_WORKER: Record<string, FimDoWorker> = { succeeded: "completed", failed: "failed", stopped: "stopped" };
+
 /** Um acontecimento de uma tarefa, como o Orca o entrega: `quem` é o id do bot, ou o tipo do ator (owner, orca). */
 export interface EventoDoOrca {
   id: string;
@@ -99,7 +108,9 @@ export function mergeOrca(prev: OrcaState | null, now: OrcaState): OrcaState {
   const sorted = <T>(entries: [string, T][]) => entries.sort(([a], [b]) => a.localeCompare(b));
   const items = mergeItems(prev?.items, now.items);
   const bots = { ...prev?.bots, ...now.bots };
+  const workers = { ...prev?.workers, ...now.workers };
   return {
+    ...(Object.keys(workers).length ? { workers: Object.fromEntries(sorted(Object.entries(workers))) } : {}),
     chats: Object.fromEntries(sorted(Object.entries(chats))),
     worktrees: sorted([...current]).map(([, w]) => w),
     goneChats: Object.keys(chats).filter((id) => !(id in now.chats)).sort(),
@@ -364,7 +375,35 @@ async function itensDosBots(bin: string, bots: string[]): Promise<OrcaItem[] | u
   return itens;
 }
 
-export async function readOrca(bin: string): Promise<OrcaState> {
+/**
+ * Fim dos workers pelo `worker-list`, do mais novo ao mais antigo. Para na primeira página, depois da segunda, sem nada que o
+ * painel não saiba (sem nada guardado, lê todas). Teto aceito: um worker que fecha já atrás dessa página não é relido.
+ * Falha devolve `undefined`: vale o anterior.
+ */
+async function fimDosWorkers(bin: string, conhecidos: Record<string, FimDoWorker>): Promise<Record<string, FimDoWorker> | undefined> {
+  const fins: Record<string, FimDoWorker> = {};
+  const lidos = new Set<string>();
+  let cursor: string | undefined;
+  try {
+    for (let pagina = 1; ; pagina++) {
+      const reply = await run(bin, ["orchestration", "worker-list", "--json", "--limit", "100", ...(cursor ? ["--cursor", cursor] : [])]);
+      let novidade = false;
+      for (const w of list(reply.workers)) {
+        const [id, fim] = [text(w.dispatchId), FIM_DO_WORKER[text(w.state) ?? ""]];
+        if (!id || !fim) continue;
+        novidade ||= conhecidos[id] !== fim;
+        fins[id] = fim;
+      }
+      cursor = text(reply.nextCursor);
+      if (!cursor || lidos.has(cursor) || (pagina >= 2 && !novidade)) return fins;
+      lidos.add(cursor);
+    }
+  } catch {
+    return undefined;
+  }
+}
+
+export async function readOrca(bin: string, workersConhecidos: Record<string, FimDoWorker> = {}): Promise<OrcaState> {
   const chats: OrcaState["chats"] = {};
   const bots: string[] = [];
   const nomes: Record<string, string> = {};
@@ -386,5 +425,6 @@ export async function readOrca(bin: string): Promise<OrcaState> {
     if (bot) for (const a of list(w.agents)) if (text(a.orcaSessionId)) chats[a.orcaSessionId] ??= bot;
   }
   const items = await itensDosBots(bin, bots);
-  return { chats, worktrees, ...(items ? { items } : {}), ...(Object.keys(nomes).length ? { bots: nomes } : {}) };
+  const workers = await fimDosWorkers(bin, workersConhecidos);
+  return { chats, worktrees, ...(workers ? { workers } : {}), ...(items ? { items } : {}), ...(Object.keys(nomes).length ? { bots: nomes } : {}) };
 }
