@@ -148,3 +148,39 @@ describe("chamado sem supervisor", () => {
     expect(listRuns(c.db, { page: { id: c.id("n"), limit: 1 } }).runs[0]!.parte!.semSupervisor).toBe(false);
   });
 });
+
+describe("o WORKER não fica solto quando outra sessão lista o despacho dele", () => {
+  const SUP = "22222222-2222-3333-4444-555555555555";
+  /** O preâmbulo do SUPERVISOR diz o id da conversa dele: é o coordenador que o WORKER dele cita. */
+  const supervisor = (...linhas: Record<string, unknown>[]) => ({
+    pasta: "/r/s",
+    linhas: [userRow("s", at(50), pedido("ctx_b2", `Papel: SUPERVISOR Caio | ${PY}`, OUTRA).replace("--task-id", `Your Orca session ID is: orca_session_id:${SUP}\n--task-id`)), ...linhas],
+  });
+  const filho = worker("ctx_a1", `Papel: worker Davi | ${PY}`, SUP);
+  const lista = (id: string) => `dispatchId=${id} taskId=task_1 state=ready outcome=in_progress liveness=live agent=claude/claude-x`;
+
+  test("QC-14 o coordenador do pedido é quem abriu, mesmo com o anúncio repetido por outra sessão", async () => {
+    const recibo = "dispatchId=ctx_a1 taskId=task_1 runId=run_1 state=ready agent=claude";
+    const c = await cena({ w: filho, s: supervisor(...comando("s", 90, recibo)), m: chamador(...comando("m", 70, recibo, 40)) });
+    expect(c.ligacoes).toContain("s>w");
+  });
+  test("QC-15 linha de worker-list não é anúncio de criação: quem só listou não vira candidato", async () => {
+    const c = await cena({
+      w: worker("ctx_a1", "", OUTRA),
+      m: chamador(...comando("m", 90, "dispatchId=ctx_a1 taskId=task_1 runId=run_1 state=ready agent=claude")),
+      n: { pasta: "/r/n", linhas: [userRow("n", at(0), "vai"), ...comando("n", 70, lista("ctx_a1"), 40)] },
+    });
+    expect(c.ligacoes).toEqual(["m>w"]);
+  });
+  test("QC-15b recibo seguido da lista do mesmo despacho continua sendo um anúncio", async () => {
+    const saida = `dispatchId=ctx_a1 taskId=task_1 runId=run_1 state=ready agent=claude\nNext: espere.\n${lista("ctx_a1")}`;
+    expect((await cena({ w: worker("ctx_a1", "", OUTRA), m: chamador(...comando("m", 90, saida)) })).ligacoes).toEqual(["m>w"]);
+  });
+  test("QC-16 a linha Papel vale em maiúsculas e sem nome", async () => {
+    for (const [linha, papel] of [[`Papel: SUPERVISOR Davi | ${PY}`, "supervisor"], [`Papel: SUPERVISOR | ${PY}`, "supervisor"], [`Papel: WORKER | ${PY}`, "worker"]] as const) {
+      const c = await cena({ w: worker("ctx_a1", linha) });
+      const n = runTree(c.db, c.id("w")).nodes.find((x) => x.externalId === "w")!;
+      expect([n.papel, n.especialista], linha).toEqual([papel, PY]);
+    }
+  });
+});
