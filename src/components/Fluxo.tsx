@@ -1,10 +1,11 @@
 "use client";
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentProps, type CSSProperties } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { t, type Chave } from "@/lib/idioma";
 import type { Etapa, IdEtapa, RespostaFluxo } from "@/lib/fluxo";
 import { estadoNaEtapa, ETAPAS_DO_PERCURSO, horaDeSaoPaulo, ligacaoProvada, trajeto, trajetoDoBalao, type CaixaDoMapa, type EstadoNaEtapa, type PassoDaPergunta, type PercursoDoMapa } from "@/lib/percurso";
 import { useBusca, useLiveCalmo } from "./data";
 import { Estado } from "./Estado";
+import { usePausa } from "./giro";
 import { dataCurta, int } from "./format";
 import { pedidoDoPeriodo, usePeriodo } from "./FactoryNoTopo";
 import { Sigla, useSiglas, type Chaves } from "./Sigla";
@@ -133,8 +134,86 @@ const RODA: [Chave, Chave][] = [
 const horizontal = (x: number) => `${((x - 53) * 100) / 1239}%`;
 const largura = (de: number, ate: number) => `${((ate - de) * 100) / 1239}%`;
 
+/** Uma tarefa viva, no formato de `vivas` de /api/factories/fluxo (só o que o desenho usa). */
+interface VivaDoFluxo {
+  tarefa: number;
+  lugar: { tipo: "etapa"; etapa: string } | { tipo: "seta"; de: string; ate: string };
+}
+
+/** A cor (0 a 11) de cada tarefa viva, sorteada pelo número dela; não repete enquanto houver combinação livre. */
+function coresDasVivas(vivas: VivaDoFluxo[]) {
+  const usadas = new Set<number>();
+  return [...vivas]
+    .filter((v) => Number.isInteger(v?.tarefa) && v.lugar)
+    .sort((a, b) => a.tarefa - b.tarefa)
+    .map((v) => {
+      if (usadas.size === 12) usadas.clear(); // mais de 12 vivas: as combinações recomeçam
+      let slot = ((Math.imul(v.tarefa, 2654435761) >>> 0) >>> 8) % 12;
+      while (usadas.has(slot)) slot = (slot + 1) % 12;
+      usadas.add(slot);
+      return { lugar: v.lugar, slot };
+    });
+}
+type Acesa = ReturnType<typeof coresDasVivas>[number];
+
+/** As cores de um lugar, cada uma uma vez, na ordem do número da tarefa. */
+const unicas = (acesas: Acesa[]) => [...new Set(acesas.map((a) => a.slot))];
+
+/** O brilho e o papel de uma caixa com tarefa viva; a força sai do CSS pelo --ganho. */
+function Brilho({ acesas, cheia }: { acesas: Acesa[]; cheia?: boolean }) {
+  const cores = unicas(acesas);
+  const mistura = [...cores.flatMap((k) => [`var(--brilho-${k}-a)`, `var(--brilho-${k}-b)`]), `var(--brilho-${cores[0]}-a)`];
+  const estilo = { "--ganho": 1 + 0.15 * (Math.min(acesas.length, 8) - 1), "--anel": "2.5px", "--mix": `conic-gradient(${mistura.join(", ")})` } as CSSProperties;
+  return (
+    <>
+      <span className="fluxo-brilho" data-testid="fluxo-brilho" aria-hidden="true" style={estilo} />
+      {/* na ficha cheia o papel repete a cor dela: o texto claro não pode ficar sobre fundo claro */}
+      <span className="fluxo-papel" aria-hidden="true" style={cheia ? { background: "var(--c)" } : undefined} />
+    </>
+  );
+}
+
+/** As setas com tarefa viva: o trecho desenhado em LINHAS, na ida (mesmo par) ou na volta (par invertido). A volta das lições não acende aqui. */
+function SetasVivas({ base, vivas }: { base: string; vivas: Acesa[] }) {
+  return LINHAS.filter((l) => !l.tracejada && l.de !== "retorno").map(({ pontos, de, ate }) => {
+    const passa = (a?: string, b?: string) => ({ lugar }: Acesa) => lugar.tipo === "seta" && lugar.de === a && lugar.ate === b;
+    const acesas = vivas.filter((v) => passa(de, ate)(v) || passa(ate, de)(v));
+    if (acesas.length === 0) return null;
+    const cores = unicas(acesas);
+    // com tarefas nos dois sentidos no mesmo trecho, vale a ida
+    const sentido = acesas.some(passa(de, ate)) ? "ida" : "volta";
+    const p = pontos.split(" ").map((s) => s.split(",").map(Number) as [number, number]);
+    const id = `${base}-mistura-${de}-${ate}`;
+    return (
+      // a marca é da seta, não do trecho: cada tarefa viva conta uma vez
+      <g key={id} data-testid="fluxo-seta" data-de={de} data-ate={ate} data-sentido={sentido} data-cores={cores.join(",")}>
+        {cores.length > 1 && (
+          // nas unidades do desenho: a caixa de uma linha reta não tem área, e o degradê sumiria
+          <linearGradient id={id} gradientUnits="userSpaceOnUse" x1={horizontal(p[0]![0])} y1={p[0]![1]} x2={horizontal(p.at(-1)![0])} y2={p.at(-1)![1]}>
+            {cores.map((k, i) => (
+              <stop key={k} offset={i / (cores.length - 1)} style={{ stopColor: `var(--brilho-${k}-a)` }} />
+            ))}
+          </linearGradient>
+        )}
+        {p.slice(1).map(([x, y], i) => (
+          <line
+            key={i}
+            className="fluxo-seta-brilho"
+            data-sentido={sentido}
+            x1={horizontal(p[i]![0])}
+            y1={p[i]![1]}
+            x2={horizontal(x)}
+            y2={y}
+            style={{ stroke: cores.length > 1 ? `url("#${id}")` : `var(--brilho-${cores[0]}-a)` }}
+          />
+        ))}
+      </g>
+    );
+  });
+}
+
 /** Trechos retos em % (x) e px (y): a seta não se deforma quando a largura muda. Com `passos`, cada trecho diz se o percurso o prova (`data-provado`). */
-function Linhas({ base, linhas, passos, respondida }: { base: string; linhas: Trecho[]; passos?: PassoDaPergunta[]; respondida: boolean }) {
+function Linhas({ base, linhas, passos, respondida, vivas }: { base: string; linhas: Trecho[]; passos?: PassoDaPergunta[]; respondida: boolean; vivas: Acesa[] }) {
   return (
     <svg className="fluxo-linhas" width="100%" height="100%" aria-hidden="true" focusable="false">
       <defs>
@@ -162,6 +241,7 @@ function Linhas({ base, linhas, passos, respondida }: { base: string; linhas: Tr
           />
         ));
       })}
+      <SetasVivas base={base} vivas={vivas} />
     </svg>
   );
 }
@@ -245,28 +325,11 @@ function Lista({ id, nome, etapa, fechar, siglas, percurso }: { siglas: Chaves; 
   );
 }
 
-/** A faixa do SUPERVISOR: o botão que abre a lista e, ao lado, cada tarefa que está com ele, como link para a página dela. Os links ficam fora do botão. */
-export function FaixaSupervisor({ etapa, siglas, botao }: { etapa: Etapa; siglas: Chaves; botao: ComponentProps<"button"> }) {
-  return (
-    <div className="fluxo-supervisor">
-      <button {...botao} className="fluxo-supervisor-abre">
-        <strong>{t("Com o SUPERVISOR")}</strong>
-        <span className="fluxo-sub">{t("em andamento, sem passo gravado que diga a fase")}</span>
-        <Numero etapa={etapa} unidade={["tarefa", "tarefas"]} />
-      </button>
-      {etapa.itens.map((item, i) => {
-        if (!item.href) return null;
-        const numero = item.href.match(/^\/tarefas\/(\d+)/)?.[1];
-        const texto = numero ? (siglas[numero] ?? numero) : item.texto;
-        const rotulo = `${texto}: ${item.texto}`;
-        return (
-          <a key={i} className="fluxo-supervisor-tarefa" href={item.href} aria-label={rotulo} title={rotulo}>
-            {texto}
-          </a>
-        );
-      })}
-    </div>
-  );
+/** A pausa da pílula ao vivo, lida só no navegador: no servidor a seção nunca está pausada. */
+function LePausa({ aoMudar }: { aoMudar: (pausado: boolean) => void }) {
+  const [pausado] = usePausa();
+  useEffect(() => aoMudar(pausado), [pausado, aoMudar]);
+  return null;
 }
 
 /** O fluxo da Factory ao vivo: as raias, as etapas com o que há em cada uma e a lista da etapa escolhida. Com `percurso`, mostra por onde a pergunta passou. */
@@ -334,6 +397,11 @@ export function Fluxo({ factory, percurso }: { factory?: string; percurso?: Perc
   }, [aberta]);
 
   const etapas = data?.etapas;
+  const [pausado, setPausado] = useState(false);
+  const [montado, setMontado] = useState(false);
+  useEffect(() => setMontado(true), []);
+  // o percurso e o giro não mostram tarefa viva; resposta sem `vivas` não acende nada
+  const vivas = percurso ? [] : coresDasVivas((data as { vivas?: VivaDoFluxo[] } | undefined)?.vivas ?? []);
   // o balão anda só quando o MESMO registro muda de passo; na primeira pintura, ou com outro registro, ele só aparece
   const chave = percurso?.chave;
   const alvo = destino?.id;
@@ -428,21 +496,25 @@ export function Fluxo({ factory, percurso }: { factory?: string; percurso?: Perc
                 <small>{t(r.sub)}</small>
               </div>
             ))}
-            <Linhas base={base} linhas={linhas} passos={percurso && passos} respondida={respondida} />
+            <Linhas base={base} linhas={linhas} passos={percurso && passos} respondida={respondida} vivas={vivas} />
             {FICHAS.map((f, i) => {
               const estado = estadoDe(f.id);
               // o brilho é da ficha em que a pergunta está, e só enquanto anda
               const brilho = brilha && estado === "aqui";
+              const acesas = vivas.filter((v) => v.lugar.tipo === "etapa" && v.lugar.etapa === f.id);
               return (
                 <button
                   key={f.id}
                   {...botao(f.id)}
                   data-percurso={estado === "aqui" || estado === "passou" ? estado : undefined}
                   data-brilha={brilho ? "sim" : undefined}
+                  data-viva={acesas.length || undefined}
+                  data-cores={acesas.length ? unicas(acesas).join(",") : undefined}
                   className={f.cheia ? "fluxo-no fluxo-cheio" : "fluxo-no"}
                   style={{ ...cor(f.cor), left: horizontal(f.x0), width: largura(f.x0, f.x1), top: f.y, ...ordem(ORDEM * i) }}
                 >
                   {brilho && <span className="anel" data-gira aria-hidden="true"><span /></span>}
+                  {acesas.length > 0 && <Brilho acesas={acesas} cheia={f.cheia} />}
                   <strong>
                     <Icone nome={f.icone} />
                     {t(f.nome)}
@@ -511,7 +583,14 @@ export function Fluxo({ factory, percurso }: { factory?: string; percurso?: Perc
             </div>
             <button {...botao("retorno")} className="fluxo-volta" style={{ left: horizontal(674), top: 401, ...ordem(ORDEM * FICHAS.length) }}>
               {t("O que falhou e o que custou volta como ajuste de skill e de pipeline")}
-              {!soTeste && <Numero etapa={etapas.retorno} unidade={["lição nova", "lições novas"]} />}
+              {!soTeste &&
+                (!percurso && etapas.retorno.n === 0 ? (
+                  <span className="fluxo-num">
+                    <span data-testid="fluxo-numero">{t("sem lição nova")}</span>
+                  </span>
+                ) : (
+                  <Numero etapa={etapas.retorno} unidade={["lição nova", "lições novas"]} />
+                ))}
             </button>
             {/* as faíscas vêm antes do balão: o balão fica por cima delas; ficam invisíveis fora do trajeto */}
             {destino && [1, 2, 3].map((k) => <span key={k} className={`fluxo-faisca fluxo-faisca-${k}`} aria-hidden="true" style={{ left: horizontal(destino.x1), top: destino.y }} />)}
@@ -545,7 +624,7 @@ export function Fluxo({ factory, percurso }: { factory?: string; percurso?: Perc
   }
 
   return (
-    <section ref={secao} data-testid="fluxo" className={percurso ? `fluxo fluxo-percurso${soTeste ? " fluxo-so-teste" : ""}` : "fluxo"} aria-label={t("Fluxo da Factory")}>
+    <section ref={secao} data-testid="fluxo" data-pausado={pausado ? "sim" : undefined}className={percurso ? `fluxo fluxo-percurso${soTeste ? " fluxo-so-teste" : ""}` : "fluxo"} aria-label={t("Fluxo da Factory")}>
       <p data-testid="fluxo-olho" className="fluxo-olho">
         {t("A fábrica · o fluxo, em alto nível")}
       </p>
@@ -559,6 +638,7 @@ export function Fluxo({ factory, percurso }: { factory?: string; percurso?: Perc
           </button>
         )}
       </div>
+      {montado && <LePausa aoMudar={setPausado} />}
       {!recolhido && desenho}
       <div id={idLista} data-testid="fluxo-lista" className="fluxo-lista" hidden={!aberta || !etapas || recolhido}>
         {aberta && etapas && (

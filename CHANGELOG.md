@@ -2,9 +2,13 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.54 — Revisão dos Mestres
+
+Versão atual. o brilho do fluxo aparece nas etapas, nas setas e nos cores de cada tarefa viva
+
 ## 0.7.53 — Revisão dos Mestres
 
-Versão atual. o fluxo acha o lugar de cada tarefa viva pelo registro de passagens
+o fluxo acha o lugar de cada tarefa viva pelo registro de passagens
 
 ## 0.7.52 — Revisão dos Mestres
 

@@ -3,6 +3,27 @@
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --fluxo-humano:#e879d9; --fluxo-agente:#a493ff; --fluxo-gate:#4ade80; --fluxo-harness:#f0b429; --fluxo-sobre:#14060f; --fluxo-faixa:#141418; --fluxo-caixa:#1c1c22; --fluxo-linha:#8b8b96; } }
 :root[data-theme="dark"] { --fluxo-humano:#e879d9; --fluxo-agente:#a493ff; --fluxo-gate:#4ade80; --fluxo-harness:#f0b429; --fluxo-sobre:#14060f; --fluxo-faixa:#141418; --fluxo-caixa:#1c1c22; --fluxo-linha:#8b8b96; }
 
+/* o brilho do fluxo: as doze combinações da amostra aprovada pelo Designer (N de 0 a 11, -a e -b). No claro, as cores claras; no escuro, as escuras */
+:root {
+  --brilho-0-a:#008999; --brilho-0-b:#394fe0; --brilho-1-a:#cb1467; --brilho-1-b:#c67000; --brilho-2-a:#779600; --brilho-2-b:#00814f;
+  --brilho-3-a:#7136db; --brilho-3-b:#b719be; --brilho-4-a:#b78700; --brilho-4-b:#d82e28; --brilho-5-a:#008979; --brilho-5-b:#8245d2;
+  --brilho-6-a:#cf2849; --brilho-6-b:#3969c8; --brilho-7-a:#007bb4; --brilho-7-b:#969200; --brilho-8-a:#c54b00; --brilho-8-b:#c20f99;
+  --brilho-9-a:#129841; --brilho-9-b:#2155d1; --brilho-10-a:#9727cd; --brilho-10-b:#a48a00; --brilho-11-a:#e23a12; --brilho-11-b:#008f9f;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --brilho-0-a:#46efff; --brilho-0-b:#6592ff; --brilho-1-a:#ff78b5; --brilho-1-b:#ffba52; --brilho-2-a:#c1ff42; --brilho-2-b:#35ec99;
+    --brilho-3-a:#bf87ff; --brilho-3-b:#ff71f6; --brilho-4-a:#ffdd44; --brilho-4-b:#ff716a; --brilho-5-a:#61ffd9; --brilho-5-b:#b283ff;
+    --brilho-6-a:#ff8492; --brilho-6-b:#8caaff; --brilho-7-a:#83eaff; --brilho-7-b:#f5ff65; --brilho-8-a:#ff934e; --brilho-8-b:#ff69e0;
+    --brilho-9-a:#99ffab; --brilho-9-b:#6aafff; --brilho-10-a:#f0a6ff; --brilho-10-b:#fffa99; --brilho-11-a:#ff8060; --brilho-11-b:#56ffef;
+  }
+}
+:root[data-theme="dark"] {
+  --brilho-0-a:#46efff; --brilho-0-b:#6592ff; --brilho-1-a:#ff78b5; --brilho-1-b:#ffba52; --brilho-2-a:#c1ff42; --brilho-2-b:#35ec99;
+  --brilho-3-a:#bf87ff; --brilho-3-b:#ff71f6; --brilho-4-a:#ffdd44; --brilho-4-b:#ff716a; --brilho-5-a:#61ffd9; --brilho-5-b:#b283ff;
+  --brilho-6-a:#ff8492; --brilho-6-b:#8caaff; --brilho-7-a:#83eaff; --brilho-7-b:#f5ff65; --brilho-8-a:#ff934e; --brilho-8-b:#ff69e0;
+  --brilho-9-a:#99ffab; --brilho-9-b:#6aafff; --brilho-10-a:#f0a6ff; --brilho-10-b:#fffa99; --brilho-11-a:#ff8060; --brilho-11-b:#56ffef;
+}
 .fluxo{margin:12px 0;background:var(--color-subtle);border:1px solid var(--color-border);border-radius:8px;padding:10px 12px}
 .fluxo .fluxo-olho{margin:0;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--fluxo-humano)}
 .fluxo h2{margin:2px 0 8px;font-size:20px;min-width:0;overflow-wrap:anywhere}
@@ -78,6 +99,23 @@
 /* o brilho da pergunta em andamento: a ficha aqui tem a sombra do run e um anel que gira (o anel é o de globals.css) */
 .fluxo .fluxo-no[data-brilha="sim"]{box-shadow:0 0 14px var(--run-g)}
 @media (prefers-reduced-motion:reduce){.fluxo .anel[data-gira] > span{animation:none}}
+/* o brilho das tarefas vivas: gira 12 s no sentido horário; a força é 1,25 vez a do cartão em andamento (--run-raio, --run-alfa) vezes --ganho (1 sem tarefa a mais) */
+@keyframes fluxo-gira { to { transform: rotate(360deg); } }
+@keyframes fluxo-corre { to { stroke-dashoffset: -16px; } }
+.fluxo .fluxo-no { isolation: isolate; }
+.fluxo .fluxo-brilho { position: absolute; inset: -4px; border-radius: var(--run-raio); z-index: -1; pointer-events: none;
+  background: var(--mix); filter: blur(calc(var(--run-raio) * 1.25 * var(--ganho, 1))); opacity: min(.99, calc(var(--run-alfa) * 1.25 * var(--ganho, 1)));
+  animation: fluxo-gira 12s linear infinite; }
+/* o papel cobre o interior: o brilho aparece só na beirada, atrás da caixa */
+.fluxo .fluxo-papel { position: absolute; inset: var(--anel, 2px); border-radius: calc(8px - var(--anel, 2px)); background: var(--fluxo-caixa); z-index: 0; pointer-events: none; }
+/* o texto fica por cima do papel; o anel do percurso (.anel) segue absoluto, como estava */
+.fluxo .fluxo-no > :not(.fluxo-brilho):not(.fluxo-papel):not(.anel) { position: relative; z-index: 1; }
+/* a seta entre etapas corre no sentido do movimento: para a frente na ida, para trás na volta */
+.fluxo .fluxo-seta-brilho { fill: none; stroke-width: 4px; stroke-linecap: round; stroke-dasharray: 6 10; animation: fluxo-corre 1.8s linear infinite; }
+.fluxo .fluxo-seta-brilho[data-sentido="volta"] { animation-direction: reverse; }
+/* pausado, ou com o movimento reduzido no sistema: nada gira nem corre */
+.fluxo[data-pausado] .fluxo-brilho, .fluxo[data-pausado] .fluxo-seta-brilho { animation: none; }
+@media (prefers-reduced-motion: reduce) { .fluxo .fluxo-brilho, .fluxo .fluxo-seta-brilho { animation: none; } }
 /* a resposta: caixa da raia Humano, na cor de concluído, sem brilho */
 .fluxo .percurso-respondida{position:absolute;height:82px;display:flex;flex-direction:column;justify-content:center;padding:2px 5px;background:var(--fluxo-caixa);border:3px solid var(--ok);border-radius:8px;color:var(--ok-t);font-size:12px;line-height:1.1;text-align:left;overflow-wrap:anywhere}
 .fluxo .percurso-respondida strong{font-size:13.5px}
