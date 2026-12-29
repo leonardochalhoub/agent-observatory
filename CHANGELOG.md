@@ -2,9 +2,13 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.40 — Revisão dos Mestres
+
+Versão atual. A página de um trace lê os resumos e o responsável pelas sessões uma vez só, a do trace, a do pai e a dos filhos, em vez de uma vez por sessão, e fica mais leve.
+
 ## 0.7.39 — Revisão dos Mestres
 
-Versão atual. No trace, o eixo do tempo mostra minutos e horas acima de um minuto. A 390 px ficam só começo, meio e fim, sem marcas sobrepostas, e os botões Entrada, Saída e Metadados têm alvo de 44 px; as linhas dos passos ganham o mesmo respiro em cima e embaixo.
+No trace, o eixo do tempo mostra minutos e horas acima de um minuto. A 390 px ficam só começo, meio e fim, sem marcas sobrepostas, e os botões Entrada, Saída e Metadados têm alvo de 44 px; as linhas dos passos ganham o mesmo respiro em cima e embaixo.
 
 ## 0.7.38 — Revisão dos Mestres
 

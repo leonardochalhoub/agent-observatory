@@ -7,7 +7,7 @@ import { temperature } from "../lib/temperature";
 import type { Db } from "./db";
 import { factoryDasExecucoes, lerDeclaracao } from "./factories";
 import { repoOf } from "./label";
-import { callDetails, callsByRun, contaPorFactory, dadosDaFabrica, lastEffort, resumoDasExecucoes, runDetail, runSummaries, type Call, type Node, type RunSummary } from "./metrics";
+import { callDetails, callsByRun, contaPorFactory, dadosDaFabrica, lastEffort, resumoDasExecucoes, runSummaries, type Call, type Node, type RunSummary } from "./metrics";
 import { papeisDoGrafo, type Papel } from "./papeis";
 import { redact } from "./redact";
 import { chamadoresDe, donoDasSessoes, tarefasDoOrca, type DonoDaSessao } from "./tarefas";
@@ -343,15 +343,13 @@ function papelDaSessao(db: Db, id: number): Papel {
 }
 
 /** Uma sessão lida sozinha (sem a lista): mesma identidade, papel e contagens que `listTraces` daria a ela. */
-function sessaoUma(db: Db, id: number, fab: Fabrica): Sessao {
-  // o resumo vem de `runDetail` (o da execução); ele lê os eventos dela, e a tabela de julgamentos e de arestas spawn
-  const node = runDetail(db, id).run;
+function sessaoUma(db: Db, id: number, fab: Fabrica, node: RunSummary, donoDe: (id: number) => DonoDaSessao): Sessao {
   const chamadores = chamadoresDe(db, id);
   const tarefas = new Map<number, string | null>(
     [id, ...chamadores].map((x): [number, string | null] => [x, (db.raw.prepare("SELECT task_id FROM run WHERE id = ?").get(x) as { task_id: string | null } | undefined)?.task_id ?? null]),
   );
   const folha = folhaDaSessao(id, tarefas, new Map([[id, chamadores]]), fab);
-  const dono = donoDasSessoes(db)(id);
+  const dono = donoDe(id);
   return {
     node,
     papel: papelDaSessao(db, id),
@@ -370,15 +368,22 @@ function sessaoUma(db: Db, id: number, fab: Fabrica): Sessao {
   };
 }
 
+/**
+ * As sessões pedidas com uma leitura só dos resumos (sem os eventos de cada uma) e um só dono: a página de um trace monta a
+ * própria, a do pai e a de cada filho, e reler tudo por sessão custava o tempo vezes o número delas.
+ */
+function sessoes(db: Db, ids: number[], fab: Fabrica): Sessao[] {
+  const resumos = resumoDasExecucoes(db, ids);
+  const donoDe = donoDasSessoes(db);
+  return ids.map((id) => sessaoUma(db, id, fab, resumos.get(id)!, donoDe));
+}
+
 /** Vínculo de pai ou filho: id, nome e papel da sessão. */
-const vinculo = (db: Db, id: number, fab: Fabrica): Vinculo => {
-  const s = sessaoUma(db, id, fab);
-  return { id, name: nomeDe(s), papel: s.papel };
-};
+const vinculo = (s: Sessao): Vinculo => ({ id: s.node.id, name: nomeDe(s), papel: s.papel });
 
 /** Nome de um trace, o mesmo que a lista mostra. */
 export function nomeDoTrace(db: Db, id: number): string {
-  return vinculo(db, id, dadosDaFabrica(db)).name;
+  return vinculo(sessoes(db, [id], dadosDaFabrica(db))[0]!).name;
 }
 
 /** Maior contexto de uma chamada (entrada mais leitura e escrita de cache); sem entrada em nenhuma, null. Mesma regra de `maxContext` (metrics.ts). */
@@ -391,7 +396,6 @@ function contextoMaximo(chamadas: Call[]): number | null {
 export function traceDetail(db: Db, id: number): TraceDetalhe | undefined {
   if (!db.raw.prepare("SELECT 1 FROM run WHERE id = ? AND kind != 'fabrica_role'").get(id)) return undefined;
   const fab = dadosDaFabrica(db);
-  const sessao = sessaoUma(db, id, fab);
   const chamadas = callDetails(db, id);
   const soma = (campo: keyof Call["tokens"]) => somaOuNull(chamadas.map((c) => c.tokens[campo]));
   const pai = db.raw
@@ -400,16 +404,17 @@ export function traceDetail(db: Db, id: number): TraceDetalhe | undefined {
   const filhos = db.raw
     .prepare("SELECT DISTINCT e.to_id AS id FROM edge e JOIN run r ON r.id = e.to_id WHERE e.from_id = ? AND e.to_id != e.from_id AND e.kind IN ('spawn', 'participated') AND r.kind != 'fabrica_role' ORDER BY e.to_id")
     .all(id) as { id: number }[];
+  const [sessao, ...parentes] = sessoes(db, [id, ...(pai ? [pai.id] : []), ...filhos.map((f) => f.id)], fab);
   return {
     trace: {
-      ...linhaDe(sessao, chamadas),
+      ...linhaDe(sessao!, chamadas),
       tokensBy: { input: soma("input"), output: soma("output"), cacheWriteShort: soma("cacheWriteShort"), cacheWriteLong: soma("cacheWriteLong"), cacheRead: soma("cacheRead") },
       turnos: contaSql(db, "SELECT COUNT(*) AS n FROM event WHERE run_id = ? AND type = 'message' AND name = 'user'", id),
       chamadas: chamadas.length,
       contextoMax: contextoMaximo(chamadas),
     },
-    pai: pai ? vinculo(db, pai.id, fab) : null,
-    filhos: filhos.map((f) => vinculo(db, f.id, fab)),
+    pai: pai ? vinculo(parentes[0]!) : null,
+    filhos: parentes.slice(pai ? 1 : 0).map(vinculo),
   };
 }
 
