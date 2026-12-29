@@ -2,9 +2,13 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.52 — Revisão dos Mestres
+
+Versão atual. Na Tokenomics, os meses pagos aparecem com no máximo duas casas e o rótulo passou a ser “meses pagos × custo mensal”, nos três idiomas; o total em dinheiro não muda.
+
 ## 0.7.51 — Revisão dos Mestres
 
-Versão atual. A Tokenomics responde com muito menos processador: cada resposta faz a conta das factories e dos tempos de trabalho uma vez só, sem mudar número, e a página usa as datas da mesma leitura.
+A Tokenomics responde com muito menos processador: cada resposta faz a conta das factories e dos tempos de trabalho uma vez só, sem mudar número, e a página usa as datas da mesma leitura.
 
 ## 0.7.50 — Revisão dos Mestres
 

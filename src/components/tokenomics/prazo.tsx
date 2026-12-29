@@ -20,7 +20,7 @@ export function DatasEquipe({ de, dias }: { de: string; dias: number }) {
 }
 
 export function MesesPagos({ total, custo }: { total: number; custo: string }) {
-  const n = numeroAte(total, 8);
-  const rotulo = total === 1 ? "{n} mês pago × {custo} por mês" : "{n} meses pagos × {custo} por mês";
+  const n = numeroAte(total, 2);
+  const rotulo = total === 1 ? "{n} mês pago × custo mensal de {custo}" : "{n} meses pagos × custo mensal de {custo}";
   return <p className="leg">{tk(rotulo, { n, custo })}</p>;
 }

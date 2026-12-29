@@ -82,16 +82,19 @@ test("A2 B-1..B-6: B-2/B-3 datas de referência e meses pagos com equipes seleci
     expect(texto).toContain("22/10/2026");
     expect(texto).toContain(`${c.dias} dias úteis`);
     expect(texto).toContain(c.fim);
-    const mesesPagos = texto.match(/([\d.,]+) meses pagos × r\$ ([\d.,]+) por mês/);
+    const mesesPagos = texto.match(/([\d.,]+) meses pagos × custo mensal de r\$ ([\d.,]+)/);
     expect(mesesPagos).not.toBeNull();
     const [numerador, denominador] = c.fracao.split("/").map(Number);
     const numero = (s: string) => Number(s.replaceAll(".", "").replace(",", "."));
-    expect(numero(mesesPagos![1])).toBeCloseTo(numerador / denominador, 7);
+    // no máximo 2 casas na tela
+    expect(mesesPagos![1]).toMatch(/^\d+(,\d{1,2})?$/);
+    expect(numero(mesesPagos![1])).toBeCloseTo(numerador / denominador, 2);
     expect(texto).toContain("calendário de segunda a sexta");
     const total = numero(mesesPagos![1]) * numero(mesesPagos![2]);
     const exibido = texto.match(/r\$ ([\d.,]+) no período/);
     expect(exibido).not.toBeNull();
-    expect(total).toBeCloseTo(numero(exibido![1]), 0);
+    // o total em dinheiro sai dos meses inteiros: a diferença é só o arredondamento dos meses na tela
+    expect(Math.abs(total - numero(exibido![1]))).toBeLessThanOrEqual(numero(mesesPagos![2]) * 0.005 + 1);
     await expect(bloco.locator("[data-total=mes]")).toBeVisible();
     await expect(bloco.locator("[data-descontos]")).toBeVisible();
   }

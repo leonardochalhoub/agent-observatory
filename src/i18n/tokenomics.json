@@ -555,13 +555,13 @@
     "Inicio {inicio} · Fin {fim}",
     "Start {inicio} · End {fim}"
   ],
-  "{n} mês pago × {custo} por mês": [
-    "{n} mes pagado × {custo} por mes",
-    "{n} paid month × {custo} per month"
+  "{n} mês pago × custo mensal de {custo}": [
+    "{n} mes pagado × costo mensual de {custo}",
+    "{n} paid month × monthly cost of {custo}"
   ],
-  "{n} meses pagos × {custo} por mês": [
-    "{n} meses pagados × {custo} por mes",
-    "{n} paid months × {custo} per month"
+  "{n} meses pagos × custo mensal de {custo}": [
+    "{n} meses pagados × costo mensual de {custo}",
+    "{n} paid months × monthly cost of {custo}"
   ],
   "As tarefas até o dia seguem a estimativa de produtividade durante a rampa.": [
     "Las tareas hasta el día seleccionado siguen la estimación de productividad durante la adaptación.",
