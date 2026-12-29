@@ -2,6 +2,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { t, type Chave } from "@/lib/idioma";
 import type { Etapa, IdEtapa, RespostaFluxo } from "@/lib/fluxo";
+import { deveRecarregar, LEVE_MS, PASSO_MS, planejaFila, type RespostaLeve } from "@/lib/fluxo-ao-vivo";
 import { estadoNaEtapa, ETAPAS_DO_PERCURSO, horaDeSaoPaulo, ligacaoProvada, trajeto, trajetoDoBalao, type CaixaDoMapa, type EstadoNaEtapa, type PassoDaPergunta, type PercursoDoMapa } from "@/lib/percurso";
 import { useBusca, useLiveCalmo } from "./data";
 import { Estado } from "./Estado";
@@ -212,8 +213,20 @@ function SetasVivas({ base, vivas }: { base: string; vivas: Acesa[] }) {
   });
 }
 
+/** A lição em trânsito: o trecho de retorno aceso, do Release ao Pedido. Pausa e movimento reduzido saem do CSS. */
+function SetaDaLicao() {
+  const p = LINHAS.find((l) => l.de === "retorno")!.pontos.split(" ").map((s) => s.split(",").map(Number) as [number, number]);
+  return (
+    <g data-testid="fluxo-seta" data-de="retorno" data-ate="pedido" data-correndo="sim">
+      {p.slice(1).map(([x, y], i) => (
+        <line key={i} className="fluxo-seta-brilho" x1={horizontal(p[i]![0])} y1={p[i]![1]} x2={horizontal(x)} y2={y} style={{ stroke: "var(--fluxo-humano)" }} />
+      ))}
+    </g>
+  );
+}
+
 /** Trechos retos em % (x) e px (y): a seta não se deforma quando a largura muda. Com `passos`, cada trecho diz se o percurso o prova (`data-provado`). */
-function Linhas({ base, linhas, passos, respondida, vivas }: { base: string; linhas: Trecho[]; passos?: PassoDaPergunta[]; respondida: boolean; vivas: Acesa[] }) {
+function Linhas({ base, linhas, passos, respondida, vivas, licao }: { base: string; linhas: Trecho[]; passos?: PassoDaPergunta[]; respondida: boolean; vivas: Acesa[]; licao: boolean }) {
   return (
     <svg className="fluxo-linhas" width="100%" height="100%" aria-hidden="true" focusable="false">
       <defs>
@@ -242,6 +255,7 @@ function Linhas({ base, linhas, passos, respondida, vivas }: { base: string; lin
         ));
       })}
       <SetasVivas base={base} vivas={vivas} />
+      {licao && <SetaDaLicao />}
     </svg>
   );
 }
@@ -332,6 +346,80 @@ function LePausa({ aoMudar }: { aoMudar: (pausado: boolean) => void }) {
   return null;
 }
 
+type PassagemLeve = RespostaLeve["novas"][number] & { passagem?: string; evento?: string; etapa?: string; tarefa?: number | null; supervisor?: string | null; licao?: unknown };
+
+/** O id de uma lição, como vem na saída do Release; "nenhuma" é a resposta de que não houve. */
+const ehIdDeLicao = (x: unknown): x is string => typeof x === "string" && x !== "nenhuma" && /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(x);
+
+/**
+ * O ao vivo leve: pede a cada 5 s só o que o registro ganhou e aplica as passagens uma a uma, na ordem do arquivo.
+ * `recarrega` muda quando o servidor manda recomeçar. Erro ou resposta estranha mantém a tela e tenta no pedido seguinte.
+ */
+function usePassagens(ligado: boolean) {
+  const [fila, setFila] = useState<PassagemLeve[]>([]);
+  const [aplicadas, setAplicadas] = useState<{ n?: number; porEtapa: Record<string, number> }>({ porEtapa: {} });
+  const [recarrega, setRecarrega] = useState(0);
+  // a última saída de Release aplicada
+  const [release, setRelease] = useState<{ n: number; licao: unknown }>();
+  const depois = useRef<number | null>(null);
+  // a identidade, além do número: se o registro encolhe, o servidor renumera a mesma linha
+  const vistas = useRef(new Set<string>());
+  const aplicadaEm = useRef(0);
+
+  useEffect(() => {
+    if (!ligado) return;
+    let pedido: AbortController | undefined;
+    const pede = async () => {
+      pedido?.abort();
+      const meu = (pedido = new AbortController());
+      const tinha = depois.current;
+      try {
+        const r = await fetch(`/api/factories/fluxo/leve${tinha === null ? "" : `?depois=${tinha}`}`, { signal: meu.signal });
+        if (!r.ok) return;
+        const resposta = (await r.json()) as RespostaLeve;
+        if (meu.signal.aborted || !Number.isInteger(resposta?.n)) return;
+        depois.current = resposta.n;
+        if (deveRecarregar(resposta, tinha ?? 0)) {
+          vistas.current.clear();
+          setFila([]);
+          setRelease(undefined);
+          setRecarrega((c) => c + 1);
+          return;
+        }
+        const novas = planejaFila<PassagemLeve>(resposta.novas, tinha ?? 0).filter((p) => {
+          const chave = JSON.stringify([p.tarefa, p.supervisor, p.passagem, p.evento]);
+          if (vistas.current.has(chave)) return false;
+          vistas.current.add(chave);
+          return true;
+        });
+        if (novas.length) setFila((f) => [...f, ...novas]);
+      } catch {
+        // rede ou corpo que não é JSON: o pedido seguinte tenta de novo
+      }
+    };
+    pede();
+    const relogio = setInterval(pede, LEVE_MS);
+    return () => {
+      clearInterval(relogio);
+      pedido?.abort();
+    };
+  }, [ligado]);
+
+  useEffect(() => {
+    const proxima = fila[0];
+    if (!ligado || !proxima) return;
+    const espera = setTimeout(() => {
+      aplicadaEm.current = Date.now();
+      setAplicadas((a) => ({ n: proxima.n, porEtapa: proxima.etapa ? { ...a.porEtapa, [proxima.etapa]: proxima.n } : a.porEtapa }));
+      if (proxima.etapa === "release" && proxima.evento === "saida") setRelease({ n: proxima.n, licao: proxima.licao });
+      setFila((f) => f.slice(1));
+    }, Math.max(0, aplicadaEm.current + PASSO_MS - Date.now()));
+    return () => clearTimeout(espera);
+  }, [ligado, fila]);
+
+  return { ...aplicadas, recarrega, release };
+}
+
 /** O fluxo da Factory ao vivo: as raias, as etapas com o que há em cada uma e a lista da etapa escolhida. Com `percurso`, mostra por onde a pergunta passou. */
 export function Fluxo({ factory, percurso }: { factory?: string; percurso?: PercursoDoMapa }) {
   const passos = percurso?.passos ?? [];
@@ -354,7 +442,10 @@ export function Fluxo({ factory, percurso }: { factory?: string; percurso?: Perc
   };
   const { escolha } = usePeriodo();
   const aoVivo = useLiveCalmo(AO_VIVO_MS);
-  const { data, falhou, tentar } = useBusca<RespostaFluxo>(`/api/factories/fluxo?${pedidoDoPeriodo(escolha)}${factory ? `&factory=${encodeURIComponent(factory)}` : ""}`, aoVivo);
+  const [pausado, setPausado] = useState(false);
+  // o percurso e o giro não têm ao vivo
+  const passagens = usePassagens(!percurso && !pausado);
+  const { data, falhou, tentar } = useBusca<RespostaFluxo>(`/api/factories/fluxo?${pedidoDoPeriodo(escolha)}${factory ? `&factory=${encodeURIComponent(factory)}` : ""}`, aoVivo + passagens.recarrega);
   const [recolhido, setRecolhido] = useState(false);
   const siglas = useSiglas();
   const [aberta, setAberta] = useState<IdEtapa | null>(null);
@@ -397,7 +488,35 @@ export function Fluxo({ factory, percurso }: { factory?: string; percurso?: Perc
   }, [aberta]);
 
   const etapas = data?.etapas;
-  const [pausado, setPausado] = useState(false);
+  // a lição sai do Release, corre pela seta e o número sobe na chegada. O `piso` vale até a conta (do mesmo pedido) confirmar
+  const consulta = `${pedidoDoPeriodo(escolha)}&${factory ?? ""}&${passagens.recarrega}`;
+  const [piso, setPiso] = useState<{ consulta: string; n: number }>();
+  const [emTransito, setEmTransito] = useState(0);
+  const chegada = useRef<(licao: string) => void>(() => {});
+  chegada.current = (licao) => {
+    const conta = etapas?.retorno;
+    // sem número não há o que somar; a lição que a conta já lista não soma de novo
+    if (!conta || conta.n === null || conta.itens.some((item) => item.texto === licao)) return;
+    const n = conta.n;
+    setPiso((p) => ({ consulta, n: Math.max(n, p?.consulta === consulta ? p.n : 0) + 1 }));
+  };
+  const transitos = useRef(new Set<ReturnType<typeof setTimeout>>());
+  useEffect(() => {
+    const licao = passagens.release?.licao;
+    if (!ehIdDeLicao(licao)) return;
+    setEmTransito((q) => q + 1);
+    // sem limpeza aqui: a saída seguinte não pode cancelar a lição que ainda corre
+    const relogio = setTimeout(() => {
+      transitos.current.delete(relogio);
+      setEmTransito((q) => q - 1);
+      chegada.current(licao);
+    }, DURACAO_MS);
+    transitos.current.add(relogio);
+  }, [passagens.release]);
+  useEffect(() => () => transitos.current.forEach(clearTimeout), []);
+  const retorno = etapas && piso?.consulta === consulta && etapas.retorno.n !== null ? { ...etapas.retorno, n: Math.max(etapas.retorno.n, piso.n) } : etapas?.retorno;
+  // o que a última saída de Release disse, quando não foi uma lição
+  const semLicao = !passagens.release || ehIdDeLicao(passagens.release.licao) ? null : passagens.release.licao === "nenhuma" ? "sem lição nova" : "sem dado";
   const [montado, setMontado] = useState(false);
   useEffect(() => setMontado(true), []);
   // o percurso e o giro não mostram tarefa viva; resposta sem `vivas` não acende nada
@@ -496,7 +615,7 @@ export function Fluxo({ factory, percurso }: { factory?: string; percurso?: Perc
                 <small>{t(r.sub)}</small>
               </div>
             ))}
-            <Linhas base={base} linhas={linhas} passos={percurso && passos} respondida={respondida} vivas={vivas} />
+            <Linhas base={base} linhas={linhas} passos={percurso && passos} respondida={respondida} vivas={vivas} licao={emTransito > 0} />
             {FICHAS.map((f, i) => {
               const estado = estadoDe(f.id);
               // o brilho é da ficha em que a pergunta está, e só enquanto anda
@@ -509,6 +628,7 @@ export function Fluxo({ factory, percurso }: { factory?: string; percurso?: Perc
                   data-percurso={estado === "aqui" || estado === "passou" ? estado : undefined}
                   data-brilha={brilho ? "sim" : undefined}
                   data-viva={acesas.length || undefined}
+                  data-ultima={passagens.porEtapa[f.id]}
                   data-cores={acesas.length ? unicas(acesas).join(",") : undefined}
                   className={f.cheia ? "fluxo-no fluxo-cheio" : "fluxo-no"}
                   style={{ ...cor(f.cor), left: horizontal(f.x0), width: largura(f.x0, f.x1), top: f.y, ...ordem(ORDEM * i) }}
@@ -581,16 +701,18 @@ export function Fluxo({ factory, percurso }: { factory?: string; percurso?: Perc
                 </div>
               ))}
             </div>
-            <button {...botao("retorno")} className="fluxo-volta" style={{ left: horizontal(674), top: 401, ...ordem(ORDEM * FICHAS.length) }}>
+            <button {...botao("retorno")} data-ultima={passagens.porEtapa.retorno} className="fluxo-volta" style={{ left: horizontal(674), top: 401, ...ordem(ORDEM * FICHAS.length) }}>
               {t("O que falhou e o que custou volta como ajuste de skill e de pipeline")}
               {!soTeste &&
-                (!percurso && etapas.retorno.n === 0 ? (
+                (!percurso && retorno!.n === 0 ? (
                   <span className="fluxo-num">
                     <span data-testid="fluxo-numero">{t("sem lição nova")}</span>
                   </span>
                 ) : (
-                  <Numero etapa={etapas.retorno} unidade={["lição nova", "lições novas"]} />
+                  <Numero etapa={retorno!} unidade={["lição nova", "lições novas"]} />
                 ))}
+              {/* com zero, o "sem lição nova" já está escrito */}
+              {!percurso && semLicao && !(semLicao === "sem lição nova" && retorno!.n === 0) && ` · ${t(semLicao)}`}
             </button>
             {/* as faíscas vêm antes do balão: o balão fica por cima delas; ficam invisíveis fora do trajeto */}
             {destino && [1, 2, 3].map((k) => <span key={k} className={`fluxo-faisca fluxo-faisca-${k}`} aria-hidden="true" style={{ left: horizontal(destino.x1), top: destino.y }} />)}
@@ -624,7 +746,7 @@ export function Fluxo({ factory, percurso }: { factory?: string; percurso?: Perc
   }
 
   return (
-    <section ref={secao} data-testid="fluxo" data-pausado={pausado ? "sim" : undefined}className={percurso ? `fluxo fluxo-percurso${soTeste ? " fluxo-so-teste" : ""}` : "fluxo"} aria-label={t("Fluxo da Factory")}>
+    <section ref={secao} data-testid="fluxo" data-pausado={pausado ? "sim" : undefined} data-passagem={passagens.n} className={percurso ? `fluxo fluxo-percurso${soTeste ? " fluxo-so-teste" : ""}` : "fluxo"} aria-label={t("Fluxo da Factory")}>
       <p data-testid="fluxo-olho" className="fluxo-olho">
         {t("A fábrica · o fluxo, em alto nível")}
       </p>
