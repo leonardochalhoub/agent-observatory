@@ -424,7 +424,7 @@ La factory sigue este flujo:
 
 _Basado en el material de Luan Moreno._
 
-**<!-- horas -->1.138,23<!-- /horas --> horas** de trabajo de los agentes, hasta la versión <!-- versao -->0.7.21<!-- /versao --> (<!-- data -->28/12/2026<!-- /data -->).
+**<!-- horas -->1.146,37<!-- /horas --> horas** de trabajo de los agentes, hasta la versión <!-- versao -->0.7.22<!-- /versao --> (<!-- data -->28/12/2026<!-- /data -->).
 
 La cuenta: suma el trabajo de cada agente de esta factory, que es el tiempo de los tramos con señal de uso; una espera de más de 10 min sin señal queda fuera. Los agentes que trabajaron a la vez cuentan cada uno, por eso el total supera las horas del reloj. Quien decide si un agente es de esta factory es la misma regla de la pestaña Factories (primero vale la de quien lo llamó; si no la hay, la del repositorio). No son horas de personas. Se actualiza solo con cada versión nueva (`npm run horas`).
 
@@ -464,6 +464,7 @@ Trabajo abierto; parte está pausada por ahora.
 - Comparación entre un equipo y la operación con Factories
 - Alertas del Vigía mejores y tarjeta del JUEZ con lo que cambió en cada ronda
 - Clase de Factory School e historial de versiones de la Factory
+- Grafo de conocimiento (Second Brain), el último paso de Factory Engineering: no confundir con los gráficos y animaciones del panel
 
 ## Preguntas
 
