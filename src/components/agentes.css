@@ -5,6 +5,7 @@
 /* o resumo e a pílula na mesma linha; a linha quebra antes de cortar */
 .agentes-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; min-width: 0; }
 .agentes-resumo { margin: 0; font-size: 14px; color: var(--color-body); min-width: 0; overflow-wrap: anywhere; }
+.agentes-criterio { margin: 4px 0 0; }
 
 /* a faixa de período numa linha (44 px): botões e De/Até lado a lado; até 600 px quebra em no máximo duas */
 /* a faixa de período fica numa linha só de 601 px para cima (44 px); a 600 px para baixo quebra linha */
@@ -96,4 +97,88 @@
 .agentes-busca select { max-width: 36%; }
 .agentes-busca .sentido { white-space: nowrap; font-size: 13px; flex: 0 0 auto; }
 
+}
+
+/* Lista de sessões da amostra 389. */
+.agentes-sessoes .sessoes-tabela {
+  table-layout: fixed;
+}
+
+.sessao-col-0 { width: 26%; }
+.sessao-col-1 { width: 16%; }
+.sessao-col-2 { width: 24%; }
+.sessao-col-3 { width: 20%; }
+.sessao-col-4 { width: 14%; }
+
+.agentes-sessoes :is(th, td, dd) {
+  overflow-wrap: anywhere;
+}
+
+.agentes-sessoes strong {
+  display: block;
+}
+
+.sessao-tarefa {
+  display: block;
+  margin-top: 3px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.sessao-custo {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.sessao-detalhe {
+  max-width: min(480px, calc(100vw - 24px));
+  padding: 12px;
+  color: var(--color-body);
+  background: var(--color-subtle);
+  border: 1px solid var(--color-control-border);
+  border-radius: 8px;
+}
+
+.sessao-ficha {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+  margin-block: 10px 0;
+}
+
+.sessao-ficha dt, .sessao-rotulo {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.sessao-ficha dd {
+  margin: 0;
+}
+
+.agentes-sessoes .sessoes-cartoes {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .agentes-sessoes .sessoes-tabela {
+    display: none;
+  }
+
+  .agentes-sessoes .sessoes-cartoes {
+    display: grid;
+  }
+
+  .agentes-sessoes .cartao-agente {
+    padding: 12px;
+  }
+}
+
+@media (max-width: 390px) {
+  .agentes-sessoes .agentes-busca {
+    flex-wrap: wrap;
+  }
+
+  .agentes-sessoes .agentes-busca input {
+    min-width: 0;
+  }
 }

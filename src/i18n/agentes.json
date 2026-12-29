@@ -1,4 +1,10 @@
 {
+  "A contagem considera sessões com chamada no período.": ["El recuento incluye las sesiones con llamadas durante el período.", "The count includes sessions with calls during the period."],
+  "{n} registro da Factory sem sessão própria ficou fora da contagem.": ["Se excluyó {n} registro de Factory sin sesión propia.", "{n} Factory record without its own session was excluded."],
+  "{n} registros da Factory sem sessão própria ficaram fora da contagem.": ["Se excluyeron {n} registros de Factory sin sesión propia.", "{n} Factory records without their own sessions were excluded."],
+  "SUPERVISORA": ["SUPERVISORA", "SUPERVISOR"],
+  "JUÍZA": ["JUEZA", "JUDGE"],
+  "Dados ausentes": ["Datos ausentes", "Missing data"],
   "nunca chamado": ["nunca llamado", "never called"],
   "Modelos": ["Modelos", "Models"],
   "Temperaturas": ["Temperaturas", "Temperatures"],

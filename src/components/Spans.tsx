@@ -3,6 +3,7 @@ import { type Chave, t, traduz } from "@/lib/idioma";
 import type { Metric } from "@/server/metrics";
 import type { Span, SpanDetail } from "@/server/spans";
 import { type KeyboardEvent, type MouseEvent, useState } from "react";
+import { esforcoTexto } from "@/lib/esforco";
 import { temperature } from "@/lib/temperature";
 import { useJson } from "./data";
 import { contagem, duration, int, modeloCurto, usd } from "./format";
@@ -249,6 +250,7 @@ function Linha({
               <>
                 <p>{t("temperatura: {t}", { t: traduz(temp.text) })}</p>
                 {temp.source && <p className="muted">{t("fonte da temperatura: {fonte}", { fonte: traduz(temp.source) })}</p>}
+                <p>{t("Esforço")} {esforcoTexto(s.effort)}</p>
               </>
             )}
             {(s.kind === "agente" || s.kind === "ferramenta") && s.status === null && <p>{t("status não registrado")}</p>}
