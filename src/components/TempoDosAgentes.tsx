@@ -59,7 +59,7 @@ function BlocoDeTempo({ id, valor, nome, carregando, lista, detalhe }: { id: Id;
 }
 
 /** A faixa "Tempo dos agentes": agentes, conversas, sem vínculo, total e tempo aberto numa linha, com metadados e explicação. */
-export function TempoDosAgentes({ dados, listas = {}, periodo, factory, fontesHref }: { dados: DadosDaFaixa | null; listas?: ListasDaFaixa; periodo: string; factory: string; fontesHref: string }) {
+export function TempoDosAgentes({ dados, listas = {}, periodo, factory, fontesHref, horaDaLeitura }: { dados: DadosDaFaixa | null; listas?: ListasDaFaixa; periodo: string; factory: string; fontesHref: string; horaDaLeitura?: string | null }) {
   const carregando = dados === null;
   const daFactory = dados?.daFactory ?? false;
   // os pedaços da barra, proporcionais às horas: agentes, conversas e tempo aberto. Sem agentes ou sem aberto, não há barra;
@@ -119,10 +119,13 @@ export function TempoDosAgentes({ dados, listas = {}, periodo, factory, fontesHr
       {daFactory && detalheSemVinculo}
       <FonteDoIndicador
         nome={t("Tempo dos agentes")}
+        cartao="tempo"
+        valor={dados?.agentes.horas == null ? null : horasDePessoa(dados.agentes.horas)}
         periodo={periodo}
         factory={factory}
         significado={t("Horas de trabalho e de conversas por origem, com o tempo só aberto separado.")}
-        regra={t("As horas e os centavos são rateados por origem. O tempo só aberto fica fora do total.")}
+        fonteLocal={{ rule: "As horas e os centavos são rateados por origem. O tempo só aberto fica fora do total.", note: "Registros de trabalho de agentes e conversas" }}
+        horaDaLeitura={horaDaLeitura}
         href={listas.agentes}
         fontesHref={fontesHref}
         rotuloBotao={t("Explicar os três tempos")}

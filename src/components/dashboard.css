@@ -198,11 +198,86 @@
     justify-content: start;
     min-height: 44px;
   }
+  /* marcador a 7 px do valor (gap 4 px + 3 px), igual em todas as partes; o valor começa logo depois do marcador */
+  .tempo-bloco > .tempo-medida .tempo-marca { margin-right: 3px; }
   .tempo-bloco[data-testid="tempo-conversas"] > .tempo-medida a.abre,
   .tempo-sem-vinculo .tempo-medida a.abre {
-    display: inline-flex; align-items: center; justify-content: flex-end;
-    min-width: 44px; min-height: 44px;
+    display: inline-flex; align-items: center; position: relative;
+    min-height: 44px;
   }
+  /* o alvo de 44 px fica no overlay, sem empurrar o número: "Dessas conversas," fica a 6 px do valor */
   .tempo-bloco[data-testid="tempo-conversas"] > .tempo-medida a.abre::after,
-  .tempo-sem-vinculo .tempo-medida a.abre::after { content: none; }
+  .tempo-sem-vinculo .tempo-medida a.abre::after { inset: 0 -11px; }
+}
+
+/* O painel completo rola como uma unidade, inclusive os links. */
+.indicador-meta-acabamento {
+  width: min(425px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  scrollbar-gutter: stable both-edges;
+  overscroll-behavior: contain;
+  padding: 17px 19px;
+  gap: 6px;
+}
+.indicador-meta-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.indicador-meta-acabamento h3 { margin: 0; font-size: 18px; }
+.indicador-meta-topo button { cursor: pointer; }
+.indicador-meta-valor { font-size: 25px; line-height: 1.25; letter-spacing: -.8px; }
+.indicador-meta-acabamento > * { flex-shrink: 0; }
+.indicador-meta-acabamento dl { display: block; font-size: 13px; }
+.indicador-meta-acabamento dl > div {
+  display: grid;
+  grid-template-columns: minmax(78px, 24%) minmax(0, 1fr);
+  gap: 8px;
+  border-top: 1px solid var(--color-border);
+  padding-block: 10px;
+}
+.indicador-meta-acabamento p { margin: 0; font-size: 13px; }
+.indicador-meta-acoes { display: flex; flex-direction: column; gap: 12px; }
+.indicador-meta-acoes a { min-height: 40px; margin: 0; }
+.indicador-meta-acoes .indicador-meta-lista {
+  align-self: stretch;
+  justify-content: center;
+  padding-inline: 8px;
+  border-radius: 9px;
+  background: var(--color-ink);
+  color: var(--color-canvas);
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+.indicador-meta-acoes .indicador-meta-lista:hover {
+  color: var(--color-canvas);
+  text-decoration: underline;
+}
+
+@media (max-width: 560px) {
+  .indicadores > .indicador[data-testid="indicador-custo"],
+  .indicadores > .indicador[data-testid="indicador-tarefas"] { order: 0; }
+  .indicadores > .indicador[data-testid="indicador-execucoes"],
+  .indicadores > .indicador[data-testid="indicador-aceite"] { order: 2; }
+  .indicadores > .indicador-meta-acabamento {
+    position: static;
+    grid-column: 1 / -1;
+    order: 1;
+    min-width: 0;
+    width: auto;
+  }
+  .tempos > .indicador-meta-acabamento {
+    position: static;
+    width: auto;
+    margin-top: 8px;
+    max-height: calc(100dvh - 32px);
+  }
+  .indicadores > .indicador-meta-acabamento:is([data-indicador="execucoes"], [data-indicador="aceite"]) { order: 3; }
+  .indicador-meta-topo button, .indicador-meta-acoes a { min-width: 44px; min-height: 44px; }
+}
+@media (max-width: 375px) {
+  .indicadores > .indicador[data-testid="indicador-tarefas"] { order: 2; }
+  .indicadores > .indicador[data-testid="indicador-execucoes"] { order: 4; }
+  .indicadores > .indicador[data-testid="indicador-aceite"] { order: 6; }
+  .indicadores > .indicador-meta-acabamento[data-indicador="tarefas"] { order: 3; }
+  .indicadores > .indicador-meta-acabamento[data-indicador="execucoes"] { order: 5; }
+  .indicadores > .indicador-meta-acabamento[data-indicador="aceite"] { order: 7; }
 }

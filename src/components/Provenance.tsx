@@ -1,6 +1,7 @@
 "use client";
+import { createPortal } from "react-dom";
 import { Capped } from "./Capped";
-import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useBusca, useRevision } from "./data";
 import { dateTime } from "./format";
 import { useIdioma } from "./Idioma";
@@ -140,6 +141,10 @@ export function Num({ text, src, field, name }: { text: string; src: Source; fie
 type MetadadosDoIndicador = {
   nome: string;
   significado: string;
+  cartao?: string;
+  valor?: string | null;
+  fonteLocal?: { rule: string; note: string };
+  horaDaLeitura?: string | null;
   regra?: string;
   periodo: string;
   factory: string;
@@ -151,22 +156,69 @@ type MetadadosDoIndicador = {
   detalhes?: ReactNode;
 };
 
-export function FonteDoIndicador({ nome, significado, regra, periodo, factory, src, href, fontesHref, rotuloBotao, classeBotao, detalhes }: MetadadosDoIndicador) {
+export function FonteDoIndicador({ nome, significado, cartao, valor, fonteLocal, horaDaLeitura, regra, periodo, factory, src, href, fontesHref, rotuloBotao, classeBotao, detalhes }: MetadadosDoIndicador) {
   const [modo, setModo] = useState<"hover" | "focus" | "click" | null>(null);
   const botao = useRef<HTMLButtonElement>(null);
   const area = useRef<HTMLDivElement>(null);
+  const painel = useRef<HTMLDivElement>(null);
+  const fecharBotao = useRef<HTMLButtonElement>(null);
+  const [movel, setMovel] = useState(false);
   const id = useId();
   const query = new URLSearchParams(Object.entries(src ?? {}).flatMap(([k, v]) => v === undefined || v === "" ? [] : [[k, String(v)]])).toString();
   const aberta = modo !== null;
-  const pedido = useBusca<{ rule: string; note?: string; items: Item[] }>(aberta && query ? `/api/provenance?${query}` : null);
+  const pedido = useBusca<{ rule: string; note?: string; source?: string; items: Item[] }>(aberta && query ? `/api/provenance?${query}` : null);
   const prova = pedido.data?.items[0];
   const ausente = t("Não registrado pela fonte");
   const espera = aberta && query && !pedido.data && !pedido.falhou ? t("Carregando…") : ausente;
 
   useEffect(() => {
+    if (!cartao) return;
+    const consulta = matchMedia("(max-width: 560px)");
+    const atualiza = () => setMovel(consulta.matches);
+    atualiza();
+    consulta.addEventListener("change", atualiza);
+    return () => consulta.removeEventListener("change", atualiza);
+  }, [cartao]);
+
+  useLayoutEffect(() => {
+    const el = painel.current;
+    const ancora = area.current;
+    if (!cartao || !aberta || movel || !el || !ancora) return;
+    const reposiciona = () => {
+      el.style.removeProperty("inset");
+      const box = el.getBoundingClientRect();
+      const origem = ancora.getBoundingClientRect();
+      let x = Math.max(16, Math.min(box.left, document.documentElement.clientWidth - 16 - box.width));
+      const y = Math.max(16, Math.min(box.top, innerHeight - 16 - box.height));
+      // o painel alto, puxado para dentro da janela, não pode cair sobre o próprio botão: abrir no hover roubaria o clique
+      const alvo = botao.current!.getBoundingClientRect();
+      if (x < alvo.right && x + box.width > alvo.left && y < alvo.bottom && y + box.height > alvo.top) {
+        x = alvo.left - box.width >= 16 ? alvo.left - box.width : alvo.right;
+      }
+      el.style.setProperty("inset", `${y - origem.top}px auto auto ${x - origem.left}px`);
+    };
+    const observador = new ResizeObserver(reposiciona);
+    observador.observe(el);
+    reposiciona();
+    window.addEventListener("resize", reposiciona);
+    window.addEventListener("scroll", reposiciona, true);
+    return () => {
+      observador.disconnect();
+      window.removeEventListener("resize", reposiciona);
+      window.removeEventListener("scroll", reposiciona, true);
+      el.style.removeProperty("inset");
+    };
+  }, [aberta, cartao, movel]);
+
+  const fechar = () => {
+    botao.current?.focus({ preventScroll: true });
+    setModo(null);
+  };
+
+  useEffect(() => {
     const elemento = area.current?.parentElement;
     if (!elemento) return;
-    const entra = (e: PointerEvent) => { if (e.pointerType === "mouse") setModo((atual) => atual ?? "hover"); };
+    const entra = (e: PointerEvent) => { if (!movel && e.pointerType === "mouse") setModo((atual) => atual ?? "hover"); };
     const sai = () => setModo((atual) => atual === "hover" ? null : atual);
     elemento.addEventListener("pointerenter", entra);
     elemento.addEventListener("pointerleave", sai);
@@ -174,18 +226,17 @@ export function FonteDoIndicador({ nome, significado, regra, periodo, factory, s
       elemento.removeEventListener("pointerenter", entra);
       elemento.removeEventListener("pointerleave", sai);
     };
-  }, []);
+  }, [movel]);
 
   useEffect(() => {
     if (!aberta) return;
     const fora = (e: PointerEvent) => {
-      if (!area.current?.contains(e.target as Node)) setModo(null);
+      if (!area.current?.contains(e.target as Node) && !painel.current?.contains(e.target as Node)) setModo(null);
     };
     const esc = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       e.stopImmediatePropagation();
-      botao.current?.focus({ preventScroll: true });
-      setModo(null);
+      fechar();
     };
     window.addEventListener("pointerdown", fora);
     window.addEventListener("keydown", esc, true);
@@ -195,9 +246,46 @@ export function FonteDoIndicador({ nome, significado, regra, periodo, factory, s
     };
   }, [aberta]);
 
+  const regraDoCartao = pedido.data?.rule ?? fonteLocal?.rule;
+  const calculo = regraDoCartao ? datas(traduz(regraDoCartao)) : regra ?? espera;
+  const fonteDoCartao = pedido.data?.source ?? fonteLocal?.note;
+  const destinoMovel = cartao && movel ? area.current?.closest(cartao === "tempo" ? ".tempos" : ".indicadores") : null;
+  const acabamento = cartao && aberta && (
+    <div ref={painel} className="indicador-meta indicador-meta-acabamento" data-indicador={cartao} id={id} role="region" aria-label={nome}>
+      <div className="indicador-meta-topo">
+        <h3>{nome}</h3>
+        <button type="button" ref={fecharBotao} onClick={fechar} onKeyDown={(e) => {
+          if (movel && e.key === "Tab" && e.shiftKey) {
+            e.preventDefault();
+            botao.current?.focus();
+          }
+        }}>{t("Fechar")}</button>
+      </div>
+      <strong className="indicador-meta-valor">{valor && valor !== "–" ? valor : cartao === "tempo" && fonteLocal ? t("Sem dado") : ausente}</strong>
+      <dl>
+        <div><dt>{t("Período")}</dt><dd>{periodo}</dd></div>
+        <div><dt>{t("Factory")}</dt><dd>{factory}</dd></div>
+        <div><dt>{t("Fonte")}</dt><dd>{fonteDoCartao ? traduz(fonteDoCartao) : espera}</dd></div>
+        <div>
+          <dt>{t("Cálculo")}</dt>
+          <dd>
+            <p><b>{t("Significado")}</b> {significado.replace(/\.$/, "")} · <b>{t("Regra")}</b> {calculo}</p>
+          </dd>
+        </div>
+        <div><dt>{t("Hora da leitura")}</dt><dd>{horaDaLeitura ? dateTime(horaDaLeitura) : ausente}</dd></div>
+      </dl>
+      {pedido.data?.note && <p>{traduz(pedido.data.note)}</p>}
+      {detalhes}
+      <div className="indicador-meta-acoes">
+        {href && <a className="indicador-meta-lista" href={href}>{t("Abrir lista de {indicador}", { indicador: nome })}</a>}
+        <a className="indicador-meta-fontes" href={fontesHref}>{t("Fontes dos Dados")}</a>
+      </div>
+    </div>
+  );
+
   return (
     <div className="indicador-fonte" ref={area} onBlur={(e) => {
-      if (!e.currentTarget.contains(e.relatedTarget)) setModo((atual) => atual === "focus" ? null : atual);
+      if (!e.currentTarget.contains(e.relatedTarget) && !painel.current?.contains(e.relatedTarget)) setModo((atual) => atual === "focus" ? null : atual);
     }}>
       <button
         type="button"
@@ -206,6 +294,12 @@ export function FonteDoIndicador({ nome, significado, regra, periodo, factory, s
         aria-label={rotuloBotao ?? `${t("Fonte do número")} · ${nome}`}
         aria-expanded={aberta}
         aria-controls={aberta ? id : undefined}
+        onKeyDown={(e) => {
+          if (movel && aberta && e.key === "Tab" && !e.shiftKey) {
+            e.preventDefault();
+            fecharBotao.current?.focus();
+          }
+        }}
         onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) setModo("focus"); }}
         onClick={() => setModo((atual) => atual === "click" ? null : "click")}
       >
@@ -215,7 +309,8 @@ export function FonteDoIndicador({ nome, significado, regra, periodo, factory, s
           <circle cx="8" cy="5" r=".8" fill="currentColor" stroke="none" />
         </svg>
       </button>
-      {aberta && (
+      {destinoMovel ? createPortal(acabamento, destinoMovel) : acabamento}
+      {aberta && !cartao && (
         <div className="indicador-meta" id={id} role="region" aria-label={nome}>
           <div className="indicador-meta-corpo">
             <h3>{nome}</h3>
@@ -223,9 +318,9 @@ export function FonteDoIndicador({ nome, significado, regra, periodo, factory, s
               <dt>{t("Significado")}</dt><dd>{significado}</dd>
               <dt>{t("Período")}</dt><dd>{periodo}</dd>
               <dt>{t("Factory")}</dt><dd>{factory}</dd>
-              <dt>{t("Fonte")}</dt><dd>{prova ? <><code>{prova.sourcePath}:{prova.line}</code>{prova.originRemoved && ` ${t("(origem removida)")}`}</> : espera}</dd>
+              <dt>{t("Fonte")}</dt><dd>{prova ? <><code>{prova.sourcePath}:{prova.line}</code>{prova.originRemoved && ` ${t("(origem removida)")}`}</> : fonteDoCartao ? traduz(fonteDoCartao) : espera}</dd>
               <dt>{t("Regra")}</dt><dd>{pedido.data?.rule ? datas(traduz(pedido.data.rule)) : regra ?? espera}</dd>
-              <dt>{t("Hora da leitura")}</dt><dd>{prova?.readAt ? dateTime(prova.readAt) : espera}</dd>
+              <dt>{t("Hora da leitura")}</dt><dd>{horaDaLeitura ? dateTime(horaDaLeitura) : prova?.readAt ? dateTime(prova.readAt) : espera}</dd>
             </dl>
             {pedido.data?.note && <p>{traduz(pedido.data.note)}</p>}
             {detalhes}

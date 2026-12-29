@@ -2,9 +2,13 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.29 — Revisão dos Mestres
+
+Versão atual. Cada indicador da página inicial abre um cartão com o significado, o período, a factory, a fonte, o cálculo e a hora da leitura, também no celular. No Tempo dos agentes, valor vazio de origem conhecida diz "Sem dado".
+
 ## 0.7.28 — Revisão dos Mestres
 
-Versão atual. A especialidade do agente aparece na lista e no cartão da aba Agentes. Quando a identidade da sessão deixa lacuna, vale a especialidade gravada na execução, campo a campo, com a mesma regra para a lista e o cartão. As provas ficam em cache e são relidas só quando o registro muda.
+A especialidade do agente aparece na lista e no cartão da aba Agentes. Quando a identidade da sessão deixa lacuna, vale a especialidade gravada na execução, campo a campo, com a mesma regra para a lista e o cartão. As provas ficam em cache e são relidas só quando o registro muda.
 
 ## 0.7.27 — Revisão dos Mestres
 
