@@ -9,6 +9,7 @@ import { nomeDaFabrica, ordena, SEM_FABRICA, type Gasto, type Operacao } from ".
 import { bucketKey, formatDateTime, periodRange, type Bucket, type PeriodKey } from "../lib/period";
 import { orcaParadoDesde } from "../lib/fontes";
 import { comHora } from "../lib/titulo";
+import { fatosDaSessao, provasDasSessoes, type SessaoAgentes } from "./agentes";
 import { agoraDaSessao, lerPassos, type Agora } from "./agora";
 import { duracaoUnida, papeisDasArvores, resumoDaMedida, tempoDoGrupo, trechosDe, type Comparacao, type Medida, type SessaoDoPapel, type TempoDoGrupo, type Trecho } from "./contas-tarefas";
 import type { Db } from "./db";
@@ -16,7 +17,7 @@ import { estadosDe, folhasEmTeste } from "./estados";
 import { donasDe, factoryDaTarefa, SEM_FACTORY, SEM_NOME } from "./factories";
 import { injected, labelOf, repoOf } from "./label";
 import { loadPrices, priceCall, type PriceTable } from "./pricing";
-import { papeisDoGrafo } from "./papeis";
+import { papeisDaArvore, papeisDoGrafo, type RunDoGrafo } from "./papeis";
 import { redact } from "./redact";
 import { execucoesDaTarefa, tarefasDoOrca, type Tarefa } from "./tarefas";
 import { comecosDe, lerFatos, linhasDaCoorte, recorteDaCoorte } from "./tempo-coorte";
@@ -72,7 +73,7 @@ export interface Judgment {
 }
 /** O que só a lista mostra; os selos contam os mesmos nós de `runTree`. */
 export type ListedRun = RunSummary & { label: string; repo: string; workers: number; judges: number; over200k: number; nanoUsd: number | null; missing: number; runIds: number[]; solto?: string; parte?: { id: number; root: number; label: string; semSupervisor: boolean } };
-export type Node = RunSummary & { papel: Papel; /** o que a sessão é quando não há especialista (nunca "não declarado") */ semEspecialista: string; /** título curto do despacho Orca desta sessão, pelo `--dispatch-id` do pedido; null sem despacho */ titulo?: string | null; own: Metric; subtree: Metric; subtreeRuns: number[]; hasChildren: boolean; maxContext: number | null; effort: string | null; /** estado verdadeiro (F18a): o mesmo que a arquitetura da tarefa mostra para o supervisor */ estado: EstadoAgente };
+export type Node = RunSummary & { fatosAgente?: Omit<SessaoAgentes, "tarefas">; papel: Papel; /** o que a sessão é quando não há especialista (nunca "não declarado") */ semEspecialista: string; /** título curto do despacho Orca desta sessão, pelo `--dispatch-id` do pedido; null sem despacho */ titulo?: string | null; own: Metric; subtree: Metric; subtreeRuns: number[]; hasChildren: boolean; maxContext: number | null; effort: string | null; /** estado verdadeiro (F18a): o mesmo que a arquitetura da tarefa mostra para o supervisor */ estado: EstadoAgente };
 export interface Edge {
   from: number;
   to: number;
@@ -760,7 +761,7 @@ export function perguntasDasExecucoes(db: Db, ids: number[]): Trecho[] {
   });
 }
 
-export function runTree(db: Db, rootRunId: number, _filtroTempo?: FiltroComparacaoTempo): { root: number; nodes: Node[]; edges: Edge[]; groups: Group[]; total: Metric; totalRuns: number[]; judges: Metric; agora: Agora[] | null; tempo: TempoDoGrupo; tarefaComparacao: number | null } {
+export function runTree(db: Db, rootRunId: number, filtroTempo?: FiltroComparacaoTempo): { root: number; nodes: Node[]; edges: Edge[]; groups: Group[]; total: Metric; totalRuns: number[]; judges: Metric; agora: Agora[] | null; tempo: TempoDoGrupo; tarefaComparacao: number | null } {
   const outgoing = db.raw.prepare("SELECT from_id, to_id, kind, evidence, inferred, origin_removed FROM edge WHERE from_id = ? ORDER BY to_id, kind");
   const edges: Edge[] = [];
   const ids = new Set([rootRunId]);
@@ -804,6 +805,13 @@ export function runTree(db: Db, rootRunId: number, _filtroTempo?: FiltroComparac
   // o título do despacho sai do 1º pedido de cada execução (uma consulta para a árvore); nome e especialidade seguem como vieram
   const pedidos = primeirosPedidos(db, all);
   const fabrica = dadosDaFabrica(db);
+  const provas = provasDasSessoes(db);
+  const papeisGlobais = papeisDaArvore(db, all, runs as RunDoGrafo[], edges);
+  const janelaAgentes = filtroTempo && periodRange(filtroTempo.periodo, new Date(clock()), filtroTempo.intervalo);
+  const inicioAgentes = janelaAgentes && janelaAgentes.from.toISOString();
+  const fimAgentes = janelaAgentes && janelaAgentes.to.toISOString();
+  const factoryAgentes = filtroTempo?.factory;
+  const donasAgentes = factoryAgentes ? donasDe(db).dona : null;
   const base = runs.map((r) => {
     const own = byRun.get(r.id) ?? [];
     const subtreeRuns = reach(r.id);
@@ -816,7 +824,13 @@ export function runTree(db: Db, rootRunId: number, _filtroTempo?: FiltroComparac
       temPai: parents.has(r.id) || !!r.aberto_por,
       entregue: r.papel === "worker",
     });
-    return { ...resumo, papel, semEspecialista, titulo: tituloDoDespachado(pedidos.get(r.id) ?? null, fabrica), own: metric(own, spans), subtree: sum(subtreeRuns), subtreeRuns, hasChildren: children.has(r.id), maxContext: maxContext(own), effort: lastEffort(own) };
+    const chamadasAgente = inicioAgentes && fimAgentes
+      ? own.filter((c) => c.ts !== null && c.ts >= inicioAgentes && c.ts < fimAgentes)
+      : own;
+    const fatosAgente = !factoryAgentes || (donasAgentes?.get(r.id) ?? SEM_FACTORY) === factoryAgentes
+      ? fatosDaSessao(r, pedidos.get(r.id) ?? null, provas, papeisGlobais.get(r.id) ?? null, chamadasAgente)
+      : undefined;
+    return { ...resumo, fatosAgente, papel, semEspecialista, titulo: tituloDoDespachado(pedidos.get(r.id) ?? null, fabrica), own: metric(own, spans), subtree: sum(subtreeRuns), subtreeRuns, hasChildren: children.has(r.id), maxContext: maxContext(own), effort: lastEffort(own) };
   });
   // a pasta do registro é lida uma vez: os passos vivos dão o "Em teste" do executor e o passo da raiz (F62 B-10 e B-11)
   const { passos } = lerPassos();
@@ -1108,6 +1122,17 @@ function clippedRuns(db: Db, runs: Map<number, any>, range: { from: Date; to: Da
   return clipped;
 }
 
+/**
+ * Uma entrada por execução com chamada em [from, to).
+ * Os registros da Factory têm marcadores e duração de parede, sem intervalos de trabalho por execução.
+ */
+export function execucoesDoPeriodo(db: Db, range: { from: Date; to: Date }): Map<number, Call[]> {
+  const noPeriodo = calls(db, `ts >= ? AND ts < ? AND run_id NOT IN (
+    SELECT id FROM run WHERE source = 'fabrica' AND kind = 'fabrica_role'
+  )`, range.from.toISOString(), range.to.toISOString());
+  return group(noPeriodo, (c) => c.runId);
+}
+
 export interface ResumoDoPeriodo {
   metric: Metric;
   modelosSemPreco: string[];
@@ -1146,10 +1171,10 @@ export function contaPorFactory(declaradas: { id: string }[], donas: (string | n
  * mesma leitura. `dona` diz a factory de cada execução. `to` é exclusivo.
  */
 export function resumoPorFactory(db: Db, range: { from: Date; to: Date }, dona: Map<number, string>, declaradas: { id: string }[]): { total: ResumoDoPeriodo; porFactory: Record<string, ResumoDoPeriodo> } {
-  const list = calls(db, "ts >= ? AND ts < ?", range.from.toISOString(), range.to.toISOString());
+  const list = [...execucoesDoPeriodo(db, range).values()].flat();
   const runs = new Map(rows(db, "SELECT * FROM run").map((r) => [r.id as number, r]));
   const clipped = [...clippedRuns(db, runs, range, "1", [])];
-  const factoryDe = (id: number) => dona.get(id) ?? SEM_FABRICA;
+  const factoryDe = (id: number) => dona.get(id) ?? SEM_FACTORY;
   const chamadas = group(list, (c) => factoryDe(c.runId));
   const trechos = group(clipped, ([id]) => factoryDe(id));
   const porFactory = entradasDasFactories(declaradas);

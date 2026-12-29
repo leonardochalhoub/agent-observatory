@@ -1,6 +1,6 @@
 // A conta por agente (T308, parte 1): uma linha por especialidade e papel, com as mesmas chamadas e somas do FinOps.
 // Só lê: o banco e o catálogo do dono (OBS_AGENTES). Os números saem de `metric` e `calls`, que o FinOps também usa.
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { medidas, type Medida } from "../lib/medidas";
@@ -8,9 +8,10 @@ import { periodRange, type PeriodKey } from "../lib/period";
 import { duracaoUnida, trechosDe } from "./contas-tarefas";
 import type { Db } from "./db";
 import { SEM_FACTORY } from "./factories";
-import { calls, group, metric, type Call, type Metric } from "./metrics";
+import { execucoesDoPeriodo, group, metric, primeirosPedidos, type Call, type Metric } from "./metrics";
 import { papeisDoGrafo, type Papel } from "./papeis";
-import type { Nascimento } from "./derive";
+import { lerNascimentos, type Nascimento } from "./derive";
+import { loadConfig } from "./config";
 
 // Identidade da lista Agentes (T-20261222): nome, origem e especialidade de cada sessão, lidos só dos registros que já existem.
 /** De onde veio o nome: vínculo explícito da Factory (registro ou nascimento), linha Papel exata da primeira mensagem, ou pasta de bot. */
@@ -29,7 +30,7 @@ export interface Identidade {
 
 const CABECALHO_DA_TAREFA = "=== TASK ===";
 /** A forma inteira da linha inicial, com os papéis que o `derive.ts` conhece: `Papel: <papel> <nome> | <especialidade>`. */
-const LINHA_PAPEL = /^Papel: (supervisor|worker|sub-worker|juiz) (.+?) \| (.+)$/i;
+const LINHA_PAPEL = /^Papel: (supervisora?|worker|sub-worker|juiz|juíza) (.+?) \| (.+)$/i;
 const IDENTIFICADOR_ESPECIALIDADE = /^[\p{L}\p{N}:_.-]+$/u;
 const ESPECIALIDADES_GENERICAS = new Set(["especialista", "agentspec"]);
 const PREPOSICOES_INICIAIS = new Set(["a", "ante", "após", "até", "com", "contra", "de", "desde", "em", "entre", "para", "perante", "por", "sem", "sob", "sobre", "trás"]);
@@ -40,7 +41,7 @@ const PASTA_DE_BOT = /(?:^|\/)\.orca\/bots\/([^/]+)(?:\/|$)/;
  * Nome e especialidade da declaração, quando a forma inteira aparece na primeira linha da mensagem ou na primeira linha útil
  * depois do cabeçalho `=== TASK ===` (o preâmbulo do Orca vem antes). `null` quando nenhuma das duas tem a forma.
  */
-export function linhaPapel(mensagem: string | null): { nome: string; especialidade: string } | null {
+function declaracaoPapel(mensagem: string | null): { nome: string; especialidade: string; papel: string } | null {
   if (mensagem === null) return null;
   const linhas = mensagem.split("\n").map((l) => l.trim()).filter((l) => l !== "");
   const apos = linhas.indexOf(CABECALHO_DA_TAREFA);
@@ -48,10 +49,15 @@ export function linhaPapel(mensagem: string | null): { nome: string; especialida
     const m = linha?.match(LINHA_PAPEL);
     const nome = m?.[2]?.trim() ?? "";
     const especialidade = m ? extraiEspecialidade(m[3]!) : null;
-    if (m && nome !== "" && especialidade !== null) return { nome, especialidade };
-    if (m && nome !== "") return { nome, especialidade: m[3]!.trim() };
+    if (m && nome !== "" && especialidade !== null) return { nome, especialidade, papel: m[1]! };
+    if (m && nome !== "") return { nome, especialidade: m[3]!.trim(), papel: m[1]! };
   }
   return null;
+}
+
+export function linhaPapel(mensagem: string | null): { nome: string; especialidade: string } | null {
+  const linha = declaracaoPapel(mensagem);
+  return linha && { nome: linha.nome, especialidade: linha.especialidade };
 }
 
 /** Usa somente o primeiro termo declarado. Texto posterior nunca vira substituto do identificador. */
@@ -178,6 +184,183 @@ export function emOrdemDeUso<T extends { ts: string | null; id: number }>(chamad
   return [...new Set(ordem.map(valor).filter((v): v is string => v !== null && v !== ""))];
 }
 
+export interface SessaoAgentes {
+  sessaoId: string;
+  nome: string | null;
+  papel: Papel | "executor" | "supervisora" | "juíza" | null;
+  especialidade: string | null;
+  modelos: string[];
+  esforcos: string[];
+  nanoUsd: number | null;
+  tarefas: { numero: number; titulo: string }[];
+}
+
+type Registro = { id: number; ts: string | null; body: string | null };
+
+interface Provas {
+  vinculos: Map<string, NascimentoDaSessao>;
+  executores: Set<string>;
+}
+
+interface RevisaoDasProvas {
+  versao: number;
+  mudancas: number;
+  evento: number | null;
+}
+
+interface ProvasEmCache extends Provas {
+  revisao: RevisaoDasProvas;
+  agentes: Map<string, NascimentoDaSessao>;
+  porSessao: Map<string, Pick<Registro, "id" | "ts">>;
+  arquivo: string | undefined;
+  fontesFactory: string | null;
+  nascidos: Map<string, NascimentoDaSessao>;
+}
+
+const cacheProvas = new WeakMap<Db["raw"], ProvasEmCache>();
+
+function revisaoDasProvas(db: Db): RevisaoDasProvas {
+  const { data_version: versao } = db.raw.prepare("PRAGMA data_version").get() as { data_version: number };
+  return { versao, ...db.raw.prepare("SELECT total_changes() AS mudancas, (SELECT max(id) FROM event) AS evento").get() } as RevisaoDasProvas;
+}
+
+function guardaRegistros(cache: ProvasEmCache, registros: Registro[]) {
+  for (const { id, ts, body } of registros) {
+    const { agentes, executores } = leRegistros([body]);
+    for (const sessao of executores) cache.executores.add(sessao);
+    for (const [sessao, agente] of agentes) {
+      const anterior = cache.porSessao.get(sessao);
+      // A mesma ordem de SQLite em ORDER BY ts, id, inclusive para apêndices retrodatados.
+      const maisNovo = !anterior || (ts === anterior.ts
+        ? id > anterior.id
+        : ts !== null && (anterior.ts === null || ts > anterior.ts));
+      if (!maisNovo) continue;
+      cache.porSessao.set(sessao, { id, ts });
+      cache.agentes.set(sessao, agente);
+      if (!cache.nascidos.has(sessao)) cache.vinculos.set(sessao, agente);
+    }
+  }
+}
+
+function fontesDaFactory(db: Db): { marca: string; caminhos: Set<string> } {
+  // Os livros de worktrees também vêm de registroDaPasta, em factory/runs.jsonl.
+  const cursores = db.raw.prepare(`SELECT path, inode, size, mtime, offset, line, updated_at, removed, tail
+    FROM cursor WHERE path GLOB '*/factory/runs.jsonl' OR path = 'factory/runs.jsonl' ORDER BY path`
+  ).all() as { path: string }[];
+  return { marca: JSON.stringify(cursores), caminhos: new Set(cursores.map((c) => c.path)) };
+}
+
+function carregaRegistros(db: Db, cache: ProvasEmCache, fontes: ReturnType<typeof fontesDaFactory>) {
+  const registros = db.raw.prepare(`SELECT /* provas-registros-iniciais */ id, ts, body, src_path FROM event
+    WHERE type = 'registro' AND run_id IN (SELECT id FROM run WHERE source = 'fabrica') ORDER BY ts, id`
+  ).all() as (Registro & { src_path: string })[];
+  cache.fontesFactory = fontes.caminhos.size > 0 && registros.every((r) => fontes.caminhos.has(r.src_path)) ? fontes.marca : null;
+  cache.agentes = new Map();
+  cache.porSessao = new Map();
+  cache.executores = new Set();
+  cache.vinculos = new Map(cache.nascidos);
+  guardaRegistros(cache, registros);
+}
+
+function carregaProvas(db: Db, revisao: RevisaoDasProvas): ProvasEmCache {
+  const cache: ProvasEmCache = {
+    revisao, agentes: new Map(), porSessao: new Map(), executores: new Set(), vinculos: new Map(),
+    nascidos: new Map(), arquivo: undefined, fontesFactory: null,
+  };
+  carregaRegistros(db, cache, fontesDaFactory(db));
+  return cache;
+}
+
+function atualizaProvas(db: Db, cache: ProvasEmCache, revisao: RevisaoDasProvas): void {
+  const anterior = cache.revisao;
+  const escritas = revisao.mudancas - anterior.mudancas;
+  const externo = revisao.versao !== anterior.versao;
+  const eventoRegrediu = anterior.evento !== null && (revisao.evento === null || revisao.evento < anterior.evento);
+  if (!externo && escritas === 0 && revisao.evento === anterior.evento) return;
+  const fontes = fontesDaFactory(db);
+  if (externo || eventoRegrediu || cache.fontesFactory !== null || fontes.caminhos.size > 0) {
+    // O writer atualiza o cursor e as provas na mesma transação. Sem cobertura, por exemplo em banco antigo,
+    // um commit externo não pode ser distinguido de uma releitura.
+    if (cache.fontesFactory === null || fontes.marca !== cache.fontesFactory) carregaRegistros(db, cache, fontes);
+    cache.revisao = revisao;
+    return;
+  }
+  // O ingest usa INSERT OR IGNORE. Se nem toda escrita virou uma linha nova, pode ter havido releitura.
+  const eventos = revisao.evento === anterior.evento ? [] : db.raw.prepare(`
+    SELECT /* provas-eventos-novos */ e.id, e.ts,
+      CASE WHEN e.type = 'registro' AND r.source = 'fabrica' THEN e.body END AS body
+    FROM event AS e LEFT JOIN run AS r ON r.id = e.run_id WHERE e.id > ?`
+  ).all(anterior.evento ?? -Infinity) as Registro[];
+  if (escritas !== eventos.length) {
+    carregaRegistros(db, cache, fontes);
+  } else {
+    guardaRegistros(cache, eventos);
+  }
+  cache.revisao = revisao;
+}
+
+function revisaoDosNascimentos(caminho: string | null): string {
+  const info = caminho && statSync(caminho, { throwIfNoEntry: false });
+  return JSON.stringify(info ? [caminho, info.ino, info.mtimeMs, info.ctimeMs, info.size] : [caminho]);
+}
+
+/** Registros da Factory podem provar a sessão mesmo quando o marcador pertence a outra árvore. */
+export function provasDasSessoes(db: Db): Provas {
+  const revisao = revisaoDasProvas(db);
+  // Uma transação pode voltar atrás sem reduzir total_changes().
+  const emTransacao = db.raw.isTransaction;
+  let cache = emTransacao ? undefined : cacheProvas.get(db.raw);
+  if (cache) {
+    atualizaProvas(db, cache, revisao);
+  } else {
+    cache = carregaProvas(db, revisao);
+    if (!emTransacao) cacheProvas.set(db.raw, cache);
+  }
+  const caminho = loadConfig().nascimentos;
+  const arquivo = revisaoDosNascimentos(caminho);
+  if (cache.arquivo !== arquivo) {
+    cache.nascidos = indiceDeNascimentos(lerNascimentos(caminho));
+    cache.vinculos = new Map(cache.agentes);
+    for (const [sessao, nascimento] of cache.nascidos) cache.vinculos.set(sessao, nascimento);
+    cache.arquivo = arquivo;
+  }
+  return { vinculos: cache.vinculos, executores: cache.executores };
+}
+
+type SessaoComPapel = { external_id: string; kind: string; role: string | null; papel: string | null };
+
+function papelDaSessao(run: SessaoComPapel, executores: Set<string>, papelDoGrafo: Papel | null): Papel | null {
+  const executorDoLaco = run.kind === "fabrica_role" && run.role === "executor";
+  if (executorDoLaco || executores.has(run.external_id)) return "worker";
+  if (papelDoGrafo !== null && papelDoGrafo !== "agente") return papelDoGrafo;
+  if (run.papel === "worker" || run.papel === "supervisor") return run.papel;
+  return papelDoGrafo;
+}
+
+export function fatosDaSessao(
+  run: SessaoComPapel & { cwd: string | null; name: string | null; especialista: string | null },
+  mensagem: string | null,
+  provas: Provas,
+  papelDoGrafo: Papel | null,
+  chamadas: Call[],
+): Omit<SessaoAgentes, "tarefas"> {
+  const { nome, especialidade } = identidade(run.external_id, run.cwd, mensagem, provas.vinculos);
+  const custo = metric(chamadas);
+  const declarado = declaracaoPapel(mensagem)?.papel.toLowerCase();
+  let papel: SessaoAgentes["papel"] = papelDaSessao(run, provas.executores, papelDoGrafo);
+  if (papel === "supervisor" && declarado === "supervisora") papel = declarado;
+  else if (papel === "juiz" && declarado === "juíza") papel = declarado;
+  return {
+    sessaoId: run.external_id,
+    nome: nome ?? texto(run.name),
+    especialidade: especialidade ?? texto(run.especialista),
+    papel,
+    modelos: emOrdemDeUso(chamadas, (c) => c.model),
+    esforcos: emOrdemDeUso(chamadas, (c) => c.effort),
+    nanoUsd: custo.missing === 0 ? custo.nanoUsd : null,
+  };
+}
+
 /** Uma entrada do catálogo: só nome, especialidade (descrição) e fonte. O arquivo do dono tem mais campos, que não são lidos. */
 export interface EntradaDoCatalogo {
   nome: string;
@@ -195,12 +378,13 @@ export interface TokensDaLinha {
 }
 
 export interface LinhaDoAgente {
+  sessoes?: SessaoAgentes[];
   /** nome sem o prefixo de catálogo; `null` = sem especialidade declarada */
   especialidade: string | null;
   /** papel pela posição no grafo; `null` só na linha de catálogo que nunca foi chamada */
   papel: Papel | null;
   semEspecialidade: boolean;
-  /** execuções da linha que começaram no período */
+  /** execuções distintas da linha com atividade comprovada no período */
   chamadas: number;
   /** chamadas de modelo do período (o `calls` do FinOps) */
   chamadasModelo: number;
@@ -284,61 +468,81 @@ function entradaDe(linha: string): EntradaDoCatalogo | null {
   return typeof nome === "string" && typeof especialidade === "string" && typeof fonte === "string" ? { nome, especialidade, fonte } : null;
 }
 
-interface SessaoDaConta {
+interface SessaoDaConta extends SessaoComPapel {
   id: number;
-  role: string | null;
-  papel: string | null;
+  source: string;
+  started_at: string | null;
+  cwd: string | null;
+  name: string | null;
   especialista: string | null;
   catalogo: string | null;
-  started_at: string | null;
 }
 
-/** Uma execução que entra na conta: começou no período, ou tem chamada nele. */
+/** Uma execução com atividade comprovada no período. */
 interface Execucao {
   id: number;
+  sessao: SessaoAgentes;
   /** o nome como veio na fonte */
   bruto: string | null;
   /** o nome sem o prefixo de catálogo: a chave da linha */
   nome: string | null;
   catalogo: string | null;
   papel: Papel;
-  comecou: boolean;
   factory: string;
   projeto: string | undefined;
   /** chamadas de modelo da execução dentro do período */
   chamadas: Call[];
 }
 
+export function contaDosAgentes(db: Db, q: PerguntaDaConta, apoio: Apoio): LinhaDoAgente[] {
+  return resumoDosAgentes(db, q, apoio).rows;
+}
+
 /**
  * A conta por agente do período e da factory. Uma linha por (especialidade, papel). Execução fora do período e da factory não entra;
  * a soma das chamadas de modelo é a mesma do FinOps (`calls` com `ts` em [from, to)). Nada é gravado.
  */
-export function contaDosAgentes(db: Db, q: PerguntaDaConta, apoio: Apoio): LinhaDoAgente[] {
+export function resumoDosAgentes(db: Db, q: PerguntaDaConta, apoio: Apoio): { rows: LinhaDoAgente[]; registrosFactoryExcluidos: number } {
   const range = periodRange(q.period, q.now, q.from && q.to ? { from: q.from, to: q.to } : undefined);
-  const sessoes = db.raw.prepare("SELECT id, role, papel, especialista, catalogo, started_at FROM run ORDER BY id").all() as unknown as SessaoDaConta[];
-  const doPeriodo = group(calls(db, "ts >= ? AND ts < ?", range.from.toISOString(), range.to.toISOString()), (c) => c.runId);
+  const de = range.from.getTime();
+  const ate = range.to.getTime();
+  const sessoes = db.raw.prepare("SELECT id, external_id, cwd, kind, role, papel, name, especialista, catalogo, source, started_at FROM run ORDER BY id").all() as unknown as SessaoDaConta[];
+  const doPeriodo = execucoesDoPeriodo(db, range);
   // o papel vem da mesma regra do FinOps, com todas as execuções (o grafo é global)
   const papeis = papeisDoGrafo(db, sessoes);
-  const comecouNoPeriodo = (iso: string | null) => {
-    const ms = iso === null ? NaN : Date.parse(iso);
-    return ms >= range.from.getTime() && ms < range.to.getTime();
-  };
-
+  const provas = provasDasSessoes(db);
+  const pedidos = primeirosPedidos(db, [...doPeriodo.keys()]);
+  const tarefasPorSessao = new Map<number, SessaoAgentes["tarefas"]>();
+  for (const { numero, titulo, execucoes } of apoio.tarefas) {
+    for (const id of new Set(execucoes)) {
+      const tarefas = tarefasPorSessao.get(id) ?? [];
+      tarefas.push({ numero, titulo });
+      tarefasPorSessao.set(id, tarefas);
+    }
+  }
   const execucoes: Execucao[] = [];
+  let registrosFactoryExcluidos = 0;
   for (const s of sessoes) {
-    const chamadas = doPeriodo.get(s.id) ?? [];
-    const comecou = comecouNoPeriodo(s.started_at);
-    if (!comecou && chamadas.length === 0) continue;
     const factory = apoio.dona.get(s.id) ?? SEM_FACTORY;
     if (q.factory !== undefined && factory !== q.factory) continue;
+    if (s.source === "fabrica" && s.kind === "fabrica_role") {
+      const inicio = s.started_at === null ? NaN : Date.parse(s.started_at);
+      if (inicio >= de && inicio < ate) registrosFactoryExcluidos++;
+      continue;
+    }
+    const chamadas = doPeriodo.get(s.id);
+    if (chamadas === undefined) continue;
     const bruto = s.especialista || null;
     execucoes.push({
       id: s.id,
+      sessao: {
+        ...fatosDaSessao(s, pedidos.get(s.id) ?? null, provas, papeis.get(s.id) ?? null, chamadas),
+        tarefas: (tarefasPorSessao.get(s.id) ?? []).sort((a, b) => a.numero - b.numero),
+      },
       bruto,
       nome: bruto === null ? null : nomeBase(bruto),
       catalogo: s.catalogo,
-      papel: papeis.get(s.id)!,
-      comecou,
+      papel: papelDaSessao(s, provas.executores, papeis.get(s.id) ?? null)!,
       factory,
       projeto: apoio.projetos.get(s.id),
       chamadas,
@@ -353,13 +557,12 @@ export function contaDosAgentes(db: Db, q: PerguntaDaConta, apoio: Apoio): Linha
   // catálogo sem nenhuma execução (com a factory e o período pedidos): zero provado, não falta de dado
   const comLinha = new Set(linhas.map((l) => l.especialidade));
   for (const e of doCatalogo.values()) if (!comLinha.has(e.nome)) linhas.push(semNenhuma(e));
-  return linhas.sort(ordem);
+  return { rows: linhas.sort(ordem), registrosFactoryExcluidos };
 }
 
-/** B-14: chamadas do maior para o menor; empate: nomeados antes, depois especialidade e papel. Entre as de chamadas 0, a que tem chamada de modelo vem antes do catálogo nunca chamado. */
+/** Execuções do maior para o menor; empate: nomeados antes, depois especialidade e papel. */
 const ordem = (a: LinhaDoAgente, b: LinhaDoAgente) =>
   b.chamadas - a.chamadas ||
-  (a.chamadas === 0 ? b.chamadasModelo - a.chamadasModelo : 0) ||
   (a.semEspecialidade === b.semEspecialidade ? 0 : a.semEspecialidade ? 1 : -1) ||
   (a.especialidade ?? "").localeCompare(b.especialidade ?? "") ||
   (a.papel ?? "").localeCompare(b.papel ?? "");
@@ -371,10 +574,11 @@ function linhaDe(execs: Execucao[], apoio: Apoio, doCatalogo: Map<string, Entrad
   const ids = new Set(execs.map((e) => e.id));
   const cat = nome === null ? undefined : doCatalogo.get(nome);
   return {
+    sessoes: execs.map((e) => e.sessao),
     especialidade: nome,
     papel,
     semEspecialidade: nome === null,
-    chamadas: execs.filter((e) => e.comecou).length,
+    chamadas: execs.length,
     chamadasModelo: m.calls,
     tarefas: apoio.tarefas
       .filter((t) => t.execucoes.some((id) => ids.has(id)))
@@ -398,6 +602,7 @@ function linhaDe(execs: Execucao[], apoio: Apoio, doCatalogo: Map<string, Entrad
 
 function semNenhuma(e: EntradaDoCatalogo): LinhaDoAgente {
   return {
+    sessoes: [],
     especialidade: e.nome,
     papel: null,
     semEspecialidade: false,
@@ -467,7 +672,7 @@ function formasDe(execs: Execucao[]): LinhaDoAgente["formas"] {
   for (const [nome, g] of group(execs, (e) => e.bruto)) {
     if (nome === null) continue;
     // a primeira execução (menor id) diz o catálogo da forma
-    formas.push({ nome, catalogo: g[0]!.catalogo, chamadas: g.filter((e) => e.comecou).length });
+    formas.push({ nome, catalogo: g[0]!.catalogo, chamadas: g.length });
   }
   return formas.sort((a, b) => b.chamadas - a.chamadas || a.nome.localeCompare(b.nome));
 }

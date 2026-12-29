@@ -4,7 +4,6 @@ import { type Chave, t, traduz } from "@/lib/idioma";
 import type { Metric, Node, runTree } from "@/server/metrics";
 import { CARD_FIELDS, CODEX_ASSUMPTION, Fields } from "./Fields";
 import { classeDaAbertura, especialistaRotulo, papelNaTela, TIPO_JUIZ, tipoDoJuiz } from "@/lib/papel";
-import { esforcoTexto } from "@/lib/esforco";
 import { temperature } from "@/lib/temperature";
 import { dateTime, duration, firstLine, int } from "./format";
 import { useIdioma } from "./Idioma";
@@ -41,11 +40,15 @@ export const ESTIMATIVA: Chave = "Equivalente em API (estimativa): tokens × pre
 export function AgentCard({ node, subtreeRunning, inferida, antes }: Props) {
   useIdioma();
   const withChildren = withSubtree(node);
-  const temp = temperature(node.model, node.source);
   // nó do ledger da fábrica sem chamada nem início: a sessão ainda não rodou (não é zero, nem falta de dado)
   const naoRodou = (m: Metric) => node.source === "fabrica" && m.calls === 0 && m.startedAt === null;
-  // com título, a temperatura e os avisos de preço vão para o controle de detalhes: o cartão fechado tem a mesma altura nos dois motores
   const titulado = !!node.titulo;
+  const fatos = node.fatosAgente;
+  const papel = fatos?.papel === "executor" ? "worker" : fatos?.papel;
+  const rotulo = papel === "supervisora" ? t("SUPERVISORA") : papel === "juíza" ? t("JUÍZA") : papel ? papelNaTela(papel) : t(NONE);
+  const modelos = fatos?.modelos ?? [];
+  const esforcos = fatos?.esforcos ?? (node.effort ? [node.effort] : []);
+  const temp = temperature(node.model, node.source);
   const temperaturaLinhas = (
     <>
       <p>{t("temperatura: {t}", { t: traduz(temp.text) })}</p>
@@ -61,13 +64,14 @@ export function AgentCard({ node, subtreeRunning, inferida, antes }: Props) {
   return (
     <div data-testid="agent-card" className="agent-card" role="group" aria-label={t("Cartão do agente {nome}", { nome: firstLine(node.name) })}>
       {antes}
-      <p><strong>{papelNaTela(node.papel)}</strong></p>
+      <p><strong>{rotulo}</strong></p>
       {/* dado: igual nos três idiomas */}
-      <p className="agente-nome" data-testid="agente-nome" data-operacao>{firstLine(node.name)}</p>
+      <p className="agente-nome" data-testid="agente-nome" data-operacao>{fatos?.nome ?? t(NONE)}</p>
       {titulado && <p className="titulo-agente" data-testid="agente-titulo">{node.titulo}</p>}
-      <EspecialistaLinha node={node} />
-      {titulado ? <p>{t("Modelo: {valor}", { valor: node.model ?? t(NONE) })}</p> : temperaturaLinhas}
-      <p>{t("esforço: {esforco}", { esforco: esforcoTexto(node.effort) })}</p>
+      <p>{t("Especialidade")} {fatos?.especialidade ?? t(NONE)}</p>
+      <p>{t("Modelo")} {modelos.length ? modelos.map((modelo, i) => <strong key={modelo}>{i ? " · " : ""}{modelo}</strong>) : t(NONE)}</p>
+      <p>{t("Esforço")} {esforcos.length ? esforcos.join(" · ") : t(NONE)}</p>
+      {!titulado && temperaturaLinhas}
       {/* lado a lado: empilhadas, o cartão dobra de altura e cobre os nós vizinhos */}
       <div className="columns">
         <section data-testid="card-own" aria-labelledby="card-own-title">

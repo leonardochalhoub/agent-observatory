@@ -1,8 +1,9 @@
 "use client";
 import "./agentes.css";
-import { useEffect, useId, useLayoutEffect, useState } from "react";
-import type { LinhaDoAgente } from "@/server/agentes";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import type { LinhaDoAgente, SessaoAgentes } from "@/server/agentes";
 import { abreviaTokens, CAMPOS, type Campo, ehTexto, exibe, filtra, ordena, rotuloPapel, separa, tokensTotal, valor } from "@/lib/agentes";
+import { papelNaTela } from "@/lib/papel";
 import { IDIOMAS, t } from "@/lib/idioma";
 import { AoVivo } from "./AoVivo";
 import { useCaminho } from "./Caminho";
@@ -14,7 +15,11 @@ import { contagem, dataCurta, dolar, int, minutos, modeloCurto, usd } from "./fo
 import { AgenteDetalhe } from "./AgenteDetalhe";
 import { Rankings, type AbrirAgente } from "./Rankings";
 
-type Conta = { rows: LinhaDoAgente[]; catalogoLido: boolean };
+type Conta = {
+  rows: (LinhaDoAgente | SessaoAgentes)[];
+  catalogoLido: boolean;
+  registrosFactoryExcluidos?: number;
+};
 type Largura = "cartao" | "seis" | "sete";
 type Ordem = { campo: Campo; sentido: 1 | -1 };
 
@@ -25,10 +30,10 @@ const CARTAO = "(max-width: 600px)";
 const SEIS = "(max-width: 984px)";
 
 /** A largura da janela escolhe a disposição: cartões até 600 px, seis colunas até 984 px e sete a partir daí (B-13). */
-function useLargura(): Largura {
+function useLargura(limiteCartao = CARTAO): Largura {
   const [largura, setLargura] = useState<Largura>("sete");
   useEffect(() => {
-    const cartao = window.matchMedia(CARTAO);
+    const cartao = window.matchMedia(limiteCartao);
     const seis = window.matchMedia(SEIS);
     const ler = () => setLargura(cartao.matches ? "cartao" : seis.matches ? "seis" : "sete");
     ler();
@@ -38,7 +43,7 @@ function useLargura(): Largura {
       cartao.removeEventListener("change", ler);
       seis.removeEventListener("change", ler);
     };
-  }, []);
+  }, [limiteCartao]);
   return largura;
 }
 
@@ -56,7 +61,7 @@ function rotulosDosCampos(): Record<Campo, string> {
     cache: `${t("Escrita de cache")} + ${t("Leitura de cache")}`,
     custo: t("Custo"),
     modelos: t("Modelos"),
-    temperaturas: t("Temperaturas"),
+    temperaturas: t("Esforço"),
     mediana: t("Tempo mediano"),
     p90: t("p90"),
     p99: t("p99"),
@@ -127,7 +132,7 @@ function celCusto(l: LinhaDoAgente) {
 function celModelos(l: LinhaDoAgente) {
   const nunca = l.chamadas === 0;
   const semModelo = nunca || l.modelos.length === 0;
-  const semTemperatura = nunca || l.temperaturas.length === 0;
+  const semEsforco = nunca || l.temperaturas.length === 0;
   return (
     <>
       {semModelo ? (
@@ -144,7 +149,7 @@ function celModelos(l: LinhaDoAgente) {
         </span>
       )}
       <span className="pequeno">
-        {semTemperatura ? (
+        {semEsforco ? (
           <span>{nunca ? t("nunca chamado") : t("sem dado")}</span>
         ) : (
           <span>
@@ -263,40 +268,23 @@ function Cartao({ l, abrir, f }: { l: LinhaDoAgente; abrir: AbrirAgente; f: Form
 }
 
 /** A página /agentes: a lista de agentes com ordem, busca, período e ao vivo (T308 parte 2). */
-export function Agentes() {
+function AgentesLegados({ mostra, falhou, tentar, certo, data }: { mostra: ContaLegada | null; data: ContaLegada | null; falhou: boolean; tentar: () => void; certo: Parameters<typeof AoVivo>[0]["dados"] }) {
   const { idioma } = useIdioma();
-  const { mostraTitulo } = useCaminho();
-  useLayoutEffect(() => {
-    mostraTitulo("Agentes");
-    return () => mostraTitulo(null);
-  }, [mostraTitulo]);
-  const factory = useFactory();
   const largura = useLargura();
   const buscaId = useId();
   const ordemId = useId();
-  // o período é o da faixa do topo (o endereço): Semana sem nada nele
-  const { escolha } = usePeriodo();
   const [busca, setBusca] = useState("");
   const [expandida, setExpandida] = useState(false);
   const [soSem, setSoSem] = useState(false);
   const [ordem, setOrdem] = useState<Ordem>({ campo: "chamadas", sentido: -1 });
   // com ponteiro ou foco dentro da lista, a tela segura a foto que estava: a atualização aplica quando eles saem
-  const [retido, setRetido] = useState<{ dado: Conta | null } | null>(null);
-  const aoVivo = useLiveCalmo(30_000);
+  const [retido, setRetido] = useState<{ dado: ContaLegada | null } | null>(null);
   // o detalhe guarda a linha e o botão do nome que o abriu (o foco volta a ele ao fechar)
   const [detalhe, setDetalhe] = useState<{ linha: LinhaDoAgente; origem: HTMLElement } | null>(null);
   const abre: AbrirAgente = (linha, origem) => setDetalhe({ linha, origem });
 
-  const q = new URLSearchParams({ period: escolha.p });
-  if (escolha.p === "intervalo" && escolha.de && escolha.ate) {
-    q.set("from", escolha.de);
-    q.set("to", escolha.ate);
-  }
-  if (factory !== null) q.set("factory", factory);
-  const { data, falhou, tentar, certo } = useBusca<Conta>(`/api/agentes?${q}`, aoVivo, { trocando: true });
-
   const segura = (on: boolean) => setRetido((r) => (on ? (r ?? { dado: data }) : null));
-  const mostra = retido ? retido.dado : data;
+  mostra = retido ? retido.dado : mostra;
   const linhas = mostra?.rows ?? [];
   const { agentes, semEspecialidade } = separa(linhas);
   const achados = filtra(agentes, busca);
@@ -457,4 +445,141 @@ export function Agentes() {
       {detalhe && <AgenteDetalhe linha={detalhe.linha} origem={detalhe.origem} onFechar={() => setDetalhe(null)} />}
     </main>
   );
+}
+
+type ContaLegada = { rows: LinhaDoAgente[]; catalogoLido: boolean };
+
+function ehSessao(linha: LinhaDoAgente | SessaoAgentes): linha is SessaoAgentes {
+  return "sessaoId" in linha;
+}
+
+const CAMPOS_SESSAO = ["Papel", "Especialidade", "Modelo", "Esforço"] as const;
+const ausente = () => t("não registrado");
+
+function camposSessao(linha: SessaoAgentes) {
+  const papel = linha.papel === "executor" ? "worker" : linha.papel;
+  const rotulo = papel === "supervisora" ? t("SUPERVISORA") : papel === "juíza" ? t("JUÍZA") : papel ? papelNaTela(papel) : ausente();
+  return [
+    rotulo,
+    linha.especialidade ?? ausente(),
+    linha.modelos.length ? linha.modelos.map((modelo) => <strong key={modelo}>{modelo}</strong>) : ausente(),
+    linha.esforcos.length ? linha.esforcos.join(" · ") : ausente(),
+  ];
+}
+
+function IdentidadeSessao({ linha, abrir, rotulos = false }: { linha: SessaoAgentes; abrir: () => void; rotulos?: boolean }) {
+  return <>
+    {rotulos && <span className="sessao-rotulo">{t("Agente")}</span>}
+    <button className="agente-nome" type="button" onClick={abrir}>{linha.nome ?? ausente()}</button>
+    {rotulos && <span className="sessao-rotulo">{t("Tarefa")}</span>}
+    {rotulos && linha.tarefas.length === 0 && <span>{ausente()}</span>}
+    {linha.tarefas.map((tarefa) => <a className="sessao-tarefa" href={`/tarefas/${tarefa.numero}`} key={tarefa.numero}><span>#{tarefa.numero}</span> <span>{tarefa.titulo}</span></a>)}
+  </>;
+}
+
+function FichaSessao({ linha, detalhe }: { linha: SessaoAgentes; detalhe?: boolean }) {
+  const valores = camposSessao(linha);
+  return <dl className="sessao-ficha">
+    {CAMPOS_SESSAO.map((rotulo, i) => <div key={rotulo}><dt>{t(rotulo)}</dt><dd>{valores[i]}</dd></div>)}
+    {detalhe && <div><dt>{t("Custo")}</dt><dd className="sessao-custo">{linha.nanoUsd === null ? ausente() : dolar(linha.nanoUsd / 1e9)}</dd></div>}
+  </dl>;
+}
+
+function ListaSessoes({ linhas, certo, registrosFactoryExcluidos }: {
+  linhas: SessaoAgentes[];
+  certo: Parameters<typeof AoVivo>[0]["dados"];
+  registrosFactoryExcluidos?: number;
+}) {
+  useIdioma();
+  const filtroId = useId();
+  const movel = useLargura("(max-width: 760px)") === "cartao";
+  const dialogo = useRef<HTMLDialogElement>(null);
+  const [busca, setBusca] = useState("");
+  const [soAusentes, setSoAusentes] = useState(false);
+  const [detalhe, setDetalhe] = useState<SessaoAgentes | null>(null);
+  useEffect(() => {
+    if (detalhe && !dialogo.current?.open) dialogo.current?.showModal();
+  }, [detalhe]);
+  const incompleta = (l: SessaoAgentes) => !l.nome || !l.papel || !l.especialidade || !l.modelos.length || !l.esforcos.length || l.nanoUsd === null;
+  const normaliza = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase();
+  const consulta = normaliza(busca.trim());
+  const filtradas = linhas.filter((l) => (!soAusentes || incompleta(l)) && normaliza([
+    l.nome, l.papel, l.especialidade, ...l.modelos, ...l.esforcos, ...l.tarefas.flatMap((tarefa) => [tarefa.numero, tarefa.titulo]),
+  ].join(" ")).includes(consulta));
+  const comPreco = filtradas.filter((l) => l.nanoUsd !== null);
+  const total = comPreco.length ? dolar(comPreco.reduce((soma, l) => soma + l.nanoUsd!, 0) / 1e9) : ausente();
+  const rotulos = ["Agente", ...CAMPOS_SESSAO] as const;
+  return <main className="page agentes agentes-sessoes">
+    <div className="agentes-cab">
+      <div>
+        <p className="agentes-resumo">{contagem(linhas.length, "{n} agente", "{n} agentes")}</p>
+        {registrosFactoryExcluidos !== undefined && <p className="pequeno agentes-criterio">
+          {t("A contagem considera sessões com chamada no período.")}{" "}
+          {contagem(registrosFactoryExcluidos,
+            "{n} registro da Factory sem sessão própria ficou fora da contagem.",
+            "{n} registros da Factory sem sessão própria ficaram fora da contagem.")}
+        </p>}
+      </div>
+      <AoVivo dados={certo} />
+    </div>
+    <div className="agentes-busca">
+      <label htmlFor={filtroId}>{t("Buscar")}</label>
+      <input id={filtroId} type="search" value={busca} placeholder={t("nome, modelo, tarefa…")} onChange={(e) => setBusca(e.target.value)} />
+      <button type="button" className="sem-botao" aria-pressed={soAusentes} onClick={() => setSoAusentes((valor) => !valor)}>{t("Dados ausentes")} ({int(linhas.filter(incompleta).length)})</button>
+    </div>
+    <div className="agentes-lista" role="region" aria-label={t("Lista de agentes")}>
+      {!movel && <table className="sessoes-tabela">
+        <colgroup>{rotulos.map((rotulo, i) => <col className={`sessao-col-${i}`} key={rotulo} />)}</colgroup>
+        <thead><tr>{rotulos.map((rotulo) => <th scope="col" key={rotulo}>{t(rotulo)}</th>)}</tr></thead>
+        <tbody>{filtradas.map((linha) => <tr key={linha.sessaoId}>
+          <td role="rowheader"><IdentidadeSessao linha={linha} abrir={() => setDetalhe(linha)} /></td>
+          {camposSessao(linha).map((valor, i) => <td key={CAMPOS_SESSAO[i]}>{valor}</td>)}
+        </tr>)}</tbody>
+      </table>}
+      {movel && <ul className="sessoes-cartoes cartoes-agente">{filtradas.map((linha) => <li className="cartao-agente" key={linha.sessaoId}>
+        <IdentidadeSessao linha={linha} abrir={() => setDetalhe(linha)} rotulos />
+        <FichaSessao linha={linha} detalhe />
+      </li>)}</ul>}
+    </div>
+    <footer className="agentes-total" role="status">
+      {t("{n} de {total} agentes", { n: int(filtradas.length), total: int(linhas.length) })} · {t("Custo")} <span className="sessao-custo">{total}</span>
+      {comPreco.length !== filtradas.length && <p className="pequeno">{t("{n} sem dado de custo fora da soma", { n: int(filtradas.length - comPreco.length) })}</p>}
+    </footer>
+    <dialog className="sessao-detalhe" ref={dialogo} onClose={() => setDetalhe(null)} aria-labelledby="sessao-detalhe-titulo">
+      {detalhe && <>
+        <h2 id="sessao-detalhe-titulo">{detalhe.nome ?? ausente()}</h2>
+        <FichaSessao linha={detalhe} detalhe />
+        <form method="dialog"><button type="submit">{t("Fechar")}</button></form>
+      </>}
+    </dialog>
+  </main>;
+}
+
+export function Agentes() {
+  const { mostraTitulo } = useCaminho();
+  useLayoutEffect(() => {
+    mostraTitulo("Agentes");
+    return () => mostraTitulo(null);
+  }, [mostraTitulo]);
+  const factory = useFactory();
+  const { escolha } = usePeriodo();
+  const aoVivo = useLiveCalmo(30_000);
+  const q = new URLSearchParams({ period: escolha.p });
+  if (escolha.p === "intervalo" && escolha.de && escolha.ate) {
+    q.set("from", escolha.de);
+    q.set("to", escolha.ate);
+  }
+  if (factory !== null) q.set("factory", factory);
+  const { data, falhou, tentar, certo } = useBusca<Conta>(`/api/agentes?${q}`, aoVivo, { trocando: true });
+
+  const rows = data?.rows ?? [];
+  if (data?.registrosFactoryExcluidos !== undefined || rows.some((linha) => ehSessao(linha) || linha.sessoes !== undefined)) {
+    return <ListaSessoes
+      linhas={rows.flatMap((linha) => ehSessao(linha) ? [linha] : linha.sessoes ?? [])}
+      certo={certo}
+      registrosFactoryExcluidos={data?.registrosFactoryExcluidos}
+    />;
+  }
+  const legado = data && { ...data, rows: rows.filter((linha): linha is LinhaDoAgente => !ehSessao(linha)) };
+  return <AgentesLegados mostra={legado} data={legado} falhou={falhou} tentar={tentar} certo={certo} />;
 }

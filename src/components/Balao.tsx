@@ -2,6 +2,7 @@
 import { useLayoutEffect, useRef } from "react";
 import { t, traduz } from "@/lib/idioma";
 import { especialistaRotulo, rotuloPapel, TIPO_JUIZ, tipoDoJuiz } from "@/lib/papel";
+import { esforcoTexto } from "@/lib/esforco";
 import { temperature } from "@/lib/temperature";
 import type { runTree } from "@/server/metrics";
 import { dateTime, firstLine, int, LABELS, modeloCurto, value } from "./format";
@@ -33,6 +34,7 @@ export function Balao({ node, de }: { node: No; de: HTMLElement }) {
   });
   const juiz = node.role === "judge";
   const tipo = node.judgment?.judgeType;
+  const temp = temperature(node.model, node.source);
   return (
     <div ref={ref} id="node-balloon" data-testid="node-balloon" role="tooltip" className="balao">
       <div>
@@ -50,7 +52,9 @@ export function Balao({ node, de }: { node: No; de: HTMLElement }) {
       <div data-testid="balloon-tokens">{t(LABELS.total!)}: {value(node.own, "total", running, naoRodou)}</div>
       <div data-testid="balloon-tempo">{t(LABELS.duracao!)}: {value(node.own, "duracao", running, naoRodou)}</div>
       <div>{t("contexto máximo: {n}", { n: node.maxContext !== null ? int(node.maxContext) : t("não registrado") })}</div>
-      <div>{t("temperatura: {t}", { t: traduz(temperature(node.model, node.source).text) })}</div>
+      <div>{t("temperatura: {t}", { t: traduz(temp.text) })}</div>
+      {temp.source && <div>{t("fonte da temperatura: {fonte}", { fonte: traduz(temp.source) })}</div>}
+      <div>{t("Esforço")} {esforcoTexto(node.effort)}</div>
       <div>{t("especialista: {nome}", { nome: especialistaRotulo(node) })}</div>
       {juiz && (
         <>

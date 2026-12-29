@@ -77,7 +77,11 @@ export function celulas(no: Node, _agora: number, nomeComHora?: string): Celulas
     nome: { texto: cortaNome(firstLine(titulo), 60 - [...sufixo].length) + sufixo, ordem: firstLine(completo) || null, completo },
     especialista: { texto: especialista, ordem: no.especialista ? especialista : null },
     modelo: { texto: modeloCurto(no.model) ?? t(NO_DATA), ordem: no.model, modelo: no.model ?? undefined },
-    temperatura: { texto: traduz(temp.text), ordem: temp.source === null ? null : temp.text },
+    temperatura: {
+      texto: traduz(temp.text),
+      ordem: temp.source === null ? null : temp.text,
+      completo: temp.source ? t("fonte da temperatura: {fonte}", { fonte: traduz(temp.source) }) : undefined,
+    },
     esforco: { texto: esforcoTexto(no.effort), ordem: no.effort },
     inicio: { texto: dataCurta(m.startedAt), ordem: ms(m.startedAt), completo: dateTime(m.startedAt) },
     fim: rodando

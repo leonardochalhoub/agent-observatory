@@ -131,7 +131,7 @@ function catalogoEmArquivo(): string {
   return path;
 }
 
-// Linha: [especialidade, papel, chamadas (execuções que começam no período), chamadasModelo].
+// Linha: [especialidade, papel, chamadas (execuções com chamada no período), chamadasModelo].
 // Ordem: chamadas do maior para o menor; empate: nomeados antes dos sem especialidade, depois nome (localeCompare) e papel;
 // catálogo nunca chamado (0 execuções) por último. A conta dos números está na AG-1, AG-3 e AG-8.
 const LINHAS = [
@@ -139,7 +139,6 @@ const LINHAS = [
   ["planejador-aurora", "supervisor", 1, 2], // run 1: c1 e c2
   ["programador-aurora", "sub-worker", 1, 1], // run 3: c5
   ["programador-aurora", "worker", 1, 2], // run 2: c3 e c4 (a run 7 está fora do período)
-  ["sem-uso-aurora", "agente", 1, 0], // run 9: nenhuma chamada de modelo registrada
   [null, "agente", 1, 1], // run 4: c6
   [null, "juiz", 1, 1], // run 5: c7
   ["auditor-nunca", null, 0, 0], // catálogo, nunca chamado no período: zero provado
@@ -161,7 +160,8 @@ const linha = (especialidade: string | null, papel: string | null) => rows.find(
 describe("agentes-conta (T308 parte 1, B-1 a B-14)", () => {
   test("AG-1 (B-1, B-3): uma linha por especialidade e papel; o prefixo de catálogo se junta; sem especialidade tem linha própria", () => {
     pronto();
-    // conta: 9 execuções no grafo, 8 no período (a 7 está fora). 1, 2 e 3 (planejador, programador) e 6 e 8 (atendente) e 9 (sem-uso) no período; 4 e 5 sem especialidade.
+    // Das 9 execuções no grafo, 7 têm chamada no período: 1, 2, 3, 6 e 8 são nomeadas; 4 e 5 não têm especialidade.
+    // A chamada da 7 fica fora do período e a 9 não tem chamadas.
     expect(rows.map((r) => [r.especialidade, r.papel, r.chamadas, r.chamadasModelo])).toEqual(LINHAS);
     // sem especialidade: duas linhas (agente e juiz), cada uma com a sua contagem, e nenhuma soma com um agente
     expect(rows.filter((r) => r.semEspecialidade).map((r) => r.papel).sort()).toEqual(["agente", "juiz"]);
@@ -199,14 +199,14 @@ describe("agentes-conta (T308 parte 1, B-1 a B-14)", () => {
     expect(linha("planejador-aurora", "supervisor").ultimaVez).toBe("2026-12-10T10:10:00.000Z");
   });
 
-  test("AG-5 (B-5): custo é null quando nenhuma chamada tem preço; execução sem chamada de modelo fica com tokens e custo null", () => {
+  test("AG-5 (B-5): custo é null quando nenhuma chamada tem preço; execução Claude sem chamada fica fora da lista", () => {
     pronto();
     expect(linha("planejador-aurora", "supervisor").nanoUsd).toBeTypeOf("number"); // duas chamadas com preço
     // conta: só c5 (modelo sem preço): custo null e uma chamada sem preço, nunca zero
     expect(linha("programador-aurora", "sub-worker")).toMatchObject({ nanoUsd: null, semPreco: 1 });
     expect(linha("planejador-aurora", "supervisor").semPreco).toBe(0);
-    // run 9: execução sem nenhuma chamada de modelo registrada: sem dado, não zero
-    expect(linha("sem-uso-aurora", "agente")).toMatchObject({ chamadas: 1, chamadasModelo: 0, nanoUsd: null, tokens: null, ultimaVez: null });
+    // Run 9: a única execução da especialidade começou no período sem registrar chamada.
+    expect(rows.filter((r) => r.especialidade === "sem-uso-aurora")).toEqual([]);
   });
 
   test("AG-6 (B-6, B-7): modelos e temperaturas dividem a linha; chamada sem temperatura vai para a linha null", () => {
@@ -245,8 +245,8 @@ describe("agentes-conta (T308 parte 1, B-1 a B-14)", () => {
     const soma = (campo: (r: any) => number | null) => rows.reduce((s: number, r: any) => s + (campo(r) ?? 0), 0);
     const db = openDb(banco, { readOnly: true });
     const fin = finops(db, { period: "intervalo", from: PERIODO.from, to: PERIODO.to, now: PERIODO.now }, () => DONA).total;
-    // conta: execuções no período 1, 2, 3, 4, 5, 6, 8, 9 = 8 (a 7 está fora)
-    expect(soma((r) => r.chamadas)).toBe(8);
+    // Execuções com chamada no período: 1, 2, 3, 4, 5, 6 e 8.
+    expect(soma((r) => r.chamadas)).toBe(7);
     // chamadas de modelo: 2+2+1+1+1+2 = 9 (c1 a c8 e c10); entrada 100+200+10+20+7+1+4+3+50 = 395 (sem c9, que tem 999)
     expect(fin.calls).toBe(9);
     expect(soma((r) => r.chamadasModelo)).toBe(fin.calls);

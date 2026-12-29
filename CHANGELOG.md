@@ -2,9 +2,13 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.28 — Revisão dos Mestres
+
+Versão atual. A especialidade do agente aparece na lista e no cartão da aba Agentes. Quando a identidade da sessão deixa lacuna, vale a especialidade gravada na execução, campo a campo, com a mesma regra para a lista e o cartão. As provas ficam em cache e são relidas só quando o registro muda.
+
 ## 0.7.27 — Revisão dos Mestres
 
-Versão atual. No celular (até 640 px), o aviso de volta à ordem dos bots não cobre mais o "Ver todas": ele fica ao lado do botão, só com o "Desfazer" à vista (o "Dos bots" logo abaixo diz o que é). A altura do cabeçalho não muda.
+No celular (até 640 px), o aviso de volta à ordem dos bots não cobre mais o "Ver todas": ele fica ao lado do botão, só com o "Desfazer" à vista (o "Dos bots" logo abaixo diz o que é). A altura do cabeçalho não muda.
 
 ## 0.7.26 — Revisão dos Mestres
 
