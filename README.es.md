@@ -15,7 +15,7 @@
 Aquí reuní experiencia propia, algunos libros y muchas pruebas, para que muchas cosas funcionen solas.
 Nada es rígido: si una regla gasta tiempo o tokens en vano en tu caso, cambia la regla.
 Toda prueba necesita un porqué, y lo que se aprende en una tarea ahorra la siguiente parecida.
-Es un nuevo paradigma, como lo fue la computadora para la máquina de escribir, y la idea es ayudarte a entrar en él.
+**Factory Engineering** es un nuevo paradigma, como lo fue la computadora para la máquina de escribir, y la idea es ayudarte a entrar en él.
 Toma el repositorio, pon tus specs, mira cómo se convierten en ejecuciones y tarjetas, y contribuye.
 En la notebook de la empresa, conecta en Orca tu licencia oficial de Claude Code: agent-observatory lee la telemetría localmente, y lo que va al modelo sigue las reglas de tu empresa.
 
@@ -36,8 +36,13 @@ En la notebook de la empresa, conecta en Orca tu licencia oficial de Claude Code
 
 ## Qué es
 
-Un panel que se ejecuta en tu ordenador y muestra lo que hicieron tus agentes de código, cuánto tardaron y cuánto valdría ese uso en dólares.
-Es para quien usa **Claude Code** o **Codex** y quiere seguir el trabajo sin abrir archivo por archivo.
+**agent-observatory** es una plataforma local para crear y administrar **factories de software** desde el momento cero.
+
+Pone en práctica la **Factory Engineering**: en lugar de pedir código a un agente a la vez, montas el sistema de agentes que construye el producto. El pedido se convierte en spec, la spec se convierte en trabajo de SUPERVISORES y WORKERS especialistas, cada entrega trae su prueba y cada lección mejora la siguiente.
+
+Es un camino hacia la **AI-Native Engineering**: la ingeniería en la que los agentes forman parte del proceso desde el principio, y las personas deciden qué construir y aprueban lo que tiene riesgo.
+
+En un mismo lugar, instalas la Factory, sigues cada tarea en vivo y ves cuánto tiempo llevó, cuánto costaría en dólares y qué se aprendió. Funciona con **Claude Code** y **Codex**.
 
 ## Proyecto y participación humana
 
@@ -449,7 +454,7 @@ La factory sigue este flujo:
 
 _Basado en el material de Luan Moreno._
 
-**<!-- horas -->1.245,58<!-- /horas --> horas** de trabajo de los agentes, hasta la versión <!-- versao -->0.7.63<!-- /versao --> (<!-- data -->29/12/2026<!-- /data -->).
+**<!-- horas -->1.246,04<!-- /horas --> horas** de trabajo de los agentes, hasta la versión <!-- versao -->0.7.64<!-- /versao --> (<!-- data -->29/12/2026<!-- /data -->).
 
 La cuenta: suma el trabajo de cada agente de esta factory, que es el tiempo de los tramos con señal de uso; una espera de más de 10 min sin señal queda fuera. Los agentes que trabajaron a la vez cuentan cada uno, por eso el total supera las horas del reloj. Quien decide si un agente es de esta factory es la misma regla de la pestaña Factories (primero vale la de quien lo llamó; si no la hay, la del repositorio). No son horas de personas. Se actualiza solo con cada versión nueva (`npm run horas`).
 

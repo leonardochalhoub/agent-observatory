@@ -2,9 +2,13 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.64 — Revisão dos Mestres
+
+Versão atual. Docs: os três README passam a apresentar o agent-observatory como plataforma de factories de software e a citar Factory Engineering e AI-Native Engineering.
+
 ## 0.7.63 — Revisão dos Mestres
 
-Versão atual. A página de uma tarefa passa a ter linha de conta própria, aquecida logo ao ligar: a primeira abertura depois de o site reiniciar não espera mais as contas das outras telas. Nenhum número muda.
+A página de uma tarefa passa a ter linha de conta própria, aquecida logo ao ligar: a primeira abertura depois de o site reiniciar não espera mais as contas das outras telas. Nenhum número muda.
 
 ## 0.7.62 — Revisão dos Mestres
 

@@ -15,7 +15,7 @@ Hi, community! I'm Léo, the first author of this project.
 Here I've put together my own experience, some books and a lot of testing, so that a lot of things can run on their own.
 Nothing is rigid: if a rule wastes time or tokens for no reason in your case, change the rule.
 Every test needs a reason, and what is learned in one task saves the next similar one.
-It's a new paradigm, like the computer was for the typewriter, and the idea is to help you get into it.
+**Factory Engineering** is a new paradigm, like the computer was for the typewriter, and the idea is to help you get into it.
 Grab the repository, drop in your specs, watch them turn into runs and cards, and contribute.
 On your company laptop, connect your official Claude Code license in Orca: agent-observatory reads the telemetry locally, and what goes to the model follows your company's rules.
 
@@ -36,8 +36,13 @@ On your company laptop, connect your official Claude Code license in Orca: agent
 
 ## What it is
 
-A dashboard that runs on your computer. It shows what your coding agents did, how long they took and what that would be worth in dollars.
-It is for people who use **Claude Code** or **Codex** and want to follow the work without opening file after file.
+**agent-observatory** is a local platform for creating and managing **software factories** from moment zero.
+
+It puts **Factory Engineering** into practice: instead of asking one agent at a time for code, you set up the system of agents that builds the product. The request becomes a spec, the spec becomes work for specialist SUPERVISORS and WORKERS, every delivery comes with its proof, and every lesson improves the next one.
+
+It is a path to **AI-Native Engineering**: engineering in which agents are part of the process from the start, and people decide what to build and approve what carries risk.
+
+In one place, you install the Factory, follow each task live and see how long it took, what it would cost in dollars and what was learned. It works with **Claude Code** and **Codex**.
 
 ## Project and human role
 
@@ -449,7 +454,7 @@ The factory follows this flow:
 
 _Based on material by Luan Moreno._
 
-**<!-- horas -->1,245.58<!-- /horas --> hours** of agent work, up to version <!-- versao -->0.7.63<!-- /versao --> (<!-- data -->2026-12-29<!-- /data -->).
+**<!-- horas -->1,246.04<!-- /horas --> hours** of agent work, up to version <!-- versao -->0.7.64<!-- /versao --> (<!-- data -->2026-12-29<!-- /data -->).
 
 How it is counted: the work of each agent of this factory, that is, the stretches with a usage signal, all added up; a wait of more than 10 min with no signal is left out. Agents that ran together each count, so the total is higher than the hours on the clock. The rule that decides whether an agent belongs to this factory is the same as in the Factories tab (the caller's factory comes first; without it, the repository's). These are not people's hours. It updates on its own with each new version (`npm run horas`).
 
