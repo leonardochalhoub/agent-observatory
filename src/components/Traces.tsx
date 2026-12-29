@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Papel, SortKey, TracePage, TraceRow, TraceStats } from "@/server/traces";
 import { t, traduz, type Chave } from "@/lib/idioma";
 import { curto, porcento } from "@/lib/numero";
-import { classeDaAbertura, NOME_DO_PAPEL, TEXTO_ABERTURA } from "@/lib/papel";
+import { classeDaAbertura, especialistaCurto, NOME_DO_PAPEL, TEXTO_ABERTURA } from "@/lib/papel";
 import { csvDosTraces, todasAsLinhas } from "@/lib/csv";
 import { BaixarCsv } from "./BaixarCsv";
 import { RecorteDaLista, useCaminho, type Numeros } from "./Caminho";
@@ -141,7 +141,7 @@ const temperaturaCurta = (x: TraceRow) => temperatura(x).split(" · ")[0]!;
 const semEspecialidade = (x: TraceRow) => (x.abertura ? traduz(TEXTO_ABERTURA[x.abertura]) : t("sem especialista"));
 export const especialista = (x: TraceRow) => (x.especialista ? t("especialista: {nome}", { nome: x.especialista }) : semEspecialidade(x));
 // na tabela, só a última parte do nome ("agentspec:dev:x" vira "x"); o nome inteiro vai no title
-const especialistaCurto = (x: TraceRow) => (x.especialista ? x.especialista.split(":").pop()! : semEspecialidade(x));
+const especialidadeDaLinha = (x: TraceRow) => (x.especialista ? especialistaCurto(x.especialista) : semEspecialidade(x));
 // sem tarefa: o motivo (sem prova) ou "sem tarefa"; linha da API antiga (sem os campos) conta como sem tarefa
 export const tarefa = (x: TraceRow) => x.tarefa ?? t(x.semProva ? "tarefa não identificada" : "sem tarefa");
 // projeto e tarefa são dado: só as reservas do servidor, por igualdade, passam pela tabela
@@ -182,7 +182,7 @@ function Linha({ x, siglas }: { x: TraceRow; siglas: Chaves }) {
           {nomeNaTela(x)}
         </a>
         <div className="muted" title={especialista(x)}>
-          <PapelSelo papel={x.papel} /> · <span className={classeDaAbertura(x.abertura)}>{especialistaCurto(x)}</span>
+          <PapelSelo papel={x.papel} /> · <span className={classeDaAbertura(x.abertura)}>{especialidadeDaLinha(x)}</span>
         </div>
       </td>
       <td>

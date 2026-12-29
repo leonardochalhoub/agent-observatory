@@ -3,7 +3,8 @@ import "./agentes.css";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { LinhaDoAgente, SessaoAgentes } from "@/server/agentes";
 import { abreviaTokens, CAMPOS, type Campo, ehTexto, exibe, filtra, ordena, rotuloPapel, separa, tokensTotal, valor } from "@/lib/agentes";
-import { papelNaTela } from "@/lib/papel";
+import { especialistaCurto, papelNaTela } from "@/lib/papel";
+import { generoDoNome } from "@/lib/agora-texto";
 import { IDIOMAS, t } from "@/lib/idioma";
 import { AoVivo } from "./AoVivo";
 import { useCaminho } from "./Caminho";
@@ -456,12 +457,35 @@ function ehSessao(linha: LinhaDoAgente | SessaoAgentes): linha is SessaoAgentes 
 const CAMPOS_SESSAO = ["Papel", "Especialidade", "Modelo", "Esforço"] as const;
 const ausente = () => t("não registrado");
 
+/** Agentes por página no celular. */
+const POR_PAGINA = 20;
+
+/** O papel no gênero do nome (a regra das frases de agora, tarefa 245); sem nome, como o registro diz. */
+function papelDaSessao({ papel, nome }: SessaoAgentes): string {
+  if (!papel) return ausente();
+  if (papel === "executor") return papelNaTela("worker");
+  const feminino = nome ? generoDoNome(nome.trim().split(/\s+/)[0]!) === "f" : papel === "supervisora" || papel === "juíza";
+  if (papel === "supervisor" || papel === "supervisora") return feminino ? t("SUPERVISORA") : t("SUPERVISOR");
+  if (papel === "juiz" || papel === "juíza") return feminino ? t("JUÍZA") : papelNaTela("juiz");
+  return papelNaTela(papel);
+}
+
+/** O nome curto; o identificador inteiro aparece embaixo com o mouse, o foco ou o toque (agentes.css). */
+function Especialidade({ id }: { id: string }) {
+  const curto = especialistaCurto(id);
+  if (curto === id) return <span className="esp-curto">{id}</span>;
+  return (
+    <span className="esp" tabIndex={0}>
+      <span className="esp-curto">{curto}</span>
+      <span className="esp-inteiro">{id}</span>
+    </span>
+  );
+}
+
 function camposSessao(linha: SessaoAgentes) {
-  const papel = linha.papel === "executor" ? "worker" : linha.papel;
-  const rotulo = papel === "supervisora" ? t("SUPERVISORA") : papel === "juíza" ? t("JUÍZA") : papel ? papelNaTela(papel) : ausente();
   return [
-    rotulo,
-    linha.especialidade ?? ausente(),
+    papelDaSessao(linha),
+    linha.especialidade ? <Especialidade id={linha.especialidade} /> : ausente(),
     linha.modelos.length ? linha.modelos.map((modelo) => <strong key={modelo}>{modelo}</strong>) : ausente(),
     linha.esforcos.length ? linha.esforcos.join(" · ") : ausente(),
   ];
@@ -497,6 +521,9 @@ function ListaSessoes({ linhas, certo, registrosFactoryExcluidos }: {
   const [busca, setBusca] = useState("");
   const [soAusentes, setSoAusentes] = useState(false);
   const [detalhe, setDetalhe] = useState<SessaoAgentes | null>(null);
+  // o detalhe é um diálogo por cima da lista: fechar deixa a página e a altura como estavam
+  const [pagina, setPagina] = useState(0);
+  const lista = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (detalhe && !dialogo.current?.open) dialogo.current?.showModal();
   }, [detalhe]);
@@ -504,11 +531,21 @@ function ListaSessoes({ linhas, certo, registrosFactoryExcluidos }: {
   const normaliza = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase();
   const consulta = normaliza(busca.trim());
   const filtradas = linhas.filter((l) => (!soAusentes || incompleta(l)) && normaliza([
-    l.nome, l.papel, l.especialidade, ...l.modelos, ...l.esforcos, ...l.tarefas.flatMap((tarefa) => [tarefa.numero, tarefa.titulo]),
+    l.nome, l.papel, papelDaSessao(l), l.especialidade, ...l.modelos, ...l.esforcos, ...l.tarefas.flatMap((tarefa) => [tarefa.numero, tarefa.titulo]),
   ].join(" ")).includes(consulta));
   const comPreco = filtradas.filter((l) => l.nanoUsd !== null);
   const total = comPreco.length ? dolar(comPreco.reduce((soma, l) => soma + l.nanoUsd!, 0) / 1e9) : ausente();
   const rotulos = ["Agente", ...CAMPOS_SESSAO] as const;
+  // só o celular pagina; no computador as linhas rolam dentro da lista
+  const ultima = Math.max(0, Math.ceil(filtradas.length / POR_PAGINA) - 1);
+  const p = Math.min(pagina, ultima);
+  const daPagina = filtradas.slice(p * POR_PAGINA, (p + 1) * POR_PAGINA);
+  const irPara = (nova: number) => {
+    if (nova < 0 || nova > ultima) return;
+    setPagina(nova);
+    lista.current?.scrollTo({ top: 0 });
+    lista.current?.scrollIntoView({ block: "start" });
+  };
   return <main className="page agentes agentes-sessoes">
     <div className="agentes-cab">
       <div>
@@ -524,10 +561,10 @@ function ListaSessoes({ linhas, certo, registrosFactoryExcluidos }: {
     </div>
     <div className="agentes-busca">
       <label htmlFor={filtroId}>{t("Buscar")}</label>
-      <input id={filtroId} type="search" value={busca} placeholder={t("nome, modelo, tarefa…")} onChange={(e) => setBusca(e.target.value)} />
-      <button type="button" className="sem-botao" aria-pressed={soAusentes} onClick={() => setSoAusentes((valor) => !valor)}>{t("Dados ausentes")} ({int(linhas.filter(incompleta).length)})</button>
+      <input id={filtroId} type="search" value={busca} placeholder={t("nome, modelo, tarefa…")} onChange={(e) => { setBusca(e.target.value); setPagina(0); }} />
+      <button type="button" className="sem-botao" aria-pressed={soAusentes} onClick={() => { setSoAusentes((valor) => !valor); setPagina(0); }}>{t("Dados ausentes")} ({int(linhas.filter(incompleta).length)})</button>
     </div>
-    <div className="agentes-lista" role="region" aria-label={t("Lista de agentes")}>
+    <div ref={lista} className="agentes-lista" role="region" aria-label={t("Lista de agentes")}>
       {!movel && <table className="sessoes-tabela">
         <colgroup>{rotulos.map((rotulo, i) => <col className={`sessao-col-${i}`} key={rotulo} />)}</colgroup>
         <thead><tr>{rotulos.map((rotulo) => <th scope="col" key={rotulo}>{t(rotulo)}</th>)}</tr></thead>
@@ -536,11 +573,17 @@ function ListaSessoes({ linhas, certo, registrosFactoryExcluidos }: {
           {camposSessao(linha).map((valor, i) => <td key={CAMPOS_SESSAO[i]}>{valor}</td>)}
         </tr>)}</tbody>
       </table>}
-      {movel && <ul className="sessoes-cartoes cartoes-agente">{filtradas.map((linha) => <li className="cartao-agente" key={linha.sessaoId}>
+      {movel && <ul className="sessoes-cartoes cartoes-agente">{daPagina.map((linha) => <li className="cartao-agente" key={linha.sessaoId}>
         <IdentidadeSessao linha={linha} abrir={() => setDetalhe(linha)} rotulos />
         <FichaSessao linha={linha} detalhe />
       </li>)}</ul>}
     </div>
+    {movel && filtradas.length > 0 && <nav className="sessoes-paginas" aria-label={t("Páginas de agentes")}>
+      {/* aria-disabled, não disabled: o botão no fim ou no começo não perde o foco */}
+      <button type="button" aria-disabled={p === 0} onClick={() => irPara(p - 1)}>{t("Anterior")}</button>
+      <span role="status">{t("{a}–{b} de {n}", { a: int(p * POR_PAGINA + 1), b: int(p * POR_PAGINA + daPagina.length), n: int(filtradas.length) })}</span>
+      <button type="button" aria-disabled={p === ultima} onClick={() => irPara(p + 1)}>{t("Próxima")}</button>
+    </nav>}
     <footer className="agentes-total" role="status">
       {t("{n} de {total} agentes", { n: int(filtradas.length), total: int(linhas.length) })} · {t("Custo")} <span className="sessao-custo">{total}</span>
       {comPreco.length !== filtradas.length && <p className="pequeno">{t("{n} sem dado de custo fora da soma", { n: int(filtradas.length - comPreco.length) })}</p>}

@@ -229,9 +229,12 @@ export function especialistaRotulo(r: { especialista: string | null; catalogo: C
   return r.catalogo ? `${r.especialista} (${catalogoNaTela(r.catalogo)})` : r.especialista;
 }
 
+/** `agentspec:architect:genai-architect` → `genai-architect`: o trecho depois do último `:`. */
+export const especialistaCurto = (especialista: string): string => especialista.split(":").pop()!.trim();
+
 /** Nome da caixa: onde o papel é "agente", o nome curto do especialista (depois do último `:`) ou o que a sessão é; os outros papéis saem pela tabela (maiúsculas). */
 export function rotuloPapel(n: { papel: Papel; especialista: string | null; semEspecialista?: string | null }): string {
   if (n.papel !== "agente") return papelNaTela(n.papel);
-  if (n.especialista) return n.especialista.split(":").pop()!.trim();
+  if (n.especialista) return especialistaCurto(n.especialista);
   return t(n.semEspecialista?.startsWith("chamada direta") ? "chamada direta" : "conversa direta");
 }

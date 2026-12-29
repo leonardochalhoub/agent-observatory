@@ -2,9 +2,13 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.34 — Revisão dos Mestres
+
+Versão atual. Aba Agentes: no celular a lista tem 20 agentes por página; a especialidade aparece pelo nome curto, com o identificador inteiro no mouse, foco ou toque; o papel segue o gênero do nome; o texto de exemplo da busca fica mais claro; e no computador só as linhas rolam. Mudança só de tela, sem migração.
+
 ## 0.7.33 — Revisão dos Mestres
 
-Versão atual. Testes da página inicial: as fixtures do custo usam caminho inventado fora de pasta home. Sem mudança no painel.
+Testes da página inicial: as fixtures do custo usam caminho inventado fora de pasta home. Sem mudança no painel.
 
 ## 0.7.32 — Revisão dos Mestres
 
