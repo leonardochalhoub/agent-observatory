@@ -401,7 +401,7 @@ export function Fluxo({ factory, percurso }: { factory?: string; percurso?: Perc
     "aria-controls": idLista,
     onClick: () => setAberta(aberta === id ? null : id),
   });
-  const nomeDaEtapa = (id: IdEtapa) => t(id === "supervisor" ? "Com o SUPERVISOR" : (FICHAS.find((f) => f.id === id)?.nome ?? "Lições"));
+  const nomeDaEtapa = (id: IdEtapa) => t(FICHAS.find((f) => f.id === id)?.nome ?? "Lições");
   // no celular o percurso fica em pé: a ordem põe cada ligação e o balão logo depois da sua caixa (só no percurso)
   const ordem = (n: number): CSSProperties => (percurso ? { order: n } : {});
 
@@ -417,10 +417,6 @@ export function Fluxo({ factory, percurso }: { factory?: string; percurso?: Perc
   } else {
     desenho = (
       <>
-        {/* a tarefa em andamento sem passo que diga a fase: fica fora do mapa, entre o cabeçalho e ele */}
-        {!percurso && (
-          <FaixaSupervisor etapa={etapas.supervisor} siglas={siglas} botao={botao("supervisor")} />
-        )}
         <div className="fluxo-rola">
           <div className="fluxo-palco">
             {RAIAS.map((r) => (

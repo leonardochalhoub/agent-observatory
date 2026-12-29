@@ -1,7 +1,7 @@
 // r1-fluxo: a forma da resposta de `GET /api/factories/fluxo`. Puro: serve no cliente e no servidor.
 import type { Periodo } from "./period";
 
-export const ETAPAS = ["pedido", "spec", "aprova", "plano", "implementa", "verifica", "evidencia", "pr", "release", "retorno", "supervisor"] as const;
+export const ETAPAS = ["pedido", "spec", "aprova", "plano", "implementa", "verifica", "evidencia", "pr", "release", "retorno"] as const;
 export type IdEtapa = (typeof ETAPAS)[number];
 
 export interface ItemDoFluxo {
@@ -26,4 +26,71 @@ export interface RespostaFluxo {
   /** a pasta dos passos */
   registro: "lido" | "ausente" | "parcial";
   etapas: Record<IdEtapa, Etapa>;
+}
+
+// R-22, R-23: o cartão de uma tarefa viva. Tipos e montagem pura; o que falta sai com motivo, nunca zero nem palpite.
+
+/** O motivo de uma falta: os dois textos já estão na tabela de interface (`traduz`). */
+export type MotivoDeFalta = "sem dado" | "custo não calculado";
+
+/** Uma medida: com dado, `motivo` é `null`; sem dado, `valor` é `null` e o `motivo` diz por quê. */
+export type Medida<T> = { valor: T; motivo: null } | { valor: null; motivo: MotivoDeFalta };
+
+/** O que o servidor leva para o cartão (ele traduz o quadro para esta forma). `null` = sem dado. */
+export interface EntradaDoCartao {
+  /** o número da tarefa no Orca; só inteiro positivo monta cartão */
+  numero: number;
+  sigla: string;
+  titulo: string;
+  /** o lugar como o cartão mostra: uma etapa ou uma seta entre duas. Texto, não união: o formato da seta ainda não está fixado no servidor (folha g2); quando estiver, tipar como união */
+  lugar: string;
+  /** a hora em que a tarefa entrou nesse lugar, em ISO */
+  desde: string | null;
+  supervisor: string | null;
+  workers: { nome: string; especialidade: string | null; modelo: string | null }[];
+  /** custo em nano dólar (US$ 1 = 1e9), inteiro */
+  nanoUsd: number | null;
+  /** tempo de trabalho em milissegundos */
+  durationMs: number | null;
+}
+
+/** O cartão para a tela. `desde` é texto puro: `null` = sem dado. */
+export interface CartaoDaTarefa {
+  numero: number;
+  sigla: string;
+  titulo: string;
+  lugar: string;
+  desde: string | null;
+  supervisor: Medida<string>;
+  workers: { nome: string; especialidade: Medida<string>; modelo: Medida<string> }[];
+  /** custo em nano dólar; falta quando o preço não está na tabela */
+  custo: Medida<number>;
+  /** tempo em milissegundos */
+  tempo: Medida<number>;
+  /** `pr` é `null` até o registro trazer a URL do PR (pergunta em aberto na spec) */
+  links: { tarefa: string; spec: string; pr: string | null };
+}
+
+const comDado = <T>(valor: T): Medida<T> => ({ valor, motivo: null });
+const semDado = (motivo: MotivoDeFalta = "sem dado"): Medida<never> => ({ valor: null, motivo });
+/** Texto vazio também é falta: não há o que mostrar. */
+const textoOuFalta = (valor: string | null): Medida<string> => (valor === null || valor.trim() === "" ? semDado() : comDado(valor));
+
+/** Monta o cartão de uma tarefa viva. Sem número inteiro positivo, não há cartão (`null`). */
+export function montaCartao(entrada: EntradaDoCartao): CartaoDaTarefa | null {
+  const { numero, nanoUsd, durationMs } = entrada;
+  if (!Number.isInteger(numero) || numero <= 0) return null;
+  const pagina = `/tarefas/${numero}`;
+  return {
+    numero,
+    sigla: entrada.sigla,
+    titulo: entrada.titulo,
+    lugar: entrada.lugar,
+    desde: entrada.desde !== null && !Number.isNaN(Date.parse(entrada.desde)) ? entrada.desde : null,
+    supervisor: textoOuFalta(entrada.supervisor),
+    workers: entrada.workers.map((w) => ({ nome: w.nome, especialidade: textoOuFalta(w.especialidade), modelo: textoOuFalta(w.modelo) })),
+    custo: nanoUsd !== null && Number.isSafeInteger(nanoUsd) && nanoUsd >= 0 ? comDado(nanoUsd) : semDado("custo não calculado"),
+    tempo: durationMs !== null && Number.isFinite(durationMs) && durationMs >= 0 ? comDado(durationMs) : semDado(),
+    links: { tarefa: pagina, spec: `${pagina}?aba=spec`, pr: null },
+  };
 }

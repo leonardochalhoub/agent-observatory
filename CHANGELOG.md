@@ -2,9 +2,13 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.53 — Revisão dos Mestres
+
+Versão atual. o fluxo acha o lugar de cada tarefa viva pelo registro de passagens
+
 ## 0.7.52 — Revisão dos Mestres
 
-Versão atual. Na Tokenomics, os meses pagos aparecem com no máximo duas casas e o rótulo passou a ser “meses pagos × custo mensal”, nos três idiomas; o total em dinheiro não muda.
+Na Tokenomics, os meses pagos aparecem com no máximo duas casas e o rótulo passou a ser “meses pagos × custo mensal”, nos três idiomas; o total em dinheiro não muda.
 
 ## 0.7.51 — Revisão dos Mestres
 

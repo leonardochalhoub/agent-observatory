@@ -1,4 +1,4 @@
-// tarefa 424 (r1-fluxo): a tarefa em andamento que só tem o SUPERVISOR entra no fluxo, em uma etapa só. Tudo inventado (Loja Aurora); relógio fixo.
+// A tarefa em andamento só com o SUPERVISOR não é etapa: fica em cartoes; a seta Pedido → Spec vem da conta de lugares (D3 da spec). Tudo inventado (Loja Aurora); relógio fixo.
 import { spawn, type ChildProcess } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -15,7 +15,8 @@ const M = "claude-sonnet-5-5";
 const antes = (s: number) => new Date(AGORA.getTime() - s * 1000).toISOString();
 const ms = (s: number) => AGORA.getTime() - s * 1000;
 const vivos: ChildProcess[] = [];
-const ANDAMENTO: readonly IdEtapa[] = ["implementa", "verifica", "evidencia", "pr", "supervisor"];
+// as etapas em que cai uma tarefa com passo; a tarefa só com o SUPERVISOR não é etapa (D3)
+const ANDAMENTO: readonly IdEtapa[] = ["implementa", "verifica", "evidencia", "pr"];
 beforeAll(() => { process.env.OBS_NOW = AGORA.toISOString(); });
 afterAll(() => {
   for (const f of vivos) f.kill();
@@ -78,23 +79,30 @@ async function cena({ registro = true } = {}) {
   return { db, agora };
 }
 
-const hrefs = (f: RespostaFluxo, id: IdEtapa) => f.etapas[id].itens.map((i) => i.href);
+/** os cartões da resposta (folha dados-servidor); a base ainda não tem o campo */
+const cartoes = (f: RespostaFluxo) => (f as unknown as { cartoes: { numero: number; supervisor: unknown }[] }).cartoes;
+/** os hrefs de todas as etapas: a tarefa que está em alguma etapa aparece aqui */
+const emEtapa = (f: RespostaFluxo) => Object.values(f.etapas).flatMap((e) => e.itens.map((i) => i.href));
 
 describe("tarefa em andamento com o SUPERVISOR", () => {
-  test("sem passo gravado, vai para supervisor com o título, sem worker, sem especialista e sem data", async () => {
+  test("sem passo gravado, não é etapa: vai para cartoes, com o SUPERVISOR", async () => {
     const { db } = await cena();
     const f = fluxo(db, "semana", AGORA, { factory: null });
-    expect(f.etapas.supervisor.n).toBe(2);
-    expect(hrefs(f, "supervisor").sort()).toEqual(["/tarefas/7", "/tarefas/8"]);
-    expect(f.etapas.supervisor.itens.find((i) => i.href === "/tarefas/7")).toEqual({ texto: "Loja Aurora 7", href: "/tarefas/7", worker: null, especialista: null, desde: null });
+    expect(f.etapas).not.toHaveProperty("supervisor");
+    expect(emEtapa(f)).not.toContain("/tarefas/7");
+    expect(emEtapa(f)).not.toContain("/tarefas/8");
+    expect(cartoes(f).map((c) => c.numero)).toEqual(expect.arrayContaining([7, 8]));
     for (const id of ["implementa", "verifica", "evidencia", "pr"] as const) expect(f.etapas[id].n, id).toBe(0);
+    expect(cartoes(f).find((c) => c.numero === 7)?.supervisor).toEqual({ valor: "bot-a", motivo: null });
   });
 
-  test("só passo de fila também vai para supervisor: a fila não prova etapa nenhuma", async () => {
+  test("só passo de fila não prova etapa nenhuma: as duas seguem em cartoes", async () => {
     const { db, agora } = await cena();
     passo(agora, "fila");
     const f = fluxo(db, "semana", AGORA, { factory: null });
-    expect(hrefs(f, "supervisor").sort()).toEqual(["/tarefas/7", "/tarefas/8"]);
+    expect(emEtapa(f)).not.toContain("/tarefas/7");
+    expect(emEtapa(f)).not.toContain("/tarefas/8");
+    expect(cartoes(f).map((c) => c.numero)).toEqual(expect.arrayContaining([7, 8]));
     expect(f.etapas.implementa.n).toBe(0);
   });
 
@@ -108,26 +116,37 @@ describe("tarefa em andamento com o SUPERVISOR", () => {
     expect([f.etapas.implementa.n, f.etapas.verifica.n, f.etapas.evidencia.n, f.etapas.pr.n]).toEqual([1, 0, 0, 0]);
     // um item por tarefa; os nomes sem repetir, o `desde` mais antigo da etapa
     expect(f.etapas.implementa.itens[0]).toEqual({ texto: "Vitrine", href: "/tarefas/7", worker: "Nina, Joana", especialista: "especialista-telas", desde: antes(300) });
-    expect(hrefs(f, "supervisor")).toEqual(["/tarefas/8"]);
+    expect(emEtapa(f)).not.toContain("/tarefas/8");
+    expect(cartoes(f).map((c) => c.numero)).toContain(8);
   });
 
-  test("a soma das cinco etapas é o número de tarefas em andamento de factories()", async () => {
+  test("a soma das etapas mais as tarefas só com o SUPERVISOR é o número de tarefas em andamento de factories()", async () => {
     const { db, agora } = await cena();
     passo(agora, "escrevendo");
     const f = fluxo(db, "semana", AGORA, { factory: null });
     const r = factories(db, "semana", AGORA, lerDeclaracao());
     const emAndamento = [...r.factories, r.sem].reduce((n, x) => n + x.tarefas.filter((t) => t.estado === "in_progress").length, 0);
     expect(emAndamento).toBe(2);
-    expect(ANDAMENTO.reduce((n, id) => n + (f.etapas[id].n ?? 0), 0)).toBe(emAndamento);
+    // as em andamento da cena são 7 e 8; a 7 tem passo, a 8 só tem o SUPERVISOR
+    const soSupervisor = [7, 8].filter((n) => !emEtapa(f).includes(`/tarefas/${n}`)).length;
+    expect(ANDAMENTO.reduce((n, id) => n + (f.etapas[id].n ?? 0), 0) + soSupervisor).toBe(emAndamento);
   });
 
-  test("com a pasta de passos ausente, implementa a pr seguem sem dado e o SUPERVISOR leva todas", async () => {
+  test("com a pasta de passos ausente, as etapas seguem sem dado e as tarefas só com o SUPERVISOR vão para cartoes", async () => {
     const { db } = await cena({ registro: false });
     const f = fluxo(db, "semana", AGORA, { factory: null });
     expect(f.registro).toBe("ausente");
     for (const id of ["implementa", "verifica", "evidencia", "pr"] as const) expect(f.etapas[id].n, id).toBeNull();
-    expect(f.etapas.supervisor).toMatchObject({ n: 2, parcial: false });
-    expect(hrefs(f, "supervisor").sort()).toEqual(["/tarefas/7", "/tarefas/8"]);
+    expect(f.etapas).not.toHaveProperty("supervisor");
+    expect(emEtapa(f)).not.toContain("/tarefas/7");
+    expect(cartoes(f).map((c) => c.numero)).toEqual(expect.arrayContaining([7, 8]));
+  });
+
+  test("A-1 sem a etapa supervisor: a resposta não traz a chave, e a tarefa só com o SUPERVISOR segue em cartoes", async () => {
+    const { db } = await cena();
+    const f = fluxo(db, "semana", AGORA, { factory: null });
+    expect(f.etapas).not.toHaveProperty("supervisor");
+    expect(cartoes(f).map((c) => c.numero)).toEqual(expect.arrayContaining([7, 8]));
   });
 
   test("passo de tarefa que espera o dono não conta", async () => {
@@ -135,7 +154,7 @@ describe("tarefa em andamento com o SUPERVISOR", () => {
     passo(agora, "testando", { supervisor: "sup3" });
     const f = fluxo(db, "semana", AGORA, { factory: null });
     expect(f.etapas.evidencia.n).toBe(0);
-    expect(Object.values(f.etapas).flatMap((e) => e.itens.map((i) => i.href))).not.toContain("/tarefas/3");
-    expect(hrefs(f, "supervisor").sort()).toEqual(["/tarefas/7", "/tarefas/8"]);
+    expect(emEtapa(f)).not.toContain("/tarefas/3");
+    expect(cartoes(f).map((c) => c.numero)).toEqual(expect.arrayContaining([7, 8]));
   });
 });
