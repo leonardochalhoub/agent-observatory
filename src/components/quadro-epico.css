@@ -10,6 +10,13 @@
 .agile :is(.qe, .qe-barra, .bl) .agile-bot { width: 24px; height: 24px; font-size: 12px; line-height: 16px; letter-spacing: -.02em; }
 .agile .qe-gente .agile-bot { width: 28px; }
 .agile .qe-barra select { height: 32px; max-width: 260px; }
+/* Quadro geral, Por épico e Filtros são só texto: sem caixa nem fundo; a ativa leva tinta cheia, peso e sublinhado */
+.qe-visao, .qe-modos { display: flex; align-items: center; gap: 8px; }
+.agile .qe-visao button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 0 6px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; box-shadow: none; font-size: 14px; line-height: 20px; color: var(--color-ink); opacity: .78; }
+.agile .qe-visao button:is(:hover, :focus-visible) { opacity: 1; background: none; }
+.agile .qe-visao button:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+.agile .qe-modos button[aria-pressed="true"] { opacity: 1; font-weight: 650; border-bottom-color: currentColor; }
+.agile .agile-dialogo select { display: block; width: 100%; height: 44px; }
 .agile .qe-limpa { min-height: 32px; padding: 0 8px; border-radius: 8px; font-weight: 600; text-decoration: underline; text-decoration-color: var(--semsin); text-underline-offset: 3px; color: var(--color-ink); }
 
 /* o cabeçalho das colunas gruda no alto enquanto as faixas passam */
@@ -78,15 +85,17 @@
   .agile .qe-barra select { max-width: 200px; }
   .agile .qe-barra select, .agile .qe-limpa, .agile .qe-mais, .agile .qe-faixa-cab { min-height: 44px; }
 }
-/* até 900 px: colunas que passam com o dedo, sem faixas: o nome do épico vai no cartão */
+/* até 900 px: colunas que passam com o dedo, em cada faixa */
 @media (max-width: 900px) {
   .qe-cabs { position: static; padding-bottom: 8px; }
   .qe-cabs .quadro-grade { padding-bottom: 0; }
-  .qe-barra > :not(select, .bl-nota) { display: none; }
+  .qe-barra > :not(select, .bl-nota, .qe-visao) { display: none; }
+  /* o cabeçalho das colunas não gruda: o nome da faixa gruda no alto */
+  .qe .qe-faixa-cab { top: 0; }
   .qe .quadro-abas { margin-bottom: 8px; }
   .qe .quadro-tirar { top: -4px; }
 }
-/* até 700 px: a visão e o épico dividem uma linha, em duas listas do próprio aparelho */
+/* até 700 px: a visão (e, no backlog, o épico) em listas do próprio aparelho */
 @media (max-width: 700px) {
   .agile-cab > .agile-visoes { display: none; }
   .agile-cab > .agile-busca { flex: 1 1 100%; }

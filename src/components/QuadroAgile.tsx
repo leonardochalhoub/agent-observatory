@@ -3,6 +3,7 @@
 // Os dados vêm de `/api/agile` (prop `dados`). A ordem e a Revisão são gravadas nas rotas do Dashboard: a ordem é uma só.
 import "./quadro.css";
 import "./quadro-epico.css";
+import "./muda.css";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { AbasDoQuadro, comSegundosNaColuna, horaDaConclusao, linkDoQuadro, Marcado, SINAL, useFaixa, useFala, useOrdem, type AutoriaDaTela } from "./Quadro";
@@ -61,7 +62,7 @@ interface Ui {
 
 const COLUNAS: IdColuna[] = ["planejada", "andamento", "esperando", "erro", "concluida"];
 const NOME: Record<IdColuna, Chave> = { planejada: "Planejada", andamento: "Em andamento", esperando: "Esperando", erro: "Com erro", concluida: "Concluída" };
-/** Três cartões por célula; sem faixa (uma faixa só, até 900 px ou agrupado por nada), a célula mostra doze. */
+/** Três cartões por célula; sem faixa (no quadro geral), a célula mostra doze. */
 const LIMITE = 3;
 const LIMITE_SEM_FAIXA = 12;
 /** Fichas de pessoa no grupo "Responsável": até oito, as de mais histórias abertas primeiro. */
@@ -103,6 +104,42 @@ const camposDe = (h: HistoriaDoQuadro, nomeDo: Map<string, string>): Campo[] => 
   { id: "epico", texto: (h.epico && nomeDo.get(h.epico)) || "", visivel: false },
 ];
 
+/** O diálogo de Filtros: épico e agrupamento, que só valem ao Aplicar; Esc ou Fechar deixam tudo como estava. */
+function FiltrosDoQuadro({ epicos, epico, por, aplica, fecha }: { epicos: EpicoDoQuadro[]; epico: string; por: Por; aplica: (por: Por, epico: string) => void; fecha: () => void }) {
+  const dialogo = useRef<HTMLDialogElement>(null);
+  const uid = useId();
+  const [escolha, setEscolha] = useState({ por, epico });
+  useEffect(() => {
+    if (!dialogo.current?.open) dialogo.current?.showModal();
+  }, []);
+  return (
+    <dialog ref={dialogo} className="agile-dialogo" aria-labelledby={`${uid}-titulo`} onClose={fecha}>
+      <form method="dialog" onSubmit={() => aplica(escolha.por, escolha.epico)}>
+        <h2 id={`${uid}-titulo`}>{t("Filtros do quadro")}</h2>
+        <label className="rotulo" htmlFor={`${uid}-epico`}>{t("Épico")}</label>
+        {/* a chave é o valor (o mesmo que `epico=` no endereço): épicos de mesmo nome não se misturam */}
+        <select id={`${uid}-epico`} value={escolha.epico} onChange={(e) => setEscolha({ ...escolha, epico: e.target.value })}>
+          <option value="">{t("Todos")}</option>
+          {epicos.map((e) => (
+            <option key={e.chave} value={e.chave}>{e.nome}</option>
+          ))}
+          <option value={SEM}>{t("Ainda sem épico")}</option>
+        </select>
+        <label className="rotulo" htmlFor={`${uid}-por`}>{t("Agrupar por")}</label>
+        <select id={`${uid}-por`} value={escolha.por} onChange={(e) => setEscolha({ ...escolha, por: e.target.value as Por })}>
+          <option value="nada">{t("Sem grupos")}</option>
+          <option value="epico">{t("Épico")}</option>
+          <option value="bot">{t("Responsável")}</option>
+        </select>
+        <div className="pe">
+          <button type="button" onClick={() => dialogo.current?.close()}>{t("Fechar")}</button>
+          <button type="submit">{t("Aplicar")}</button>
+        </div>
+      </form>
+    </dialog>
+  );
+}
+
 export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: { cab: ReactNode; barra?: ReactNode; dados: DadosDoQuadro | null; falhou: boolean; tentar: () => void; factory: string | null; q: string }) {
   const { idioma } = useIdioma();
   const params = useSearchParams();
@@ -120,7 +157,7 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
   const { escolha } = usePeriodo();
   // `historia=` no endereço (o "Ver no quadro" da tarefa): o foco vai ao cartão dela
   const historiaPedida = Number(params.get("historia")) || null;
-  const [estreito, setEstreito] = useState(false);
+  const [filtrosAbertos, setFiltrosAbertos] = useState(false);
   const [prontasAbertas, setProntasAbertas] = useState(false);
   const [celulasAbertas, setCelulasAbertas] = useState<Set<string>>(() => new Set());
   const [textos, setTextos] = useState<Record<IdColuna, string>>(() => Object.fromEntries(COLUNAS.map((id) => [id, leTexto(chaveDoFiltro("agile", id))])) as Record<IdColuna, string>);
@@ -143,19 +180,11 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
   const { fala, anuncia } = useFala();
 
   useEffect(() => {
-    // até 900 px há uma faixa só, sem cabeçalho de épico, com as colunas passando com o dedo (B-16)
-    const meio = window.matchMedia("(max-width: 900px)");
-    const ajusta = () => setEstreito(meio.matches);
-    ajusta();
-    meio.addEventListener("change", ajusta);
     const ponto = (e: PointerEvent) => {
       ponteiro.current = { x: e.clientX, y: e.clientY };
     };
     window.addEventListener("pointermove", ponto);
-    return () => {
-      meio.removeEventListener("change", ajusta);
-      window.removeEventListener("pointermove", ponto);
-    };
+    return () => window.removeEventListener("pointermove", ponto);
   }, []);
 
   useLayoutEffect(() => {
@@ -171,7 +200,7 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
   const nomeDo = new Map((usa?.epicos ?? []).map((e) => [e.chave, e.nome] as const));
   const pessoas = [...new Set(historias.map((h) => h.bot))];
   const end: Endereco = leEndereco(queryDe(ui), { epicos: (usa?.epicos ?? []).map((e) => e.chave), pessoas });
-  const modo: Por = estreito ? "nada" : end.por;
+  const modo: Por = end.por;
   // as fichas: quem tem mais histórias abertas primeiro, no empate o nome; até FICHAS
   const abertasDe = (bot: string): number => historias.filter((h) => h.bot === bot && h.coluna !== null && h.coluna !== "concluida").length;
   const fichas = pessoas
@@ -350,7 +379,7 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
   };
   const epicoDe = (h: HistoriaDoQuadro): string => h.epico ?? SEM;
   const total = soma(aVista, comFiltro ? t("Total no filtro") : t("Total"), "soma-total");
-  // os épicos sem faixa própria na tela (até 900 px, outro agrupamento ou pronto fechado) ganham a linha depois dos cartões
+  // os épicos sem faixa própria na tela (outro agrupamento ou pronto fechado) ganham a linha depois dos cartões
   const comFaixa = new Set(modo === "epico" ? linhas.map((l) => chaveDe(l.faixa)) : []);
   const somasSoltas = [...(usa?.epicos ?? []).map((e) => e.chave), SEM]
     .filter((k) => !comFaixa.has(k))
@@ -370,16 +399,15 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
     if (nova.faixas) url.searchParams.set("faixas", nova.faixas);
     window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
   };
-  const trocaAgrupamento = (p: Por) => {
-    const nova = trocaPor(end, p);
-    mudaUi({ por: nova.por, epico: nova.epico ?? "", bots: nova.bots, faixas: textoDasFaixas(nova.faixas) });
+  // trocar o agrupamento apaga as faixas mexidas; escolher o mesmo não mexe nelas
+  const trocaAgrupamento = (p: Por, epico: string = end.epico ?? "") => {
+    const nova = p === end.por ? end : trocaPor(end, p);
+    mudaUi({ por: nova.por, epico, bots: nova.bots, faixas: textoDasFaixas(nova.faixas) });
   };
   const alternaFaixa = (faixa: FaixaDoQuadro<HistoriaDoQuadro>, padrao: boolean, abertaAgora: boolean) => {
     if (faixaPedida === chaveDe(faixa)) setFaixaPedida(null);
     mudaUi({ ...ui, faixas: textoDasFaixas(mudaFaixa(end.faixas, chaveDe(faixa), !abertaAgora, padrao)) });
   };
-  // o select de épico usa a chave como valor (o mesmo que `epico=` no endereço): épicos de mesmo nome não se misturam
-  const escolheEpico = (chave: string) => mudaUi({ ...ui, epico: chave });
   const mudaTexto = (id: IdColuna, v: string) => {
     setTextos((antes) => ({ ...antes, [id]: v }));
     guardaTexto(chaveDoFiltro("agile", id), v);
@@ -684,10 +712,17 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
         {cab}
         {barra}
         <div className="qe-barra">
-          <div className="agile-medida" role="group" aria-label={t("Agrupar por")}>
-            <button type="button" aria-pressed={modo === "epico"} onClick={() => trocaAgrupamento("epico")}>{t("Épico")}</button>
-            <button type="button" aria-pressed={modo === "bot"} onClick={() => trocaAgrupamento("bot")}>{t("Responsável")}</button>
-            <button type="button" aria-pressed={modo === "nada"} onClick={() => trocaAgrupamento("nada")}>{t("Nenhum")}</button>
+          <div className="qe-visao">
+            <div className="qe-modos" role="group" aria-label={t("Visualização do quadro")}>
+              <button type="button" aria-pressed={modo === "nada"} onClick={() => trocaAgrupamento("nada")}>{t("Quadro geral")}</button>
+              <button type="button" aria-pressed={modo === "epico"} onClick={() => trocaAgrupamento("epico")}>{t("Por épico")}</button>
+            </div>
+            <button type="button" className="qe-filtros" aria-haspopup="dialog" onClick={() => setFiltrosAbertos(true)}>
+              {modo === "bot" ? t("Por responsável") : end.epico !== null ? t("Filtros (1)") : t("Filtros")}
+              <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                <path d="M2 4.5 6 8.5 10 4.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
+              </svg>
+            </button>
           </div>
           <div className="qe-gente" role="group" aria-label={t("Responsável")}>
             {fichas.map(({ bot, abertas }) => {
@@ -707,13 +742,6 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
               );
             })}
           </div>
-          <select aria-label={t("Épico")} value={end.epico ?? ""} onChange={(e) => escolheEpico(e.target.value)}>
-            <option value="">{t("Épico: todos")}</option>
-            {(usa?.epicos ?? []).map((e) => (
-              <option key={e.chave} value={e.chave}>{e.nome}</option>
-            ))}
-            <option value={SEM}>{t("Ainda sem épico")}</option>
-          </select>
           <SeletorDePapel papel={papel} muda={mudaPapel} />
           {filtra && usa && <ChipForaDaSprint n={foraDaSprint} aberto={fora} muda={mudaFora} />}
           {usa && historias.length > 0 && <SinaisDoPapel sinais={sinais} />}
@@ -724,6 +752,15 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
           </button>
         )}
       </div>
+      {filtrosAbertos && (
+        <FiltrosDoQuadro
+          epicos={usa?.epicos ?? []}
+          epico={end.epico ?? ""}
+          por={end.por}
+          aplica={(por, epico) => trocaAgrupamento(por, epico)}
+          fecha={() => setFiltrosAbertos(false)}
+        />
+      )}
       {falhaSprint && <p role="alert" className="sq-sinais">{t("Não foi possível gravar. A tela foi atualizada.")}</p>}
       <section ref={raiz} className="quadro qe" data-testid="quadro" aria-busy={!usa} aria-labelledby={`${uid}-titulo`}>
         <div className="quadro-cab">

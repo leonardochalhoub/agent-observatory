@@ -249,6 +249,21 @@ async function arrasta(page: Page, de: Locator, x: number, y: number) {
   await page.mouse.move(x, y, { steps: 10 });
 }
 
+/** O Filtros do quadro (tarefa 381, fora da barra): diz "Filtros", "Filtros (1)" ou "Por responsável"; o diálogo tem os selects "Épico" e "Agrupar por" e o "Aplicar". */
+const botaoFiltros = (page: Page) => page.getByRole("button", { name: /^(Filtros( \(\d+\))?|Por responsável)$/ });
+/** Abre o Filtros e devolve o diálogo, sem aplicar nada. */
+async function abreFiltros(page: Page): Promise<Locator> {
+  await botaoFiltros(page).click();
+  return page.getByRole("dialog");
+}
+/** Põe o agrupamento pelo Filtros e aplica. */
+async function agrupaPor(page: Page, nome: string) {
+  const dialogo = await abreFiltros(page);
+  await dialogo.getByLabel("Agrupar por", { exact: true }).selectOption({ label: nome });
+  await dialogo.getByRole("button", { name: "Aplicar", exact: true }).click();
+  await expect(dialogo).toBeHidden();
+}
+
 // ---------- testes ----------
 
 test("AQ-1 (A-1, R-1): /agile abre na árvore; a visão Quadro põe o endereço, Voltar volta à árvore com ela como ficou, e recarregar repete a faixa aberta", async ({ page, start }) => {
@@ -424,18 +439,19 @@ test("AQ-8 (A-7, R-8, R-9): agrupar por responsável troca as faixas; épico, pe
   await abre(page, app, aviso, "/agile?visao=quadro");
   await quadroPronto(page);
 
-  // agrupar por responsável (.agile-medida role=group "Agrupar por", ensaio): abertas por ordem de histórias abertas (F84 E): Costureira 9 e Mestre Padeiro 9 (empate pelo nome), Entregador 8, Gerente 8, Caixa 3, Ferreiro 2, Irrigador 1; Desenhista (0) é pronta
-  await page.getByRole("group", { name: "Agrupar por" }).getByRole("button", { name: "Responsável" }).click();
+  // agrupar por responsável pelo Filtros (tarefa 381: o "Agrupar por" saiu da barra): abertas por ordem de histórias abertas (F84 E): Costureira 9 e Mestre Padeiro 9 (empate pelo nome), Entregador 8, Gerente 8, Caixa 3, Ferreiro 2, Irrigador 1; Desenhista (0) é pronta
+  await agrupaPor(page, "Responsável");
   await expect(page.locator("section.qe-faixa .qe-faixa-cab b")).toHaveText(["Costureira", "Mestre Padeiro", "Entregador", "Gerente", "Caixa", "Ferreiro", "Irrigador"]);
   await expect(faixaDe(page, "Ferreiro").locator(".qe-faixa-cab")).toHaveAttribute("aria-expanded", "false");
 
   // épico escolhido pelo endereço: só EP-2 (512, 521, 522) e os totais dela: planejada 0, andamento 1, esperando 2.
-  // O controle é o select de aria-label "Épico" (ensaio). "Limpar filtro" não é desenhado para o épico (só para o filtro da coluna): não é afirmado aqui.
+  // O controle é o select "Épico" do Filtros (tarefa 381: saiu da barra). "Limpar filtro" não é desenhado para o épico (só para o filtro da coluna): não é afirmado aqui.
   await abre(page, app, aviso, "/agile?visao=quadro&epico=EP-2");
   await expect(page.locator("section.qe-faixa .qe-faixa-cab b")).toHaveText([EP2]);
   // o select usa a chave como valor (o endereço é epico=EP-2), e épicos de mesmo nome não colidem (EP-38 e EP-39 se chamam "Linha de apoio 38")
-  await expect(page.getByLabel("Épico", { exact: true })).toHaveValue("EP-2");
-  expect(await page.getByLabel("Épico", { exact: true }).locator("option").evaluateAll((os) => os.filter((o) => o.textContent === "Linha de apoio 38").map((o) => (o as HTMLOptionElement).value))).toEqual(["EP-38", "EP-39"]);
+  const filtrosDoEpico = await abreFiltros(page);
+  await expect(filtrosDoEpico.getByLabel("Épico", { exact: true })).toHaveValue("EP-2");
+  expect(await filtrosDoEpico.getByLabel("Épico", { exact: true }).locator("option").evaluateAll((os) => os.filter((o) => o.textContent === "Linha de apoio 38").map((o) => (o as HTMLOptionElement).value))).toEqual(["EP-38", "EP-39"]);
   await esperaTotal(page, "planejada", "0");
   await esperaTotal(page, "andamento", "1");
   await esperaTotal(page, "esperando", "2");
@@ -472,16 +488,17 @@ test("AQ-9 (A-12, R-18): a 390 px as cinco colunas passam com o dedo, sem cabeç
   const { aviso } = await prepara(page);
   await abre(page, app, aviso, "/agile?visao=quadro", 390, 780);
   await quadroPronto(page);
-  // até 900 px o ensaio põe por=nada: uma só faixa, SEM cabeçalho (.qe-faixa-cab). Não há cabeçalho de faixa nem botão de faixa.
+  // a 390 a visão que abre é "Por épico", com faixas (tarefa 381); esta prova mede "Quadro geral": uma só faixa, SEM cabeçalho (.qe-faixa-cab) e sem botão de faixa.
+  await page.getByRole("button", { name: "Quadro geral", exact: true }).click();
   await expect(page.locator(".qe-faixa-cab")).toHaveCount(0);
   await expect(page.locator("section.qe-faixa")).toHaveCount(1);
   // R-14: as cinco células da faixa à vista, uma por situação; a faixa passa com o dedo (quadro-no-celular, QC-8)
   await expect(page.locator(".qe-cel:visible")).toHaveCount(5);
-  // duas listas do aparelho (B-16): a de visões (select.agile-visao, value "quadro") e a de épicos; os botões de visão ficam escondidos (visoes.css, até 700 px)
+  // do aparelho (B-16): a lista de visões (select.agile-visao, value "quadro") e o Filtros, que guarda o épico (tarefa 381); os botões de visão ficam escondidos (visoes.css, até 700 px)
   await expect(page.getByRole("combobox", { name: "Visão", exact: true })).toBeVisible();
   await expect(page.getByRole("combobox", { name: "Visão", exact: true })).toHaveValue("quadro");
   await expect(page.locator(".agile-visoes")).toBeHidden();
-  await expect(page.getByLabel("Épico", { exact: true })).toBeVisible();
+  await expect(botaoFiltros(page)).toBeVisible();
 
   await page.locator(".quadro-abas button", { hasText: "Em andamento" }).click();
   await expect(page.locator(".quadro-abas button", { hasText: "Em andamento" })).toHaveAttribute("aria-pressed", "true");
@@ -684,13 +701,13 @@ test("AQ-13 (B-18): com um nome de épico de 50 letras, a 390 px o título fica 
   await abre(page, app, aviso, "/agile?visao=quadro", 390, 780);
   await quadroPronto(page);
   const visao = page.getByRole("combobox", { name: "Visão", exact: true });
-  const epico = page.getByLabel("Épico", { exact: true });
+  // o épico mora no Filtros (tarefa 381): o select dele tem o nome longo e cabe; as duas listas da barra já não dividem a linha
+  const epico = (await abreFiltros(page)).getByLabel("Épico", { exact: true });
   await expect(epico.locator("option", { hasText: longo })).toHaveCount(1);
   const [t, v, p] = await Promise.all([page.locator(".agile-cab h1").boundingBox(), visao.boundingBox(), epico.boundingBox()]);
   expect(t!.height).toBeLessThanOrEqual(32); // uma linha de 28 px
   expect(v!.width).toBeGreaterThanOrEqual(120);
   expect(p!.width).toBeGreaterThanOrEqual(120);
-  expect(Math.abs(v!.y - p!.y)).toBeLessThanOrEqual(2);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });
 
