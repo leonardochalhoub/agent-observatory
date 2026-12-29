@@ -233,8 +233,22 @@ OBS_FACTORIES=~/factories.yaml npm run start
 
 - `id`: lowercase letters, numbers and hyphen. `nome` and `repos` are required. `resumo` is optional.
 - `repos` takes the **name** of the repository (the folder's name), not the path. A repository can belong to only one factory.
-- Without the file, the screen warns `Não encontrei o arquivo factories.yaml.` and everything goes under "No factory".
+- Without the file, the screen warns `Não encontrei o arquivo factories.yaml.`; the factories found on disk still show, and the rest goes under "No factory".
 - Above the cards, the Factory flow shows what is at each stage right now; click a stage to open its list. A stage with no source says "no data".
+
+The Factories tab also finds factories on disk by itself. It scans your home folder down to 3 levels. `OBS_FACTORY_ROOTS` lists the folders to scan instead, separated by `:`; empty turns the scan off. Hidden folders, `node_modules` and symbolic links are skipped. A project with `factory/factory.yaml` or `factory/runs.jsonl` appears on its own, and its `factory.yaml` can set `id`, `nome` and `resumo`:
+
+```yaml
+id: loja-aurora
+nome: Loja Aurora
+resumo: Store website and inventory.
+```
+
+- Without a `factory.yaml`, or with no valid `id` in it, the folder name gives the `id` (lowercase, without accents, other characters as hyphens). The screen warns about a `factory.yaml` with no valid `id`.
+- A worktree is not counted: its main repository is. A copy with the same root commit and no `factory.yaml` joins the factory that has that commit. Two folders with their own `factory.yaml` and different `id`s are two factories.
+- A folder without git, or without a commit, counts only with `factory.yaml`.
+- The central list wins on `id` and `nome`.
+- A project found only by the scan appears with no executions: `factory/runs.jsonl` is still read only from `factory_repos`, the Orca repositories and the Claude Code sessions' repositories.
 
 ## Queue slots 🎟️
 
@@ -424,7 +438,7 @@ The factory follows this flow:
 
 _Based on material by Luan Moreno._
 
-**<!-- horas -->1,150.95<!-- /horas --> hours** of agent work, up to version <!-- versao -->0.7.25<!-- /versao --> (<!-- data -->2026-12-28<!-- /data -->).
+**<!-- horas -->1,151.32<!-- /horas --> hours** of agent work, up to version <!-- versao -->0.7.26<!-- /versao --> (<!-- data -->2026-12-28<!-- /data -->).
 
 How it is counted: the work of each agent of this factory, that is, the stretches with a usage signal, all added up; a wait of more than 10 min with no signal is left out. Agents that ran together each count, so the total is higher than the hours on the clock. The rule that decides whether an agent belongs to this factory is the same as in the Factories tab (the caller's factory comes first; without it, the repository's). These are not people's hours. It updates on its own with each new version (`npm run horas`).
 

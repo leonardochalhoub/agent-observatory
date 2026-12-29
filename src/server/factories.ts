@@ -9,6 +9,7 @@ import { PERIODOS, periodRange, type Periodo } from "../lib/period";
 import { cruza, intervalos } from "../lib/tarefas-lista";
 import { lerRegistro } from "./agile/registro";
 import type { Db } from "./db";
+import { commitsDo, raizesDeFactory, varredura, type Achado } from "./descoberta";
 import { descendentesPorSpawn, estadosDe } from "./estados";
 import { contaListas, metricasPorGrupo, repositorios } from "./metrics";
 import { fichaDaSpec } from "./spec";
@@ -47,8 +48,8 @@ function textos(v: unknown): string[] | null {
   return itens.every((x): x is string => typeof x === "string") ? itens : null;
 }
 
-/** Lê o `factories.yaml` (`OBS_FACTORIES`, ou `~/fabrica/factories.yaml`). Factory mal declarada vira aviso com a posição; as outras valem. */
-export function lerDeclaracao(arquivo: string = caminhoDaDeclaracao()): Declaracao {
+/** A lista central: `factories.yaml` (`OBS_FACTORIES`, ou `~/fabrica/factories.yaml`). Factory mal declarada vira aviso com a posição; as outras valem. */
+function lerCentral(arquivo: string): Declaracao {
   if (!existsSync(arquivo)) return semDeclaracao("Não encontrei o arquivo factories.yaml.");
   let lida: unknown;
   try {
@@ -99,6 +100,132 @@ export function lerDeclaracao(arquivo: string = caminhoDaDeclaracao()): Declarac
     for (const r of declarada.repos) dona.set(r, declarada);
   }
   return { declaradas, avisos };
+}
+
+/** Lê a lista central e junta as factories achadas em `raizes` (por padrão, `OBS_FACTORY_ROOTS`). A central vem primeiro. */
+export function lerDeclaracao(arquivo: string = caminhoDaDeclaracao(), raizes: string[] = raizesDeFactory()): Declaracao {
+  return juntaDescobertas(lerCentral(arquivo), varredura(raizes).lista);
+}
+
+const idValido = (id: string): boolean => ID.test(id) && id !== SEM_FACTORY;
+
+/** O id de uma pasta sem id declarado: o nome sem acento, em minúsculas, com um traço no lugar de cada sequência de outros caracteres. */
+const slug = (nome: string): string => nome.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+/** O id, o nome e o resumo que o `factory.yaml` do projeto declara; `null` se ele não se lê ou o id é inválido (a mesma regra da central). */
+function declaradoNoYaml(a: Achado): { id: string; nome: string; resumo: string } | null {
+  const y = a.yaml;
+  if (y === null) return null;
+  const { id, nome, resumo } = y;
+  if (typeof id !== "string" || !idValido(id)) return null;
+  return {
+    id,
+    nome: typeof nome === "string" && nome.trim() !== "" ? nome.trim() : a.pasta, // sem nome: o da pasta
+    resumo: typeof resumo === "string" ? resumo.trim() : "",
+  };
+}
+
+/** Uma factory em montagem: a central (com as pastas que ela declara) ou uma descoberta. */
+interface Grupo {
+  id: string;
+  nome: string;
+  resumo: string;
+  central: boolean;
+  repos: string[];
+  /** commits raiz de quem tem `factory.yaml` (e das pastas da central): uma cópia sem `factory.yaml` com o mesmo commit é dele */
+  raizes: Set<string>;
+}
+
+/** Entre cópias sem `factory.yaml`: a de mais commits, depois a de nome mais curto, depois a de nome em ordem. */
+function representante(membros: Achado[]): Achado {
+  const commits = new Map(membros.map((m): [Achado, number] => [m, membros.length > 1 ? commitsDo(m.caminho) : 0]));
+  const ordem = (x: Achado, y: Achado): number =>
+    (commits.get(y) ?? 0) - (commits.get(x) ?? 0) || x.pasta.length - y.pasta.length || (x.pasta < y.pasta ? -1 : x.pasta > y.pasta ? 1 : 0);
+  return [...membros].sort(ordem)[0];
+}
+
+/**
+ * A lista central mais as factories achadas no disco. Uma pasta entra na central pelo id do `factory.yaml` ou pelo nome que a
+ * central declara. Com `factory.yaml` de id válido, a pasta é uma factory (mesmo id, mesma factory). Sem ele, é cópia de quem tem
+ * o mesmo commit raiz; as cópias sem dono se juntam pelo commit, e o representante dá o id. Um nome de pasta é de uma factory só.
+ */
+function juntaDescobertas(central: Declaracao, achadas: Achado[]): Declaracao {
+  const avisos = [...central.avisos];
+  const grupos: Grupo[] = central.declaradas.map((d) => ({ id: d.id, nome: d.nome, resumo: d.resumo, central: true, repos: [...d.repos], raizes: new Set<string>() }));
+  const porId = new Map(grupos.map((g): [string, Grupo] => [g.id, g]));
+  const dono = new Map(grupos.flatMap((g) => g.repos.map((r): [string, Grupo] => [r, g])));
+  const feitos = new Set<Achado>();
+
+  for (const a of achadas) if (a.temYaml && declaradoNoYaml(a) === null) avisos.push(`factory.yaml: a pasta ${a.pasta} está sem um id válido.`);
+
+  const criaGrupo = (id: string, nome: string, resumo: string): Grupo => {
+    const g: Grupo = { id, nome, resumo, central: false, repos: [], raizes: new Set<string>() };
+    grupos.push(g);
+    porId.set(id, g);
+    return g;
+  };
+  // a pasta que já é de outro grupo fica de fora, com aviso
+  const colide = (g: Grupo | undefined, a: Achado): boolean => {
+    const outro = dono.get(a.pasta);
+    if (outro === undefined || outro === g) return false;
+    avisos.push(`factories: a pasta ${a.pasta} já é da ${outro.nome}, e fica de fora.`);
+    return true;
+  };
+  const acrescenta = (g: Grupo, a: Achado): void => {
+    dono.set(a.pasta, g);
+    if (!g.repos.includes(a.pasta)) g.repos.push(a.pasta);
+    if (a.raiz !== "" && (a.temYaml || g.central)) g.raizes.add(a.raiz);
+  };
+
+  // 1. a central: pelo id do factory.yaml, ou pelo nome de pasta que ela declara
+  for (const a of achadas) {
+    const dec = declaradoNoYaml(a);
+    const g = (dec === null ? undefined : porId.get(dec.id)) ?? dono.get(a.pasta);
+    if (g === undefined) continue;
+    feitos.add(a);
+    if (!colide(g, a)) acrescenta(g, a);
+  }
+  // 2. as factories com factory.yaml: o id do arquivo, ou o slug da pasta quando o id é inválido (o aviso já saiu)
+  for (const a of achadas) {
+    if (feitos.has(a) || !a.temYaml) continue;
+    feitos.add(a);
+    const dec = declaradoNoYaml(a);
+    const id = dec?.id ?? slug(a.pasta);
+    if (!idValido(id)) continue;
+    const g = porId.get(id);
+    if (colide(g, a)) continue;
+    acrescenta(g ?? criaGrupo(id, dec?.nome ?? a.pasta, dec?.resumo ?? ""), a);
+  }
+  // 3. cópias sem factory.yaml: vão para quem tem o mesmo commit raiz (a central, ou uma factory com factory.yaml)
+  for (const a of achadas) {
+    if (feitos.has(a) || a.temYaml || a.raiz === "") continue;
+    const g = grupos.find((x) => x.raizes.has(a.raiz));
+    if (g === undefined) continue;
+    feitos.add(a);
+    if (!colide(g, a)) acrescenta(g, a);
+  }
+  // 4. o que sobra sem factory.yaml e com commit: as cópias se juntam pelo commit; o representante dá o id
+  const porRaiz = new Map<string, Achado[]>();
+  for (const a of achadas) if (!feitos.has(a) && !a.temYaml && a.raiz !== "") empilha(porRaiz, a.raiz, a);
+  for (const membros of porRaiz.values()) {
+    const rep = representante(membros);
+    const id = slug(rep.pasta);
+    if (!idValido(id)) {
+      for (const m of membros) avisos.push(`factory.yaml: a pasta ${m.pasta} está sem um id válido.`);
+      continue;
+    }
+    const g = porId.get(id) ?? criaGrupo(id, rep.pasta, "");
+    for (const m of membros) if (!colide(g, m)) acrescenta(g, m);
+  }
+
+  // as centrais na ordem do arquivo; depois as descobertas por id; grupo sem pasta não existe
+  const saida = grupos.filter((g) => g.repos.length > 0);
+  const centrais = saida.filter((g) => g.central);
+  const descobertas = saida.filter((g) => !g.central).sort((x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));
+  return {
+    declaradas: [...centrais, ...descobertas].map((g): DeclaradaFactory => ({ id: g.id, nome: g.nome, resumo: g.resumo, repos: g.repos })),
+    avisos,
+  };
 }
 
 const DIA_CIVIL = /^\d{4}-\d{2}-\d{2}$/;
@@ -362,11 +489,11 @@ const daTarefa = (t: Tarefa, ativos: Set<number>): TarefaDaFactory => ({
 /** Declaração lida por último, com a versão (tamanho e hora) do arquivo que foi lido: relê só quando ela muda. */
 let declaracaoLida: { caminho: string; versao: string; ids: Set<string>; porNome: Map<string, string> } | null = null;
 
-/** A versão (caminho, tamanho e hora) do `factories.yaml`; `ausente` se ele não existe. */
+/** A versão (caminho, tamanho e hora) do `factories.yaml`, e o que a varredura das raízes achou: `ausente` se ele não existe. */
 function versaoDaDeclaracao(): string {
   const caminho = caminhoDaDeclaracao();
   const s = statSync(caminho, { throwIfNoEntry: false });
-  return `${caminho}|${s ? `${s.size}:${s.mtimeMs}` : "ausente"}`;
+  return `${caminho}|${s ? `${s.size}:${s.mtimeMs}` : "ausente"}|${varredura(raizesDeFactory()).assinatura}`;
 }
 
 /** Os ids das factories declaradas e o nome → id, lidos uma vez por mudança de arquivo (a função é chamada uma vez por tarefa). */
