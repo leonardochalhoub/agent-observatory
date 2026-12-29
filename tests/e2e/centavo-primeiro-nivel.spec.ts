@@ -6,6 +6,7 @@ import { expect, test, type App } from "./app";
 import { DADOS_CENTAVO } from "./centavo-dados";
 import { comFabricas, escolheNoTopo } from "./tokenomics-topo";
 import { fabricasDe } from "./tokenomics-dados";
+import { rotaTokenomics } from "./tokenomics-leitura";
 
 test.use({ timezoneId: "America/Sao_Paulo" });
 test.describe.configure({ timeout: 120_000 });
@@ -18,7 +19,7 @@ async function abre(page: Page, app: App, caminho: string, o: Opcoes = {}): Prom
   if (o.tema) await page.context().addCookies([{ name: "obs-tema", value: o.tema === "escuro" ? "dark" : "light", url: app.origin }]);
   await page.emulateMedia({ colorScheme: o.tema === "escuro" ? "dark" : "light" });
   await page.setViewportSize({ width: o.largura ?? 1272, height: 649 });
-  await page.route(/\/api\/tokenomics(\?.*)?$/, (r) => r.fulfill({ json: DADOS_CENTAVO }));
+  await rotaTokenomics(page, (r) => r.fulfill({ json: DADOS_CENTAVO }));
   await page.route(/\/api\/factories(\?.*)?$/, (r) => r.fulfill({ json: fabricasDe(new URL(r.request().url()).searchParams.get("periodo") ?? "semana") }));
   await page.goto(app.url(caminho));
   await expect(page.locator("#b1 h1")).toBeVisible();

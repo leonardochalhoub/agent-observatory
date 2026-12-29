@@ -121,12 +121,25 @@ export function dia(s: string | null | undefined): string | null {
   return Number.isNaN(d.getTime()) ? null : bucketKey(d, "day");
 }
 
+const eDiaUtil = (data: Date) => data.getUTCDay() % 6 !== 0;
+
 /** Dias de segunda a sexta entre as duas datas, as duas incluídas. */
 export function uteis(a: string, b: string): number {
   let n = 0;
   const fim = new Date(b + "T12:00:00Z");
-  for (const d = new Date(a + "T12:00:00Z"); d <= fim; d.setUTCDate(d.getUTCDate() + 1)) if (d.getUTCDay() % 6) n++;
+  for (const d = new Date(a + "T12:00:00Z"); d <= fim; d.setUTCDate(d.getUTCDate() + 1)) if (eDiaUtil(d)) n++;
   return n;
+}
+
+/** Primeiro dia útil em ou após a data civil, mais os dias úteis do prazo inclusivo. */
+export function dataEmDiasUteis(inicio: string, total: number): string {
+  const data = new Date(inicio + "T12:00:00Z");
+  while (!eDiaUtil(data)) data.setUTCDate(data.getUTCDate() + 1);
+  const depoisDoPrimeiro = Math.max(0, Math.ceil(total) - 1);
+  const resto = depoisDoPrimeiro % 5;
+  const fimDeSemana = data.getUTCDay() + resto > 5 ? 2 : 0;
+  data.setUTCDate(data.getUTCDate() + 7 * Math.floor(depoisDoPrimeiro / 5) + resto + fimDeSemana);
+  return data.toISOString().slice(0, 10);
 }
 
 export function soma<T>(a: readonly T[], f: (x: T) => number | null | undefined): Soma {

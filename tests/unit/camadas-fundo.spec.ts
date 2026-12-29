@@ -155,10 +155,10 @@ describe("camadas-fundo: os níveis tarefa, agente e chamada (NV-1 a NV-9)", () 
     const r = nivel("t102")!;
     // execuções 3 (entrou 22.500 = 2.000 novos + 500 gravados + 20.000 relidos) e 2 (entrou 22.000): ordem do que mais entrou
     expect(ids(r)).toEqual([3, 2]);
-    // execução 3: supervisor; especialidade é o último trecho do especialista ("agentspec:architect:genai-architect"); C1 e C2 = 2 chamadas
+    // execução 3: supervisor; especialidade é o identificador completo ("agentspec:architect:genai-architect"); C1 e C2 = 2 chamadas
     expect(r.linhas[0]).toMatchObject({
       papel: "supervisor",
-      especialista: "genai-architect",
+      especialista: "agentspec:architect:genai-architect",
       modelos: ["claude-sonnet-5-6"],
       trace: "/traces/3",
       chamadas: 2,
@@ -199,10 +199,10 @@ describe("camadas-fundo: os níveis tarefa, agente e chamada (NV-1 a NV-9)", () 
     expect(ids(nivel("t101")!)).toEqual([1]);
   });
 
-  test("NV-4 (B-1, B-10): 'fabrica_role' não vira agente, falta de papel e especialidade é null (não zero ou texto vazio), e execução inexistente não tem nível", () => {
+  test("NV-4 (B-1, B-10): 'fabrica_role' não vira agente, falta de papel é null e de especialidade é 'não declarada' (não zero ou texto vazio), e execução inexistente não tem nível", () => {
     // execução 5, sem tarefa, sem papel e sem especialista declarados
     const fora = nivel("fpadaria.fora")!;
-    expect(fora.linhas[0]).toMatchObject({ id: 5, papel: null, especialista: null, chamadas: 1, ferramentas: 1 });
+    expect(fora.linhas[0]).toMatchObject({ id: 5, papel: null, especialista: "especialidade não declarada", chamadas: 1, ferramentas: 1 });
     // a fabrica_role (id 6) não aparece em nenhuma lista de agentes
     for (const c of ["t101", "t102", "t104", "fpadaria.fora", "t103"]) expect(ids(nivel(c)!)).not.toContain(6);
     // e não tem nível próprio: não é execução de agente, então `a6` não existe (undefined), como uma execução que não existe
@@ -389,14 +389,14 @@ describe("camadas-fundo: escala de tamanho real (NV-10 a NV-12)", () => {
   });
 
   test("NV-13 (B-12): nome, papel e especialidade dos agentes do nível são os da aba Traces, montados em lote", () => {
-    // a aba Traces lista as mesmas execuções; a especialidade é o último trecho depois de ":", como na própria aba
+    // a aba Traces lista as mesmas execuções; a especialidade é o identificador completo, como na própria aba; a ausência da aba vira "não declarada"
     const traces = new Map(tabelaDeTraces(grande).linhas.map((l) => [l.id, l]));
     const linhas = escala("t201").linhas;
     expect(linhas).toHaveLength(121);
     for (const linha of linhas) {
       const t = traces.get(linha.id);
       expect(t, String(linha.id)).toBeDefined();
-      expect(linha, String(linha.id)).toMatchObject({ nome: t!.name, papel: t!.papel, especialista: t!.especialista?.split(":").pop()?.trim() ?? null });
+      expect(linha, String(linha.id)).toMatchObject({ nome: t!.name, papel: t!.papel, especialista: t!.especialista ?? "especialidade não declarada" });
     }
     expect(linhas.find((l) => l.id === 1001)).toMatchObject({ papel: "supervisor" });
   });

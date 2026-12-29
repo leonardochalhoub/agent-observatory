@@ -98,11 +98,11 @@ describe("CS-2 (B-3): papel, quem e dia", () => {
     const bot = resposta.gastos.linhas.find((l) => l.papel === "bot");
     expect(bot).toMatchObject({ factory: null, quem: "bot atendimento-vale", chamadas: 1 });
   });
-  test("especialista vira a última parte; juiz com role judge; supervisor e worker com a especialidade", () => {
+  test("especialista vai com o identificador completo; juiz com role judge; supervisor e worker com a especialidade", () => {
     const quems = new Set(resposta.gastos.linhas.map((l) => `${l.papel}:${l.quem}`));
-    expect(quems).toContain("supervisor:genai-architect");
+    expect(quems).toContain("supervisor:agentspec:architect:genai-architect");
     expect(quems).toContain("worker:especialista-telas");
-    expect(quems).toContain("juiz:code-reviewer");
+    expect(quems).toContain("juiz:agentspec:python:code-reviewer");
   });
   test("chamada às 02h30 UTC de 25/12 conta no dia 24/12 (São Paulo)", () => {
     const dias = resposta.gastos.linhas.filter((l) => l.papel === "worker" && l.quem === "especialista-telas").map((l) => l.dia);

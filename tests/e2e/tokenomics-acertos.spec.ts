@@ -4,6 +4,7 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { expect, test, type App } from "./app";
 import { DADOS, DADOS_PONTOS, fabricasDe } from "./tokenomics-dados";
+import { rotaTokenomics } from "./tokenomics-leitura";
 
 test.use({ timezoneId: "America/Sao_Paulo" });
 test.describe.configure({ timeout: 240_000 });
@@ -17,7 +18,7 @@ async function abre(page: Page, app: App, o: Opcoes = {}) {
   if (o.tema) await page.context().addCookies([{ name: "obs-tema", value: o.tema === "escuro" ? "dark" : "light", url: app.origin }]);
   await page.emulateMedia({ colorScheme: o.tema === "escuro" ? "dark" : "light" });
   await page.setViewportSize({ width: o.largura ?? 1272, height: o.altura ?? 649 });
-  await page.route(/\/api\/tokenomics(\?.*)?$/, (r) => r.fulfill({ json: o.dados ?? DADOS_PONTOS }));
+  await rotaTokenomics(page, (r) => r.fulfill({ json: o.dados ?? DADOS_PONTOS }));
   await page.route(/\/api\/factories(\?.*)?$/, (r) => r.fulfill({ json: fabricasDe(new URL(r.request().url()).searchParams.get("periodo") ?? "semana") }));
   // a aba abre em Semana (folha 293, B-5); 6 meses cobre a conta inteira desde 12/12, como o "Tudo" de antes
   await page.goto(app.url("/tokenomics?periodo=6meses"));
@@ -111,7 +112,7 @@ test("TA-2 (B-5, B-6, B-7): a letra, a tabela, os cartões e a setinha são os d
   // a faixa da equipe é desenhada em um eixo que começa em zero (anexo E: a escala logarítmica sai)
   await expect(page.locator("#b6 svg.eixo")).toBeVisible();
   await expect(page.locator("#b6 svg.eixo text").first()).toHaveText("0×");
-  await expect(page.locator("#b6 .card.est")).toContainText("horas de agente por hora sua");
+  await expect(page.locator("#b6 .card.est")).toContainText("horas de execução por hora sua");
   // a obra vem em itálico na citação que sobra (bloco 3, p. 77); a do bloco 5 saiu com #b5 (contrato, Behavior B-15 e Context)
   await expect(page.locator("blockquote footer i")).toHaveText(["Tokenomics"]);
 });

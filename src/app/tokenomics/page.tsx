@@ -6,6 +6,8 @@ import { contaDoCodigo } from "@/lib/codigo";
 import { equipeDoConfig, type Equipe as Quantos } from "@/lib/equipe";
 import { IDIOMAS } from "@/lib/idioma";
 import { periodRange } from "@/lib/period";
+import type { Camadas } from "@/server/camadas";
+import type { dashboard } from "@/server/dashboard";
 import type { Gastos } from "@/lib/gastos";
 import type { quadro } from "@/server/quadro";
 import { AoVivo } from "@/components/AoVivo";
@@ -35,7 +37,7 @@ import config from "../../../config/tokenomics.json";
 import "@/components/tokenomics.css";
 
 /** A resposta pode trazer câmbio e fontes; sem eles, vale o config público. */
-type Resposta = ContasJson & { cambio?: Cambio; fontes?: TokenomicsConfig["fontes"]; terceira?: Terceira; gastos?: Gastos };
+type Resposta = ContasJson & { cambio?: Cambio; fontes?: TokenomicsConfig["fontes"]; terceira?: Terceira; gastos?: Gastos; leitura: { de: string; ate: string; em: string; topo: ReturnType<typeof dashboard> | null; camadasRaiz: Camadas | null; camadas: Camadas | null } };
 /** `/api/factories`: as factories com trabalho no período e "Sem factory" à parte. */
 type Fabricas = { periodo: { chave: string; rotulo: string }; avisos: string[]; factories: CenaFactory[]; sem: CenaFactory };
 /** `/api/quadro`: a mesma resposta que o Dashboard recebe. */
@@ -48,7 +50,7 @@ const HORAS_UTEIS = CONFIG.equipe.horasUteisDia;
 const diaSP = (at: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(at);
 /** O instante em que a resposta foi gerada (sem ele, meio-dia do último dia que ela cobre). */
 const geradoEm = (janela: ContasJson["janela"]): Date => new Date(janela.geradoEm ?? `${janela.ate}T12:00:00Z`);
-/** Os dias do período pelo calendário de São Paulo (o das factories e do Dashboard), presos aos dias que a resposta cobre. O intervalo usa o De e o Até escolhidos. */
+/** Os dias do recorte pedido, pela mesma conta do servidor: valem já, antes de a leitura nova chegar. */
 function diasDo(e: Escolha, janela: ContasJson["janela"]): { de: string; ate: string } {
   const r = periodRange(e.p, geradoEm(janela), e.de && e.ate ? { from: e.de, to: e.ate } : undefined);
   const de = diaSP(r.from);
@@ -64,16 +66,26 @@ export default function Page() {
   const tarefa = useSearchParams().get("tarefa");
   // o nível do bloco "O que entra e o que sai" (`tudo` ou `f<id>`); fica no endereço
   const camada = useSearchParams().get("camada");
-  const { data: dados, falhou, tentar, certo } = useBusca<Resposta>("/api/tokenomics", useBatida(10_000));
+  const [pagina, setPagina] = useState({ camada, n: 1 });
+  const paginaPedida = pagina.camada === camada ? pagina.n : 1;
   // o recorte que a página pede antes de ter o endereço lido: o do endereço, ou Semana
   const [inicio] = useState<Escolha>(() => (typeof window === "undefined" ? INICIO : doEndereco(window.location.search, [])));
   const [escolha, setEscolha] = useState<Escolha | null>(null);
   const pedido = escolha ?? inicio;
   const consulta = pedido.p === "intervalo" ? `periodo=intervalo&from=${pedido.de}&to=${pedido.ate}` : `periodo=${pedido.p}`;
   const fabricasBusca = useBusca<Fabricas>(`/api/factories?${consulta}`, useBatida(10_000));
+  // factory que a aba não conhece vira tudo
+  const [fabricas, setFabricas] = useState<Fabricas | null>(null);
+  const factory = fabricas ? factoryDoAlto(alto, [...fabricas.factories.map((x) => x.id), "sem-factory"]) : (alto ?? "");
+  const params = new URLSearchParams(consulta);
+  params.set("recorte", "1");
+  if (factory) params.set("factory", factory);
+  if (camada) params.set("camada", camada);
+  if (paginaPedida > 1) params.set("pagina", String(paginaPedida));
+  // trocar de recorte muda o endereço: a leitura anterior fica na tela (sem remontar a página) até a nova chegar
+  const { data: dados, falhou, tentar, certo, trocando } = useBusca<Resposta>(`/api/tokenomics?${params}`, useBatida(10_000), { trocando: true });
   const quadroBusca = useBusca<RespostaQuadro>(`/api/quadro?${consulta}`, useLiveCalmo(2_000));
   // a última resposta boa fica na tela enquanto o período novo chega (B-11)
-  const [fabricas, setFabricas] = useState<Fabricas | null>(null);
   const [quadroVisto, setQuadroVisto] = useState<RespostaQuadro | null>(null);
   const [texto, setTexto] = useState<string | null>(null);
   // a equipe montada é estado da página: + e − mudam, e a troca de recorte não a zera
@@ -136,9 +148,10 @@ export default function Page() {
     if (nivel && nova.f === e.f) p.set("camada", nivel);
     window.history.replaceState(null, "", `${window.location.pathname}${p.size ? `?${p}` : ""}`);
   };
-  // a factory vem do seletor do alto a cada render: uma factory que a aba não conhece vira tudo
-  const e: Escolha = { p: escolha.p, f: factoryDoAlto(alto, [...dados.factories, ...fabricas.factories].map((x) => x.id)), t: tarefa, de: escolha.de, ate: escolha.ate };
-  const { de, ate } = diasDo(e, dados.janela);
+  // A factory do seletor também é a da leitura do servidor.
+  const e: Escolha = { p: escolha.p, f: factory, t: tarefa, de: escolha.de, ate: escolha.ate };
+  // as datas são as da leitura do servidor; enquanto a nova não chega, as da escolha
+  const { de, ate } = trocando ? diasDo(e, dados.janela) : dados.leitura;
   // a tarefa escolhida pode sair da resposta com a página aberta: volta a tudo
   const escolhida = e.t !== null && dados.tarefas.some((x) => chaveDaTarefa(x) === e.t) ? e.t : null;
   const c = calc(dados, CONFIG, { de, ate, f: e.f, t: escolhida });
@@ -160,7 +173,7 @@ export default function Page() {
   const rotuloEscolhido = [...rotulos].find(([, k]) => k === escolhida)?.[0] ?? "";
   const recorte = e.p === "intervalo" ? tk("de {de} a {ate}", { de: diaCurto(de), ate: diaCurto(ate) }) : tk(RECORTE[e.p]);
   const quem = escolhida
-    ? tk("a tarefa “{titulo}”", { titulo: c.lista[0]!.titulo })
+    ? tk("a tarefa “{titulo}”", { titulo: dados.tarefas.find((x) => chaveDaTarefa(x) === escolhida)!.titulo })
     : e.f
       ? tk("{factory}, {recorte}", { factory: nomeF(e.f), recorte })
       : tk("todas as factories, {recorte}", { recorte });
@@ -206,6 +219,8 @@ export default function Page() {
         <PdfCabecalho de={de} ate={ate} factory={e.f ? nomeF(e.f) : null} />
         <div className="vivo">
           <p className="leg" role="status" data-testid="recorte">{tk("Mostrando {quem}.", { quem })}</p>
+          <p className="leg">{tk("Dias civis de São Paulo de {de} a {ate}. Leitura em {em}.", { de: diaCurto(de), ate: diaCurto(ate), em: dados.leitura.em })}</p>
+          {escolhida && <p className="leg">{tk("O filtro de tarefa não se aplica aos totais do topo e do Centavo.")}</p>}
           <label className="busca-tarefa">
             {tk("Tarefa")}
             <input
@@ -232,7 +247,7 @@ export default function Page() {
         </div>
         <section id="b1" aria-labelledby="h1">
           <Cena factories={fabricas.factories} sem={fabricas.sem} periodo={e.p} agora={geradoEm(dados.janela).getTime()} escolhida={e.f} escolhe={escolheFactory} pendente={pendente} />
-          <Topo periodo={e.p} de={de} ate={ate} f={e.f} c={c} />
+          <Topo diasCivis24h={e.p === "24h"} f={e.f} c={calc(dados, CONFIG, { de, ate, f: e.f, t: null })} r={dados.leitura.topo} tokensDoRecorte={dados.leitura.camadasRaiz} />
         </section>
         <section id="b2">
           <Horas24 periodo={e.p} de={de} ate={ate} factory={e.f} horasDoDia={dados.horasDoDia} linhas={dados.dias} fabricas={dados.factories} agora={geradoEm(dados.janela).toISOString()} fotos={CONFIG.fotos} escolhe={escolheDatas} />
@@ -253,11 +268,11 @@ export default function Page() {
         <section id="b3">
           <Saiu c={c} factories={dados.factories} semFactoryForaDoFiltro={semFactoryForaDoFiltro} abre={abre} />
         </section>
-        <CamadasEntraSai periodo={e.p} de={de} ate={ate} factory={e.f || null} camada={camada} mudaCamada={mudaCamada} irPara={escolheDatas} />
-        <Centavo dados={dados} de={de} ate={ate} factory={e.f || null} />
+        <CamadasEntraSai periodo={e.p} dados={trocando ? null : dados.leitura.camadas} carregando={trocando} factory={e.f || null} camada={camada} mudaCamada={mudaCamada} irPara={escolheDatas} paginaPedida={paginaPedida} irDePagina={(n) => setPagina({ camada, n })} />
+        <Centavo diasCivis24h={e.p === "24h"} dados={dados} de={de} ate={ate} factory={e.f || null} />
         <Beaba periodo={e.p} de={de} ate={ate} factory={e.f || null} tarefa={escolhida !== null} c={c} />
         <section id="b5">
-          <Equipe c={c} eq={eq} cfg={CONFIG.equipe} quantos={quantos} padrao={padrao} tamanho={tamanho} escolheTamanho={escolheTamanho} mudaQuantos={setQuantos} horasUteis={HORAS_UTEIS} terceira={dados.terceira} tudo={tudo} fontes={fontes} abre={abre} />
+          <Equipe c={c} eq={eq} cfg={CONFIG.equipe} quantos={quantos} padrao={padrao} tamanho={tamanho} de={de} escolheTamanho={escolheTamanho} mudaQuantos={setQuantos} horasUteis={HORAS_UTEIS} terceira={dados.terceira} tudo={tudo} fontes={fontes} abre={abre} />
         </section>
         <section id="b6">
           <Engenheiro

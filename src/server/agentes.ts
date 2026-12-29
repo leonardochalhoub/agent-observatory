@@ -456,6 +456,9 @@ export function lerCatalogo(caminho: string = process.env.OBS_AGENTES || join(ho
   return entradas;
 }
 
+/** Só os nomes do catálogo, para validar especialista; sem catálogo, conjunto vazio. */
+export const nomesDoCatalogo = (): ReadonlySet<string> => new Set((lerCatalogo() ?? []).map((e) => e.nome));
+
 function entradaDe(linha: string): EntradaDoCatalogo | null {
   let valor: unknown;
   try {

@@ -39,7 +39,7 @@ function fraseDaChegada(c: Chegada | null): string {
 function nomeDoItem(chave: string, profundidade: number): string {
   if (profundidade === 0) return chave === "dentro" ? tk("Dentro das factories") : tk("Fora das factories");
   if (profundidade === 1) return ehPapel(chave) ? tk(PAPEL_NOME[chave]) : chave;
-  return chave === "" ? tk("sem especialidade") : chave;
+  return chave === "" ? tk("especialidade não declarada") : chave;
 }
 
 /** O rótulo de uma fatia do nível: "outras" e "sem" têm texto próprio; o resto usa `nomeDoItem`. */
@@ -146,12 +146,13 @@ function Nivel({ k, pai, fatias, caminho, escolhe }: NivelProps) {
 
 interface Props {
   dados: { gastos?: Gastos };
+  diasCivis24h: boolean;
   de: string;
   ate: string;
   factory: string | null;
 }
 
-export function Centavo({ dados, de, ate, factory }: Props) {
+export function Centavo({ dados, de, ate, factory, diasCivis24h }: Props) {
   // o pedido de fatia (do endereço ou dos cliques); `caminho` é o que cabe nos gastos e no período
   const [pedido, setPedido] = useState<string[]>(caminhoDoEndereco);
   const pausada = useSyncExternalStore(
@@ -224,13 +225,14 @@ export function Centavo({ dados, de, ate, factory }: Props) {
       <p>{frase}</p>
       {factory !== null && <p className="leg">{tk("As conversas com os bots não são de nenhuma factory.")}</p>}
       <p className="leg">{tk("Clique no botão de uma fatia, abaixo da barra, para seguir o dinheiro até uma chamada. Esc volta um nível.")}</p>
+      {diasCivis24h && <p className="leg">{tk("Em 24h, este total usa os dias civis inteiros de São Paulo tocados pelo período.")}</p>}
       <div className="centavo-numeros">
         {cTotal > 0 && (
           <p>
             <strong data-total data-numero>
               {dolar(cTotal / 100)}
             </strong>{" "}
-            <span>{tk("total do período")}</span>
+            <span>{tk(factory && factory !== "sem-factory" ? "Gastos da factory, incluindo registros sintéticos da Fábrica. Bots ficam na visão geral." : "Gastos do período, incluindo registros sintéticos da Fábrica.")}</span>
           </p>
         )}
         {cDentro > 0 && (
@@ -273,9 +275,11 @@ export function Centavo({ dados, de, ate, factory }: Props) {
           {pausada ? tk("Retomar atualização") : tk("Pausar atualização")}
         </button>
       </div>
-      <ListaDeChamadas key={JSON.stringify([de, ate, factory, caminho])} de={de} ate={ate} factory={factory} corte={g.corte} caminho={caminho} />
+      <p className="leg">{tk("Lista limitada a 5 ou 10 chamadas da fatia aberta, em leitura separada até o corte do Centavo. Para bots, a lista mostra o repositório.")}</p>
+      <ListaDeChamadas key={JSON.stringify([de, ate, factory, caminho])} de={de} ate={ate} factory={factory} corte={de <= ate ? g.corte : null} caminho={caminho} />
       {r.chamadas > 0 && (
         <p>
+          {tk("Total do período no Centavo.")} {" "}
           {r.semPreco === 0
             ? tk("{n} chamadas ao modelo, nenhuma sem preço", { n: int(r.chamadas) })
             : tk("{n} chamadas ao modelo, {sem} sem preço", { n: int(r.chamadas), sem: int(r.semPreco) })}

@@ -103,12 +103,12 @@ export function Horas24({ periodo, de, ate, factory, horasDoDia, linhas, fabrica
       <div className="h24-cab">
         <p className="h24-titulo" data-testid="h24-titulo">{titulo}</p>
         <p className="h24-contas" data-testid="duas-contas">
-          {contas ? tk("{h} h de agente trabalhando", { h: numero(contas.agente, 1) }) : tk("sem dado")}
+          {tk("{medida}: {valor}", { medida: tk("Horas de execução"), valor: contas ? `${numero(contas.agente, 1)} h` : tk("sem dado") })}
           {" · "}
-          {contas && contas.aberta !== null ? tk("{h} h de conversa aberta, como no Dashboard", { h: numero(contas.aberta, 1) }) : tk("conversa aberta: sem dado")}
+          {tk("{medida}: {valor}", { medida: tk("Conversa aberta"), valor: contas?.aberta != null ? `${numero(contas.aberta, 1)} h` : tk("sem dado") })}
         </p>
       </div>
-      <p className="leg">{tk("Horas de agente somam o trabalho de cada agente. A conversa aberta conta do começo ao fim, mesmo parada: é a conta do Dashboard.")}</p>
+      <p className="leg">{tk("Horas de execução somam o tempo de trabalho de cada agente, inclusive quando trabalham em paralelo.")} {tk("Conversa aberta conta do começo ao fim de cada conversa registrada, incluindo pausas no recorte.")}</p>
       {dias.some((d) => d < DESDE) && <p className="leg">{tk("A conta começa em 12/12, o primeiro dia das factories.")}</p>}
       <p className="h24-sub" id="h24-cap">{tk(periodo === "dia" ? "As 24 horas de hoje" : "As 24 horas do recorte")}</p>
       {!hoje && (

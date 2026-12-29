@@ -5,6 +5,7 @@ import { expect, test, type App } from "./app";
 import { dashboardFalso, quadroFalso } from "./dashboard-cena";
 import { DADOS_TRES, fabricasDe } from "./tokenomics-dados";
 import { comFabricas, escolheNoTopo } from "./tokenomics-topo";
+import { rotaTokenomics } from "./tokenomics-leitura";
 
 test.use({ timezoneId: "America/Sao_Paulo" });
 test.describe.configure({ timeout: 240_000 });
@@ -42,7 +43,7 @@ async function abre(page: Page, app: App, o: Opcoes = {}) {
   await page.unrouteAll();
   await page.context().addCookies([{ name: "obs-idioma-escolhido", value: o.idioma ?? "pt", url: app.origin }]);
   await page.setViewportSize({ width: o.largura ?? 1272, height: 844 });
-  await page.route(/\/api\/tokenomics(\?.*)?$/, (r) => r.fulfill({ json: o.dados ?? DADOS_TRES }));
+  await rotaTokenomics(page, (r) => r.fulfill({ json: o.dados ?? DADOS_TRES }));
   await page.route(/\/api\/factories(\?.*)?$/, (r) => r.fulfill({ json: fabricasDe(new URL(r.request().url()).searchParams.get("periodo") ?? "semana") }));
   await page.route(/\/api\/dashboard(\?.*)?$/, (r) => r.fulfill({ json: dashboardDaJanela(new URL(r.request().url()).searchParams.get("periodo") ?? "semana") }));
   await page.route(/\/api\/quadro(\?.*)?$/, (r) => r.fulfill({ json: quadroFalso(new URL(r.request().url()).searchParams.get("periodo") ?? "semana") }));

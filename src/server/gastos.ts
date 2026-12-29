@@ -3,6 +3,8 @@
 // A chegada (read_at − ts) e a lista das últimas chamadas saem daqui também. A fatia (lado e papel) é uma só, para a conta e para a rota.
 import type { Chegada, Gastos, Linha, Papel } from "../lib/gastos";
 import { medidas } from "../lib/medidas";
+import { especialistaDoServidor } from "../lib/papel";
+import { nomesDoCatalogo } from "./agentes";
 import type { Db } from "./db";
 import { donasDe, SEM_FACTORY } from "./factories";
 import { callsByRun, type Call } from "./metrics";
@@ -34,15 +36,9 @@ function execucoes(db: Db): { porId: Map<number, RunDaConta>; papeis: Map<number
   return { porId: new Map(runs.map((r) => [r.id, r])), papeis: papeisDoGrafo(db, runs) };
 }
 
-/** A última parte de `especialista` (depois do último `:`); vazio ou ausente é `null`. */
-function quemDoEspecialista(especialista: string | null): string | null {
-  const ultimo = (especialista ?? "").split(":").pop()?.trim() ?? "";
-  return ultimo === "" ? null : ultimo;
-}
-
 /** Quem da execução: o nome do bot (o repositório dele) ou a especialidade. */
-function quemDaExecucao(run: Pick<RunDaConta, "kind" | "especialista" | "cwd" | "project">): string | null {
-  return run.kind === "bot" ? repoOf(run.cwd, run.project ?? "") : quemDoEspecialista(run.especialista);
+function quemDaExecucao(run: Pick<RunDaConta, "kind" | "especialista" | "cwd" | "project">, catalogo: ReadonlySet<string>): string | null {
+  return run.kind === "bot" ? repoOf(run.cwd, run.project ?? "") : especialistaDoServidor(run.especialista, catalogo);
 }
 
 export type Lado = "dentro" | "fora";
@@ -104,6 +100,7 @@ export function gastosDaResposta(db: Db, chamadas: Map<number, Call[]>, dona: Ma
   for (const [id, lista] of callsByRun(db, fabrica)) todas.set(id, lista);
 
   const { porId, papeis } = execucoes(db);
+  const catalogo = nomesDoCatalogo();
   const grupos = new Map<string, Linha>();
   let corte: number | null = null;
   for (const [id, lista] of todas) {
@@ -112,7 +109,7 @@ export function gastosDaResposta(db: Db, chamadas: Map<number, Call[]>, dona: Ma
     const fatia = fatiaDe(run, dona.get(id), papeis.get(id));
     // a linha da conta chama de agente o que está fora de factory e não é bot
     const papel: Papel = fatia.papel === "avulso" ? "agente" : fatia.papel;
-    const quem = quemDaExecucao(run);
+    const quem = quemDaExecucao(run, catalogo);
     for (const c of lista) {
       const ms = c.ts === null ? NaN : Date.parse(c.ts);
       if (Number.isNaN(ms)) continue;
@@ -252,8 +249,12 @@ const LISTA = `SELECT u.id, u.run_id, u.ts, u.provider, u.model, u.input, u.outp
   WHERE u.ts >= ?1 AND u.ts <= ?2 AND (u.ts < ?2 OR (u.ts = ?2 AND u.id < ?3))
   ORDER BY u.ts DESC, u.id DESC LIMIT ?4`;
 
-const casa = (f: Filtro, fatia: Fatia, quem: string | null): boolean =>
-  (f.lado === undefined || fatia.lado === f.lado) && (f.papel === undefined || fatia.papel === f.papel) && (f.factory === undefined || fatia.factory === f.factory) && (f.quem === undefined || quem === f.quem);
+function casa(f: Filtro, fatia: Fatia, quem: string | null): boolean {
+  const factoryConfere = f.factory === undefined
+    || (f.factory === SEM_FACTORY ? fatia.factory === null : fatia.factory === f.factory && fatia.papel !== "bot");
+  return factoryConfere && (f.lado === undefined || fatia.lado === f.lado)
+    && (f.papel === undefined || fatia.papel === f.papel) && (f.quem === undefined || quem === f.quem);
+}
 
 /** O nano-dólar da linha pela tabela de preços (a mesma do FinOps); sem preço, `null`. */
 function precoDe(tabela: PriceTable, l: LinhaDeUso): number | null {
@@ -274,6 +275,7 @@ function precoDe(tabela: PriceTable, l: LinhaDeUso): number | null {
 export function chamadasRecentes(db: Db, agora: Date, f: Filtro): Chamadas {
   const { dona } = donasDe(db);
   const { porId, papeis } = execucoes(db);
+  const catalogo = nomesDoCatalogo();
   const tabela = loadPrices(process.env.OBS_PRICES || "config/prices.json");
   const inicio = new Date(inicioDoDia(f.de)).toISOString();
   // o último milissegundo do dia `ate`, de São Paulo, e o corte: o que vier antes
@@ -301,7 +303,7 @@ export function chamadasRecentes(db: Db, agora: Date, f: Filtro): Chamadas {
       const run = porId.get(l.run_id);
       if (!run) continue;
       const fatia = fatiaDe(run, dona.get(l.run_id), papeis.get(l.run_id));
-      const quem = quemDaExecucao(run);
+      const quem = quemDaExecucao(run, catalogo);
       if (!casa(f, fatia, quem)) continue;
       chamadas.push({ id: l.id, em: l.ts, papel: fatia.papel, quem, modelo: l.model, nano: precoDe(tabela, l), trace: l.run_id });
       if (chamadas.length === f.quantas) break;

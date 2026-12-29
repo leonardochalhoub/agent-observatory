@@ -2,8 +2,10 @@
 // de 25 em 25) e o gráfico no tempo (`camadas-tempo.ts`). Só lê o banco. Os tokens saem de uma agregação por execução no SQL
 // (nunca uma linha por chamada, exceto nas chamadas de uma página). Tarefa e agente leem a conta de donas guardada por banco
 // (`contaDoNivel`), e só a refazem quando o pedido não está nela ou quando passou `VELHA_MS`.
+import { especialistaDoServidor } from "../lib/papel";
 import type { PeriodKey } from "../lib/period";
 import { periodRange } from "../lib/period";
+import { nomesDoCatalogo } from "./agentes";
 import { noTempo, type Balde } from "./camadas-tempo";
 import type { Db } from "./db";
 import { donasDe, factoryDaTarefa, SEM_FACTORY, SEM_NOME, type ContasDeDonas, type DeclaradaFactory } from "./factories";
@@ -71,6 +73,8 @@ export interface Camadas {
   noTempo: Balde[];
 }
 export interface Pedido {
+  /** Limites civis já resolvidos pela conta de Tokenomics. */
+  civil?: boolean;
   periodo: PeriodKey;
   de?: string;
   ate?: string;
@@ -249,6 +253,7 @@ function lerAlvo(camada: string): Alvo | undefined {
 
 /** A janela do pedido: o período já em instantes, e a factory da página (que corta tudo, como no FinOps). */
 interface Janela {
+  civil?: boolean;
   periodo: PeriodKey;
   de: string;
   ate: string;
@@ -333,10 +338,10 @@ function estaNa(c: ContasDeDonas, p: { tarefa?: number; execucao?: number; facto
  * A conta de donas guardada por banco (`WeakMap` por conexão, para que bancos de teste não se misturem). Usa a última, desde que
  * o pedido esteja nela e não tenham passado `VELHA_MS` desde a conta; relógio que voltou também a refaz (idade negativa).
  */
-function contaDoNivel(db: Db, pedido: { tarefa?: number; execucao?: number; factory?: string }): ContaDoNivel {
+function contaDoNivel(db: Db, pedido: { tarefa?: number; execucao?: number; factory?: string }, civil?: boolean): ContaDoNivel {
   const guardada = CONTA_DO_NIVEL.get(db);
   const idade = guardada === undefined ? NaN : Date.now() - guardada.em;
-  if (guardada !== undefined && idade >= 0 && idade <= VELHA_MS && estaNa(guardada.conta.contas, pedido)) return guardada.conta;
+  if (!civil && guardada !== undefined && idade >= 0 && idade <= VELHA_MS && estaNa(guardada.conta.contas, pedido)) return guardada.conta;
   const conta: ContaDoNivel = { contas: donasDe(db), dono: donoDasSessoes(db, true) };
   CONTA_DO_NIVEL.set(db, { em: Date.now(), conta });
   return conta;
@@ -349,8 +354,6 @@ function sinteticas(db: Db): Set<number> {
 
 /** Papel "agente" é o padrão quando nada diz o papel: vira falta de dado (`null`), como o que não foi declarado. */
 const papelDeAgente = (papel: string): string | null => (papel === "agente" ? null : papel);
-/** Último trecho depois de `:` ("agentspec:architect:genai-architect" vira "genai-architect"); vazio, `null`. */
-const ultimoTrecho = (especialista: string | null): string | null => especialista?.split(":").pop()?.trim() || null;
 /** Ordem das execuções: o que mais entrou primeiro; no empate, o número da execução. */
 const porEntrou = (a: Execucao, b: Execucao) => entrou(b) - entrou(a) || a.id - b.id;
 
@@ -362,10 +365,11 @@ function execucoesDoNivel(db: Db, j: Janela, ids: number[], dono: (id: number) =
   const porExecucao = tokensPorExecucao(db, j.de, j.ate, ids);
   const identidades = identidadesDasExecucoes(db, [...porExecucao.keys()], dono);
   const lista: Execucao[] = [];
+  const catalogo = nomesDoCatalogo();
   for (const [id, s] of porExecucao) {
     const i = identidades.get(id);
     if (i === undefined) continue;
-    lista.push({ ...s, id, nome: i.name, papel: papelDeAgente(i.papel), especialista: ultimoTrecho(i.especialista), modelos: i.modelos, trace: `/traces/${id}` });
+    lista.push({ ...s, id, nome: i.name, papel: papelDeAgente(i.papel), especialista: especialistaDoServidor(i.especialista, catalogo), modelos: i.modelos, trace: `/traces/${id}` });
   }
   return lista.sort(porEntrou);
 }
@@ -387,7 +391,7 @@ function montaNivelDeExecucoes(db: Db, j: Janela, nivel: "tarefa", caminho: Cami
 
 /** Nível de uma tarefa: as execuções que a dão (a do despacho mais novo, como em `tarefaVencedora`). */
 function nivelDeTarefa(db: Db, j: Janela, numero: number): Camadas | undefined {
-  const conta = contaDoNivel(db, { tarefa: numero });
+  const conta = contaDoNivel(db, { tarefa: numero }, j.civil);
   const tarefa = conta.contas.tarefas.find((t) => t.numero === numero);
   if (tarefa === undefined) return undefined;
   const donaDe = (id: number) => conta.contas.dona.get(id) ?? SEM_FACTORY;
@@ -405,7 +409,7 @@ function nivelDeTarefa(db: Db, j: Janela, numero: number): Camadas | undefined {
 
 /** Nível "Fora de tarefa" de uma factory: as execuções dela que não têm tarefa (`tarefaVencedora` não as dá). */
 function nivelDeFora(db: Db, j: Janela, factory: string): Camadas {
-  const conta = contaDoNivel(db, { factory });
+  const conta = contaDoNivel(db, { factory }, j.civil);
   const dona = conta.contas.dona;
   const comTarefa = tarefaVencedora(conta.contas.tarefas);
   const sem = sinteticas(db);
@@ -445,10 +449,11 @@ function chamadaDe(c: Call): Chamada {
 function nivelDeAgente(db: Db, j: Janela, id: number, pagina: number): Camadas | undefined {
   const existe = db.raw.prepare("SELECT kind FROM run WHERE id = ?").get(id) as { kind: string } | undefined;
   if (existe === undefined || existe.kind === "fabrica_role") return undefined;
-  const conta = contaDoNivel(db, { execucao: id });
+  const conta = contaDoNivel(db, { execucao: id }, j.civil);
   const identidade = identidadesDasExecucoes(db, [id], conta.dono).get(id);
   if (identidade === undefined) return undefined;
   const factory = conta.contas.dona.get(id) ?? SEM_FACTORY;
+  if (j.factory !== undefined && factory !== j.factory) return undefined;
   const tarefa = tarefaVencedora(conta.contas.tarefas).get(id);
   const nomeDaFactory = nomeDaFactoryDe(conta.contas.declaradas);
   const caminho: Caminho[] = [
@@ -476,8 +481,8 @@ function nivelDeAgente(db: Db, j: Janela, id: number, pagina: number): Camadas |
  * `a<id>` (o agente, com `pagina`). Sem `camada`, uma `factory` abre no nível dela; senão, tudo. A `factory` da página corta tudo.
  */
 export function montaCamadas(db: Db, q: Pedido): Camadas | undefined {
-  const { de, ate } = intervaloDe(q.periodo, q.agora, q.de, q.ate);
-  const j: Janela = { periodo: q.periodo, de, ate, factory: q.factory };
+  const { de, ate } = intervaloDe(q.civil ? "intervalo" : q.periodo, q.agora, q.de, q.ate);
+  const j: Janela = { periodo: q.periodo, de, ate, factory: q.factory, civil: q.civil };
   const alvo: Alvo | undefined = q.camada !== undefined ? lerAlvo(q.camada) : q.factory !== undefined ? { nivel: "factory", factory: q.factory } : { nivel: TUDO };
   if (alvo === undefined) return undefined;
   switch (alvo.nivel) {

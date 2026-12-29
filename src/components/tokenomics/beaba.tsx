@@ -35,8 +35,13 @@ export function Beaba({ periodo, de, ate, factory, tarefa, c }: Props) {
   const agente = tarefa ? (c.um?.horasAgente ?? null) : soma(c.dias, (x) => x.horasAgente).v;
 
   return (
-    <section id="beaba" aria-labelledby="beaba-h">
+    <section id="beaba" role="group" aria-labelledby="beaba-h" aria-describedby="beaba-leitura">
       <h2 id="beaba-h">{tk("Como os tokens viraram trabalho")}</h2>
+      <p className="leg" id="beaba-leitura">
+        {tk("Entrada, saída e cache têm uma leitura separada, com instante próprio.")}
+        {periodo !== "intervalo" && <> {tk("A janela desses tokens não é limitada pelo histórico da página.")}</>}
+        {periodo === "24h" && <> {tk("Esses tokens usam uma janela móvel de 24 horas.")}</>}
+      </p>
       {busca.falhou && (
         <p role="alert">
           {tk("Não foi possível carregar os dados.")} <button type="button" onClick={busca.tentar}>{tk("Tentar de novo")}</button>
@@ -65,7 +70,7 @@ export function Beaba({ periodo, de, ate, factory, tarefa, c }: Props) {
         <div className="card">
           <h3>{tk("Horas de execução")}</h3>
           <p className="beaba-num" data-num="horas"><b>{horas(agente)}</b></p>
-          <p>{tk("O tempo que os agentes passaram trabalhando.")}</p>
+          <p>{tk("Horas de execução somam o tempo de trabalho de cada agente, inclusive quando trabalham em paralelo.")}</p>
         </div>
         <div className="card">
           <h3>{tk("Entregas")}</h3>

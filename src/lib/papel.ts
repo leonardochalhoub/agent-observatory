@@ -126,6 +126,39 @@ export const TEXTO_FONTE: Record<Fonte, string> = {
 
 const FABRICA = new Set(["claude-best-practices-specialist", "especialista-telas", "especialista-dados-ts"]);
 const EMBUTIDOS = new Set(["general-purpose", "Explore", "Plan", "statusline-setup", "claude-code-guide", "web-fetch"]);
+const AGENTSPEC = [
+  "genai-architect",
+  "the-planner",
+  "sql-optimizer",
+  "shell-script-specialist",
+  "code-reviewer",
+  "python-developer",
+  "data-quality-analyst",
+  "test-generator",
+];
+const CONHECIDOS = new Set([...FABRICA, ...EMBUTIDOS, ...AGENTSPEC]);
+
+/** Texto que o servidor devolve quando o especialista falta ou não é conhecido; a tela o traduz. */
+export const ESPECIALIDADE_NAO_DECLARADA = "especialidade não declarada";
+
+/** Identificador completo quando o nome depois do último `:` é das listas acima, ou quando o nome está no catálogo (`doCatalogo`). O texto colado sai: vale a palavra que fecha o texto ou a que o abre (antes de `;`), e o que vem antes dela com espaço não é identificador. Sem nome conhecido, `null`. */
+export function especialistaConhecido(valor: string | null | undefined, doCatalogo: ReadonlySet<string> = new Set()): string | null {
+  const palavras = (valor ?? "").trim().split(/\s+/).filter((p) => p !== "");
+  if (palavras.length === 0) return null;
+  const inteiro = valor!.trim();
+  if (doCatalogo.has(inteiro)) return inteiro; // nome do catálogo pode ter espaço
+  const fim = palavras[palavras.length - 1]!;
+  const inicio = palavras[0]!.replace(/[;,|]+$/, "");
+  return [fim, inicio].find((c) => {
+    const curto = c.slice(c.lastIndexOf(":") + 1);
+    return CONHECIDOS.has(curto) || doCatalogo.has(c) || doCatalogo.has(curto);
+  }) ?? null;
+}
+
+/** O que o servidor devolve do especialista: o identificador completo quando conhecido; o texto de não declarada quando falta ou não é conhecido. */
+export const especialistaDoServidor = (valor: string | null | undefined, doCatalogo?: ReadonlySet<string>): string =>
+  especialistaConhecido(valor, doCatalogo) ?? ESPECIALIDADE_NAO_DECLARADA;
+
 /** papel do medidor (factory/runs.jsonl) que corresponde a cada papel da execução */
 const DECLARADO_PAPEL: Record<string, string> = { supervisor: "supervisor", executor: "worker", judge: "juiz" };
 
@@ -224,9 +257,12 @@ export const classeDaAbertura = (abertura: Abertura | null | undefined): string 
 const NA_TELA = new Map<string, string>([["Fábrica", "Factory"], ["Converge/Fábrica", "Converge/Factory"]]);
 export const catalogoNaTela = (catalogo: string): string => traduz(NA_TELA.get(catalogo) ?? catalogo);
 
+/** Nome na tela do especialista: o que vem depois do último `:`, com a origem entre parênteses; o texto de não declarada sai sem origem. */
 export function especialistaRotulo(r: { especialista: string | null; catalogo: Catalogo | null; semEspecialista?: string | null }): string {
   if (!r.especialista) return traduz(r.semEspecialista ?? "conversa direta, sem especialista");
-  return r.catalogo ? `${r.especialista} (${catalogoNaTela(r.catalogo)})` : r.especialista;
+  if (r.especialista === ESPECIALIDADE_NAO_DECLARADA) return traduz(ESPECIALIDADE_NAO_DECLARADA);
+  const nome = r.especialista.split(":").pop()!.trim();
+  return r.catalogo ? `${nome} (${catalogoNaTela(r.catalogo)})` : nome;
 }
 
 /** `agentspec:architect:genai-architect` → `genai-architect`: o trecho depois do último `:`. */

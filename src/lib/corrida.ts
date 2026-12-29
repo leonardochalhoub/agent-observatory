@@ -3,7 +3,7 @@
 // Fonte de cada fórmula: anexo G (a corrida, os cartões e as fontes) e anexo I (descontos e valores refeitos) da spec F93,
 // que fica fora do repositório. "Hipótese" é nossa, sem fonte.
 // - Factory = US$ × câmbio + horas do dono ao custo do Lead (anexo G; seuTempoReais).
-// - Dias úteis por dia corrido depois do período: 252 ÷ 365 (anexo I).
+// - Sem calendário informado, dias úteis por dia corrido depois do período: 252 ÷ 365 (anexo I).
 // - Rampa (anexo I): x = max(0; meses − 1), com o mês de contratação sem pagamento. e = x²/12 até x = 6; e = x − 3 depois.
 // - Parte entregue = min(1; e × 11/12 ÷ meses de trabalho). O fator 11/12 é o do anexo I.
 // - Tarefas no dia = parte inteira de N × parte; reais = min(custo do período; x × custo do mês).
@@ -45,13 +45,21 @@ export function ponto(a: { N: number; u: number; bruto: number; custoMes: number
 }
 
 /** Primeiro dia corrido (de 0 a 3650) em que a equipe entrega tudo; `null` sem trabalho ou se não chegar lá. */
-export function diasParaTerminar(a: { uteisDoPeriodo: number; N: number; bruto: number; custoMes: number; custoTotal: number; diasMes: number }): number | null {
+export function diasParaTerminar(
+  a: { uteisDoPeriodo: number; N: number; bruto: number; custoMes: number; custoTotal: number; diasMes: number },
+  uteisNoDia = (dia: number) => uteisAte(a.uteisDoPeriodo, dia),
+): number | null {
   if (!(a.bruto > 0)) return null;
-  for (let d = 0; d <= 3650; d++) {
-    const p = ponto({ N: a.N, u: uteisAte(a.uteisDoPeriodo, d), bruto: a.bruto, custoMes: a.custoMes, custoTotal: a.custoTotal, diasMes: a.diasMes });
-    if (p.parte >= 1) return d;
+  const terminou = (dia: number) => ponto({ ...a, u: uteisNoDia(dia) }).parte >= 1;
+  let inicio = 0;
+  let fim = 3650;
+  if (!terminou(fim)) return null;
+  while (inicio < fim) {
+    const meio = Math.floor((inicio + fim) / 2);
+    if (terminou(meio)) fim = meio;
+    else inicio = meio + 1;
   }
-  return null;
+  return inicio;
 }
 
 export type LinhaEquipe = {
@@ -68,7 +76,7 @@ export type LinhaEquipe = {
 export function linhaEquipe(
   cfg: EquipeCfg,
   eq: Equipe,
-  a: { H: Cenario | null; dono: Cenario; N: number; uteisDoPeriodo: number; fabrica: Cenario },
+  a: { H: Cenario | null; dono: Cenario; N: number; uteisDoPeriodo: number; fabrica: Cenario; uteisNoDia?: (dia: number) => number },
 ): LinhaEquipe {
   const conta = contaEquipe(cfg, eq, { H: a.H, dono: a.dono });
   const prazo = conta.prazo;
@@ -80,7 +88,7 @@ export function linhaEquipe(
     prazo,
     custoMes: conta.custoMes,
     porTarefa: a.N > 0 ? custo[1] / a.N : null,
-    termina: diasParaTerminar({ uteisDoPeriodo: a.uteisDoPeriodo, N: a.N, bruto: prazo.linhas[0]!.meses[1], custoMes: conta.custoMes[1], custoTotal: custo[1], diasMes: cfg.diasMes }),
+    termina: diasParaTerminar({ uteisDoPeriodo: a.uteisDoPeriodo, N: a.N, bruto: prazo.linhas[0]!.meses[1], custoMes: conta.custoMes[1], custoTotal: custo[1], diasMes: cfg.diasMes }, a.uteisNoDia),
     motivo: conta.motivo,
     vezes: [custo[0] / a.fabrica[2], custo[1] / a.fabrica[1], custo[2] / a.fabrica[0]],
   };

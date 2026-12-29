@@ -67,7 +67,7 @@ export function Medido({ x }: { x: Tarefa }) {
     );
   const linhas: [ChaveTk, string | null][] = [
     ["Relógio", finito(x.relogioMin) ? medidoMin(x.relogioMin) : null],
-    ["Tempo de agente", finito(x.horasAgente) ? medidoMin(x.horasAgente * 60) : null],
+    ["Horas de execução", finito(x.horasAgente) ? medidoMin(x.horasAgente * 60) : null],
     ["Custo em preço de tabela", finito(x.usd) ? usd(x.usd) : null],
   ];
   return (
@@ -202,7 +202,7 @@ export function ConteudoDaJanela({ j, c, dados, fontes, escolhida, abre, escolhe
     ["Situação", tk(SITUACOES.find(([k]) => k === x.situacao)![1])],
     ["Início e fim", datas || null],
     ["Relógio (medido)", finito(x.relogioMin) ? medidoMin(x.relogioMin) : null],
-    ["Tempo de agente (medido)", finito(x.horasAgente) ? medidoMin(x.horasAgente * 60) : null],
+    ["Horas de execução", finito(x.horasAgente) ? medidoMin(x.horasAgente * 60) : null],
     ["Custo em preço de tabela", finito(x.usd) ? usd(x.usd) : null],
     ["Paradas", finito(x.paradas) ? (x.paradas ? numero(x.paradas) : tk("nenhuma")) : null],
     ["Espera por você", x.esperaMin === 0 ? tk("nenhuma") : finito(x.esperaMin) ? minutos(x.esperaMin) : null],

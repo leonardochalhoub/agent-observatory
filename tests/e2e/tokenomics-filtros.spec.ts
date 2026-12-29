@@ -6,6 +6,7 @@ import type { Page, Route } from "@playwright/test";
 import { expect, test, type App } from "./app";
 import { DADOS } from "./tokenomics-dados";
 import { cena, colunas, prontas, quadroFalso } from "./dashboard-cena";
+import { rotaTokenomics } from "./tokenomics-leitura";
 
 test.use({ timezoneId: "America/Sao_Paulo" });
 test.describe.configure({ timeout: 240_000 });
@@ -42,7 +43,7 @@ const MES = { ...SEMANA, periodo: { chave: "mes", rotulo: "Mês" }, factories: S
 async function abre(page: Page, app: App, o: { largura?: number; altura?: number; mes?: Promise<void>; quadro?: (p: string) => unknown } = {}) {
   await page.context().addCookies([{ name: "obs-idioma-escolhido", value: "pt", url: app.origin }]);
   await page.setViewportSize({ width: o.largura ?? 1272, height: o.altura ?? 649 });
-  await page.route(/\/api\/tokenomics(\?.*)?$/, (r) => r.fulfill({ json: DADOS }));
+  await rotaTokenomics(page, (r) => r.fulfill({ json: DADOS }));
   await page.route(/\/api\/factories(\?.*)?$/, (r: Route) => r.fulfill({ json: SEMANA }));
   if (o.mes)
     await page.route(/\/api\/factories\?periodo=mes/, async (r: Route) => {

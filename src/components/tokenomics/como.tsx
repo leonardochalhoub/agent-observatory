@@ -32,7 +32,7 @@ export function Como({ c, dados, fontes, horasUteis, abre }: { c: Conta; dados: 
           <li>{tk("Unidade: tarefa pedida e concluída em factory de produto.")}</li>
           <li>{tk("Horas de relógio de várias factories não se somam: vale o tempo em que ao menos uma trabalhava.")}</li>
           <li>{tk("Prazo da equipe = horas de pessoa ÷ (o que a equipe rende × horas úteis por dia), com férias, contratação e rampa.")}</li>
-          <li>{tk("Custo por mês = salário, encargos e benefícios de cada pessoa. Custo do período = prazo em meses × custo por mês.")}</li>
+          <li>{tk("Custo mensal inclui salário, encargos e benefícios. O custo do período é meses pagos × custo mensal.")} {tk("O mês de contratação não é pago.")}</li>
           <li>{tk("Na equipe, a ponta baixa junta o que encurta e barateia: menos trabalho, mais horas úteis por dia e salário menor. A alta junta o contrário.")}</li>
           <li>{tk("N vezes: provável ÷ provável; ponta baixa = baixo ÷ alto; ponta alta = alto ÷ baixo.")}</li>
         </ul>
@@ -46,7 +46,7 @@ export function Como({ c, dados, fontes, horasUteis, abre }: { c: Conta; dados: 
         <ul>
           <li><b>{tk("As suas horas são um piso.")}</b> {tk("Só aparece o que deixou registro; pensar, ler e testar fora da conversa não entra. Se você gastou mais, o N vezes é menor.")}</li>
           <li>{tk("Elas saem de {m} mensagens e {r} respostas no período inteiro.", { m: numero(dados.dono.mensagens), r: numero(dados.dono.respostas) })}</li>
-          <li>{tk("Hora de agente conta todo tempo com registro, inclusive espera curta pelo serviço.")}</li>
+          <li>{tk("As horas de execução incluem esperas curtas pelo serviço quando registradas.")}</li>
           <li>{tk("A conta ajuda o time: não desconta férias, contratação nem tarefa esperando outra.")}</li>
           <li>{tk("Não foi medido: qualidade do que foi entregue, horas reais de uma equipe e cobrança real.")}</li>
         </ul>

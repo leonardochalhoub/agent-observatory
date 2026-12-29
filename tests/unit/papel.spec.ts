@@ -172,7 +172,7 @@ describe("catálogo de origem pelo nome e pela fonte", () => {
 
 describe("texto do cartão", () => {
   it("especialista mostra nome e catálogo; cada fonte tem texto para o botão ver a fonte", () => {
-    expect(especialistaRotulo({ especialista: "agentspec:python:code-reviewer", catalogo: "AgentSpec" })).toBe("agentspec:python:code-reviewer (AgentSpec)");
+    expect(especialistaRotulo({ especialista: "agentspec:python:code-reviewer", catalogo: "AgentSpec" })).toBe("code-reviewer (AgentSpec)");
     for (const fonte of ["1", "2", "3", "4"] as const) expect(TEXTO_FONTE[fonte]).toEqual(expect.any(String));
   });
 });

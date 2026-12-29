@@ -30,4 +30,7 @@
 
 @media (max-width: 480px) {
   .topo-dia { grid-template-columns: 44px minmax(0, 1fr) auto; }
+  /* em duas colunas o total de tokens não cabe inteiro no cartão */
+  .topo-cartoes { grid-template-columns: minmax(0, 1fr); }
+  .topo-cartao[data-testid="tokenomics-topo-tokens"] dd:first-of-type { white-space: nowrap; }
 }

@@ -7,6 +7,7 @@ import type { Download, Locator, Page, Route } from "@playwright/test";
 import { expect, test, type App } from "./app";
 import { cena, quadroFalso } from "./dashboard-cena";
 import { DADOS } from "./tokenomics-dados";
+import { rotaTokenomics } from "./tokenomics-leitura";
 
 test.use({ timezoneId: "America/Sao_Paulo", hasTouch: true });
 test.describe.configure({ timeout: 240_000 });
@@ -26,7 +27,7 @@ const fabricas = (periodo: string) => ({
 async function abre(page: Page, app: App, idioma = "pt", dados: unknown = DADOS) {
   await page.context().addCookies([{ name: "obs-idioma-escolhido", value: idioma, url: app.origin }]);
   await page.setViewportSize({ width: 1272, height: 649 });
-  await page.route(/\/api\/tokenomics(\?.*)?$/, (r) => r.fulfill({ json: dados }));
+  await rotaTokenomics(page, (r) => r.fulfill({ json: dados }));
   await page.route(/\/api\/factories(\?.*)?$/, (r: Route) => r.fulfill({ json: fabricas(new URL(r.request().url()).searchParams.get("periodo") ?? "intervalo") }));
   await cena(page, { quadro: (p) => quadroFalso(p) });
   await page.goto(app.url(CAMINHO));
@@ -242,7 +243,7 @@ test("TC2-1 (B-18): o slide 4 mostra o total, as conversas com bots e as factori
 test("TC2-2 (B-19): o slide 3 mostra o tempo de conversa aberta que a aba mostra (9,0 h), não sem dado", async ({ page, start }) => {
   const app = await start();
   await abre(page, app, "pt", COM_NUMEROS);
-  await expect(page.getByTestId("duas-contas")).toContainText("9,0 h de conversa aberta");
+  await expect(page.getByTestId("duas-contas")).toContainText("Conversa aberta: 9,0 h");
   const arquivo = await baixa(page, /16:9/);
   await page.goto(`${pathToFileURL(await salvo(arquivo)).href}#3`);
   await expect(page.locator('section.slide.on[data-l="pt"]')).toContainText("9,0 h");

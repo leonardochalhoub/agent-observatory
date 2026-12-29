@@ -1,15 +1,15 @@
 // Bloco "lado" da aba Tokenomics: equipes de 3, 8 e 20 pessoas e a factory, para as mesmas tarefas do período.
 // A conta mora em src/lib/corrida.ts e src/lib/equipe.ts. Aqui só se mostra, e a régua do dia muda o que se vê.
 import { useState, type KeyboardEvent } from "react";
-import { custoFactory, uteis, type Conta } from "@/lib/tokenomics";
+import { custoFactory, dataEmDiasUteis, uteis, type Conta } from "@/lib/tokenomics";
 import { equipeDoConfig, type Cenario, type Equipe, type EquipeCfg } from "@/lib/equipe";
-import { comExagero, custoFabrica, eixo, faixaVezes, linhaEquipe, poucoParaComparar, ponto, uteisAte, type LinhaEquipe } from "@/lib/corrida";
+import { comExagero, custoFabrica, eixo, faixaVezes, linhaEquipe, poucoParaComparar, ponto, type LinhaEquipe } from "@/lib/corrida";
 import { localAtual } from "@/lib/idioma";
 import { numero, tk, traduzTk } from "../format";
+import { DatasEquipe, diasUteis, meses, MesesPagos } from "./prazo";
 
-/** A equipe de referência do exagero, e a menor, que dá o fim da régua. */
+/** A equipe de referência do exagero. */
 const REFERENCIA = 8;
-const MENOR = 3;
 /** Quanto a estimativa da equipe de 8 poderia estar errada, para a frase do exagero. */
 const EXAGERO = 10;
 
@@ -41,12 +41,12 @@ function Trilho({ nome, provavel, baixo, alto, max }: { nome: "prazo" | "custo";
 
 type Dia = { tarefas: number; reais: number } | null;
 
-function EquipeLinha({ id, titulo, l, N, ate, dia, maxPrazo, maxCusto }: {
+function EquipeLinha({ id, titulo, l, N, de, dia, maxPrazo, maxCusto }: {
   id: string;
   titulo: string;
   l: LinhaEquipe;
   N: number;
-  ate: string;
+  de: string;
   dia: Dia;
   maxPrazo: number;
   maxCusto: number;
@@ -58,7 +58,7 @@ function EquipeLinha({ id, titulo, l, N, ate, dia, maxPrazo, maxCusto }: {
       {p ? (
         <>
           <p className="num">
-            <span>{tk("{m} meses", { m: numero(p.meses[1], 1) })}</span> <span>{tk("{n} dias úteis", { n: numero(Math.round(p.diasUteis[1])) })}</span>
+            <span>{meses(p.meses[1], 1)}</span> <span>{diasUteis(Math.ceil(p.diasUteis[1]))}</span>
           </p>
           <Trilho nome="prazo" provavel={p.meses[1]} baixo={p.meses[0]} alto={p.meses[2]} max={maxPrazo} />
           <p className="num">
@@ -67,7 +67,8 @@ function EquipeLinha({ id, titulo, l, N, ate, dia, maxPrazo, maxCusto }: {
           <Trilho nome="custo" provavel={p.custo[1]} baixo={p.custo[0]} alto={p.custo[2]} max={maxCusto} />
           <p className="num">{l.porTarefa === null ? tk("sem dado") : tk("R$ {v} por tarefa", { v: reais(l.porTarefa) })}</p>
           <p className="num">{l.vezes ? tk("{n} vezes a factory", { n: numero(Math.round(l.vezes[1])) }) : tk("sem dado")}</p>
-          <p>{l.termina === null ? tk("sem dado") : tk("termina em {data}", { data: dataDoDia(ate, l.termina) })}</p>
+          <DatasEquipe de={de} dias={p.diasUteis[1]} />
+          <MesesPagos total={p.mesesPagos[1]} custo={`R$ ${numero(l.custoMes[1], 2)}`} />
         </>
       ) : (
         <p><b>{tk("sem dado")}</b>: {traduzTk(l.motivo ?? "sem dado")}</p>
@@ -108,7 +109,11 @@ export function Corrida({ c, cfg, cambio, de, ate, montada }: { c: Conta; cfg: E
       </div>
     );
 
-  const args = { H, dono, N, uteisDoPeriodo, fabrica };
+  const msPorDia = 86_400_000;
+  const dataBase = Date.parse(ate);
+  const dataCivil = (dia: number) => new Date(dataBase + dia * msPorDia).toISOString().slice(0, 10);
+  const uteisNoDia = (dia: number) => uteis(de, dataCivil(dia));
+  const args = { H, dono, N, uteisDoPeriodo, fabrica, uteisNoDia };
   const linhas = cfg.equipes.map((e) => linhaEquipe(cfg, equipeDoConfig(cfg, e.pessoas), args));
   const montadaLinha = montada ? linhaEquipe(cfg, montada, args) : null;
   const todas = montadaLinha ? [...linhas, montadaLinha] : linhas;
@@ -118,19 +123,21 @@ export function Corrida({ c, cfg, cambio, de, ate, montada }: { c: Conta; cfg: E
   const provaveis = linhas.map((l) => l.vezes?.[1]).filter(finito);
   const faixa = provaveis.length ? faixaVezes(provaveis) : null;
   const ref = linhas.find((l) => l.pessoas === REFERENCIA);
-  const menor = linhas.find((l) => l.pessoas === MENOR);
-  // a régua vai até o dia em que a equipe de 3 termina (o último a acabar)
-  const maxDia = menor?.termina ?? 0;
+  const maxDia = todas.reduce((max, l) => {
+    const fim = l.prazo ? dataEmDiasUteis(de, l.prazo.diasUteis[1]) : ate;
+    return Math.max(max, (Date.parse(fim) - dataBase) / msPorDia, l.termina ?? 0);
+  }, 0);
   const diaAtual = Math.min(Math.max(dia, 0), maxDia);
+  const uteisNaData = uteisNoDia(diaAtual);
+  const terminou = (l: LinhaEquipe) => l.termina !== null && diaAtual >= l.termina;
 
   const noDia = (l: LinhaEquipe): Dia => {
     if (!l.prazo) return null;
-    const p = ponto({ N, u: uteisAte(uteisDoPeriodo, diaAtual), bruto: l.prazo.linhas[0]!.meses[1], custoMes: l.custoMes[1], custoTotal: l.prazo.custo[1], diasMes: cfg.diasMes });
-    return { tarefas: p.tarefas, reais: p.reais };
+    return ponto({ N, u: uteisNaData, bruto: l.prazo.linhas[0]!.meses[1], custoMes: l.custoMes[1], custoTotal: l.prazo.custo[1], diasMes: cfg.diasMes });
   };
 
   // o texto da régua: a data, as factories e, por equipe, quantas tarefas ou já terminou
-  const terminadas = linhas.filter((l) => l.termina !== null && diaAtual >= l.termina);
+  const terminadas = linhas.filter(terminou);
   const emAndamento = linhas.filter((l) => !terminadas.includes(l));
   const partes: string[] = [];
   if (terminadas.length)
@@ -185,20 +192,22 @@ export function Corrida({ c, cfg, cambio, de, ate, montada }: { c: Conta; cfg: E
         </label>
         <p className="leg">{texto}</p>
       </div>
+      <p className="leg">{tk("As tarefas até o dia seguem a estimativa de produtividade durante a rampa.")}</p>
+      <p className="leg">{tk("Calendário de segunda a sexta, sem excluir feriados. O primeiro dia útil conta como dia 1.")} {!cfg.descontos.contratar.paga && tk("O mês de contratação não é pago.")}</p>
       <div className="lado-linhas">
         {linhas.map((l) => (
-          <EquipeLinha key={l.pessoas} id={String(l.pessoas)} titulo={tk("Equipe de {p} pessoas", { p: numero(l.pessoas) })} l={l} N={N} ate={ate} dia={noDia(l)} maxPrazo={maxPrazo} maxCusto={maxCusto} />
+          <EquipeLinha key={l.pessoas} id={String(l.pessoas)} titulo={tk("Equipe de {p} pessoas", { p: numero(l.pessoas) })} l={l} N={N} de={de} dia={noDia(l)} maxPrazo={maxPrazo} maxCusto={maxCusto} />
         ))}
         <div className="linha-lado" data-linha="factory">
           <h3>{tk("Factory")}</h3>
           <p className="num">
-            <span>{tk("{m} meses", { m: numero(uteisDoPeriodo / cfg.diasMes, 1) })}</span> <span>{tk("{n} dias úteis", { n: numero(uteisDoPeriodo) })}</span>
+            <span>{meses(uteisDoPeriodo / cfg.diasMes, 1)}</span> <span>{diasUteis(uteisDoPeriodo)}</span>
           </p>
           <Trilho nome="prazo" provavel={uteisDoPeriodo / cfg.diasMes} baixo={uteisDoPeriodo / cfg.diasMes} alto={uteisDoPeriodo / cfg.diasMes} max={maxPrazo} />
           <p className="num">{tk("R$ {v} no período", { v: reais(fabrica[1]) })}</p>
           <Trilho nome="custo" provavel={fabrica[1]} baixo={fabrica[0]} alto={fabrica[2]} max={maxCusto} />
           <p className="num">{N > 0 ? tk("R$ {v} por tarefa", { v: reais(fabrica[1] / N) }) : tk("sem dado")}</p>
-          <p>{tk("termina em {data}", { data: dataDoDia(ate, 0) })}</p>
+          <p>{tk("Início {inicio} · Fim {fim}", { inicio: dataDoDia(de, 0), fim: dataDoDia(ate, 0) })}</p>
           <p className="num">{tk("{n} de {N} tarefas até o dia", { n: numero(N), N: numero(N) })}</p>
           {ref && (
             <p>
@@ -210,7 +219,7 @@ export function Corrida({ c, cfg, cambio, de, ate, montada }: { c: Conta; cfg: E
           )}
         </div>
         {montadaLinha && (
-          <EquipeLinha id="montada" titulo={tk("Equipe montada: {p} pessoas", { p: numero(montadaLinha.pessoas) })} l={montadaLinha} N={N} ate={ate} dia={noDia(montadaLinha)} maxPrazo={maxPrazo} maxCusto={maxCusto} />
+          <EquipeLinha id="montada" titulo={tk("Equipe montada: {p} pessoas", { p: numero(montadaLinha.pessoas) })} l={montadaLinha} N={N} de={de} dia={noDia(montadaLinha)} maxPrazo={maxPrazo} maxCusto={maxCusto} />
         )}
       </div>
     </div>

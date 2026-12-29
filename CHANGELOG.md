@@ -2,9 +2,33 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.52 — Revisão dos Mestres
+
+Versão atual. Na Tokenomics, os meses pagos aparecem com no máximo duas casas e o rótulo passou a ser “meses pagos × custo mensal”, nos três idiomas; o total em dinheiro não muda.
+
+## 0.7.51 — Revisão dos Mestres
+
+A Tokenomics responde com muito menos processador: cada resposta faz a conta das factories e dos tempos de trabalho uma vez só, sem mudar número, e a página usa as datas da mesma leitura.
+
+## 0.7.50 — Revisão dos Mestres
+
+Na Tokenomics, trocar o período ou o recorte não remonta mais a página, o bloco “O que entra e o que sai” mostra o carregamento, uma factory desconhecida no endereço é ignorada e a falta do registro de código aparece como sem dado. Os testes de tela passam a montar o campo de leitura que o servidor real sempre manda.
+
+## 0.7.49 — Revisão dos Mestres
+
+Na Tokenomics, Tempo de atividade, Horas de execução e Conversa aberta têm nome e definição próprios; no celular o total de tokens aparece inteiro, com os cartões do topo em uma coluna; o gráfico "Saiu no período" tem escala própria, rotulada desde zero.
+
+## 0.7.48 — Revisão dos Mestres
+
+Na Tokenomics, a equipe mostra o início e o fim em dias úteis e o custo como meses pagos × custo mensal; um dia e um mês saem no singular; sem código novo no período aparece o texto, nunca zero.
+
+## 0.7.47 — Revisão dos Mestres
+
+Na Tokenomics, o cartão do topo e os gráficos usam a mesma leitura do período e da factory. O especialista aparece pelo nome curto; o servidor devolve o identificador completo, validado pela lista conhecida e pelo catálogo de agentes, e o que não é conhecido sai como "especialidade não declarada". Traces e Execuções seguem como antes.
+
 ## 0.7.46 — Revisão dos Mestres
 
-Versão atual. No celular, ao fechar o painel do ⓘ, a página volta à rolagem de antes da abertura, e o ⓘ fica inteiro à vista com o foco (testado em Custo e Tempo). Mudança só de tela, sem migração.
+No celular, ao fechar o painel do ⓘ, a página volta à rolagem de antes da abertura, e o ⓘ fica inteiro à vista com o foco (testado em Custo e Tempo). Mudança só de tela, sem migração.
 
 ## 0.7.45 — Revisão dos Mestres
 

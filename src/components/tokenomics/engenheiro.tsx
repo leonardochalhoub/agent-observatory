@@ -39,6 +39,8 @@ const semZeros = (v: number) => numero(v, String(v).split(".")[1]?.length ?? 0);
 /** A segunda conta, pelo tamanho do código: as linhas, a fórmula, a fonte e o que a enfraquece. Sem número grande. */
 function SegundaConta({ k, cfg, diasMes, horasUteisDia }: { k: ContaCodigo; cfg: CodigoCfg; diasMes: number; horasUteisDia: number }) {
   const { N, linhas, soDeUma } = k;
+  // zero é dado; registro que falta segue abaixo como "sem dado"
+  if (linhas && linhas.codigo === 0) return <p>{tk("Sem código novo no período")}</p>;
   const m = cfg.cenarios;
   return (
     <>
@@ -170,13 +172,13 @@ export function Engenheiro({ c, eq, cfg, verTudo, codigo, cfgCodigo }: { c: Cont
           </tbody>
         </table>
         <p className="leg">
-          {tk("O cenário baixo divide pouco trabalho por muito tempo seu. O alto, o contrário. Hora de agente não entra.")}
+          {tk("O cenário baixo divide pouco trabalho por muito tempo seu. O alto, o contrário. Horas de execução ficam fora da conta.")}
           {c.est.length < c.base.length && ` ${tk("Parcial: só {n} de {m} tarefas têm estimativa.", { n: numero(c.est.length), m: numero(c.base.length) })}`}
           {porPontos > 0 && ` ${tk("Pelos pontos: {n}, com a média das já estimadas com os mesmos pontos.", { n: numero(porPontos) })}`}
         </p>
         {c.alav != null && agentes != null && suas != null ? (
           <p className="leg">
-            <b>{tk("Outro número, menor: horas de agente por hora sua, cerca de {n}.", { n: numero(c.alav) })}</b> {tk("São {ag} de agente para {suas} suas.", { ag: horas(agentes), suas: horas(suas) })}
+            <b>{tk("Outro número, menor: horas de execução por hora sua, cerca de {n}.", { n: numero(c.alav) })}</b> {tk("São {ag} de execução para {suas} suas.", { ag: horas(agentes), suas: horas(suas) })}
           </p>
         ) : (
           <p className="leg"><b>{tk("sem dado")}</b></p>

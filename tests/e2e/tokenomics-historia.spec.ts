@@ -7,6 +7,7 @@ import type { Page } from "@playwright/test";
 import { expect, test, type App } from "./app";
 import { DADOS, DADOS_DEPOIS, fabricasDe } from "./tokenomics-dados";
 import { comFabricas, escolheNoTopo } from "./tokenomics-topo";
+import { rotaTokenomics } from "./tokenomics-leitura";
 
 test.use({ timezoneId: "America/Sao_Paulo" });
 test.describe.configure({ timeout: 240_000 });
@@ -23,7 +24,7 @@ async function abre(page: Page, app: App, caminho = "/tokenomics?periodo=6meses"
   await page.emulateMedia({ colorScheme: o.tema === "escuro" ? "dark" : "light" });
   await page.setViewportSize({ width: o.largura ?? 1272, height: o.altura ?? 649 });
   const pedidos: string[] = [];
-  await page.route(/\/api\/tokenomics(\?.*)?$/, (r) => {
+  await rotaTokenomics(page, (r) => {
     pedidos.push(r.request().url());
     return r.fulfill({ json: pedidos.length > 1 && o.depois ? o.depois : (o.dados ?? DADOS) });
   });

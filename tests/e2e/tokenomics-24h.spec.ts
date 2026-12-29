@@ -7,6 +7,7 @@ import { expect, test, type App } from "./app";
 import { quadroFalso } from "./dashboard-cena";
 import { DADOS } from "./tokenomics-dados";
 import { comFabricas, escolheNoTopo } from "./tokenomics-topo";
+import { rotaTokenomics } from "./tokenomics-leitura";
 
 test.use({ timezoneId: "America/Sao_Paulo", hasTouch: true });
 test.describe.configure({ timeout: 240_000 });
@@ -39,7 +40,7 @@ async function abre(page: Page, app: App, o: { largura?: number; altura?: number
   await page.context().addCookies([{ name: "obs-idioma-escolhido", value: "pt", url: app.origin }]);
   await page.setViewportSize({ width: o.largura ?? 1272, height: o.altura ?? 649 });
   const janela = { ...DADOS.janela, ...(o.janelaDe ? { de: o.janelaDe } : {}) };
-  await page.route(/\/api\/tokenomics(\?.*)?$/, (r) => r.fulfill({ json: { ...DADOS, janela, horasDoDia: HORAS, dias: ABERTA } }));
+  await rotaTokenomics(page, (r) => r.fulfill({ json: { ...DADOS, janela, horasDoDia: HORAS, dias: ABERTA } }));
   await page.route(/\/api\/factories(\?.*)?$/, (r: Route) => r.fulfill({ json: fabricas(new URL(r.request().url()).searchParams.get("periodo") ?? "semana") }));
   // A prova é da posição do quadro. O resumo do painel vem do servidor de teste.
   await page.route(/\/api\/quadro(\?.*)?$/, (r) => {
@@ -113,12 +114,12 @@ test("T24-5 (B-5): duas contas lado a lado; com a factory do seletor do alto, a 
   //   Padaria: 720 (21/12) + 660 (22/12: 22 h com minuto) + 720 (23/12) + 360 (24/12: 12 h x 30) = 2.460
   //   Horta:   480 + 440 + 480 + 240 (24/12: 12 h x 20) = 1.640
   // conversa aberta: 10 h em cada um dos quatro dias = 40,0 h, como no Dashboard
-  await expect(page.getByTestId("duas-contas")).toContainText("68,3 h de agente trabalhando");
-  await expect(page.getByTestId("duas-contas")).toContainText("40,0 h de conversa aberta, como no Dashboard");
+  await expect(page.getByTestId("duas-contas")).toContainText("Horas de execução: 68,3 h");
+  await expect(page.getByTestId("duas-contas")).toContainText("Conversa aberta: 40,0 h");
   // só a Padaria (pelo seletor do alto): 2.460 ÷ 60 = 41,0 h de agente; sem linha da Padaria na conversa aberta, o número não sai
   await escolheNoTopo(page, "padaria");
-  await expect(page.getByTestId("duas-contas")).toContainText("41,0 h de agente trabalhando");
-  await expect(page.getByTestId("duas-contas")).toContainText("conversa aberta: sem dado");
+  await expect(page.getByTestId("duas-contas")).toContainText("Horas de execução: 41,0 h");
+  await expect(page.getByTestId("duas-contas")).toContainText("Conversa aberta: sem dado");
 });
 
 test("T24-6 (B-6): sem rolagem para o lado em 1272 × 649, 984 × 662 e 390 × 844; o toque mostra o painel", async ({ page, start }) => {

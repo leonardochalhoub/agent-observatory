@@ -48,7 +48,13 @@ export type EquipeCfg = {
 
 export type Item = { id: string; valor: number; de: string };
 export type LinhaPrazo = { id: "trabalho" | "ferias" | "contratar" | "rampa"; meses: Cenario; custo: Cenario };
-export type Prazo = { linhas: LinhaPrazo[]; meses: Cenario; diasUteis: Cenario; custo: Cenario };
+export type Prazo = {
+  mesesPagos: Cenario;
+  linhas: LinhaPrazo[];
+  meses: Cenario;
+  diasUteis: Cenario;
+  custo: Cenario;
+};
 export type Horas = { H: Cenario | null; dono: Cenario | null };
 export type Conta = {
   pessoas: number;
@@ -135,9 +141,12 @@ function prazoDe(cfg: EquipeCfg, bruto: Cenario, custoMes: Cenario): Prazo {
     { id: "rampa", meses: mesesRampa, custo: rampa.paga ? por(mesesRampa, custoMes) : constante(0) },
   ];
   const meses = tres((i) => linhas.reduce((s, l) => s + l.meses[i], 0));
+  const linhasPagas = linhas.filter((l) => l.id === "contratar" ? contratar.paga : l.id === "rampa" ? rampa.paga : true);
+  const mesesPagos = tres((i) => linhasPagas.reduce((s, l) => s + l.meses[i], 0));
   return {
     linhas,
     meses,
+    mesesPagos,
     diasUteis: tres((i) => meses[i] * cfg.diasMes),
     custo: tres((i) => linhas.reduce((s, l) => s + l.custo[i], 0)),
   };
