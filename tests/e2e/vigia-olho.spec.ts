@@ -58,11 +58,11 @@ test("VE-1 (B-1, B-2, B-3, B-7, B-8, B-11): sem arquivo é desligado e nada é c
   expect(Math.abs(o.y + o.height / 2 - (h2.y + h2.height / 2)), "mesma faixa").toBeLessThanOrEqual(8);
   expect(o.x, "depois do título").toBeGreaterThanOrEqual(h2.x + h2.width);
 
-  // B-11: a linha do título segue com 28 px; 48 × 28 no computador
+  // B-11: a linha do título segue com 32 px; o alvo do olho é de 32 × 32 no computador (o desenho de 24 px cabe dentro)
   const linha = (await page.locator(".quadro-cab").boundingBox())!;
   expect(linha.height, "linha do título 32 px, a altura da pílula").toBeCloseTo(32, 0);
-  expect(o.width, "botão 48 px").toBeCloseTo(48, 0);
-  expect(o.height, "botão 28 px").toBeCloseTo(28, 0);
+  expect(o.width, "alvo 32 px no computador").toBeCloseTo(32, 0);
+  expect(o.height, "alvo 32 px no computador").toBeCloseTo(32, 0);
 
   // B-7: custo com sinal, em pt. 0,031 → "0,03"; 0,047 → "0,05". O estado gravado acima é "agindo"
   await expect(page.getByTestId("vigia-custo")).toHaveText("≈ US$ 0,03 hoje · ≈ US$ 0,05/h");

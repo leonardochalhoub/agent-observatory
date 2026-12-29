@@ -2,9 +2,13 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.43 — Revisão dos Mestres
+
+Versão atual. No celular, a caixa de Vagas, CPU e RAM do quadro não tem mais borda, deixa 8 px até as abas e põe o rótulo sobre o valor. O olho do Vigia passa a desenhar 24 px (antes 14), com alvo de 44 px no celular e 32 px no computador; a linha do título segue com 32 px a 1272 px. Mudança só de tela, sem migração.
+
 ## 0.7.42 — Revisão dos Mestres
 
-Versão atual. No celular, a lista que escolhe a visão do Agile > Quadro volta a ocupar a linha inteira. Mudança só de tela, sem migração.
+No celular, a lista que escolhe a visão do Agile > Quadro volta a ocupar a linha inteira. Mudança só de tela, sem migração.
 
 ## 0.7.41 — Revisão dos Mestres
 
