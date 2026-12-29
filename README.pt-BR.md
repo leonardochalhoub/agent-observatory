@@ -9,6 +9,16 @@
   </picture>
 </p>
 
+## Palavras do Primeiro Autor
+
+Oi, comunidade! Sou o Léo, primeiro autor deste projeto.
+Juntei aqui experiência própria, alguns livros e muito teste, para muita coisa rodar sozinha.
+Nada é engessado: se uma regra gasta tempo ou tokens à toa no seu caso, mude a regra.
+Todo teste precisa de um porquê, e o que se aprende numa tarefa poupa a próxima parecida.
+É um novo paradigma, como o computador foi para a máquina de escrever, e a ideia é ajudar você a entrar nele.
+Pegue o repositório, jogue suas specs, veja-as virarem execuções e cards, e contribua.
+No notebook da empresa, ligue no Orca a sua licença oficial do Claude Code: o agent-observatory lê a telemetria localmente, e o que vai ao modelo segue as regras da sua empresa.
+
 <p align="center">
   <a href="README.md"><img src="docs/img/bandeira-en.svg" alt="Bandeira dos Estados Unidos" width="28" height="20"></a> <a href="README.md">English</a>
   &nbsp;&nbsp;
@@ -306,6 +316,7 @@ Sem divergência entre os dois leitores, o comando termina bem. Isso não confir
 - 🏭 **Factories**: quanto cada equipe de agentes trabalhou e gastou?
   - A aba abre nos **Épicos**. Um botão troca de visão: **Épicos**, **Quadro**, **Backlog**, **Linha do tempo**, **Relatórios**, **Como trabalhamos**, **Agenda** e **Pessoas**.
   - **Pessoas** guarda quem faz o trabalho (nome, papel e contato opcional) só no seu computador. A história aberta ao lado aceita **subtarefas** com nome, prazo, pontos, situação e pessoa; os pontos delas não somam na história nem no épico.
+- 🏭 **Factories**: quanto cada equipe de agentes trabalhou e gastou?
 - 📋 **Tarefas**: o que foi pedido, em que estado está e o que espera por mim?
 - 🚀 **Execuções**: quais agentes rodaram e quem chamou quem?
 - 🧵 **Traces**: o que o agente fez, passo a passo?

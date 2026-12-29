@@ -9,6 +9,16 @@
   </picture>
 </p>
 
+## A Word from the First Author
+
+Hi, community! I'm Léo, the first author of this project.
+Here I've put together my own experience, some books and a lot of testing, so that a lot of things can run on their own.
+Nothing is rigid: if a rule wastes time or tokens for no reason in your case, change the rule.
+Every test needs a reason, and what is learned in one task saves the next similar one.
+It's a new paradigm, like the computer was for the typewriter, and the idea is to help you get into it.
+Grab the repository, drop in your specs, watch them turn into runs and cards, and contribute.
+On your company laptop, connect your official Claude Code license in Orca: agent-observatory reads the telemetry locally, and what goes to the model follows your company's rules.
+
 <p align="center">
   <img src="docs/img/bandeira-en.svg" alt="United States flag" width="28" height="20"> <strong>English</strong>
   &nbsp;&nbsp;
@@ -306,6 +316,7 @@ With no mismatch between the two readers, the command ends successfully. That do
 - 🏭 **Factories**: how much did each team of agents work and spend?
   - The tab opens on **Epics**. A button switches the view: **Epics**, **Board**, **Backlog**, **Timeline**, **Reports**, **How we work**, **Calendar** and **People**.
   - **People** keeps who does the work (name, role and optional contact) only on your computer. A story opened on the side accepts **subtasks** with name, due date, points, status and person; their points are not added to the story or the epic.
+- 🏭 **Factories**: how much did each team of agents work and spend?
 - 📋 **Tasks**: what was asked, what state is it in and what is waiting for me?
 - 🚀 **Runs**: which agents ran and who called whom?
 - 🧵 **Traces**: what did the agent do, step by step?
