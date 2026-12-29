@@ -7,6 +7,7 @@ import { expect, test, type App } from "./app";
 import { quadroFalso } from "./dashboard-cena";
 import { DADOS } from "./tokenomics-dados";
 import { comFabricas, escolheNoTopo } from "./tokenomics-topo";
+import { rotaTokenomics } from "./tokenomics-leitura";
 
 test.use({ timezoneId: "America/Sao_Paulo", hasTouch: true });
 test.describe.configure({ timeout: 240_000 });
@@ -39,7 +40,7 @@ async function abre(page: Page, app: App, o: { largura?: number; altura?: number
   await page.context().addCookies([{ name: "obs-idioma-escolhido", value: "pt", url: app.origin }]);
   await page.setViewportSize({ width: o.largura ?? 1272, height: o.altura ?? 649 });
   const janela = { ...DADOS.janela, ...(o.janelaDe ? { de: o.janelaDe } : {}) };
-  await page.route(/\/api\/tokenomics(\?.*)?$/, (r) => r.fulfill({ json: { ...DADOS, janela, horasDoDia: HORAS, dias: ABERTA } }));
+  await rotaTokenomics(page, (r) => r.fulfill({ json: { ...DADOS, janela, horasDoDia: HORAS, dias: ABERTA } }));
   await page.route(/\/api\/factories(\?.*)?$/, (r: Route) => r.fulfill({ json: fabricas(new URL(r.request().url()).searchParams.get("periodo") ?? "semana") }));
   // A prova é da posição do quadro. O resumo do painel vem do servidor de teste.
   await page.route(/\/api\/quadro(\?.*)?$/, (r) => {

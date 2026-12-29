@@ -10,6 +10,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test, type App } from "./app";
 import { DADOS_TRES, fabricasDe } from "./tokenomics-dados";
+import { rotaTokenomics } from "./tokenomics-leitura";
 
 // GET /api/tokenomics sempre inclui a leitura independente usada pela página.
 // O corpo continua inteiramente sintético; nulls representam camadas não necessárias a este cenário.
@@ -63,7 +64,7 @@ async function abre(page: Page, app: App, idioma: "pt" | "es" | "en", tema: "cla
   await page.context().addCookies([{ name: "obs-tema", value: tema === "escuro" ? "dark" : "light", url: app.origin }]);
   await page.emulateMedia({ colorScheme: tema === "escuro" ? "dark" : "light" });
   await page.setViewportSize({ width: largura, height: 700 });
-  await page.route(/\/api\/tokenomics(\?.*)?$/, (r) => r.fulfill({ json: resposta }));
+  await rotaTokenomics(page, (r) => r.fulfill({ json: resposta }));
   await page.route(/\/api\/factories(\?.*)?$/, (r) => r.fulfill({ json: fabricasDe(new URL(r.request().url()).searchParams.get("periodo") ?? "semana") }));
   await page.goto(app.url("/tokenomics?periodo=6meses"));
   await expect(page.locator('[data-bloco="equipe"]')).toBeVisible();
@@ -99,9 +100,9 @@ test("A2 B-1..B-6: B-2/B-3 datas de referência e meses pagos com equipes seleci
 test("A2 B-1..B-6: B-4 ausência e bordas arredondadas nos três idiomas", async ({ page, start }) => {
   const app = await start();
   const esperado = {
-    pt: { codigo: "Sem código novo no período", menos: "menos de 0,1 mês", prazo: "85 dias úteis" },
-    es: { codigo: "Sin código nuevo en el período", menos: "menos de 0,1 mes", prazo: "85 días hábiles" },
-    en: { codigo: "No new code in this period", menos: "less than 0.1 month", prazo: "85 working days" },
+    pt: { codigo: "Sem código novo no período", semDado: "sem dado", motivo: "Falta o registro do código por dia.", menos: "menos de 0,1 mês", prazo: "85 dias úteis" },
+    es: { codigo: "Sin código nuevo en el período", semDado: "sin datos", motivo: "Falta el registro del código por día.", menos: "menos de 0,1 mes", prazo: "85 días hábiles" },
+    en: { codigo: "No new code in this period", semDado: "no data", motivo: "The per-day code record is missing.", menos: "less than 0.1 month", prazo: "85 working days" },
   } as const;
   for (const idioma of ["pt", "es", "en"] as const) {
     // Sem código: série cumulativa válida, sem crescimento no período.
@@ -110,10 +111,12 @@ test("A2 B-1..B-6: B-4 ausência e bordas arredondadas nos três idiomas", async
     await expect(codigoSemMudanca).toContainText(esperado[idioma].codigo);
     await expect(codigoSemMudanca).not.toContainText(/(?:0[,.]0×|0[,.]0\s*(?:a|–|-)\s*0[,.]0)/i);
 
-    // Vazio: a API não tem a chave `codigo`; deve continuar renderizando a cena sem número.
+    // Sem registro de código (`codigo` null): "sem dado" com o motivo, nunca a frase do zero medido.
     await abre(page, app, idioma, "claro", 1272, { ...DADOS_A2A, codigo: null });
     const codigoVazio = page.locator('[data-bloco="engenheiro"] [data-n="codigo"]');
-    await expect(codigoVazio).toContainText(esperado[idioma].codigo);
+    await expect(codigoVazio).toContainText(esperado[idioma].semDado);
+    await expect(codigoVazio).toContainText(esperado[idioma].motivo);
+    await expect(codigoVazio).not.toContainText(esperado[idioma].codigo);
     await expect(page.locator('[data-bloco="equipe"]')).toBeVisible();
 
     // Trabalho muito pequeno: o dado lido é a estimativa provável da pessoa na tarefa.
@@ -139,7 +142,7 @@ async function abreA2b(page: Page, app: App, largura: number, idioma: "pt" | "es
   await page.context().addCookies([{ name: "obs-tema", value: tema === "escuro" ? "dark" : "light", url: app.origin }]);
   await page.emulateMedia({ colorScheme: tema === "escuro" ? "dark" : "light" });
   await page.setViewportSize({ width: largura, height: 700 });
-  await page.route(/\/api\/tokenomics(\?.*)?$/, (r) => r.fulfill({ json: { ...DADOS_A2A, leitura: { ...DADOS_A2A.leitura, camadasRaiz: camadas, camadas } } }));
+  await rotaTokenomics(page, (r) => r.fulfill({ json: { ...DADOS_A2A, leitura: { ...DADOS_A2A.leitura, camadasRaiz: camadas, camadas } } }));
   await page.route(/\/api\/factories(\?.*)?$/, (r) => r.fulfill({ json: fabricasDe(new URL(r.request().url()).searchParams.get("periodo") ?? "semana") }));
   await page.goto(app.url("/tokenomics?periodo=6meses"));
 }

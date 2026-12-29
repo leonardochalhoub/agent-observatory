@@ -373,6 +373,8 @@ main:has(> .tk) { max-width: 992px; margin: auto; padding: 0 16px; }
 .camadas-sw-saiu { background: var(--tk-team); }
 .camadas-corpo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
 .camadas-corpo[data-carregando="true"] { min-height: 820px; }
+.camadas-caminho { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.camadas-caminho p.leg { margin: 0; }
 .camadas-caminho ol { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; list-style: none; margin: 0; padding: 0; min-width: 0; }
 .camadas-caminho li { min-width: 0; overflow-wrap: anywhere; }
 .camadas-caminho li + li::before { content: "›"; padding: 0 6px; color: var(--tk-muted); }

@@ -2,6 +2,7 @@
 import { expect, test, type App } from "./app";
 import { DADOS_LADO, fabricasDe } from "./tokenomics-dados";
 import type { Page } from "@playwright/test";
+import { rotaTokenomics } from "./tokenomics-leitura";
 
 test.use({ timezoneId: "America/Sao_Paulo" });
 test.describe.configure({ timeout: 240_000 });
@@ -13,7 +14,7 @@ async function abre(page: Page, app: App, caminho = "/tokenomics?periodo=6meses"
   await page.context().addCookies([{ name: "obs-tema", value: tema === "escuro" ? "dark" : "light", url: app.origin }]);
   await page.emulateMedia({ colorScheme: tema === "escuro" ? "dark" : "light" });
   await page.setViewportSize({ width: largura, height: 649 });
-  await page.route(/\/api\/tokenomics(\?.*)?$/, (r) => r.fulfill({ json: DADOS_LADO }));
+  await rotaTokenomics(page, (r) => r.fulfill({ json: DADOS_LADO }));
   await page.route(/\/api\/factories(\?.*)?$/, (r) => r.fulfill({ json: fabricasDe(new URL(r.request().url()).searchParams.get("periodo") ?? "semana") }));
   await page.goto(app.url(caminho));
   await expect(page.locator("#b1 h1")).toBeVisible();
@@ -45,7 +46,7 @@ test("RL-3 (B-1, B-2): com dez casos ou mais, o tempo até o primeiro especialis
   // 10, 20, …, 110 s: mediana 60 s; p90 100 s; p99 109 s; 11 casos
   const app = await start();
   await abre(page, app);
-  await page.route(/\/api\/tokenomics(\?.*)?$/, (r) => r.fulfill({ json: { ...DADOS_LADO, risco: { primeiro: casos([10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110]) } } }));
+  await rotaTokenomics(page, (r) => r.fulfill({ json: { ...DADOS_LADO, risco: { primeiro: casos([10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110]) } } }));
   await page.reload();
   await expect(render(page).locator("b")).toHaveText("60 s");
   await expect(render(page)).toContainText("até o primeiro especialista começar (mediana)");
@@ -56,7 +57,7 @@ test("RL-4 (B-2): com menos de dez casos sai a mediana, o maior e quantos; sem c
   const app = await start();
   await abre(page, app);
   await expect(render(page).locator("b")).toHaveText("sem dado");
-  await page.route(/\/api\/tokenomics(\?.*)?$/, (r) => r.fulfill({ json: { ...DADOS_LADO, risco: { primeiro: casos([14, 22, 600]) } } }));
+  await rotaTokenomics(page, (r) => r.fulfill({ json: { ...DADOS_LADO, risco: { primeiro: casos([14, 22, 600]) } } }));
   await page.reload();
   await expect(render(page).locator("b")).toHaveText("22 s");
   await expect(render(page)).toContainText("o maior foi 10 min, 3 casos");
@@ -75,7 +76,7 @@ test("RR-1 (B-2): com dez casos ou mais, sai a mediana em US$, p90, p99, quantos
   const app = await start();
   await abre(page, app);
   const nanos = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20].map(US);
-  await page.route(/\/api\/tokenomics(\?.*)?$/, (r) => r.fulfill({ json: { ...DADOS_LADO, risco: { primeiro: [], recusadas: [...recusadas(nanos), ...recusadas([US(500)], "2026-12-10")] } } }));
+  await rotaTokenomics(page, (r) => r.fulfill({ json: { ...DADOS_LADO, risco: { primeiro: [], recusadas: [...recusadas(nanos), ...recusadas([US(500)], "2026-12-10")] } } }));
   await page.reload();
   await expect(contratar(page).locator("b")).toHaveText("≈ US$ 6,00");
   await expect(contratar(page)).toContainText("por tentativa recusada (mediana)");
@@ -88,7 +89,7 @@ test("RR-2 (B-2): com menos de dez casos, o maior e quantos; o caso sem custo fi
   // US$ 2, 4 e 9 com custo, e um sem preço: mediana US$ 4 (posição 1 de 3); maior US$ 9; soma US$ 15, parcial (1 sem dado).
   const app = await start();
   await abre(page, app);
-  await page.route(/\/api\/tokenomics(\?.*)?$/, (r) => r.fulfill({ json: { ...DADOS_LADO, risco: { primeiro: [], recusadas: recusadas([US(2), US(4), US(9), null]) } } }));
+  await rotaTokenomics(page, (r) => r.fulfill({ json: { ...DADOS_LADO, risco: { primeiro: [], recusadas: recusadas([US(2), US(4), US(9), null]) } } }));
   await page.reload();
   await expect(contratar(page).locator("b")).toHaveText("≈ US$ 4,00");
   await expect(contratar(page)).toContainText("o maior foi ≈ US$ 9,00, 3 casos");
@@ -99,7 +100,7 @@ test("RR-2 (B-2): com menos de dez casos, o maior e quantos; o caso sem custo fi
 test("RR-3 (B-2): registro sem nenhuma recusada no período diz que não houve, sem número nem sem dado", async ({ page, start }) => {
   const app = await start();
   await abre(page, app);
-  await page.route(/\/api\/tokenomics(\?.*)?$/, (r) => r.fulfill({ json: { ...DADOS_LADO, risco: { primeiro: [], recusadas: [] } } }));
+  await rotaTokenomics(page, (r) => r.fulfill({ json: { ...DADOS_LADO, risco: { primeiro: [], recusadas: [] } } }));
   await page.reload();
   await expect(contratar(page).locator("b")).toHaveText("nenhuma recusada no período");
   await expect(contratar(page)).not.toContainText("sem dado");
@@ -109,7 +110,7 @@ test("RR-3 (B-2): registro sem nenhuma recusada no período diz que não houve, 
 test("RR-4 (B-2): sem o registro (recusadas null), o lado diz sem dado e o aviso de registro faltando, nunca zero", async ({ page, start }) => {
   const app = await start();
   await abre(page, app);
-  await page.route(/\/api\/tokenomics(\?.*)?$/, (r) => r.fulfill({ json: { ...DADOS_LADO, risco: { primeiro: [], recusadas: null } } }));
+  await rotaTokenomics(page, (r) => r.fulfill({ json: { ...DADOS_LADO, risco: { primeiro: [], recusadas: null } } }));
   await page.reload();
   await expect(contratar(page).locator("b")).toHaveText("sem dado");
   await expect(contratar(page)).toContainText("falta o registro do risco medido");
@@ -118,7 +119,7 @@ test("RR-4 (B-2): sem o registro (recusadas null), o lado diz sem dado e o aviso
 test("RR-5 (B-2): se nenhuma tentativa tem custo calculado, sem dado com a contagem; a frase de registro faltando não sai", async ({ page, start }) => {
   const app = await start();
   await abre(page, app);
-  await page.route(/\/api\/tokenomics(\?.*)?$/, (r) => r.fulfill({ json: { ...DADOS_LADO, risco: { primeiro: [], recusadas: recusadas([null, null]) } } }));
+  await rotaTokenomics(page, (r) => r.fulfill({ json: { ...DADOS_LADO, risco: { primeiro: [], recusadas: recusadas([null, null]) } } }));
   await page.reload();
   await expect(contratar(page).locator("b")).toHaveText("sem dado");
   await expect(contratar(page)).toContainText("2 sem custo calculado");

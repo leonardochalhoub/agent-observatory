@@ -5,6 +5,7 @@ import { expect, test, type App } from "./app";
 import { cena, quadroFalso } from "./dashboard-cena";
 import { DADOS, fabricasDe, TAREFA_1 } from "./tokenomics-dados";
 import { comFabricas, escolheNoTopo } from "./tokenomics-topo";
+import { rotaTokenomics } from "./tokenomics-leitura";
 
 test.use({ timezoneId: "America/Sao_Paulo" });
 test.describe.configure({ timeout: 240_000 });
@@ -13,7 +14,7 @@ expect.configure({ timeout: 15_000 });
 async function abre(page: Page, app: App) {
   await page.context().addCookies([{ name: "obs-idioma-escolhido", value: "pt", url: app.origin }]);
   await page.setViewportSize({ width: 1272, height: 649 });
-  await page.route(/\/api\/tokenomics(\?.*)?$/, (r) => r.fulfill({ json: DADOS }));
+  await rotaTokenomics(page, (r) => r.fulfill({ json: DADOS }));
   await page.route(/\/api\/factories(\?.*)?$/, (r) => r.fulfill({ json: fabricasDe(new URL(r.request().url()).searchParams.get("periodo") ?? "semana") }));
   // /api/quadro vem da mesma cena do Dashboard (a forma da rota, em dashboard-cena.ts)
   await cena(page, { quadro: (p) => quadroFalso(p) });

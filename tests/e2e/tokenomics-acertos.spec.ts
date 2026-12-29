@@ -4,6 +4,7 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { expect, test, type App } from "./app";
 import { DADOS, DADOS_PONTOS, fabricasDe } from "./tokenomics-dados";
+import { rotaTokenomics } from "./tokenomics-leitura";
 
 test.use({ timezoneId: "America/Sao_Paulo" });
 test.describe.configure({ timeout: 240_000 });
@@ -17,7 +18,7 @@ async function abre(page: Page, app: App, o: Opcoes = {}) {
   if (o.tema) await page.context().addCookies([{ name: "obs-tema", value: o.tema === "escuro" ? "dark" : "light", url: app.origin }]);
   await page.emulateMedia({ colorScheme: o.tema === "escuro" ? "dark" : "light" });
   await page.setViewportSize({ width: o.largura ?? 1272, height: o.altura ?? 649 });
-  await page.route(/\/api\/tokenomics(\?.*)?$/, (r) => r.fulfill({ json: o.dados ?? DADOS_PONTOS }));
+  await rotaTokenomics(page, (r) => r.fulfill({ json: o.dados ?? DADOS_PONTOS }));
   await page.route(/\/api\/factories(\?.*)?$/, (r) => r.fulfill({ json: fabricasDe(new URL(r.request().url()).searchParams.get("periodo") ?? "semana") }));
   // a aba abre em Semana (folha 293, B-5); 6 meses cobre a conta inteira desde 12/12, como o "Tudo" de antes
   await page.goto(app.url("/tokenomics?periodo=6meses"));

@@ -6,6 +6,7 @@
 import { expect, test, type App } from "./app";
 import { DADOS_LADO, fabricasDe } from "./tokenomics-dados";
 import type { Page } from "@playwright/test";
+import { rotaTokenomics } from "./tokenomics-leitura";
 
 test.use({ timezoneId: "America/Sao_Paulo" });
 test.describe.configure({ timeout: 240_000 });
@@ -17,7 +18,7 @@ async function abre(page: Page, app: App, caminho = "/tokenomics?periodo=6meses"
   await page.context().addCookies([{ name: "obs-tema", value: tema === "escuro" ? "dark" : "light", url: app.origin }]);
   await page.emulateMedia({ colorScheme: tema === "escuro" ? "dark" : "light" });
   await page.setViewportSize({ width: largura, height: 649 });
-  await page.route(/\/api\/tokenomics(\?.*)?$/, (r) => r.fulfill({ json: DADOS_LADO }));
+  await rotaTokenomics(page, (r) => r.fulfill({ json: DADOS_LADO }));
   await page.route(/\/api\/factories(\?.*)?$/, (r) => r.fulfill({ json: fabricasDe(new URL(r.request().url()).searchParams.get("periodo") ?? "semana") }));
   await page.goto(app.url(caminho));
   await expect(page.locator("#b1 h1")).toBeVisible();
@@ -29,9 +30,9 @@ const regua = (page: Page) => lado(page).locator('input[type="range"]');
 
 test("LA-1 (B-1, B-5, B-14): as três equipes e a factory, com prazo, custo, custo por tarefa, vezes e quando termina; as barras começam em zero e o eixo é 48 meses e R$ 4 milhões", async ({ page, start }) => {
   // Conta feita antes (12 tarefas, H = [4.800, 6.000, 7.200], dono = [6, 8, 10]):
-  //   de 3: prazo 31,1 meses = 653 dias úteis; custo R$ 2.334.246; por tarefa R$ 194.520; 178 vezes; termina em 20/07/2029 (dia 939).
-  //   de 8: prazo 14,2 meses = 297 dias úteis; custo R$ 2.289.083; por tarefa R$ 190.757; 175 vezes; termina em 21/02/2028 (dia 424).
-  //   de 20: prazo 8,1 meses = 169 dias úteis; custo R$ 2.880.665; por tarefa R$ 240.055; 220 vezes; termina em 20/08/2027 (dia 239).
+  //   de 3: prazo 31,1 meses = 653 dias úteis; custo R$ 2.334.246; por tarefa R$ 194.520; 178 vezes; termina em 19/06/2029 (dia 908; 653 dias úteis desde o início, 18/12/2026).
+  //   de 8: prazo 14,2 meses = 298 dias úteis; custo R$ 2.289.083; por tarefa R$ 190.757; 175 vezes; termina em 08/02/2028.
+  //   de 20: prazo 8,1 meses = 169 dias úteis; custo R$ 2.880.665; por tarefa R$ 240.055; 220 vezes; termina em 11/08/2027.
   //   factory: 2.000 × 5,6568 + 8 × 30.103,08 ÷ 136,5 = R$ 13.078; por tarefa R$ 1.090; termina no último dia, 24/12/2026.
   //   Eixo: maior faixa de prazo 36,5 meses → 48; maior faixa de custo R$ 3.037.250 → R$ 4.000.000.
   const app = await start();
@@ -45,13 +46,13 @@ test("LA-1 (B-1, B-5, B-14): as três equipes e a factory, com prazo, custo, cus
   await expect(lado(page).locator('[data-linha="3"]')).toContainText("R$ 2.334.246");
   await expect(lado(page).locator('[data-linha="3"]')).toContainText("R$ 194.520");
   await expect(lado(page).locator('[data-linha="3"]')).toContainText("178 vezes");
-  await expect(lado(page).locator('[data-linha="3"]')).toContainText("20 de julho de 2029");
+  await expect(lado(page).locator('[data-linha="3"]')).toContainText("Fim 19/06/2029");
   await expect(lado(page).locator('[data-linha="8"]')).toContainText("14,2 meses");
   await expect(lado(page).locator('[data-linha="8"]')).toContainText("R$ 2.289.083");
-  await expect(lado(page).locator('[data-linha="8"]')).toContainText("21 de fevereiro de 2028");
+  await expect(lado(page).locator('[data-linha="8"]')).toContainText("Fim 08/02/2028");
   await expect(lado(page).locator('[data-linha="20"]')).toContainText("8,1 meses");
   await expect(lado(page).locator('[data-linha="20"]')).toContainText("R$ 2.880.665");
-  await expect(lado(page).locator('[data-linha="20"]')).toContainText("20 de agosto de 2027");
+  await expect(lado(page).locator('[data-linha="20"]')).toContainText("Fim 11/08/2027");
   await expect(lado(page).locator('[data-linha="factory"]')).toContainText("R$ 13.078");
   await expect(lado(page).locator('[data-linha="factory"]')).toContainText("R$ 1.090");
   await expect(lado(page).locator('[data-linha="factory"]')).toContainText("24 de dezembro de 2026");
@@ -72,13 +73,13 @@ test("LA-2 (B-2): 'de 175 a 220 vezes mais (estimativa)' e, com o exagero de 10,
 
 test("LA-3 (B-3, B-4): a régua abre no último dia; setas andam 1 dia, PgUp e PgDn 7, Home e End vão às pontas; o texto diz a data e as equipes", async ({ page, start }) => {
   // Dia 0 = 24/12/2026: as três ainda não entregaram nada (mês de contratação).
-  // Dia 1 = 25/12/2026. Dia 7 = 31/12/2026. Dia 424 = 21/02/2028: a de 8 e a de 20 já terminaram, a de 3 tem 4 tarefas (R$ 1.022.223).
-  // Dia 939 = 20/07/2029: as três terminaram; é a ponta da régua (a de 3 é a última).
+  // Dia 1 = 25/12/2026. Dia 7 = 31/12/2026. Dia 424 = 21/02/2028: a de 8 e a de 20 já terminaram, a de 3 tem 4 tarefas (R$ 1.056.450).
+  // Dia 908 = 19/06/2029: as três terminaram; é a ponta da régua (a de 3 é a última).
   const app = await start();
   await abre(page, app);
   const r = regua(page);
   await expect(r).toHaveAttribute("min", "0");
-  await expect(r).toHaveAttribute("max", "939");
+  await expect(r).toHaveAttribute("max", "908");
   await expect(r).toHaveValue("0");
   await expect(r).toHaveAttribute("aria-valuetext", "24 de dezembro de 2026: as factories entregaram as 12; a de 3 tem 0 tarefas; a de 8 tem 0 tarefas; a de 20 tem 0 tarefas");
   await r.focus();
@@ -90,15 +91,15 @@ test("LA-3 (B-3, B-4): a régua abre no último dia; setas andam 1 dia, PgUp e P
   await page.keyboard.press("Home");
   await expect(r).toHaveValue("0");
   await page.keyboard.press("End");
-  await expect(r).toHaveValue("939");
-  await expect(r).toHaveAttribute("aria-valuetext", "20 de julho de 2029: as factories entregaram as 12; já terminaram a de 3, a de 8 e a de 20");
+  await expect(r).toHaveValue("908");
+  await expect(r).toHaveAttribute("aria-valuetext", "19 de junho de 2029: as factories entregaram as 12; já terminaram a de 3, a de 8 e a de 20");
   // dia 424: 60 passos de 7 (420) e mais 4 de 1
   await page.keyboard.press("Home");
   for (let i = 0; i < 60; i++) await page.keyboard.press("PageDown");
   for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowRight");
   await expect(r).toHaveValue("424");
   await expect(r).toHaveAttribute("aria-valuetext", "21 de fevereiro de 2028: as factories entregaram as 12; já terminaram a de 8 e a de 20; a de 3 tem 4 tarefas");
-  await expect(lado(page).locator('[data-linha="3"]')).toContainText("R$ 1.022.223");
+  await expect(lado(page).locator('[data-linha="3"]')).toContainText("R$ 1.056.450");
 });
 
 test("LA-4 (B-6): 'R$ 174 mil por mês sem tarefa' ao lado de 'a factory parada não gasta token'", async ({ page, start }) => {
@@ -143,14 +144,14 @@ test("LA-6 (B-9): o texto fala do risco e não diminui pessoas; embaixo, 'O que 
   expect(texto).not.toContain("pessoas ruins");
 });
 
-test("LA-7 (B-12): a equipe montada entra como quarta linha só depois de mudar a equipe; com um Júnior a mais, custa R$ 183.356 por mês e termina em 27/01/2028", async ({ page, start }) => {
-  // Conta feita antes: 8 com 1 Júnior a mais: R$ 173.951,33 + R$ 9.404,19 = R$ 183.355,52 por mês → R$ 183.356; termina no dia 399 (27/01/2028).
+test("LA-7 (B-12): a equipe montada entra como quarta linha só depois de mudar a equipe; com um Júnior a mais, custa R$ 183.356 por mês e termina em 14/01/2028", async ({ page, start }) => {
+  // Conta feita antes: 8 com 1 Júnior a mais: R$ 173.951,33 + R$ 9.404,19 = R$ 183.355,52 por mês → R$ 183.356; 281 dias úteis desde 18/12/2026 (14/01/2028).
   const app = await start();
   await abre(page, app);
   await expect(lado(page).locator('[data-linha="montada"]')).toHaveCount(0);
   await page.locator('[data-bloco="equipe"] [data-papel="junior"] [data-acao="mais"]').click();
   await expect(lado(page).locator('[data-linha="montada"]')).toContainText("R$ 183.356");
-  await expect(lado(page).locator('[data-linha="montada"]')).toContainText("27 de janeiro de 2028");
+  await expect(lado(page).locator('[data-linha="montada"]')).toContainText("Fim 14/01/2028");
 });
 
 test("LA-8 (B-15): em 1272 px os cartões ficam lado a lado e em 390 px um embaixo do outro; nada rola para o lado; no escuro, pessoa e factory continuam separados", async ({ page, start }) => {
@@ -181,7 +182,7 @@ test("LA-8 (B-15): em 1272 px os cartões ficam lado a lado e em 390 px um embai
 // Queixa do dono (25/12): todo valor em reais diz a unidade. Vale também para a comparação e os cartões.
 test("LA-9 (B-16): todo R$ das seções b6a e b6b diz por mês, por ano, no período ou por tarefa", async ({ page, start }) => {
   const app = await start();
-  await page.route(/\/api\/tokenomics(\?.*)?$/, (r) => r.fulfill({ json: DADOS_LADO }));
+  await rotaTokenomics(page, (r) => r.fulfill({ json: DADOS_LADO }));
   await page.route(/\/api\/factories(\?.*)?$/, (r) => r.fulfill({ json: fabricasDe(new URL(r.request().url()).searchParams.get("periodo") ?? "semana") }));
   await page.goto(app.url("/tokenomics?periodo=6meses"));
   await expect(page.locator("#b6a")).toContainText("R$");

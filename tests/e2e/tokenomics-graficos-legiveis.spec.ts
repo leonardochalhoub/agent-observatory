@@ -3,6 +3,7 @@ import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test, type App } from "./app";
 import { DADOS_LADO, fabricasDe } from "./tokenomics-dados";
+import { rotaTokenomics } from "./tokenomics-leitura";
 
 test.use({ timezoneId: "America/Sao_Paulo", hasTouch: true });
 test.describe.configure({ timeout: 240_000 });
@@ -54,7 +55,7 @@ async function instalaFixtures(page: Page) {
   if (fixturesInstaladas.has(page)) return;
   fixturesInstaladas.add(page);
   await page.route(/\/api\/tokenomics\/camadas(\?.*)?$/, (r) => r.fulfill({ json: camadas(new URL(r.request().url())) }));
-  await page.route(/\/api\/tokenomics(\?.*)?$/, (r) => r.fulfill({ json: {
+  await rotaTokenomics(page, (r) => r.fulfill({ json: {
     ...dadosTabela,
     horasDoDia,
     risco: {

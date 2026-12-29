@@ -7,6 +7,7 @@ import type { Page } from "@playwright/test";
 import { expect, test, type App } from "./app";
 import { CHAMADA_NOVA, CHAMADAS, chamadasDe, DADOS_CLIQUES, DADOS_CLIQUES_BOTS, DADOS_CLIQUES_NOVO, type Chamada } from "./cliques-dados";
 import { fabricasDe } from "./tokenomics-dados";
+import { rotaTokenomics } from "./tokenomics-leitura";
 
 test.use({ timezoneId: "America/Sao_Paulo" });
 test.describe.configure({ timeout: 150_000 });
@@ -27,7 +28,7 @@ async function abre(page: Page, app: App, m: Mundo, o: Opcoes = {}, caminho = "/
   if (o.tema) await page.context().addCookies([{ name: "obs-tema", value: o.tema === "escuro" ? "dark" : "light", url: app.origin }]);
   await page.emulateMedia({ colorScheme: o.tema === "escuro" ? "dark" : "light" });
   await page.setViewportSize({ width: o.largura ?? 1272, height: 649 });
-  await page.route(/\/api\/tokenomics(\?.*)?$/, (r) => r.fulfill({ json: m.dados }));
+  await rotaTokenomics(page, (r) => r.fulfill({ json: m.dados }));
   await page.route(/\/api\/tokenomics\/chamadas(\?.*)?$/, (r) => {
     const url = new URL(r.request().url());
     m.pedidos.push(url);

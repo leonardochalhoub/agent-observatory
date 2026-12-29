@@ -7,6 +7,7 @@ import { expect, test } from "./app";
 import { cena, quadroFalso } from "./dashboard-cena";
 import { abreTarefa, ESTADOS, arvore, espia, grupo } from "./imagem";
 import { DADOS } from "./tokenomics-dados";
+import { rotaTokenomics } from "./tokenomics-leitura";
 
 test.use({ timezoneId: "America/Sao_Paulo" });
 test.describe.configure({ timeout: 240_000 });
@@ -46,7 +47,7 @@ test("LA-2 (B-1): com factory e período escolhidos, Baixar apresentação da To
   const app = await start();
   await page.context().addCookies([{ name: "obs-idioma-escolhido", value: "pt", url: app.origin }]);
   await page.setViewportSize({ width: 1272, height: 649 });
-  await page.route(/\/api\/tokenomics(\?.*)?$/, (r) => r.fulfill({ json: DADOS }));
+  await rotaTokenomics(page, (r) => r.fulfill({ json: DADOS }));
   await page.route(/\/api\/factories(\?.*)?$/, (r) => r.fulfill({ json: fabricas(new URL(r.request().url()).searchParams.get("periodo") ?? "intervalo") }));
   await cena(page, { quadro: (p) => quadroFalso(p) });
   await page.goto(app.url("/tokenomics?factory=padaria&periodo=intervalo&de=2026-12-21&ate=2026-12-23"));

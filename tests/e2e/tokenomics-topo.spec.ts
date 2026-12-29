@@ -4,6 +4,7 @@ import { expect, test, type App } from "./app";
 import { DADOS_TRES, fabricasDe } from "./tokenomics-dados";
 import { dashboardFalso } from "./dashboard-cena";
 import { comFabricas, escolheNoTopo } from "./tokenomics-topo";
+import { rotaTokenomics } from "./tokenomics-leitura";
 
 test.use({ timezoneId: "America/Sao_Paulo" });
 test.describe.configure({ timeout: 240_000 });
@@ -27,7 +28,7 @@ const DADOS_TOPO = {
 async function abre(page: Page, app: App, caminho = "/tokenomics?periodo=semana") {
   await page.context().addCookies([{ name: "obs-idioma-escolhido", value: "pt", url: app.origin }]);
   await page.setViewportSize({ width: 1272, height: 649 });
-  await page.route(/\/api\/tokenomics(\?.*)?$/, (r) => r.fulfill({ json: DADOS_TOPO }));
+  await rotaTokenomics(page, (r) => r.fulfill({ json: DADOS_TOPO }));
   await page.route(/\/api\/tokenomics\/camadas(\?.*)?$/, (r) => r.fulfill({ json: {
     nivel: "tudo", caminho: [{ nivel: "tudo", id: "tudo", nome: "Tudo" }], total: somaVazia,
     linhas: [], quantas: 0, pagina: null, paginas: null, noTempo: [],

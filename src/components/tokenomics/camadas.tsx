@@ -17,6 +17,8 @@ const SEM_FACTORY = "sem-factory";
 interface Props {
   periodo: string;
   dados: Camadas | null;
+  /** a leitura do nível pedido ainda não chegou */
+  carregando: boolean;
   paginaPedida: number;
   irDePagina: (n: number) => void;
   /** a factory escolhida na página (corta tudo, como o FinOps); `null` sem factory */
@@ -63,7 +65,7 @@ function descidaDa(dados: Camadas, id: number | string): string | null {
   return null;
 }
 
-export function CamadasEntraSai({ periodo, dados, factory, camada, mudaCamada, irPara, paginaPedida, irDePagina }: Props) {
+export function CamadasEntraSai({ periodo, dados, factory, camada, mudaCamada, irPara, paginaPedida, irDePagina, carregando }: Props) {
   const nivelPedido = camada ?? (factory ? `f${factory}` : TUDO);
 
   // "Ver todas" vale só para o nível em que foi pedido; voltar de nível não o fecha sem querer
@@ -118,7 +120,11 @@ export function CamadasEntraSai({ periodo, dados, factory, camada, mudaCamada, i
         <li><span className="camadas-sw camadas-sw-saiu" aria-hidden="true" />{tk("Saiu")}</li>
       </ul>
 
-      {dados === null ? (
+      {carregando ? (
+        <div className="camadas-corpo" data-carregando="true">
+          <p role="status">{tk("Carregando")}</p>
+        </div>
+      ) : dados === null ? (
         <div className="camadas-sem-dado" data-sem-dado="true" role="status">
           <p>{tk("Não há dado neste período para este nível")}</p>
           {nivelPedido !== TUDO && <button type="button" onClick={sobe}>{tk("Voltar")}</button>}
@@ -187,10 +193,10 @@ function Corpo({ periodo, dados, todas, setTodas, desce, sobe, mudaCamada, abert
         {nivel !== TUDO && (
           <button type="button" className="camadas-voltar" onClick={sobe}>{tk("‹ Voltar")}</button>
         )}
+        <p className="leg">{tk("{n} linhas de uso no nível aberto.", { n: int(dados.total.chamadas) })}</p>
       </nav>
 
       {periodo === "24h" && <p className="leg">{tk("Em 24h, este total usa os dias civis inteiros de São Paulo tocados pelo período.")}</p>}
-      <p className="leg">{tk("{n} linhas de uso no nível aberto.", { n: int(dados.total.chamadas) })}</p>
       {linhas.length === 0 ? (
         <div className="camadas-sem-dado" data-sem-dado="true" role="status">
           <p>{tk("Não há dado neste período para este nível")}</p>

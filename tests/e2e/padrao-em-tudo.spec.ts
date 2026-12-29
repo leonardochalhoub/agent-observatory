@@ -6,6 +6,7 @@ import { expect, test, type App } from "./app";
 import { abreTarefa, arvore, grupo } from "./imagem";
 import { LANG, emPortuguesEntre, type Idioma } from "./idiomas";
 import { DADOS_PONTOS } from "./tokenomics-dados";
+import { rotaTokenomics } from "./tokenomics-leitura";
 
 type Estrangeiro = Exclude<Idioma, "pt">;
 interface Achados { pt: string[]; numeros: string[]; papeis: string[]; modelos: string[] }
@@ -94,7 +95,7 @@ for (const rota of ["/tarefas/77", "/tokenomics", "/agile?visao=como"]) test(`PD
   const app = await start();
   const rotas = [rota];
   const prepara = async (page: Page) => {
-    await page.route(/\/api\/tokenomics(\?.*)?$/, (r) => r.fulfill({ json: DADOS_PONTOS }));
+    await rotaTokenomics(page, (r) => r.fulfill({ json: DADOS_PONTOS }));
     await arvore(page, 8);
     await abreTarefa(page, app, [grupo(1, app.runId("tree-main"), { estado: "working" })]);
   };
