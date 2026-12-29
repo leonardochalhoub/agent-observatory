@@ -66,8 +66,9 @@ test("C363-1: ingestão Codex mostra nome, especialista e título curto com altu
 
   await page.route("**/api/runs/*/tree", async (route) => {
     const tree = await (await route.fetch()).json();
+    // o cartão lê o nome e a especialidade em fatosAgente, não no nó: o teste fornece a forma de um worker
     const nodes = tree.nodes.map((n: any) => n.externalId === "agent-tree-w2"
-      ? { ...n, name: "Luna", specialist: ESP, especialista: ESP, catalogo: "AgentSpec", titulo: "Cartão Codex", hasChildren: false }
+      ? { ...n, name: "Luna", specialist: ESP, especialista: ESP, catalogo: "AgentSpec", titulo: "Cartão Codex", hasChildren: false, fatosAgente: { ...n.fatosAgente, nome: "Luna", especialidade: ESP } }
       : n);
     await route.fulfill({ json: { ...tree, nodes } });
   });
