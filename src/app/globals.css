@@ -150,10 +150,14 @@ button.num:hover, button.num:focus-visible { text-decoration: underline; }
 .run-cabecalho .tabs [role="tab"][aria-selected="true"] { font-weight: 600; }
 /* a partir de 900 px o cabeçalho tem duas linhas: título, estado "ao vivo" e abas; depois a linha de dados. A volta é o caminho no topo */
 @media (min-width: 900px) {
-  .run-cabecalho.card { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "titulo aviso abas" "linha linha linha"; align-items: center; gap: 4px 12px; padding: 8px 16px; }
+  .run-cabecalho.card { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "titulo aviso abas" "linha linha linha"; align-items: center; gap: 0 12px; margin-bottom: 4px; padding: 4px 16px; }
+  .run-cabecalho > .cab-titulo { line-height: 24px; }
   .run-cabecalho > .cab-titulo { grid-area: titulo; }
   .run-cabecalho > .tabs { grid-area: abas; }
-  .run-cabecalho > .cab-linha { grid-area: linha; }
+  .run-cabecalho > .cab-linha { grid-area: linha; position: relative; row-gap: 0; }
+  /* o resumo do tempo corre na mesma linha dos dados, para o cabeçalho não ganhar uma linha só dele */
+  .run-cabecalho .cab-tempo-resumo { display: contents; }
+  .run-cabecalho .tempo-cartao[data-aberto="false"] { top: 0; }
   .run-cabecalho > .aviso-conexao { grid-area: aviso; align-self: start; padding-top: 4px; }
 }
 .cab-linha .aviso-conexao, .run-cabecalho > .aviso-conexao { margin: 0 0 0 auto; }
@@ -170,6 +174,7 @@ button.num:hover, button.num:focus-visible { text-decoration: underline; }
 /* comparação com o mesmo grupo, na aba Arquitetura (F359) */
 .comparacao-grupo { min-height: 14rem; margin: 0 0 12px; padding: 12px 16px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-subtle); font-variant-numeric: tabular-nums; }
 @media (max-width: 480px) { .comparacao-grupo { min-height: 20rem; } }
+.comparacao-grupo.sem-dado { min-height: 0; margin: 12px 0 0; padding: 8px 16px; }
 .comparacao-grupo > p { margin: 0 0 4px; }
 .comparacao-titulo { font-weight: 600; }
 .comparacao-grupo ul { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 4px 0; padding: 0; list-style: none; }
