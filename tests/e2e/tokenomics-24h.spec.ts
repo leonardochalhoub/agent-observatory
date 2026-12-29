@@ -188,9 +188,11 @@ test("B-5: em 390 px, eixo horário mostra rótulos completos e sem sobreposiç�
 
 test("T24-8 (B-8): De e Até na barra; o endereço antigo com de e ate continua abrindo; data inválida cai para Semana", async ({ page, start }) => {
   const app = await start();
-  await abre(page, app);
-  await page.locator("#f-de").fill("2026-12-22");
-  await page.locator("#f-ate").fill("2026-12-23");
+  await abre(page, app, { caminho: INTERVALO });
+  await page.locator("#f-de").fill("22/12/2026");
+  await page.locator("#f-de").press("Enter");
+  await page.locator("#f-ate").fill("23/12/2026");
+  await page.locator("#f-ate").press("Enter");
   await expect(page).toHaveURL(/periodo=intervalo&de=2026-12-22&ate=2026-12-23/);
   await expect(page.getByTestId("recorte")).toContainText("de 22/12 a 23/12");
   // 22/12 e 23/12: duas linhas
@@ -217,14 +219,14 @@ test("T24-10 (B-2, B-8): na Semana, a grade começa no dia do campo De (segunda 
   const app = await start();
   await abre(page, app);
   // 24/12 é quinta: a Semana do calendário é de segunda 21/12. O campo De mostra esse dia, e a primeira célula é desse dia
-  await expect(page.locator("#f-de")).toHaveValue("2026-12-21");
+  await expect(page.getByText(/Dias civis de São Paulo de 21\/12/)).toBeVisible();
   await expect(page.locator(".h24-cel").first()).toHaveAttribute("data-dia", "2026-12-21");
   // a última célula é de hoje, 24/12 às 23h: 25/12 a 27/12 são futuros e não viram linha
   await expect(page.locator(".h24-cel").last()).toHaveAttribute("data-dia", "2026-12-24");
   await expect(page.locator('[data-dia="2026-12-25"]')).toHaveCount(0);
   // a resposta começa em 23/12 (depois da segunda): a grade e o campo De começam em 23/12, e são duas linhas (23/12 e 24/12)
   await abre(page, app, { janelaDe: "2026-12-23" });
-  await expect(page.locator("#f-de")).toHaveValue("2026-12-23");
+  await expect(page.getByText(/Dias civis de São Paulo de 23\/12/)).toBeVisible();
   await expect(page.locator(".h24-linha")).toHaveCount(2);
   await expect(page.locator(".h24-cel").first()).toHaveAttribute("data-dia", "2026-12-23");
 });

@@ -497,7 +497,6 @@
   "especialidade não declarada": ["especialidad no declarada", "specialty not declared"],
   "Números e gráficos do recorte": ["Números y gráficos del período", "Numbers and charts for this period"],
   "Tokens processados": ["Tokens procesados", "Tokens processed"],
-  "Tempo de atividade": ["Tiempo de actividad", "Activity time"],
   "Custo por tarefa": ["Costo por tarea", "Cost per task"],
   "US$": ["US$", "US$"],
   "conversas vinculadas": ["conversaciones vinculadas", "linked conversations"],
@@ -519,10 +518,6 @@
   "Partes da entrada": ["Partes de la entrada", "Input breakdown"],
   "Tempo até a produtividade": ["Tiempo hasta la productividad", "Time to productivity"],
   "Tempo até o primeiro especialista iniciar": ["Tiempo hasta que empiece el primer especialista", "Time until the first specialist starts"],
-  "Soma os intervalos observados de cada execução com uso registrado, limitados ao recorte.": [
-    "Suma los intervalos observados de cada ejecución con uso registrado, limitados al período.",
-    "Adds the observed spans of runs with recorded usage, clipped to the selected period."
-  ],
   "Conversa aberta": [
     "Conversación abierta",
     "Open conversation"
@@ -602,5 +597,19 @@
   "O cenário baixo divide pouco trabalho por muito tempo seu. O alto, o contrário. Horas de execução ficam fora da conta.": [
     "El escenario bajo divide poco trabajo por mucho tiempo tuyo. El alto hace lo contrario. Las horas de ejecución quedan fuera del cálculo.",
     "The low scenario divides less work by more of your time. The high scenario does the reverse. Execution hours are excluded."
-  ]
+  ],
+  "Total: {n} tokens": ["Total: {n} tokens", "Total: {n} tokens"],
+  "Total: sem dado": ["Total: sin datos", "Total: no data"],
+  "Hora anterior": ["Hora anterior", "Previous hour"],
+  "Próxima hora": ["Hora siguiente", "Next hour"],
+  "Execução somada": ["Ejecución sumada", "Summed execution"],
+  "Com ao menos um agente ativo": ["Con al menos un agente activo", "With at least one agent active"],
+  "Conversa aberta com pausas": ["Conversación abierta con pausas", "Open conversation with pauses"],
+  "Exportar": ["Exportar", "Export"],
+  "Ver factories": ["Ver factories", "Show factories"],
+  "Ocultar factories": ["Ocultar factories", "Hide factories"],
+  "Índice da página": ["Índice de la página", "Page index"],
+  "24 horas": ["24 horas", "24 hours"],
+  "{data} às {hora} (Brasília)": ["{data} a las {hora} (Brasilia)", "{data} at {hora} (Brasília)"],
+  "dd/mm/aaaa": ["dd/mm/aaaa", "dd/mm/yyyy"]
 }

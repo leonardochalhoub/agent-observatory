@@ -2,6 +2,13 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.73 — Revisão dos Mestres
+
+- Tokenomics: os quatro indicadores cabem na primeira tela, no computador e no celular; a grade de factories começa recolhida e há um índice das seções
+- o cartão "Horas de execução" reúne execução somada, horas com ao menos um agente ativo e conversa aberta com pausas; "Tempo de atividade" saiu
+- De e Até aparecem só em Personalizado, em dia/mês/ano; o PDF fica em "Exportar"; a hora da leitura sai no horário de Brasília
+- os gráficos de entrada e saída mostram o total do período, com o detalhe do dia em altura fixa; no celular, o mapa das 24 horas anda por setas
+
 ## 0.7.72 — Revisão dos Mestres
 
 - o épico novo aparece na árvore da Agile em qualquer período

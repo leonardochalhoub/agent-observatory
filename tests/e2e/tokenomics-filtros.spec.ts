@@ -54,6 +54,7 @@ async function abre(page: Page, app: App, o: { largura?: number; altura?: number
   await cena(page, { quadro: o.quadro ?? ((p) => quadroFalso(p)) });
   await page.goto(app.url("/tokenomics"));
   await expect(page.getByTestId("cena-titulo")).toBeVisible();
+  await page.getByRole("button", { name: "Ver factories" }).click();
 }
 
 const cartao = (page: Page, nome: string) => page.getByTestId("cena-factory").filter({ hasText: nome });

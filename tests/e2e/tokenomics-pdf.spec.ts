@@ -32,6 +32,7 @@ async function abre(page: Page, app: App, caminho = "/tokenomics?periodo=semana"
   );
   await page.goto(app.url(caminho));
   await expect(page.locator("#b1 h1")).toBeVisible();
+  await page.locator(".exportar summary").click();
 }
 
 const baixar = (page: Page) => page.getByRole("button", { name: "Baixar PDF", exact: true });

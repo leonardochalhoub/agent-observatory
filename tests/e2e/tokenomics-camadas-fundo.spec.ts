@@ -164,8 +164,8 @@ test("CF-3 (B-6, B-7): o gráfico tem dois painéis no mesmo eixo, a partir de z
   const pedido = page.waitForRequest((r) => r.url().includes("periodo=intervalo") && r.url().includes("from=2026-12-23") && r.url().includes("to=2026-12-23"));
   await entrou.locator('button[data-dia="2026-12-23"]').click();
   await pedido;
-  await expect(page.locator("#f-de")).toHaveValue("2026-12-23");
-  await expect(page.locator("#f-ate")).toHaveValue("2026-12-23");
+  await expect(page.locator("#f-de")).toHaveValue("23/12/2026");
+  await expect(page.locator("#f-ate")).toHaveValue("23/12/2026");
   // em Hoje o gráfico tem 24 horas, e nenhuma é botão (não leva a lugar nenhum)
   await page.goto(app.url("/tokenomics?periodo=dia&camada=fpadaria"));
   await expect(page.locator('#camadas [data-grafico="entrou"] span[data-hora]')).toHaveCount(24);

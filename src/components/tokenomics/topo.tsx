@@ -1,11 +1,12 @@
 // Abertura da aba Tokenomics (T-20261222-tokenomics-topo): quatro números, a série por dia e a conta por origem, todos do recorte da página.
 // Números e origens vêm de `/api/dashboard` (o total, e cada factory em `porFactory`); tokens, de `/api/tokenomics/camadas`;
 // dias e tarefas, de `calc` (a mesma conta da página). Aqui só se mostra: a soma já vem fechada do servidor.
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { Conta, DiaFactory } from "@/lib/tokenomics";
 import type { Camadas, Soma } from "@/server/camadas";
 import type { Bloco, Origens, dashboard } from "@/server/dashboard";
 import { diaCurto, dolar, int, numero, tk, type ChaveTk } from "../format";
+import { diasEntre, duasContas, type HorasDoDia, type LinhaDia } from "./horas24-conta";
 import "./topo.css";
 
 type Resposta = ReturnType<typeof dashboard>;
@@ -19,6 +20,23 @@ type Celula = { valor: string; motivo?: string | null };
 const HORA_MS = 3_600_000;
 /** Horas sem casa decimal quando são inteiras ("42 h"); com uma casa quando não ("0,5 h"). */
 const horasTexto = (h: number) => `${numero(h, Number.isInteger(h) ? 0 : 1)} h`;
+
+export type Tempos = { somada: number | null; ativo: number | null; aberta: number | null };
+
+/**
+ * Os três tempos do recorte: a soma e a conversa aberta são as contas do mapa (`duasContas`); o tempo com agente ativo é a
+ * união dos intervalos, já pronta por dia em `horasRelogio`. Sem nenhum dia medido, falta o dado (`null`), não zero.
+ */
+export function tresTempos(linhas: (LinhaDia & { horasRelogio: number | null })[], horas: HorasDoDia | undefined, f: string, de: string, ate: string): Tempos {
+  const dias = diasEntre(de, ate);
+  const alvo = f || "todas";
+  const unidos = linhas.flatMap((l) => (l.factory === alvo && l.dia >= de && l.dia <= ate && l.horasRelogio !== null ? [l.horasRelogio] : []));
+  if (!horas) return { somada: null, ativo: null, aberta: null };
+  const { agente, aberta } = duasContas(linhas, horas, f, dias);
+  // a união nunca passa da soma nem da conversa aberta: o teto só tira a sobra do arredondamento de cada dia
+  const ativo = unidos.length ? Math.min(unidos.reduce((s, h) => s + h, 0), agente, aberta ?? agente) : null;
+  return { somada: agente > 0 || unidos.length ? agente : null, ativo, aberta: dias.length ? aberta : null };
+}
 
 /** Tokens do recorte. Sem chamada, o total é zero de verdade (a contagem de chamadas é zero); com chamada, um campo sem dado deixa o total sem dado. */
 function tokensDe(s: Soma): number | null {
@@ -37,7 +55,10 @@ function Cartao({ id, rotulo, celula }: { id: string; rotulo: string; celula: Ce
   );
 }
 
-export function Topo({ f, c, r, tokensDoRecorte, diasCivis24h }: {
+export function Topo({ f, c, r, tokensDoRecorte, diasCivis24h, tempos, indice }: {
+  tempos: Tempos;
+  /** o índice da página, logo depois dos quatro indicadores */
+  indice: ReactNode;
   f: string;
   c: Conta;
   r: Resposta | null;
@@ -68,13 +89,7 @@ export function Topo({ f, c, r, tokensDoRecorte, diasCivis24h }: {
       : { valor: int(total), motivo: tokensDoRecorte.total.chamadas === 0 ? tk("nenhuma chamada neste recorte") : tk("Linhas de uso no recorte da página.") };
   }
 
-  let atividade: Celula = { valor: tk("sem dado") };
-  if (r && !alvo) atividade = { valor: tk("sem dado"), motivo: semTrabalho };
-  else if (alvo) {
-    atividade = alvo.tempo.ms === null
-      ? { valor: tk("sem dado"), motivo: tk("sem dado: a conta de tempo não chegou") }
-      : { valor: horasTexto(alvo.tempo.ms / HORA_MS), motivo: tk("Soma os intervalos observados de cada execução com uso registrado, limitados ao recorte.") };
-  }
+  const linhasDeTempo: [ChaveTk, number | null][] = [["Execução somada", tempos.somada], ["Com ao menos um agente ativo", tempos.ativo], ["Conversa aberta com pausas", tempos.aberta]];
 
   // Tarefas concluídas de produto com custo no recorte. No total, o custo sem factory sai do numerador (como na amostra); a factory já vem sem ele.
   const tarefas = c.unid.filter((x) => x.usd !== null).length;
@@ -101,10 +116,20 @@ export function Topo({ f, c, r, tokensDoRecorte, diasCivis24h }: {
       {diasCivis24h && <p className="topo-nota">{tk("Em 24h, este total usa os dias civis inteiros de São Paulo tocados pelo período.")}</p>}
       <dl className="topo-cartoes">
         <Cartao id="equivalente" rotulo={tk("Equivalente em API")} celula={equivalente} />
-        <Cartao id="tokens" rotulo={tk("Tokens processados")} celula={tokens} />
-        <Cartao id="atividade" rotulo={tk("Tempo de atividade")} celula={atividade} />
         <Cartao id="custo-tarefa" rotulo={tk("Custo por tarefa")} celula={porTarefa} />
+        <Cartao id="tokens" rotulo={tk("Tokens processados")} celula={tokens} />
+        <div className="topo-cartao topo-horas" data-testid="tokenomics-topo-horas">
+          <dt>{tk("Horas de execução")}</dt>
+          <dd>
+            <ul>
+              {linhasDeTempo.map(([nome, h]) => (
+                <li key={nome}><span>{tk(nome)}</span> <b>{h === null ? tk("sem dado") : `${numero(h, 1)} h`}</b></li>
+              ))}
+            </ul>
+          </dd>
+        </div>
       </dl>
+      {indice}
       <h3>{tk("Por dia no recorte")}</h3>
       <p className="topo-nota">{tk("Série diária de execuções não sintéticas, no nível da página.")}</p>
       <div className="topo-medida" role="group" aria-label={tk("Medida do gráfico")}>

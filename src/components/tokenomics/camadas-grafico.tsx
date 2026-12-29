@@ -52,10 +52,13 @@ export function CamadasGrafico({ buckets, hora, irPara }: Props) {
       {PAINEIS.map((nome) => {
         const titulo = tk(nome === "entrou" ? "Entrou no período" : "Saiu no período");
         const max = Math.max(1, nome === "entrou" ? maxEntrada : maxSaida);
+        // total zero é medida; sem balde com chamada não há medida
+        const soma = buckets.some((b) => b.chamadas > 0) ? buckets.reduce((s, b) => s + (nome === "entrou" ? b.entra : b.sai), 0) : null;
         return (
           <div key={nome} className="camadas-grafico-painel" data-grafico={nome} role="group" aria-label={titulo}>
             <p className="camadas-grafico-titulo">
               {titulo} <span className="camadas-selo">{tk(hora ? "Por hora" : "Por dia")}</span>
+              {" · "}<b className="num" data-testid="grafico-total">{soma === null ? tk("Total: sem dado") : tk("Total: {n} tokens", { n: int(soma) })}</b>
               {nome === "saiu" && <span> · {tk("Escala própria: de 0 a {max} tokens", { max: int(maxSaida) })}</span>}
             </p>
             <div className="camadas-grafico-leitura">

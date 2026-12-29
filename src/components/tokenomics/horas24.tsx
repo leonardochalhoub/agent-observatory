@@ -10,7 +10,7 @@ import type { Periodo } from "./filtro";
 /** Uma linha da grade: um dia, ou uma semana nos 6 meses. `chave` é o primeiro dia. */
 type Grupo = { chave: string; dias: string[]; rotulo: string; de: string; ate: string };
 /** A célula escolhida: a linha pela chave (o dia) e a hora. */
-type Sel = { chave: string; h: number };
+type Sel = { chave: string; h: number; botao?: boolean };
 
 const HORAS_DO_EIXO = [0, 6, 12, 18];
 // Mesmos intervalos de faixa(): o limite inferior entra, o superior fica na próxima cor.
@@ -57,6 +57,10 @@ export function Horas24({ periodo, de, ate, factory, horasDoDia, linhas, fabrica
   const ativo = sel && gi >= 0 ? { g: grupos[gi], h: sel.h, v: valores[gi][sel.h] } : null;
   // a célula de Tab: a escolhida, ou a primeira (as outras ficam fora da ordem do Tab e andam com as setas)
   const foco = ativo ? { chave: ativo.g.chave, h: ativo.h } : { chave: grupos[0]?.chave, h: 0 };
+
+  // os botões do celular andam em ordem de tempo: de 23h passa para a linha seguinte
+  const posicao = ativo ? gi * 24 + ativo.h : -1;
+  const irPara = (p: number) => setSel({ chave: grupos[Math.floor(p / 24)].chave, h: p % 24, botao: true });
 
   const nomeDe = (id: string) => fabricas.find((f) => f.id === id)?.nome ?? id;
 
@@ -181,9 +185,13 @@ export function Horas24({ periodo, de, ate, factory, horasDoDia, linhas, fabrica
         </div>
       )}
 
-      <p className="h24-painel" data-testid="painel-hora">
-        {ativo ? fraseDe(ativo.g, ativo.h, ativo.v) : tk("Passe o mouse ou use as setas sobre uma hora para ver os números.")}
-      </p>
+      <div className="h24-passo">
+        <button type="button" className="h24-seta" aria-label={tk("Hora anterior")} disabled={posicao <= 0} onClick={() => irPara(posicao - 1)}>‹</button>
+        <p className="h24-painel" data-testid="painel-hora" aria-live={sel?.botao ? "polite" : "off"}>
+          {ativo ? fraseDe(ativo.g, ativo.h, ativo.v) : tk("Passe o mouse ou use as setas sobre uma hora para ver os números.")}
+        </p>
+        <button type="button" className="h24-seta" aria-label={tk("Próxima hora")} disabled={posicao >= grupos.length * 24 - 1} onClick={() => irPara(posicao + 1)}>›</button>
+      </div>
       <div className="h24-fotos">
         <Foto nome="ceu" fotos={fotos} alt="Cúpulas de um observatório numa colina, com lago e montanhas ao fundo." legenda="Um observatório: este painel observa o trabalho dos agentes." classe="grande" />
         <Foto nome="via" fotos={fotos} alt="Céu noturno estrelado com a faixa da Via Láctea." legenda="A noite também conta: os agentes não param quando escurece." />
