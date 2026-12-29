@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.72 — Revisão dos Mestres
+
+- o épico novo aparece na árvore da Agile em qualquer período
+
 ## 0.7.71 — Revisão dos Mestres
 
 - a caixa do grafo cede lugar para a nota embaixo dele

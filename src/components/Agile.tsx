@@ -186,14 +186,15 @@ export function LinhaDaHistoria({ h, q }: { h: Historia; q: string }) {
 interface Grupo { id: string; epico: Epico | null; historias: Historia[] }
 interface NoDaFactory { id: string; nome: string; historias: Historia[]; grupos: Grupo[]; epicos: number }
 
-/** Só as histórias do período da faixa: as que começaram, terminaram ou se mexeram nele (`de` incluído, `ate` exclusivo). Épico sem história nele sai. */
+/** Só as histórias do período da faixa: as que começaram, terminaram ou se mexeram nele (`de` incluído, `ate` exclusivo). Épico com história, e nenhuma nele, sai; épico sem nenhuma história (recém-criado) fica. */
 function historiasDoPeriodo(dados: Resposta, de: number, ate: number): Resposta {
   const dentro = (iso: string | null) => {
     const ms = Date.parse(iso ?? "");
     return ms >= de && ms < ate;
   };
   const historias = dados.historias.filter((h) => dentro(h.comecouEm) || dentro(h.terminadaEm) || dentro(h.mexidaEm));
-  return { ...dados, historias, epicos: dados.epicos.filter((e) => historias.some((h) => h.epico === e.chave)) };
+  const semNenhuma = (chave: string) => !dados.historias.some((h) => h.epico === chave);
+  return { ...dados, historias, epicos: dados.epicos.filter((e) => semNenhuma(e.chave) || historias.some((h) => h.epico === e.chave)) };
 }
 
 function montar(dados: Resposta): NoDaFactory[] {
@@ -852,8 +853,8 @@ export function Agile() {
   const noPeriodo = data ? historiasDoPeriodo(data, alcance.from.getTime(), alcance.to.getTime()) : null;
   const todas = noPeriodo ? montar(noPeriodo) : [];
   const filtrada = todas.find((f) => f.id === escolhida);
-  // factory sem história não aparece
-  const mostradas = (filtrada ? [filtrada] : todas).filter((f) => f.historias.length > 0);
+  // factory sem história não aparece, a não ser que tenha épico (o recém-criado, sem história, na factory dele)
+  const mostradas = (filtrada ? [filtrada] : todas).filter((f) => f.historias.length > 0 || f.epicos > 0);
   const visiveis = q ? filtrar(mostradas, q) : mostradas;
   const ids = visiveis.flatMap((f) => [f.id, ...f.grupos.map((g) => g.id)]);
   const estaAberto = (id: string) => (q ? !fechados.has(id) : aberto === "tudo" || aberto.has(id));

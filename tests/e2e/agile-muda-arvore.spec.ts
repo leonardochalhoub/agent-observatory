@@ -85,6 +85,32 @@ test("AM-5 (A-4, R-4): 'Novo épico' da árvore abre o diálogo da factory, o no
   await expect(page.locator(":focus")).toContainText("Boreal pronto");
 });
 
+test("AM-5b (B-1, B-2): o épico sem história aparece dentro da Padaria em Semana, Mês, Geral e num intervalo sem história dela; EP-1 e EP-2 saem só nesse intervalo", async ({ page, start }) => {
+  const app = await start();
+  const { criados } = await abreArvore(page, app, "pt");
+  // o servidor devolve todos os épicos: o recém-criado (EP-8) vem sem nenhuma história
+  criados.push({ chave: "EP-8", factory: "padaria", nome: "Boreal pronto", objetivo: "", cor: "pedra" });
+  // EP-1 e EP-2 têm história em Semana, Mês e Geral; de 12 a 17/12 só têm história fora do intervalo
+  const periodos = [
+    { caminho: "/agile", antigosAparecem: true },
+    { caminho: "/agile?periodo=mes", antigosAparecem: true },
+    { caminho: "/agile?periodo=geral", antigosAparecem: true },
+    { caminho: "/agile?periodo=intervalo&de=2026-12-12&ate=2026-12-17", antigosAparecem: false },
+  ];
+  for (const { caminho, antigosAparecem } of periodos) {
+    await page.goto(app.url(caminho));
+    await expect(page.locator("section.agile-resumo")).toBeVisible();
+    await page.locator(".agile-factory-cab").filter({ has: page.locator('b:text-is("Padaria")') }).click();
+    // B-1: a Padaria aparece mesmo sem história no período, e o épico recém-criado fica dentro dela
+    await expect(factoria(page, "Padaria")).toBeVisible();
+    await expect(factoria(page, "Padaria").locator(".agile-epico").filter({ hasText: "Boreal pronto" })).toHaveCount(1);
+    // B-2: EP-1 e EP-2 saem da árvore no intervalo em que não têm história
+    const arvore = page.locator(".agile-arvore");
+    await expect(arvore.getByText("Pão quente na hora certa")).toHaveCount(antigosAparecem ? 1 : 0);
+    await expect(arvore.getByText("Estoque sem pressa")).toHaveCount(antigosAparecem ? 1 : 0);
+  }
+});
+
 test("AM-6 (A-5, R-5): nome vazio e nome repetido na mesma factory ficam no campo, o objetivo escrito continua lá, e a mesma palavra em outra factory vale", async ({ page, start }) => {
   const app = await start();
   const { gravacoes } = await abreArvore(page, app, "pt");
