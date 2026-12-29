@@ -226,6 +226,17 @@ test("VQ-6 (390 × 844): o par à esquerda e Filtros à direita, com 16 px de ma
   expect(Math.max(esq.y + esq.height, dir.y + dir.height, fil.y + fil.height), "acima da coluna").toBeLessThanOrEqual(coluna.y + 0.5);
 });
 
+test("VQ-8 (390 × 844): a lista de visões ocupa a linha inteira, com 16 px de margem; a 1272 ela não aparece", async ({ page, start }) => {
+  const app = await start();
+  await cena(page);
+  await abre(page, app, CELULAR);
+  const lista = await caixa(page.locator("select.agile-visao"));
+  expect(lista.x, "margem à esquerda").toBeCloseTo(16, 0);
+  expect(lista.width, "linha inteira").toBeCloseTo(CELULAR.largura - 32, 0);
+  await page.setViewportSize({ width: DESKTOP.largura, height: DESKTOP.altura });
+  await expect(page.locator("select.agile-visao")).toBeHidden();
+});
+
 for (const tela of TELAS) {
   test(`VQ-7 (${tela.largura} × ${tela.altura}): texto de 14 px, alvos de 44 px, vão de 8 px; tinta de 78% em repouso e 100% no passar e no foco; peso 650 e sublinhado de 2 px na ativa; contorno de 2 px com afastamento de 2 px no foco`, async ({ page, start }) => {
     const app = await start();

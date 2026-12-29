@@ -2,9 +2,13 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.42 — Revisão dos Mestres
+
+Versão atual. No celular, a lista que escolhe a visão do Agile > Quadro volta a ocupar a linha inteira. Mudança só de tela, sem migração.
+
 ## 0.7.41 — Revisão dos Mestres
 
-Versão atual. Agile > Quadro: duas opções de texto, "Quadro geral" e "Por épico", e o botão Filtros com Épico e Agrupar por. Vale também no celular, que passa a ter as faixas por épico. Mudança só de tela, sem migração.
+Agile > Quadro: duas opções de texto, "Quadro geral" e "Por épico", e o botão Filtros com Épico e Agrupar por. Vale também no celular, que passa a ter as faixas por épico. Mudança só de tela, sem migração.
 
 ## 0.7.40 — Revisão dos Mestres
 
