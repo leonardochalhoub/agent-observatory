@@ -82,6 +82,7 @@ export function Periodo({
   linkInvalido,
   onEscolhe,
   onAplica,
+  naFaixa = true,
 }: {
   escolhido: Escolhido;
   intervalo: Intervalo | null;
@@ -89,6 +90,7 @@ export function Periodo({
   linkInvalido: boolean;
   onEscolhe: (chave: PeriodoCalendario) => void;
   onAplica: (intervalo: Intervalo) => void;
+  naFaixa?: boolean;
 }) {
   const { idioma } = useIdioma();
   const ids = useId();
@@ -213,7 +215,7 @@ export function Periodo({
       )}
     </div>
   );
-  return lugar ? createPortal(peca, lugar) : peca;
+  return naFaixa && lugar ? createPortal(peca, lugar) : peca;
 }
 
 /** O que o endereço pede: Semana sem `periodo`; intervalo só com De e Até que existem. `invalido`: o endereço trazia um período que não vale (a tela mostra Semana e avisa). */
@@ -238,13 +240,13 @@ export function paramsDoPeriodo(escolhido: Escolhido, intervalo: Intervalo | nul
 }
 
 /** O grupo Período de uma lista (Execuções e Traces). O aviso do link vale até a primeira escolha; a escolha vai para `onMuda`, que guarda o período. */
-export function PeriodoDaLista({ escolhido, intervalo, linkInvalido, onMuda }: { escolhido: Escolhido; intervalo: Intervalo | null; linkInvalido: boolean; onMuda: (valor: Escolhido, dias: Intervalo | null) => void }) {
+export function PeriodoDaLista({ escolhido, intervalo, linkInvalido, onMuda, naFaixa }: { naFaixa?: boolean; escolhido: Escolhido; intervalo: Intervalo | null; linkInvalido: boolean; onMuda: (valor: Escolhido, dias: Intervalo | null) => void }) {
   const [escolheu, setEscolheu] = useState(false);
   const muda = (valor: Escolhido, dias: Intervalo | null) => {
     setEscolheu(true);
     onMuda(valor, dias);
   };
-  return <Periodo escolhido={escolhido} intervalo={intervalo} linkInvalido={linkInvalido && !escolheu} onEscolhe={(chave) => muda(chave, null)} onAplica={(dias) => muda("intervalo", dias)} />;
+  return <Periodo naFaixa={naFaixa} escolhido={escolhido} intervalo={intervalo} linkInvalido={linkInvalido && !escolheu} onEscolhe={(chave) => muda(chave, null)} onAplica={(dias) => muda("intervalo", dias)} />;
 }
 
 /** O endereço com o período trocado: Semana sai dele; o intervalo leva `periodo=intervalo`, `de` e `ate`. */

@@ -16,6 +16,7 @@ import { contagem, dataCurta, duration, int, modeloCurto, NO_DATA, STATUS, usd }
 import { useIdioma } from "./Idioma";
 import { Sigla, useSiglas, type Chaves } from "./Sigla";
 import { PeriodoDaLista, paramsDoPeriodo, periodoDoEndereco, type Escolhido, type Intervalo } from "./Periodo";
+import "./traces-cartoes.css";
 
 const PAGINA = 30;
 const escreveTrace = (n: number) => contagem(n, "{n} trace", "{n} traces");
@@ -165,6 +166,42 @@ export function PapelSelo({ papel }: { papel: Papel }) {
   );
 }
 
+function EspecialidadeDaLinha({ x }: { x: TraceRow }) {
+  const texto = useRef<HTMLSpanElement>(null);
+  const dialogo = useRef<HTMLDialogElement>(null);
+  const [cortado, setCortado] = useState(false);
+  const curto = especialidadeDaLinha(x);
+  useEffect(() => {
+    const elemento = texto.current;
+    if (!elemento) return;
+    const medir = () => {
+      const botao = elemento.nextElementSibling;
+      const espaco = elemento.clientWidth + (botao ? botao.clientWidth + 4 : 0);
+      setCortado(elemento.scrollWidth > espaco);
+    };
+    const observador = new ResizeObserver(medir);
+    observador.observe(elemento);
+    medir();
+    return () => observador.disconnect();
+  }, [curto, cortado]);
+  return (
+    <div className="trace-identidade-secundaria muted">
+      <PapelSelo papel={x.papel} />
+      <span aria-hidden="true">·</span>
+      <span ref={texto} className={`trace-especialidade ${classeDaAbertura(x.abertura) ?? ""}`} title={especialista(x)}>{curto}</span>
+      {cortado && (
+        <>
+          <button type="button" className="ghost" aria-haspopup="dialog" onClick={() => dialogo.current?.showModal()}>{t("Ver")}</button>
+          <dialog ref={dialogo} aria-label={especialista(x)}>
+            <p>{especialista(x)}</p>
+            <form method="dialog"><button type="submit">{t("Fechar")}</button></form>
+          </dialog>
+        </>
+      )}
+    </div>
+  );
+}
+
 function Linha({ x, siglas }: { x: TraceRow; siglas: Chaves }) {
   const router = useRouter();
   const abre = `/traces/${x.id}`;
@@ -173,7 +210,7 @@ function Linha({ x, siglas }: { x: TraceRow; siglas: Chaves }) {
       data-testid="trace-linha"
       onClick={(e) => {
         // o link do nome já navega; o clique no resto da linha leva ao mesmo lugar
-        if ((e.target as HTMLElement).closest("a")) return;
+        if ((e.target as HTMLElement).closest("a, button, dialog")) return;
         router.push(abre);
       }}
     >
@@ -181,16 +218,14 @@ function Linha({ x, siglas }: { x: TraceRow; siglas: Chaves }) {
         <a href={abre} className="trace-nome" title={nomeNaTela(x)}>
           {nomeNaTela(x)}
         </a>
-        <div className="muted" title={especialista(x)}>
-          <PapelSelo papel={x.papel} /> · <span className={classeDaAbertura(x.abertura)}>{especialidadeDaLinha(x)}</span>
-        </div>
+        <EspecialidadeDaLinha x={x} />
       </td>
       <td>
         {x.tarefaNumero !== null && <Sigla numero={x.tarefaNumero} chave={siglas[x.tarefaNumero]} />}
         <div className="trace-duas-linhas" data-testid="trace-tarefa" title={tarefa(x)}>
           {tarefa(x)}
         </div>
-        <div className="muted" data-testid="trace-projeto" title={projeto(x)}>
+        <div className="muted trace-projeto-curto" data-testid="trace-projeto" title={projeto(x)}>
           {projeto(x)}
         </div>
       </td>
@@ -239,7 +274,7 @@ function Cartao({ x, siglas }: { x: TraceRow; siglas: Chaves }) {
         <PapelSelo papel={x.papel} />
         {x.tarefaNumero !== null && <Sigla numero={x.tarefaNumero} chave={siglas[x.tarefaNumero]} />}
         <span className="muted" data-testid="trace-tarefa">{tarefa(x)}</span>
-        <span className={`muted ${classeDaAbertura(x.abertura) ?? ""}`}>{especialista(x)}</span>
+        <span className={`muted trace-cartao-especialidade ${classeDaAbertura(x.abertura) ?? ""}`}>{especialista(x)}</span>
         <span className="muted">{x.model ? <><strong>{x.model}</strong>{esforco(x)}</> : modelo(x)}</span>
         <span className="muted" data-testid="trace-temperatura">{temperatura(x)}</span>
         <span className="trace-cartao-numeros">
@@ -323,6 +358,15 @@ export function Traces() {
   const [filtros, setFiltros] = useState<Filtros>(SEM_FILTRO);
   // o campo mostra o que foi digitado; o filtro só muda 250 ms depois da última tecla
   const [texto, setTexto] = useState("");
+  const [filtrosAbertos, setFiltrosAbertos] = useState(false);
+  const [movel, setMovel] = useState(false);
+  useEffect(() => {
+    const largura = window.matchMedia("(max-width: 600px)");
+    const atualiza = () => setMovel(largura.matches);
+    atualiza();
+    largura.addEventListener("change", atualiza);
+    return () => largura.removeEventListener("change", atualiza);
+  }, []);
   // a URL só é lida no cliente, depois da montagem: o HTML do servidor segue sem filtro
   const [lido, setLido] = useState(false);
   // o período do endereço trazia um valor que não vale (a tela mostra Semana e avisa, até a primeira escolha)
@@ -434,8 +478,8 @@ export function Traces() {
   const trocando = !pronto && linhas.length > 0;
   const erro = pronto && lista.erro;
   const restam = pronto ? lista.count - linhas.length : 0;
-  // o período não conta: ele é o grupo da faixa, e não uma pílula
-  const ativos = (filtros.papel ? 1 : 0) + (filtros.tarefa ? 1 : 0) + (filtros.projeto ? 1 : 0) + (filtros.modelo ? 1 : 0) + (filtros.erro ? 1 : 0) + (filtros.q ? 1 : 0);
+  // só filtros que fogem do estado inicial entram na contagem
+  const ativos = (filtros.papel ? 1 : 0) + (filtros.tarefa ? 1 : 0) + (filtros.projeto ? 1 : 0) + (filtros.modelo ? 1 : 0) + (filtros.erro ? 1 : 0) + (filtros.q ? 1 : 0) + (filtros.periodo !== "semana" ? 1 : 0);
   // a lista se refaz sozinha a cada aviso ao vivo (no máximo a cada 15 s): mesmo recorte, e as linhas já mostradas ficam (200 é o máximo do servidor)
   const aoVivo = useLiveCalmo(15_000);
   useEffect(() => {
@@ -454,19 +498,49 @@ export function Traces() {
 
   return (
     <>
-      {/* o primeiro bloco da página: de 900 px para cima o grupo sobe para a faixa (periodo.css) */}
-      <PeriodoDaLista escolhido={filtros.periodo} intervalo={filtros.intervalo} linkInvalido={linkInvalido} onMuda={mudaPeriodo} />
       <div className="ao-cab">
         <AoVivo dados={pronto ? lista.certo : null} />
       </div>
       {stats && <Recorte s={stats} />}
-      <div className="traces-filtros" role="group" aria-label={t("Filtros de traces")}>
-        <RecorteDaLista />
-        <Seletor id="filtro-papel" rotulo={t("Papel")} todos={t("Todos os papéis")} valor={filtros.papel} opcoes={PAPEIS} nome={(p) => t(NOME_DO_PAPEL[p as Papel])} onEscolher={(v) => setFiltros((f) => ({ ...f, papel: papelDe(v) }))} />
-        <Seletor id="filtro-projeto" rotulo={t("Projeto")} todos={t("Todos os projetos")} valor={filtros.projeto} opcoes={lista.opcoes.projetos} onEscolher={(v) => setFiltros((f) => ({ ...f, projeto: corta(v) }))} />
-        {/* dentro de uma tarefa, o seletor some: a tarefa do endereço é o recorte, e o parâmetro é o mesmo */}
-        {!alvo?.startsWith("tarefa=") && <Seletor id="filtro-tarefa" rotulo={t("Tarefa")} todos={t("Todas as tarefas")} valor={filtros.tarefa} opcoes={lista.opcoes.tarefas} onEscolher={(v) => setFiltros((f) => ({ ...f, tarefa: corta(v) }))} />}
-        <Seletor id="filtro-modelo" rotulo={t("Modelo")} todos={t("Todos os modelos")} valor={filtros.modelo} opcoes={lista.opcoes.modelos} nome={(m) => modeloCurto(m) ?? m} titulo={(m) => m} onEscolher={(v) => setFiltros((f) => ({ ...f, modelo: corta(v) }))} />
+      <div className="traces-filtros traces-lista-filtros" role="group" aria-label={t("Filtros de traces")}>
+        <button type="button" className="traces-filtros-abrir" aria-expanded={filtrosAbertos} aria-controls="traces-lista-opcoes" onClick={() => setFiltrosAbertos((abertos) => !abertos)}>
+          {t("Filtros")}{ativos > 0 ? ` (${int(ativos)})` : ""}
+        </button>
+        <div id="traces-lista-opcoes" className="traces-lista-opcoes" data-aberto={filtrosAbertos}>
+          <PeriodoDaLista naFaixa={!movel} escolhido={filtros.periodo} intervalo={filtros.intervalo} linkInvalido={linkInvalido} onMuda={mudaPeriodo} />
+          <RecorteDaLista />
+          <Seletor id="filtro-papel" rotulo={t("Papel")} todos={t("Todos os papéis")} valor={filtros.papel} opcoes={PAPEIS} nome={(p) => t(NOME_DO_PAPEL[p as Papel])} onEscolher={(v) => setFiltros((f) => ({ ...f, papel: papelDe(v) }))} />
+          <Seletor id="filtro-projeto" rotulo={t("Projeto")} todos={t("Todos os projetos")} valor={filtros.projeto} opcoes={lista.opcoes.projetos} onEscolher={(v) => setFiltros((f) => ({ ...f, projeto: corta(v) }))} />
+          {/* dentro de uma tarefa, o seletor some: a tarefa do endereço é o recorte, e o parâmetro é o mesmo */}
+          {!alvo?.startsWith("tarefa=") && <Seletor id="filtro-tarefa" rotulo={t("Tarefa")} todos={t("Todas as tarefas")} valor={filtros.tarefa} opcoes={lista.opcoes.tarefas} onEscolher={(v) => setFiltros((f) => ({ ...f, tarefa: corta(v) }))} />}
+          <Seletor id="filtro-modelo" rotulo={t("Modelo")} todos={t("Todos os modelos")} valor={filtros.modelo} opcoes={lista.opcoes.modelos} nome={(m) => modeloCurto(m) ?? m} titulo={(m) => m} onEscolher={(v) => setFiltros((f) => ({ ...f, modelo: corta(v) }))} />
+          <label>
+            <input type="checkbox" checked={filtros.erro} onChange={(e) => setFiltros((f) => ({ ...f, erro: e.target.checked }))} />{" "}
+            {t("Só com erro")}
+          </label>
+          {ativos > 0 && (
+            <>
+              {!!filtros.papel && <Pilula texto={t("Papel: {valor}", { valor: t(NOME_DO_PAPEL[filtros.papel]) })} nome={t("Papel")} onRemover={() => setFiltros((f) => ({ ...f, papel: "" }))} />}
+              {!!filtros.tarefa && <Pilula texto={t("Tarefa: {titulo}", { titulo: filtros.tarefa })} nome={t("Tarefa")} onRemover={() => setFiltros((f) => ({ ...f, tarefa: "" }))} />}
+              {!!filtros.projeto && <Pilula texto={t("Projeto: {valor}", { valor: filtros.projeto })} nome={t("Projeto")} onRemover={() => setFiltros((f) => ({ ...f, projeto: "" }))} />}
+              {!!filtros.modelo && <Pilula texto={t("Modelo: {valor}", { valor: modeloCurto(filtros.modelo) ?? filtros.modelo })} titulo={filtros.modelo} nome={t("Modelo")} onRemover={() => setFiltros((f) => ({ ...f, modelo: "" }))} />}
+              {filtros.erro && <Pilula texto={t("Só com erro")} nome={t("Só com erro")} onRemover={() => setFiltros((f) => ({ ...f, erro: false }))} />}
+              {!!filtros.q && (
+                <Pilula
+                  texto={t("Busca: {valor}", { valor: filtros.q })}
+                  nome={t("Busca")}
+                  onRemover={() => {
+                    setTexto("");
+                    setFiltros((f) => ({ ...f, q: "" }));
+                  }}
+                />
+              )}
+              <button type="button" className="ghost" onClick={limpar}>
+                {t("Limpar filtros")}
+              </button>
+            </>
+          )}
+        </div>
         <Seletor
           id="filtro-ordem"
           rotulo={t("Ordem")}
@@ -482,10 +556,6 @@ export function Traces() {
             {ordem.dir === "desc" ? "↓" : "↑"}
           </button>
         </Seletor>
-        <label>
-          <input type="checkbox" checked={filtros.erro} onChange={(e) => setFiltros((f) => ({ ...f, erro: e.target.checked }))} />{" "}
-          {t("Só com erro")}
-        </label>
         {/* busca e contador andam juntos: quando a barra quebra, o contador não fica sozinho numa linha */}
         {/* div: o grupo do botão é um bloco, e não cabe dentro de um span */}
         <div className="traces-busca-linha">
@@ -503,28 +573,6 @@ export function Traces() {
             {pronto && !erro ? t(lista.count === 1 ? "{x} de {n} trace" : "{x} de {n} traces", { x: int(linhas.length), n: int(lista.count) }) : ""}
           </p>
         </div>
-        {ativos > 0 && (
-          <>
-            {!!filtros.papel && <Pilula texto={t("Papel: {valor}", { valor: t(NOME_DO_PAPEL[filtros.papel]) })} nome={t("Papel")} onRemover={() => setFiltros((f) => ({ ...f, papel: "" }))} />}
-            {!!filtros.tarefa && <Pilula texto={t("Tarefa: {titulo}", { titulo: filtros.tarefa })} nome={t("Tarefa")} onRemover={() => setFiltros((f) => ({ ...f, tarefa: "" }))} />}
-            {!!filtros.projeto && <Pilula texto={t("Projeto: {valor}", { valor: filtros.projeto })} nome={t("Projeto")} onRemover={() => setFiltros((f) => ({ ...f, projeto: "" }))} />}
-            {!!filtros.modelo && <Pilula texto={t("Modelo: {valor}", { valor: modeloCurto(filtros.modelo) ?? filtros.modelo })} titulo={filtros.modelo} nome={t("Modelo")} onRemover={() => setFiltros((f) => ({ ...f, modelo: "" }))} />}
-            {filtros.erro && <Pilula texto={t("Só com erro")} nome={t("Só com erro")} onRemover={() => setFiltros((f) => ({ ...f, erro: false }))} />}
-            {!!filtros.q && (
-              <Pilula
-                texto={t("Busca: {valor}", { valor: filtros.q })}
-                nome={t("Busca")}
-                onRemover={() => {
-                  setTexto("");
-                  setFiltros((f) => ({ ...f, q: "" }));
-                }}
-              />
-            )}
-            <button type="button" className="ghost" onClick={limpar}>
-              {t("Limpar filtros")}
-            </button>
-          </>
-        )}
       </div>
       {/* contêiner que rola sozinho quando a tabela não cabe: rola pelo teclado (tabIndex) e tem nome (region) */}
       <div className="traces-tabela" data-testid="traces-rolagem" role="region" aria-label={t("Tabela de traces")} tabIndex={0}>

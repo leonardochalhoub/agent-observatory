@@ -77,10 +77,13 @@ test("TFM-5: a linha da tabela a 1440 tem cerca de 40 px (36 a 48) e o axe passa
     await page.emulateMedia({ colorScheme: tema });
     await page.goto(app.url("/traces?projeto=repo-a"));
     if (w === 1440) {
-      const h = (await page.getByTestId("trace-linha").first().boundingBox())!.height;
-      expect(h).toBeGreaterThanOrEqual(36);
-      expect(h).toBeLessThanOrEqual(48);
+      const linha = page.getByTestId("trace-linha").first();
+      await expect(linha).toBeVisible();
+      const h = (await linha.boundingBox())!.height;
+      expect.soft(h, `${w} ${tema}: altura da linha`).toBeGreaterThanOrEqual(36);
+      expect.soft(h, `${w} ${tema}: altura da linha`).toBeLessThanOrEqual(48);
     } else {
+      await page.getByRole("button", { name: "Filtros (1)", exact: true }).click();
       for (const id of ["Tarefa", "Projeto", "Modelo"]) expect((await page.getByLabel(id, { exact: true }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
       for (const b of await page.getByRole("group", { name: "Período", exact: true }).getByRole("button").all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     }

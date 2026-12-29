@@ -138,6 +138,7 @@ test("TF-9: a 390 os controles de filtro têm 44 px de altura e a página não r
   const page = await (await browser.newContext({ colorScheme: "light", viewport: { width: 390, height: 800 } })).newPage();
   await cena(page);
   await page.goto(app.url("/traces?papel=juiz"));
+  await page.getByRole("button", { name: "Filtros (1)", exact: true }).click();
   for (const alvo of [page.getByLabel("Papel", { exact: true }), page.getByLabel("Buscar"), page.locator("label", { hasText: "Só com erro" }), page.getByRole("button", { name: "Limpar filtros" }), page.getByRole("button", { name: "Remover filtro Papel" })]) {
     expect((await alvo.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   }
@@ -150,6 +151,7 @@ test("TF-10: axe sem violação de contraste com filtros ativos, nos 2 temas, a 
     const page = await (await browser.newContext({ colorScheme: tema, viewport: { width: largura, height: 900 } })).newPage();
     await cena(page);
     await page.goto(app.url("/traces?papel=juiz&erro=1&q=beta"));
+    if (largura === 390) await page.getByRole("button", { name: "Filtros (3)", exact: true }).click();
     await expect(page.getByTestId("trace-pilula").first()).toBeVisible();
     const { violations, passes } = await new AxeBuilder({ page }).withRules(["color-contrast"]).analyze();
     expect(passes.length + violations.length, `${tema} ${largura}: axe avaliou texto`).toBeGreaterThan(0);
