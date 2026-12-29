@@ -121,7 +121,8 @@ describe("cartões na resposta do fluxo", () => {
     // a sigla é a mesma conta de GET /api/siglas, não uma cópia dela
     expect(carta?.sigla).toBe(siglas(db).chaves["7"]);
     expect(Date.parse(carta?.desde ?? "")).toBe(Date.parse(antes(180)));
-    expect(carta?.supervisor).toEqual({ valor: "bot-a", motivo: null });
+    // sem passagem no registro, o SUPERVISOR não tem prova: o bot do Orca não vira SUPERVISOR (B-2)
+    expect(carta?.supervisor).toEqual({ valor: null, motivo: "sem dado" });
     expect(carta?.workers).toHaveLength(2);
     expect(carta?.workers).toEqual(expect.arrayContaining([
       { nome: "Nina", especialidade: { valor: "especialista-telas", motivo: null }, modelo: { valor: M, motivo: null } },

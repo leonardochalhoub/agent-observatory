@@ -2,9 +2,13 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.66 — Revisão dos Mestres
+
+Versão atual. Cartão da tarefa: o PR é o mais recente que o Orca liga à tarefa, com link quando o endereço é http ou https; o SUPERVISOR é o da sessão mais recente do registro, e o bot do Orca não conta como supervisor. Sem prova, o campo diz que o dado falta.
+
 ## 0.7.65 — Revisão dos Mestres
 
-Versão atual. Docs: os três README explicam a Agentic Factory Engineering, o Factory Engineer, a swarm de agentes, o HITL e a Dark Factory.
+Docs: os três README explicam a Agentic Factory Engineering, o Factory Engineer, a swarm de agentes, o HITL e a Dark Factory.
 
 ## 0.7.64 — Revisão dos Mestres
 
