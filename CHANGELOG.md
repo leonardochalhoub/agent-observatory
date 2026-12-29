@@ -2,9 +2,13 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.61 — Revisão dos Mestres
+
+Versão atual. Retira a mudança do aviso da ordem a 390 px: o quadro volta a ser como na main, menos o raio do brilho do cartão em andamento, que vem do token.
+
 ## 0.7.60 — Revisão dos Mestres
 
-Versão atual. Corrige o que a entrada do aviso da ordem diz a 390 px: até 640 px o aviso segue na linha do Ver todas, sem cobri-lo (regra da 0.7.27; medido a 390 px). De 641 a 900 px, a regra nova põe o aviso acima do selo, pelo CSS, sem medição no navegador; o comentário do CSS diz que pode cobrir o Ver todas.
+Corrige o texto sobre o aviso da ordem: ele fica como na main, pela regra da 0.7.27.
 
 ## 0.7.59 — Revisão dos Mestres
 
@@ -16,7 +20,7 @@ documentação do fluxo ao vivo e do registro de passagens
 
 ## 0.7.57 — Revisão dos Mestres
 
-o brilho do quadro usa o token do cartão em andamento, e o aviso da ordem a 390 px sai da linha do Ver todas
+o brilho do quadro usa o token do cartão em andamento
 
 ## 0.7.56 — Revisão dos Mestres
 

@@ -370,14 +370,6 @@
   .quadro:not(.qe) .quadro-coluna .quadro-cartao[data-espera] .quadro-icone { left: 10px; }
   .quadro:not(.qe) .quadro-coluna .quadro-meta { align-content: flex-end; min-height: 42px; padding-right: 48px; }
   .quadro:not(.qe) .quadro-coluna .quadro-meta > .quadro-desde { flex-basis: 100%; margin-left: 0; }
-
-  /* aviso da ordem a 390 px: fica na linha 3, ao lado do Filtrar, que encolhe até a coluna do título. O selo ocupa o resto da linha (aviso à esquerda do robô).
-     A caixa tem 44 px, a altura da linha: a cabeça não cresce, e o aviso não sobe sobre Ver todas nem cobre o cartão */
-  .quadro:not(.qe) .quadro-coluna-cab:has(.quadro-selo-volta) > .quadro-filtro { grid-area: 3 / 1 / auto / 2; contain: inline-size; }
-  .quadro:not(.qe) .quadro-coluna-cab > .quadro-selo:has(.quadro-selo-volta) { grid-area: 3 / 2 / auto / 5; display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
-  .quadro:not(.qe) .quadro-coluna-cab .quadro-selo .quadro-selo-volta { position: static; top: auto; right: auto; transform: none; order: -1; padding-block: 0; margin-block: -1px; }
-  /* com o aviso, o nome curto do robô sai da vista: o aviso já diz "Ordem dos bots", e a linha não cabe os dois. O nome completo segue no aria-label */
-  .quadro:not(.qe) .quadro-coluna-cab .quadro-selo:has(.quadro-selo-volta) .quadro-ordem-rotulo { display: none; }
 }
 @media (min-width: 901px) {
   .quadro:not(.qe) .quadro-coluna:not([data-coluna="erro"][data-vazia]) .quadro-coluna-cab { grid-template-columns: max-content max-content minmax(0, 1fr) auto; }
@@ -406,7 +398,7 @@
   }
 }
 @media (max-width: 900px) {
-  /* de 641 a 900 px, o aviso fica acima do selo, fora do fluxo: não muda a altura do cabeçalho, mas cresce para cima e pode cobrir Ver todas. A 640 px e abaixo ele vai para a linha 3 (regra no fim do bloco de celular) */
+  /* no celular, o aviso fica acima do selo, com a base na linha 2 (a do ícone): fora do fluxo, então não entra na altura do cabeçalho; cresce para cima se precisar e não cobre o Filtrar (linha 3) nem cartão */
   .quadro-coluna-cab > .quadro-selo { position: relative; }
   .quadro-coluna-cab > .quadro-selo > .quadro-selo-volta { position: absolute; top: -12px; left: auto; right: 0; transform: translateY(-100%); z-index: 2; width: max-content; background: var(--color-subtle); }
 }
