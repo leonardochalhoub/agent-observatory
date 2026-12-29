@@ -293,8 +293,10 @@ function summary(r: any, models: Map<string | null, { length: number }>, judged:
 const semDeclaracao = (fontes: unknown) => typeof fontes === "string" && fontes.includes('"semDeclaracao":true');
 
 /** Mensagens do usuário por execução, na ordem do instante; a 1ª é o pedido (no Codex, a 1ª que não é só contexto injetado). */
-const USER_MESSAGES = (onde: string) => `SELECT e.run_id, e.body, r.source FROM event e JOIN run r ON r.id = e.run_id
-  WHERE e.type = 'message' AND e.name = 'user'${onde} ORDER BY e.run_id, julianday(e.ts), e.id`;
+const USER_MESSAGES = (onde: string, varre: boolean) => `SELECT e.run_id, e.body, r.source FROM event e${varre ? " NOT INDEXED" : ""} JOIN run r ON r.id = e.run_id
+  WHERE e.type = 'message' AND e.name = 'user'${onde} ORDER BY ${varre ? "+" : ""}e.run_id, julianday(e.ts), e.id`;
+/** A partir de tantas execuções, ler a tabela \`event\` em sequência custa menos que saltar por \`event_run\` (a frio, 4x menos com 12 mil). */
+export const VARRE_A_PARTIR_DE = 2_000;
 /** Execuções com alguma chamada de contexto acima de 200k (mesma soma de `maxContext`), entre as que `onde` escolhe. */
 const BIG_CONTEXT = (onde: string) => `SELECT DISTINCT run_id FROM usage
   WHERE ${onde} AND input + coalesce(cache_read, 0) + coalesce(cache_write_short, 0) + coalesce(cache_write_long, 0) > 200000`;
@@ -584,17 +586,17 @@ function runsOfProject(db: Db, project: string): number[] {
 
 /** 1º pedido do usuário de cada execução (no Codex, a 1ª que não é só contexto injetado); com `runId`, só o da execução. */
 export function primeiroPedido(db: Db, runId?: number): Map<number, string> {
-  return runId === undefined ? primeirosEm(db, "", []) : primeirosEm(db, " AND e.run_id = ?", [runId]);
+  return runId === undefined ? primeirosEm(db, "", [], true) : primeirosEm(db, " AND e.run_id = ?", [runId]);
 }
 
 /** O mesmo 1º pedido de `primeiroPedido`, para um conjunto de execuções, numa consulta só. */
 export function primeirosPedidos(db: Db, ids: number[]): Map<number, string> {
-  return ids.length ? primeirosEm(db, ` AND e.run_id IN (${marks(ids)})`, ids) : new Map<number, string>();
+  return ids.length ? primeirosEm(db, ` AND e.run_id IN (${marks(ids)})`, ids, ids.length >= VARRE_A_PARTIR_DE) : new Map<number, string>();
 }
 
-function primeirosEm(db: Db, onde: string, args: (string | number)[]): Map<number, string> {
+function primeirosEm(db: Db, onde: string, args: (string | number)[], varre = false): Map<number, string> {
   const first = new Map<number, string>();
-  for (const m of db.raw.prepare(USER_MESSAGES(onde)).iterate(...args) as Iterable<any>)
+  for (const m of db.raw.prepare(USER_MESSAGES(onde, varre)).iterate(...args) as Iterable<any>)
     if (!first.has(m.run_id) && !(m.source === "codex" && injected(m.body))) first.set(m.run_id, m.body);
   return first;
 }

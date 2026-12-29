@@ -2,9 +2,13 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.37 — Revisão dos Mestres
+
+Versão atual. A primeira abertura de uma tarefa depois de ligar o painel lê o pedido das execuções em sequência, sem saltar pelo índice.
+
 ## 0.7.36 — Revisão dos Mestres
 
-Versão atual. A conta das tarefas guarda o despacho já lido de cada execução e só consulta o pedido de novo quando a fonte dela muda.
+A conta das tarefas guarda o despacho já lido de cada execução e só consulta o pedido de novo quando a fonte dela muda.
 
 ## 0.7.35 — Revisão dos Mestres
 
