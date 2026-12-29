@@ -27,7 +27,7 @@ test("LS-1: o três pontos lista Desempenho, Ingestão, Agentes, Bots, Tipos de 
   await page.goto(app.url("/desempenho"));
   await page.getByRole("button", { name: /Mais páginas: Desempenho, Ingestão, Agentes, Bots, Tipos de Tarefas, Linhagem e Vigia/ }).click();
   const links = page.locator("#mais-paginas a");
-  await expect(links).toHaveCount(6); // seis cartões (T350 soma Linhagem): a página atual não sai da lista
+  await expect(links).toHaveCount(8); // oito cartões (Vigia e Teste Simples entraram depois de Linhagem): a página atual não sai da lista
   await expect(links.nth(0)).toContainText("Desempenho");
   await expect(links.nth(1)).toContainText("Ingestão");
   await expect(links.nth(2)).toContainText("Agentes");

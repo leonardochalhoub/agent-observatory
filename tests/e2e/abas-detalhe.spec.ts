@@ -42,7 +42,7 @@ test("AD-3: o Resumo mostra as métricas de antes (especialista, temperatura, es
   await expect(painel).toBeVisible();
   const card = painel.getByTestId("agent-card");
   await expect(card).toBeVisible();
-  for (const t of [/temperatura:/, /esforço:/, /Só este agente/, /Início/, /Fim/, /Duração/, /contexto máximo:/, /US\$/]) await expect(card).toContainText(t);
+  for (const t of [/temperatura:/, /Esforço/, /Só este agente/, /Início/, /Fim/, /Duração/, /contexto máximo:/, /US\$/]) await expect(card).toContainText(t);
   await expect(card.getByTestId("card-own")).toBeVisible();
   // fora do Resumo o cartão não ocupa o topo: Contexto não o mostra
   await aba(page, "contexto").click();

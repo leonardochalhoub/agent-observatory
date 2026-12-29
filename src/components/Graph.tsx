@@ -600,7 +600,10 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
       // o título em duas linhas empurra a caixa do mesmo jeito que a frase
       const titulo = document.querySelector<HTMLElement>(".tarefa-topo h1");
       const dobra = titulo ? Math.max(0, titulo.offsetHeight - parseFloat(getComputedStyle(titulo).lineHeight)) : 0;
-      const conta = caixaDaTarefa({ janela: window.innerHeight, topo, rodape, livreNaBarra, larguraLegenda: larguraLegendaMedida.current, frase: frase + dobra });
+      // a nota sem dado da comparação fica embaixo do grafo: a caixa cede a altura dela com a margem de cima; sem nota, zero
+      const nota = document.querySelector<HTMLElement>(".comparacao-grupo.sem-dado");
+      const abaixo = nota ? nota.offsetHeight + parseFloat(getComputedStyle(nota).marginTop) : 0;
+      const conta = caixaDaTarefa({ janela: window.innerHeight, topo, rodape, livreNaBarra, larguraLegenda: larguraLegendaMedida.current, frase: frase + dobra, abaixo });
       setHeight(conta.caixa);
       setLugar(conta.legenda);
     };
@@ -618,6 +621,9 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
       if (rodape) observa.observe(rodape);
       const topo = document.querySelector<HTMLElement>(".tarefa-topo");
       if (topo) observa.observe(topo, { box: "border-box" });
+      // a nota embaixo do grafo muda de altura e de lugar: a caixa acompanha
+      const tarefaCorpo = document.querySelector<HTMLElement>(".tarefa-corpo");
+      if (tarefaCorpo) observa.observe(tarefaCorpo);
     }
     return () => {
       window.removeEventListener("resize", ajusta);
