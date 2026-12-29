@@ -5,7 +5,7 @@ import { trechoAnterior, type PeriodoDeCalendario } from "../lib/anterior";
 import { orcaParadoDesde } from "../lib/fontes";
 import { formatDateTime, periodRange } from "../lib/period";
 import { fechaNoTotal, HORA } from "../lib/tempos";
-import type { Db } from "./db";
+import { numaLeitura, type Db } from "./db";
 import { donasDe, lerDeclaracao, SEM_FACTORY, type Declaracao } from "./factories";
 import { entradasDasFactories, ingestStatus, resumoPorFactory, type ResumoDoPeriodo } from "./metrics";
 import { trabalhoDeAgente } from "./tokenomics";
@@ -181,7 +181,13 @@ export interface Origens {
 
 // `agora` aceita o texto da data (o teste de aviso passa assim); a conta usa sempre o instante.
 // `custom` é o intervalo (aaaa-mm-dd, os dois incluídos) quando o período é "intervalo"; ele não tem período anterior para comparar.
-export function dashboard(db: Db, periodo: Periodo | "intervalo", agoraEntrada: Date | string, declaracao: Declaracao = lerDeclaracao(), dona: Map<number, string> = donasDe(db).dona, custom?: { from: string; to: string }) {
+// Uma leitura só para a resposta inteira: "Equivalente em API" (`custo`) e o custo das `origens` somam as mesmas chamadas.
+// Sem `dona`, ela sai de dentro dessa leitura.
+export function dashboard(db: Db, periodo: Periodo | "intervalo", agoraEntrada: Date | string, declaracao: Declaracao = lerDeclaracao(), dona?: Map<number, string>, custom?: { from: string; to: string }) {
+  return numaLeitura(db, () => monta(db, periodo, agoraEntrada, declaracao, dona ?? donasDe(db).dona, custom));
+}
+
+function monta(db: Db, periodo: Periodo | "intervalo", agoraEntrada: Date | string, declaracao: Declaracao, dona: Map<number, string>, custom?: { from: string; to: string }) {
   const agora = new Date(agoraEntrada);
   const atual = periodRange(periodo, agora, custom);
   // "geral" começa no começo: não há período anterior
@@ -205,7 +211,13 @@ export function dashboard(db: Db, periodo: Periodo | "intervalo", agoraEntrada: 
   // origens: cada execução numa só (pasta de factory = agente, mesmo com despacho para outra; sem pasta e com despacho = conversa vinculada; o resto = sem vínculo);
   // custo e tempo saem das mesmas contas do período, por chave `origem|factory`, e o rateio de horas e centavos é um só para o recorte inteiro
   const pasta = donasDe(db).peloProjeto;
-  const porOrigem = new Map([...dona].map(([id, f]): [number, string] => [id, `${origemDe(f, pasta.get(id) ?? SEM_FACTORY)}${SEP}${f}`]));
+  // todas as execuções do banco (`pasta`): uma que `dona` não traga é "sem factory", como em `resumoPorFactory`, e não some das origens
+  const porOrigem = new Map(
+    [...pasta].map(([id, daPasta]): [number, string] => {
+      const f = dona.get(id) ?? SEM_FACTORY;
+      return [id, `${origemDe(f, daPasta)}${SEP}${f}`];
+    }),
+  );
   const custoDas = resumoPorFactory(db, atual, porOrigem, declaracao.declaradas).porFactory;
   const tempoDas = trabalhoDeAgente(db, atual, porOrigem);
   const chaves = [...new Set([...Object.keys(custoDas), ...Object.keys(tempoDas)])].filter((k) => k.includes(SEP));
