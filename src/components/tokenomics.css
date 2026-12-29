@@ -256,7 +256,14 @@ main:has(> .tk) { max-width: 992px; margin: auto; padding: 0 16px; }
 .tk .h24 .h24-cel { width: 100%; height: 22px; min-height: 22px; padding: 0; margin: 0; border: 0; border-radius: 3px; font-size: 0; line-height: 0; }
 .tk .h24 .h24-cel.ativa { outline: 2px solid var(--tk-ink); outline-offset: 1px; }
 
-.tk .h24-painel { min-height: 44px; margin: 8px 0 0; }
+.tk .h24-painel { min-height: 44px; margin: 0; }
+.tk .h24-passo { display: flex; align-items: flex-start; gap: 8px; margin-top: 8px; }
+.tk .h24-passo .h24-painel { flex: 1; min-width: 0; }
+.tk .h24 .h24-seta { display: none; }
+@media (max-width: 760px) {
+  .tk .h24 .h24-seta { display: block; flex: none; width: 44px; height: 44px; margin: 0; padding: 0; font-size: 24px; line-height: 24px; }
+  .tk .h24 .h24-seta:disabled { opacity: 0.4; }
+}
 .tk .h24-fotos { margin-top: 16px; }
 
 /* Cada centavo tem dono (depois de "O que saiu"): cores só dos tokens --tk-fact (dentro das factories) e --tk-fora (de fora).
@@ -413,9 +420,9 @@ main:has(> .tk) { max-width: 992px; margin: auto; padding: 0 16px; }
 .camadas-grafico [data-parte="nova"] { background: var(--tk-fact); }
 .camadas-grafico [data-parte="gravada"] { background: var(--tk-gravado); }
 .camadas-grafico [data-parte="relida"] { background: repeating-linear-gradient(135deg, var(--tk-relido) 0 3px, var(--tk-ink) 3px 4px); }
-.camadas-grafico-leitura { min-height: 40px; }
+.camadas-grafico-leitura { height: 40px; overflow-y: auto; }
 .camadas p.camadas-grafico-valor { margin: 0; max-width: none; font-size: 13px; line-height: 20px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-@media (max-width: 560px) { .camadas-grafico-leitura { min-height: 80px; } }
+@media (max-width: 560px) { .camadas-grafico-leitura { height: 80px; } }
 .camadas-grafico-barras { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-rows: 100%; gap: 2px; height: 140px; border-bottom: 1px solid var(--tk-line); min-width: 0; }
 .camadas-grafico-coluna { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 16px; align-items: end; height: 100%; min-width: 0; }
 .tk section button.camadas-grafico-alvo, .tk section span.camadas-grafico-alvo { display: flex; align-items: flex-end; height: 100%; width: 100%; box-sizing: border-box; min-height: 44px; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
@@ -447,3 +454,44 @@ main:has(> .tk) { max-width: 992px; margin: auto; padding: 0 16px; }
   .tk [data-bloco="engenheiro"] th[scope="row"] { white-space: nowrap; }
 }
 .tk .risco .risco-medida { margin: 6px 0; font-weight: 600; }
+
+/* Primeira tela: a grade de factories recolhida, o PDF dentro de "Exportar", os três tempos num cartão e o índice. */
+@media screen {
+  .tk .dobra:not([data-aberta]) .cena > p, .tk .dobra:not([data-aberta]) .cena-grade, .tk .dobra:not([data-aberta]) .cena-sem { display: none; }
+}
+.tk .dobra-linha { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; max-width: none; margin: 4px 0 8px; }
+.tk .exportar { position: relative; }
+.tk .exportar summary { box-sizing: border-box; min-height: 44px; padding: 0 12px; font-size: 14px; line-height: 42px; border: 1px solid var(--tk-muted); border-radius: 8px; cursor: pointer; }
+.tk .exportar > div { position: absolute; right: 0; top: 100%; z-index: 6; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: max-content; max-width: min(320px, 80vw); padding: 8px; background: var(--tk-paper); border: 1px solid var(--tk-line); border-radius: 8px; }
+.tk .topo-horas ul { list-style: none; margin: 0; padding: 0; }
+.tk .topo-horas li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 0 8px; max-width: none; text-align: left; font-size: 13px; line-height: 18px; }
+.tk .topo-horas li span { font-weight: 400; color: var(--tk-muted); }
+.tk .topo-horas li b { font-size: 15px; white-space: nowrap; }
+.tk .indice { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 4px; }
+.tk .indice a { flex: none; display: flex; align-items: center; min-height: 44px; padding: 0 10px; font-size: 13px; color: var(--tk-ink); }
+.tk h2[id], #b2q { scroll-margin-top: 72px; }
+@media (min-width: 761px) {
+  .tk .exportar summary { min-height: 32px; line-height: 30px; }
+  .tk .dobra-linha button { min-height: 32px; }
+}
+@media (max-width: 480px) {
+  /* duas colunas para os quatro indicadores caberem na primeira tela; os três tempos usam a largura toda */
+  .tk .topo .topo-cartoes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* custo por equivalente e por tarefa lado a lado; tokens (número longo) e os três tempos na largura toda */
+  .tk .topo .topo-cartao[data-testid="tokenomics-topo-tokens"], .tk .topo .topo-horas { grid-column: 1 / -1; }
+  .tk .topo .topo-cartao { padding: 6px 8px; }
+  .tk .topo .topo-cartoes { gap: 6px; }
+  .tk .topo { gap: 8px; }
+  .tk .topo .topo-cartao dd.topo-motivo { font-size: 12px; line-height: 16px; }
+  .tk .topo > h2 { display: none; }
+  .tk .dobra:not([data-aberta]) { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 12px; }
+  .tk .dobra:not([data-aberta]) :is(.cena, h1, .dobra-linha) { margin: 0; }
+  .tk .dobra h1 { font-size: 20px; line-height: 28px; }
+}
+/* no papel saem também o campo de tarefa (pode trazer título), o índice e o botão das factories */
+@media print {
+  .tk .busca-tarefa, .tk .indice, .tk .dobra-linha { display: none !important; }
+}
+@media print {
+  .tk .topo-horas li { font-size: 13.34px !important; }
+}

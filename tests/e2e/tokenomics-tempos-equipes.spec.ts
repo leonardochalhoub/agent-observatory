@@ -150,7 +150,7 @@ async function abreA2b(page: Page, app: App, largura: number, idioma: "pt" | "es
   await page.goto(app.url("/tokenomics?periodo=6meses"));
 }
 
-test("A2b B-1/B-5: Tempo de atividade, Horas de execução e Conversa aberta têm nome e definição próprios nos três idiomas", async ({ page, start }) => {
+test("A2b B-1/B-5: os três tempos, Horas de execução e Conversa aberta têm nome e definição próprios nos três idiomas", async ({ page, start }) => {
   const app = await start();
   // Simplificação deliberada: os valores de referência (37,7 h, 25,9 h, 38,6 h) não são afirmados aqui. Eles dependem
   // de /api/dashboard e das contas da Tokenomics; sem rota sintética completa, o número viria do banco de fixture.
@@ -158,26 +158,27 @@ test("A2b B-1/B-5: Tempo de atividade, Horas de execução e Conversa aberta tê
   const casos = [
     {
       idioma: "pt", tema: "claro", largura: 1272,
-      atividade: "Tempo de atividade", execucao: "Horas de execução", aberta: "Conversa aberta",
+      somada: "Execução somada", execucao: "Horas de execução", aberta: "Conversa aberta",
       defExecucao: "Horas de execução somam o tempo de trabalho de cada agente, inclusive quando trabalham em paralelo.",
       defAberta: "Conversa aberta conta do começo ao fim de cada conversa registrada, incluindo pausas no recorte.",
     },
     {
       idioma: "es", tema: "escuro", largura: 390,
-      atividade: "Tiempo de actividad", execucao: "Horas de ejecución", aberta: "Conversación abierta",
+      somada: "Ejecución sumada", execucao: "Horas de ejecución", aberta: "Conversación abierta",
       defExecucao: "Las horas de ejecución suman el tiempo de trabajo de cada agente, incluso cuando trabajan en paralelo.",
       defAberta: "Conversación abierta cuenta desde el inicio hasta el final de cada conversación registrada, incluidas las pausas del período.",
     },
     {
       idioma: "en", tema: "claro", largura: 1272,
-      atividade: "Activity time", execucao: "Execution hours", aberta: "Open conversation",
+      somada: "Summed execution", execucao: "Execution hours", aberta: "Open conversation",
       defExecucao: "Execution hours add up each agent’s working time, including when agents work in parallel.",
       defAberta: "Open conversation counts from the start to the end of each recorded conversation, including idle time in the selected period.",
     },
   ] as const;
   for (const c of casos) {
     await abreA2b(page, app, c.largura, c.idioma, c.tema);
-    await expect(page.getByTestId("tokenomics-topo-atividade").locator("dt")).toHaveText(c.atividade);
+    await expect(page.getByTestId("tokenomics-topo-horas").locator("dt")).toHaveText(c.execucao);
+    await expect(page.getByTestId("tokenomics-topo-horas").locator("li").first()).toContainText(c.somada);
     await expect(page.getByRole("heading", { name: c.execucao, exact: true })).toBeVisible();
     await expect(page.getByTestId("duas-contas")).toContainText(c.aberta);
     await expect(page.getByText(c.defExecucao, { exact: true })).toBeVisible();

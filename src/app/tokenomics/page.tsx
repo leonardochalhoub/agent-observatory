@@ -32,7 +32,7 @@ import { Onde } from "@/components/tokenomics/onde";
 import { PdfBotao, PdfCabecalho } from "@/components/tokenomics/pdf";
 import { Risco } from "@/components/tokenomics/risco";
 import { ConteudoDaJanela, fontesDaPagina, Saiu, tituloDaJanela, type Janela } from "@/components/tokenomics/saiu";
-import { Topo } from "@/components/tokenomics/topo";
+import { Topo, tresTempos } from "@/components/tokenomics/topo";
 import config from "../../../config/tokenomics.json";
 import "@/components/tokenomics.css";
 
@@ -57,6 +57,54 @@ function diasDo(e: Escolha, janela: ContasJson["janela"]): { de: string; ate: st
   const ate = diaSP(new Date(r.to.getTime() - 1));
   return { de: de < janela.de ? janela.de : de, ate: ate > janela.ate ? janela.ate : ate };
 }
+
+/** Data em dia/mês/ano: o campo nativo segue o idioma do navegador, então é texto. Só data que existe muda o recorte. */
+function CampoData({ id, valor, muda }: { id: string; valor: string; muda: (iso: string) => void }) {
+  const [rascunho, setRascunho] = useState<string | null>(null);
+  const [ruim, setRuim] = useState(false);
+  const confirma = () => {
+    if (rascunho === null) return;
+    const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(rascunho.trim());
+    const iso = m ? `${m[3]}-${m[2]}-${m[1]}` : "";
+    const t = Date.parse(`${iso}T00:00:00Z`);
+    // o ida e volta recusa 31/02
+    if (Number.isNaN(t) || new Date(t).toISOString().slice(0, 10) !== iso) return setRuim(true);
+    setRascunho(null);
+    setRuim(false);
+    muda(iso);
+  };
+  return (
+    <input
+      id={id}
+      type="text"
+      inputMode="numeric"
+      size={10}
+      placeholder={tk("dd/mm/aaaa")}
+      aria-invalid={ruim}
+      value={rascunho ?? valor.split("-").reverse().join("/")}
+      onChange={(ev) => setRascunho(ev.target.value)}
+      onBlur={confirma}
+      onKeyDown={(ev) => { if (ev.key === "Enter") confirma(); }}
+    />
+  );
+}
+
+/** A hora da leitura, no relógio de Brasília. */
+function leituraEm(iso: string): string {
+  const quando = new Date(iso);
+  const fuso = { timeZone: "America/Sao_Paulo" } as const;
+  return tk("{data} às {hora} (Brasília)", {
+    data: quando.toLocaleDateString("pt-BR", { ...fuso, day: "2-digit", month: "2-digit", year: "numeric" }),
+    hora: quando.toLocaleTimeString("pt-BR", { ...fuso, hourCycle: "h23" }),
+  });
+}
+
+const INDICE: [string, () => string][] = [
+  ["b2", () => tk("24 horas")], ["b2q", () => tk("Quadro Kanban")], ["b3", () => tk("O que saiu disso")],
+  ["camadas-h", () => tk("O que entra e o que sai")], ["centavo-h", () => tk("Cada centavo tem dono")], ["beaba-h", () => tk("Como os tokens viraram trabalho")],
+  ["b5", () => tk("E se fosse uma equipe?")], ["b6", () => `${tk("Engenheiro")} ${tk("N vezes")}`], ["b6a", () => tk("Equipes ao lado da factory")],
+  ["b6b", () => tk("Contratar tem risco; aqui o risco é medido")], ["b4", () => tk("Quanta autonomia")], ["b7", () => tk("Onde você entra")], ["b8", () => tk("Como contamos")],
+];
 
 export default function Page() {
   const { idioma } = useIdioma();
@@ -93,6 +141,7 @@ export default function Page() {
   const [quantos, setQuantos] = useState<Quantos>(equipeDoConfig(CONFIG.equipe, PADRAO));
   const [janela, setJanela] = useState<Janela | null>(null);
   const dlg = useRef<HTMLDialogElement>(null);
+  const [grade, setGrade] = useState(false);
   const volta = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -206,48 +255,68 @@ export default function Page() {
       <div className="tk">
         <div className="barra">
           <div>
-            <label>
-              {tk("De")} <input id="f-de" type="date" lang={IDIOMAS[idioma].lang} value={de} onChange={(ev) => { if (ev.target.value) muda({ ...e, p: "intervalo", de: ev.target.value, ate: ate < ev.target.value ? ev.target.value : ate }); }} />
-            </label>
-            <label>
-              {tk("Até")} <input id="f-ate" type="date" lang={IDIOMAS[idioma].lang} value={ate} onChange={(ev) => { if (ev.target.value) muda({ ...e, p: "intervalo", de: de > ev.target.value ? ev.target.value : de, ate: ev.target.value }); }} />
-            </label>
+            {e.p === "intervalo" && (
+              <>
+                <label>
+                  {tk("De")} <CampoData key={de} id="f-de" valor={de} muda={(v) => muda({ ...e, p: "intervalo", de: v, ate: ate < v ? v : ate })} />
+                </label>
+                <label>
+                  {tk("Até")} <CampoData key={ate} id="f-ate" valor={ate} muda={(v) => muda({ ...e, p: "intervalo", de: de > v ? v : de, ate: v })} />
+                </label>
+              </>
+            )}
             <ApresentacaoBotao c={c} dados={dados} cena={cena} cfg={CONFIG} e={e} de={de} ate={ate} />
-            <PdfBotao />
+            <details className="exportar">
+              <summary>{tk("Exportar")}</summary>
+              <div>
+                <PdfBotao />
+              </div>
+            </details>
           </div>
         </div>
         <PdfCabecalho de={de} ate={ate} factory={e.f ? nomeF(e.f) : null} />
         <div className="vivo">
           <p className="leg" role="status" data-testid="recorte">{tk("Mostrando {quem}.", { quem })}</p>
-          <p className="leg">{tk("Dias civis de São Paulo de {de} a {ate}. Leitura em {em}.", { de: diaCurto(de), ate: diaCurto(ate), em: dados.leitura.em })}</p>
+          <p className="leg">{tk("Dias civis de São Paulo de {de} a {ate}. Leitura em {em}.", { de: diaCurto(de), ate: diaCurto(ate), em: leituraEm(dados.leitura.em) })}</p>
           {escolhida && <p className="leg">{tk("O filtro de tarefa não se aplica aos totais do topo e do Centavo.")}</p>}
-          <label className="busca-tarefa">
-            {tk("Tarefa")}
-            <input
-              id="f-t"
-              list="lt"
-              placeholder={tk("Buscar tarefa")}
-              value={texto ?? rotuloEscolhido}
-              onChange={(ev) => {
-                const k = rotulos.get(ev.target.value);
-                if (k) muda({ ...e, f: "", t: k });
-                else setTexto(ev.target.value);
-              }}
-              onBlur={(ev) => {
-                ev.target.scrollLeft = 0;
-                // texto que não é tarefa nenhuma: sai, e o recorte volta a não ter tarefa
-                if (texto !== null) muda({ ...e, t: null });
-              }}
-            />
-            <datalist id="lt">
-              {[...rotulos.keys()].map((r) => <option key={r} value={r} />)}
-            </datalist>
-          </label>
           <AoVivo dados={certo} />
         </div>
         <section id="b1" aria-labelledby="h1">
-          <Cena factories={fabricas.factories} sem={fabricas.sem} periodo={e.p} agora={geradoEm(dados.janela).getTime()} escolhida={e.f} escolhe={escolheFactory} pendente={pendente} />
-          <Topo diasCivis24h={e.p === "24h"} f={e.f} c={calc(dados, CONFIG, { de, ate, f: e.f, t: null })} r={dados.leitura.topo} tokensDoRecorte={dados.leitura.camadasRaiz} />
+          <div className="dobra" id="factories" data-aberta={grade || undefined}>
+            <Cena factories={fabricas.factories} sem={fabricas.sem} periodo={e.p} agora={geradoEm(dados.janela).getTime()} escolhida={e.f} escolhe={escolheFactory} pendente={pendente} />
+            <p className="dobra-linha">
+              <b data-testid="factory-escolhida">{e.f ? nomeF(e.f) : tk("Todas as factories")}</b>
+              <button type="button" aria-expanded={grade} aria-controls="factories" onClick={() => setGrade(!grade)}>{tk(grade ? "Ocultar factories" : "Ver factories")}</button>
+            </p>
+          </div>
+          <Topo diasCivis24h={e.p === "24h"} f={e.f} c={calc(dados, CONFIG, { de, ate, f: e.f, t: null })} r={dados.leitura.topo} tokensDoRecorte={dados.leitura.camadasRaiz} tempos={tresTempos(dados.dias, dados.horasDoDia, e.f, de, ate)} indice={<>
+          {/* depois dos indicadores: acima deles, o campo os empurrava para fora da primeira tela no celular */}
+            <label className="busca-tarefa">
+              {tk("Tarefa")}
+              <input
+                id="f-t"
+                list="lt"
+                placeholder={tk("Buscar tarefa")}
+                value={texto ?? rotuloEscolhido}
+                onChange={(ev) => {
+                  const k = rotulos.get(ev.target.value);
+                  if (k) muda({ ...e, f: "", t: k });
+                  else setTexto(ev.target.value);
+                }}
+                onBlur={(ev) => {
+                  ev.target.scrollLeft = 0;
+                  // texto que não é tarefa nenhuma: sai, e o recorte volta a não ter tarefa
+                  if (texto !== null) muda({ ...e, t: null });
+                }}
+              />
+              <datalist id="lt">
+                {[...rotulos.keys()].map((r) => <option key={r} value={r} />)}
+              </datalist>
+            </label>
+            <nav className="indice" aria-label={tk("Índice da página")}>
+              {INDICE.map(([alvo, nome]) => <a key={alvo} href={`#${alvo}`}>{nome()}</a>)}
+            </nav>
+          </>} />
         </section>
         <section id="b2">
           <Horas24 periodo={e.p} de={de} ate={ate} factory={e.f} horasDoDia={dados.horasDoDia} linhas={dados.dias} fabricas={dados.factories} agora={geradoEm(dados.janela).toISOString()} fotos={CONFIG.fotos} escolhe={escolheDatas} />

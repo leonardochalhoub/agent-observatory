@@ -91,7 +91,10 @@ test("B-1: leitura HTTP comum mantém dias civis, factory, nível e instante", a
   await page.goto(app.url(`/tokenomics?periodo=semana&factory=ceramica&camada=a${argila}`));
   expect((await (await resposta).json()).leitura).toMatchObject({ de, ate, em: agora });
   await expect(page.getByTestId("recorte")).toContainText("Cerâmica Aurora");
-  await expect(page.getByText(`Leitura em ${agora}`, { exact: false })).toBeVisible();
+  const lida = new Date(agora);
+  const fuso = { timeZone: "America/Sao_Paulo" } as const;
+  const horaDaLeitura = `Leitura em ${lida.toLocaleDateString("pt-BR", fuso)} às ${lida.toLocaleTimeString("pt-BR", fuso)} (Brasília)`;
+  await expect(page.getByText(horaDaLeitura, { exact: false })).toBeVisible();
   await expect(page.getByTestId("tokenomics-topo-equivalente")).toContainText(/US\$\s*4,00/);
   await expect(page.getByTestId("tokenomics-topo-dia-item").filter({ hasText: /21\/12/ })).toContainText(/US\$\s*2,00/);
   await expect(page.locator("#b1")).toContainText("execuções não sintéticas");
@@ -228,7 +231,7 @@ test("B-1 A1-CROSS-CHECK: a primeira leitura mantém o mesmo corte nas três vis
   const depois = await app.json(`/api/dashboard?${periodo}&prova=apos-chegada`);
   expect(depois.custo.nanoUsd, "uma coleta posterior inclui mais US$ 1").toBe(5_000_000_000);
 
-  const horasCartao = await page.getByTestId("tokenomics-topo-atividade").locator("dd").first().innerText();
+  const horasCartao = await page.getByTestId("tokenomics-topo-horas").locator("li b").first().innerText();
   await page.getByRole("button", { name: "Horas de execução", exact: true }).click();
   // O gráfico mede intervalos de atividade: 6 min em cada dia com uso.
   await expect(serie).toHaveText(["0,1 h", "0,1 h", "sem dado"]);

@@ -53,6 +53,7 @@ test("TH-1 (B-1, B-9): os blocos vêm na ordem: cena, as 24 horas, quadro, o que
 test("TH-2 (B-1, B-2, R-17): a cena cabe inteira em 1272 × 649, com uma linha por factory com trabalho e a linha 'Sem factory' embaixo", async ({ page, start }) => {
   const app = await start();
   await abre(page, app, "/tokenomics", { largura: 1272, altura: 649 });
+  await page.getByRole("button", { name: "Ver factories" }).click();
   const caixa = await page.locator(".cena").boundingBox();
   // A-8: a cena termina antes da borda de baixo da tela
   expect(caixa!.y + caixa!.height).toBeLessThanOrEqual(649);
