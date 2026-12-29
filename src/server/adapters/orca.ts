@@ -51,7 +51,7 @@ export interface OrcaItem {
   notaFinal?: string | null;
   /** o id do último acontecimento que o Orca anuncia (`lastEventId`) */
   ultimoEvento?: string | null;
-  /** os pull requests dos links `kind: "pr"` da tarefa */
+  /** os pull requests da tarefa: dos links `kind: "pr"` e dos despachos (`prsDoItem`) */
   prs?: PrDoOrca[];
 }
 /** Um pull request ligado a uma tarefa: só o que o Orca traz do link. */
@@ -176,13 +176,35 @@ export function prDoOrca(v: unknown): PrDoOrca | undefined {
   return { ref, numero: p.number, titulo: text(p.title) ?? null, estado: text(p.state) ?? null, url: url && /^https?:\/\//.test(url) ? url : null };
 }
 
+/**
+ * Os pull requests de um item: os dos links `kind: "pr"` e os `pr` dos despachos, na ordem em que aparecem. Sem número inteiro não
+ * conta; `shown: false` sai; o mesmo PR (mesmo `ref`) entra uma vez.
+ */
+export function prsDoItem(links: readonly unknown[]): PrDoOrca[] {
+  const vistos = new Set<string>();
+  return links.flatMap((l): PrDoOrca[] => {
+    const link = obj(l);
+    const pr = link.kind === "pr" || link.kind === "dispatch" ? prDoOrca(link.pr) : undefined;
+    if (pr === undefined || obj(link.pr).shown === false || vistos.has(pr.ref)) return [];
+    vistos.add(pr.ref);
+    return [pr];
+  });
+}
+
+/** O PR que o cartão mostra: o de maior número entre os juntados (`merged`) e os abertos (estado que não é nulo nem `closed`); nulo sem nenhum. */
+export function prMaisRecente(prs: readonly PrDoOrca[]): PrDoOrca | null {
+  let melhor: PrDoOrca | null = null;
+  for (const p of prs) if (p.estado !== null && p.estado !== "closed" && (melhor === null || p.numero > melhor.numero)) melhor = p;
+  return melhor;
+}
+
 /** A parte numérica do id do acontecimento (`e3263` dá 3263); outro formato, ou mais de 15 dígitos, não tem ordem. */
 export function ordemDoEvento(id: unknown): number | undefined {
   const m = typeof id === "string" ? /^e(\d{1,15})$/.exec(id) : null;
   return m ? Number(m[1]) : undefined;
 }
 
-/** Item do Orca; sem uid ou número inteiro não é item. Só os links `kind: "dispatch"` viram despacho; os `kind: "pr"`, pull request. */
+/** Item do Orca; sem uid ou número inteiro não é item. Só os links `kind: "dispatch"` viram despacho; os pull requests vêm de `prsDoItem`. */
 const normalizaTitulo = (s: string): string => s.trim().replace(/\s+/g, " ");
 
 function itemDoOrca(i: Record<string, any>, bot: string, historias: Map<number, HistoriaEscrita>): OrcaItem | undefined {
@@ -208,10 +230,7 @@ function itemDoOrca(i: Record<string, any>, bot: string, historias: Map<number, 
     prontoQuando: text(i.doneMeans) ?? null,
     notaFinal: text(i.closeNote) ?? null,
     ultimoEvento: text(i.lastEventId) ?? null,
-    prs: links.flatMap((l) => {
-      const pr = l.kind === "pr" ? prDoOrca(l.pr) : undefined;
-      return pr ? [pr] : [];
-    }),
+    prs: prsDoItem(links),
     dispatches: links.flatMap((l) => {
       const ref = text(l.ref);
       return l.kind === "dispatch" && ref

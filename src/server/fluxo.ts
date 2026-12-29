@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { montaCartao, type CartaoDaTarefa, type EntradaDoCartao, type Etapa, type IdEtapa, type ItemDoFluxo, type RespostaFluxo } from "../lib/fluxo";
 import { periodRange, type Periodo } from "../lib/period";
 import { cruza, intervalos } from "../lib/tarefas-lista";
-import type { OrcaItem, OrcaState } from "./adapters/orca";
+import { prMaisRecente, type OrcaItem, type OrcaState, type PrDoOrca } from "./adapters/orca";
 import { linhaPapel } from "./agentes";
 import { lerRegistro } from "./agile/registro";
 import { agoraDasTarefas, lerPassos, type Agora, type EtapaDoPasso } from "./agora";
@@ -16,7 +16,7 @@ import { donasDe, factoryDaTarefa, SEM_FACTORY } from "./factories";
 import { metricOfRuns, primeirosPedidos } from "./metrics";
 import { lePainel } from "./painel-arquivo";
 import { colunaDe, entradaDe, ordenaColunas, quemEstaDe } from "./quadro";
-import { agruparPorTarefa, caminhoDasPassagens, lerPassagens, lugaresDasTarefas, type Cursor, type Lugar, type LeituraDasPassagens, type PassagemDoRegistro, type TarefaParaLugar, type TarefaViva } from "./registro-passagens";
+import { agruparPorTarefa, caminhoDasPassagens, lerPassagens, lugaresDasTarefas, supervisorDaTarefa, type Cursor, type Lugar, type LeituraDasPassagens, type PassagemDoRegistro, type TarefaParaLugar, type TarefaViva } from "./registro-passagens";
 import { redact } from "./redact";
 import { chaveDaTarefa } from "./sigla";
 import type { Tarefa } from "./tarefas";
@@ -84,17 +84,16 @@ function itensDoOrcaGuardados(db: Db): OrcaItem[] | undefined {
   return linha === undefined ? undefined : (JSON.parse(linha.value) as OrcaState).items;
 }
 
-/** PR aberto: o estado que o Orca dá é texto e não é `merged` nem `closed`; sem estado, não conta (B-7). */
-const temPrAberto = (i: OrcaItem): boolean => (i.prs ?? []).some((p) => p.estado !== null && p.estado !== "merged" && p.estado !== "closed");
-
 /** A tarefa como a conta de lugares a lê. Só a em andamento traz fatos (passo, PR, criação): a que espera a pessoa responsável entra só com passagem (B-2, B-7). */
-function paraLugar(t: Tarefa, andamento: boolean, passos: Agora[], prAbertos: ReadonlySet<number>): TarefaParaLugar {
+function paraLugar(t: Tarefa, andamento: boolean, passos: Agora[], pr: PrDoOrca | null): TarefaParaLugar {
   return {
     numero: t.numero,
     estado: andamento ? "in_progress" : t.estado,
     criadaEm: andamento ? t.criadaEm : null,
     atualizadaEm: t.atualizadaEm,
-    prAberto: andamento && prAbertos.has(t.numero),
+    // o PR é o mais recente do item (`prMaisRecente`): juntado prova release; aberto segue como fato de pr (B-1, B-3)
+    prAberto: andamento && pr !== null && pr.estado !== "merged",
+    prJuntado: andamento && pr !== null && pr.estado === "merged",
     passo: andamento ? passoDaTarefa(passos) : null,
     // sem fato de spec: sem passo nem PR, a tarefa em andamento cai em pedido → spec pela criação
     spec: null,
@@ -132,6 +131,14 @@ function especialistasDas(db: Db, ids: number[]): Map<number, string | null> {
   return new Map(linhas.map((l): [number, string | null] => [l.id, l.especialista]));
 }
 
+/** O nome de cada sessão (`run.name` pelo `external_id`), numa consulta; sessão sem execução ou sem nome não entra no mapa. */
+function nomesDasSessoes(db: Db, sessoes: string[]): Map<string, string> {
+  if (sessoes.length === 0) return new Map();
+  const marcas = sessoes.map(() => "?").join(",");
+  const linhas = db.raw.prepare(`SELECT external_id, name FROM run WHERE external_id IN (${marcas})`).all(...sessoes) as unknown as { external_id: string; name: string | null }[];
+  return new Map(linhas.flatMap((l): [string, string][] => (l.name === null ? [] : [[l.external_id, l.name]])));
+}
+
 /** O modelo com mais chamadas de cada execução (o modelo vazio não conta; empate: o nome em ordem), agregado no banco numa consulta. */
 function modelosDas(db: Db, ids: number[]): Map<number, string> {
   if (ids.length === 0) return new Map();
@@ -147,7 +154,7 @@ function modelosDas(db: Db, ids: number[]): Map<number, string> {
  * Cada WORKER dos passos vivos leva a especialidade e o modelo da execução ligada à tarefa pelo despacho (`quemEstaDe`, a mesma
  * ligação do quadro), casada pelo nome da linha `Papel:` do pedido. Sem execução com esse nome, ou com mais de uma, é falta (P11).
  */
-function cartoesDasVivas(db: Db, vivas: TarefaViva[], tarefas: Map<number, Tarefa>, fabricaDe: Map<number, string>, passosDas: Map<number, Agora[]>, agora: Date): CartaoDaTarefa[] {
+function cartoesDasVivas(db: Db, vivas: TarefaViva[], tarefas: Map<number, Tarefa>, fabricaDe: Map<number, string>, passosDas: Map<number, Agora[]>, grupos: Map<number, PassagemDoRegistro[]>, prDasTarefas: ReadonlyMap<number, PrDoOrca>, agora: Date): CartaoDaTarefa[] {
   const escolhidas = vivas.flatMap((v): { v: TarefaViva; t: Tarefa }[] => {
     const t = tarefas.get(v.tarefa);
     return t === undefined ? [] : [{ v, t }];
@@ -159,6 +166,9 @@ function cartoesDasVivas(db: Db, vivas: TarefaViva[], tarefas: Map<number, Taref
   const pedidos = primeirosPedidos(db, execucoes);
   const especialistas = especialistasDas(db, execucoes);
   const modelos = modelosDas(db, execucoes);
+  // o nome das sessões que dão SUPERVISOR a estes cartões: uma consulta só
+  const nomes = nomesDasSessoes(db, [...new Set(escolhidas.flatMap(({ t }) => (grupos.get(t.numero) ?? []).flatMap((p) => (p.supervisor === null ? [] : [p.supervisor]))))]);
+  const nomeDaSessao = (sessao: string): string | null => nomes.get(sessao) ?? null;
 
   return escolhidas.flatMap(({ v, t }): CartaoDaTarefa[] => {
     // o nome de cada execução ligada é o da linha `Papel:` do pedido dela
@@ -174,14 +184,17 @@ function cartoesDasVivas(db: Db, vivas: TarefaViva[], tarefas: Map<number, Taref
       return { nome, especialidade: id === undefined ? null : (especialistas.get(id) ?? null), modelo: id === undefined ? null : (modelos.get(id) ?? null) };
     });
     const medida = metricOfRuns(db, t.execucoes);
+    const pr = prDasTarefas.get(t.numero);
     const entrada: EntradaDoCartao = {
       numero: t.numero,
       sigla: chaveDaTarefa(fabricaDe.get(t.numero) ?? SEM_FACTORY, t.numero, registro),
       titulo: redact(t.titulo),
       lugar: lugarDoCartao(v.lugar),
       desde: v.desde,
-      supervisor: t.bot.trim() === "" ? null : t.bot,
+      // o SUPERVISOR é o da sessão mais recente do registro; sem prova, nulo. O bot do Orca não é SUPERVISOR (B-2)
+      supervisor: supervisorDaTarefa(grupos.get(t.numero) ?? [], nomeDaSessao),
       workers,
+      pr: pr === undefined ? null : { numero: pr.numero, url: pr.url },
       // com uma chamada sem preço, a soma é parcial: falta ("custo não calculado"), nunca o total de uma parte
       nanoUsd: medida.missing > 0 ? null : medida.nanoUsd,
       durationMs: medida.durationMs,
@@ -233,11 +246,16 @@ export function fluxo(db: Db, periodo: Periodo | "intervalo", agora: Date, opcoe
     const passosDas = agoraDasTarefas(db, lerPassos().passos);
     const sessoes = sessoesSemTarefa(passagens.passagens);
     const dono: (sessao: string, inicio: number) => number | null = sessoes.length ? donoDasSessoes(db, sessoes) : () => null;
-    const prAbertos = new Set((itensOrca ?? []).filter(temPrAberto).map((i) => i.number));
+    // o PR de cada tarefa é o mais recente do item (`prMaisRecente`); tarefa sem PR não tem entrada aqui
+    const prDasTarefas = new Map<number, PrDoOrca>();
+    for (const i of itensOrca ?? []) {
+      const pr = prMaisRecente(i.prs ?? []);
+      if (pr !== null) prDasTarefas.set(i.number, pr);
+    }
     const grupos = agruparPorTarefa(passagens.passagens, (sessao) => dono(sessao, agora.getTime()));
-    const lugares = lugaresDasTarefas(recorte.map((t) => paraLugar(t, andando(t), passosDas.get(t.numero) ?? [], prAbertos)), grupos);
+    const lugares = lugaresDasTarefas(recorte.map((t) => paraLugar(t, andando(t), passosDas.get(t.numero) ?? [], prDasTarefas.get(t.numero) ?? null)), grupos);
     vivas.push(...lugares.vivas);
-    cartoes.push(...cartoesDasVivas(db, lugares.vivas, tarefas, factoryDe, passosDas, agora));
+    cartoes.push(...cartoesDasVivas(db, lugares.vivas, tarefas, factoryDe, passosDas, grupos, prDasTarefas, agora));
 
     // cada viva entra numa etapa só; a etapa leva o worker e o especialista do passo vivo dela nessa etapa
     const passoDaEtapa = new Map(ETAPA_DO_PASSO.map(([etapaDoPasso, id]) => [id, etapaDoPasso] as const));

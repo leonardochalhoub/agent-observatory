@@ -242,7 +242,7 @@ describe("r1-fluxo", () => {
     expect(etapas.reduce((t, id) => t + f.etapas[id].n, 0) + setas.length).toBe(f.vivas.length);
   });
 
-  test("FX-12 PR aberto é o que não está merged nem closed: entra deduzido em pr; sem estado não conta como aberto", async () => {
+  test("FX-12 PR juntado (merged) entra deduzido em release; PR aberto (não merged nem closed) entra em pr; closed e sem estado não contam", async () => {
     const fluxo = await modulo();
     const pr = (n: number, state: string | null) => ({ kind: "pr", pr: { ref: `pr-${n}`, number: n, title: "Vitrine", state, url: null } });
     const extra = [
@@ -256,7 +256,7 @@ describe("r1-fluxo", () => {
     const lugar = (v: any) => (v.lugar.tipo === "etapa" ? v.lugar.etapa : `${v.lugar.de}>${v.lugar.ate}`);
     const quatro = f.vivas.filter((v: any) => v.tarefa >= 21 && v.tarefa <= 24).sort((a: any, b: any) => a.tarefa - b.tarefa);
     expect(quatro.map((v: any) => [v.tarefa, lugar(v), v.deduzida])).toEqual([
-      [21, "pedido>spec", true],
+      [21, "release", true],
       [22, "pedido>spec", true],
       [23, "pr", true],
       [24, "pedido>spec", true],

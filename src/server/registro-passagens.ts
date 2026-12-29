@@ -206,6 +206,8 @@ export interface TarefaParaLugar {
   atualizadaEm: string | null;
   /** PR aberto; o instante é `atualizadaEm` */
   prAberto: boolean;
+  /** PR juntado (`merged`); o instante é `atualizadaEm`. Ausente = falso */
+  prJuntado?: boolean;
   passo: { etapa: IdEtapa; desde: string } | null;
   spec: { desde: string } | null;
 }
@@ -256,10 +258,12 @@ function pelaPassagem(linhas: PassagemDoRegistro[]): { lugar: Lugar; desde: stri
   return { lugar: seta(ult.etapa, ult.para ?? proxima(ult.etapa)), desde: ult.hora, modo: null, colisoes };
 }
 
-/** O fato mais novo de uma tarefa sem passagem: PR aberto, passo, spec ou criação. Fato sem instante não conta; empate vale o primeiro da lista. */
+/** O fato mais novo de uma tarefa sem passagem: PR aberto ou juntado, passo, spec ou criação. Fato sem instante não conta; empate vale o primeiro da lista. */
 function pelosFatos(t: TarefaParaLugar): { lugar: Lugar; desde: string } | null {
   const fatos: { quando: string; lugar: Lugar }[] = [];
   if (t.prAberto && t.atualizadaEm !== null) fatos.push({ quando: t.atualizadaEm, lugar: etapa("pr") });
+  // simplificação: o link do PR não traz a hora do merge, então `desde` é `atualizadaEm` (upgrade: a hora do merge, se o Orca passar a trazê-la)
+  if (t.prJuntado && t.atualizadaEm !== null) fatos.push({ quando: t.atualizadaEm, lugar: etapa("release") });
   if (t.passo) fatos.push({ quando: t.passo.desde, lugar: etapa(t.passo.etapa) });
   if (t.spec) fatos.push({ quando: t.spec.desde, lugar: seta("spec", proxima("spec")) });
   if (t.criadaEm !== null) fatos.push({ quando: t.criadaEm, lugar: seta("pedido", proxima("pedido")) });
@@ -272,8 +276,17 @@ function pelosFatos(t: TarefaParaLugar): { lugar: Lugar; desde: string } | null 
 }
 
 /**
- * O lugar único de cada tarefa viva. Com passagem no registro, vale a passagem; sem ela, o fato mais novo da tarefa (deduzido).
- * Cada tarefa aparece numa linha só, mesmo quando outras estão no mesmo lugar.
+ * Com passagem, o PR juntado só põe a tarefa em release quando a passagem é anterior a release e mais antiga que a atualização
+ * do Orca (B-3). Na seta, vale a etapa de onde ela sai.
+ */
+function cedeAoPrJuntado(pela: { lugar: Lugar; desde: string }, atualizadaEm: string): boolean {
+  const deOnde = pela.lugar.tipo === "etapa" ? pela.lugar.etapa : pela.lugar.de;
+  return ETAPAS.indexOf(deOnde) < ETAPAS.indexOf("release") && Date.parse(pela.desde) < Date.parse(atualizadaEm);
+}
+
+/**
+ * O lugar único de cada tarefa viva. Com passagem no registro, vale a passagem, salvo o PR juntado que cede (`cedeAoPrJuntado`);
+ * sem ela, o fato mais novo da tarefa (deduzido). Cada tarefa aparece numa linha só, mesmo quando outras estão no mesmo lugar.
  */
 export function lugaresDasTarefas(tarefas: TarefaParaLugar[], grupos: Map<number, PassagemDoRegistro[]>): LugaresDasTarefas {
   const vivas: TarefaViva[] = [];
@@ -285,7 +298,11 @@ export function lugaresDasTarefas(tarefas: TarefaParaLugar[], grupos: Map<number
     if (linhas.length > 0) {
       const pela = pelaPassagem(linhas);
       colisoes += pela.colisoes;
-      vivas.push({ tarefa: t.numero, lugar: pela.lugar, desde: pela.desde, deduzida: false, modo: pela.modo });
+      if (t.prJuntado && t.atualizadaEm !== null && cedeAoPrJuntado(pela, t.atualizadaEm)) {
+        vivas.push({ tarefa: t.numero, lugar: etapa("release"), desde: t.atualizadaEm, deduzida: true, modo: null });
+      } else {
+        vivas.push({ tarefa: t.numero, lugar: pela.lugar, desde: pela.desde, deduzida: false, modo: pela.modo });
+      }
       continue;
     }
     const fato = pelosFatos(t);
@@ -293,4 +310,18 @@ export function lugaresDasTarefas(tarefas: TarefaParaLugar[], grupos: Map<number
     else semLugar.push(t.numero);
   }
   return { vivas, semLugar, colisoes };
+}
+
+/**
+ * O SUPERVISOR da tarefa: o nome da sessão da linha de maior hora que traz sessão (empate: a última do arquivo). Sem nome, ou sem
+ * linha com sessão, é nulo. O bot do Orca nunca entra aqui (B-2).
+ */
+export function supervisorDaTarefa(linhas: readonly PassagemDoRegistro[], nomeDaSessao: (sessao: string) => string | null): string | null {
+  let mais: PassagemDoRegistro | null = null;
+  for (const p of linhas) {
+    if (p.supervisor === null) continue;
+    if (mais === null || Date.parse(p.hora) >= Date.parse(mais.hora)) mais = p;
+  }
+  const nome = mais?.supervisor ? nomeDaSessao(mais.supervisor) : null;
+  return nome !== null && nome.trim() !== "" ? nome : null;
 }

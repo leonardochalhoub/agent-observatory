@@ -93,7 +93,8 @@ describe("tarefa em andamento com o SUPERVISOR", () => {
     expect(emEtapa(f)).not.toContain("/tarefas/8");
     expect(cartoes(f).map((c) => c.numero)).toEqual(expect.arrayContaining([7, 8]));
     for (const id of ["implementa", "verifica", "evidencia", "pr"] as const) expect(f.etapas[id].n, id).toBe(0);
-    expect(cartoes(f).find((c) => c.numero === 7)?.supervisor).toEqual({ valor: "bot-a", motivo: null });
+    // sem passagem no registro, o SUPERVISOR não tem prova: o bot do Orca não vira SUPERVISOR (B-2)
+    expect(cartoes(f).find((c) => c.numero === 7)?.supervisor).toEqual({ valor: null, motivo: "sem dado" });
   });
 
   test("só passo de fila não prova etapa nenhuma: as duas seguem em cartoes", async () => {

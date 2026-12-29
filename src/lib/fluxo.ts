@@ -36,6 +36,12 @@ export type MotivoDeFalta = "sem dado" | "custo não calculado";
 /** Uma medida: com dado, `motivo` é `null`; sem dado, `valor` é `null` e o `motivo` diz por quê. */
 export type Medida<T> = { valor: T; motivo: null } | { valor: null; motivo: MotivoDeFalta };
 
+/** O PR do cartão: o número e o endereço (`null` quando o Orca não traz um http ou https). */
+export interface PrDoCartao {
+  numero: number;
+  url: string | null;
+}
+
 /** O que o servidor leva para o cartão (ele traduz o quadro para esta forma). `null` = sem dado. */
 export interface EntradaDoCartao {
   /** o número da tarefa no Orca; só inteiro positivo monta cartão */
@@ -52,6 +58,8 @@ export interface EntradaDoCartao {
   nanoUsd: number | null;
   /** tempo de trabalho em milissegundos */
   durationMs: number | null;
+  /** o PR que o Orca liga à tarefa (o mais recente); ausente ou nulo = sem PR */
+  pr?: PrDoCartao | null;
 }
 
 /** O cartão para a tela. `desde` é texto puro: `null` = sem dado. */
@@ -67,7 +75,9 @@ export interface CartaoDaTarefa {
   custo: Medida<number>;
   /** tempo em milissegundos */
   tempo: Medida<number>;
-  /** `pr` é `null` até o registro trazer a URL do PR (pergunta em aberto na spec) */
+  /** o PR da tarefa; `null` = sem PR. Opcional: quem não o traz (fixture antiga) continua tipando */
+  pr?: PrDoCartao | null;
+  /** `pr` é a URL do PR; `null` sem PR ou sem endereço http ou https */
   links: { tarefa: string; spec: string; pr: string | null };
 }
 
@@ -91,6 +101,7 @@ export function montaCartao(entrada: EntradaDoCartao): CartaoDaTarefa | null {
     workers: entrada.workers.map((w) => ({ nome: w.nome, especialidade: textoOuFalta(w.especialidade), modelo: textoOuFalta(w.modelo) })),
     custo: nanoUsd !== null && Number.isSafeInteger(nanoUsd) && nanoUsd >= 0 ? comDado(nanoUsd) : semDado("custo não calculado"),
     tempo: durationMs !== null && Number.isFinite(durationMs) && durationMs >= 0 ? comDado(durationMs) : semDado(),
-    links: { tarefa: pagina, spec: `${pagina}?aba=spec`, pr: null },
+    pr: entrada.pr ?? null,
+    links: { tarefa: pagina, spec: `${pagina}?aba=spec`, pr: entrada.pr?.url ?? null },
   };
 }
