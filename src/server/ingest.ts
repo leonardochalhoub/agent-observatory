@@ -13,6 +13,7 @@ import type { Db } from "./db";
 import { declaraNaHora, derive, lerNascimentos } from "./derive";
 import { redact, redactJson, truncate } from "./redact";
 import { runsCodexExec } from "./shell";
+import { leUsoMaquina, type UsoMaquina } from "./uso-maquina";
 
 export { loadConfig } from "./config";
 export type { Row, SourceAdapter } from "./adapters/types";
@@ -646,11 +647,99 @@ export async function leituraLeveDoOrca(db: Db, bin: string, agora = Date.now())
   return true;
 }
 
+/** Execuções antigas sem fim de resposta: por volta entram no máximo estas, e nenhuma começa depois do tempo. */
+const ANTIGAS_POR_VOLTA = 5;
+const ANTIGAS_MS = 500;
+/** Máquina livre: CPU e RAM abaixo disto. Medida que falta conta como ocupada. */
+const CPU_LIVRE = 70;
+const RAM_LIVRE = 85;
+/** Último `run.id` tratado, da maior para a menor; 0 = acabou. */
+const MARCA_ANTIGAS = "respostas_antigas_v1";
+
+/**
+ * Sessão lida antes do leitor gravar o `end_turn`: acrescenta só esse evento. Escolhe pela ligação (os três tipos em que o
+ * cartão fica "Sem resultado"), nunca pelo papel. Não toca cursor, `run` nem `usage`; a marca anda com o evento, na mesma
+ * transação, e cada execução é tratada uma vez, tenha resposta ou não. Devolve os ids que ganharam evento.
+ */
+function releAntigas(db: Db, config: Config, listados: Map<string, string>, write: ReturnType<typeof writer>, uso: () => UsoMaquina | undefined): number[] {
+  const antes = Number(getMeta(db, MARCA_ANTIGAS) ?? Number.MAX_SAFE_INTEGER);
+  // sem listagem (pasta fora do ar) nada é marcado como tratado
+  if (antes <= 0 || !listados.size) return [];
+  const { cpuPct, ramPct } = uso() ?? {};
+  if (cpuPct === undefined || ramPct === undefined || cpuPct >= CPU_LIVRE || ramPct >= RAM_LIVRE) return [];
+  const candidatas = db.raw
+    .prepare(`SELECT r.id AS id, r.src_path AS path FROM run r
+      WHERE r.id < ? AND r.source = 'claude-code' AND r.outcome = 'done' AND r.origin_removed = 0
+        AND EXISTS (SELECT 1 FROM edge g WHERE g.to_id = r.id AND g.kind = 'spawn' AND g.origin IN ('derived-from', 'loop', 'nascimento'))
+        AND NOT EXISTS (SELECT 1 FROM edge g WHERE g.to_id = r.id AND g.kind = 'spawn' AND g.origin IN ('dispatch', 'worker-show'))
+        AND NOT EXISTS (SELECT 1 FROM event e WHERE e.run_id = r.id AND e.type = 'end_turn')
+      ORDER BY r.id DESC LIMIT ?`)
+    .all(antes, ANTIGAS_POR_VOLTA) as { id: number; path: string | null }[];
+  const comeco = performance.now();
+  const ganharam: number[] = [];
+  let tratadas = 0;
+  for (const c of candidatas) {
+    if (tratadas && performance.now() - comeco >= ANTIGAS_MS) break;
+    const raw = c.path === null ? undefined : listados.get(c.path);
+    const achados = raw === undefined ? [] : fimDaResposta(db, config, raw);
+    db.raw.exec("BEGIN IMMEDIATE");
+    try {
+      for (const a of achados) write(a.row, raw!, a.line, a.mtime, a.readAt);
+      setMeta(db, MARCA_ANTIGAS, String(c.id));
+      db.raw.exec("COMMIT");
+    } catch (e) {
+      db.raw.exec("ROLLBACK");
+      throw e;
+    }
+    if (achados.length) ganharam.push(c.id);
+    tratadas++;
+  }
+  if (tratadas === candidatas.length && candidatas.length < ANTIGAS_POR_VOLTA) setMeta(db, MARCA_ANTIGAS, "0");
+  return ganharam;
+}
+
+/**
+ * As linhas `end_turn` do trecho que o cursor já leu. Só interpreta a linha que cita `end_turn`. Arquivo ilegível ou
+ * regravado desde a leitura não devolve nada: o que mudou é lido pela volta normal, com o leitor novo.
+ */
+function fimDaResposta(db: Db, config: Config, path: string): { row: Row; line: number; mtime: number; readAt: string }[] {
+  const cursor = prepare(db, "SELECT * FROM cursor WHERE path = ?").get(path);
+  if (!cursor) return [];
+  const achados: { row: Row; line: number; mtime: number; readAt: string }[] = [];
+  try {
+    const fd = openSync(path, "r");
+    try {
+      const stat = fstatSync(fd);
+      const offset = Number(cursor.offset);
+      if (Number(cursor.inode) !== stat.ino || stat.size < offset || tailOf(fd, offset) !== String(cursor.tail).split(" ")[0]) return [];
+      let line = 0;
+      for (const { text } of completeLines(fd, 0)) {
+        if (++line > Number(cursor.line)) break;
+        if (!text.includes("end_turn")) continue;
+        try {
+          for (const row of claudeCode.parseLine(text, { path, line, db, config, state: {} }))
+            if (row.kind === "event" && row.type === "end_turn") achados.push({ row, line, mtime: stat.mtimeMs, readAt: new Date().toISOString() });
+        } catch {
+          // linha inválida: a primeira leitura já a registrou em `ingest_issue`
+        }
+      }
+    } finally {
+      closeSync(fd);
+    }
+  } catch (e) {
+    // só o código: o caminho não vai para o log
+    console.error(`releitura de execução antiga falhou (${(e as NodeJS.ErrnoException).code ?? "erro"})`);
+    return [];
+  }
+  return achados;
+}
+
 /**
  * `deriveEvery` (ms): linha nova numa sessão Claude Code que já existia espera o intervalo antes do derive. Ausente ou 0: deriva a cada mudança.
  * `relerMs`: teto da volta para reler arquivos marcados e sem mudança (ao menos um entra). `parteMs`: teto por arquivo lido por linhas. Ausentes: sem teto.
+ * Com `relerMs` (o vigia do servidor), a volta também relê execuções antigas (`releAntigas`); `uso` troca a medida da máquina no teste.
  */
-export async function ingestAll(db: Db, config: Config, adapters?: SourceAdapter[], opts: { deriveEvery?: number; relerMs?: number; parteMs?: number } = {}): Promise<IngestReport> {
+export async function ingestAll(db: Db, config: Config, adapters?: SourceAdapter[], opts: { deriveEvery?: number; relerMs?: number; parteMs?: number; uso?: () => UsoMaquina | undefined } = {}): Promise<IngestReport> {
   const report: IngestReport = { files: 0, linesRead: 0, inserted: 0, ignored: 0, runIds: [], orca: false };
   const changed = new Set<number>();
 
@@ -704,6 +793,8 @@ export async function ingestAll(db: Db, config: Config, adapters?: SourceAdapter
   }
 
   const present = new Set<string>();
+  // caminho redigido -> caminho real dos arquivos do Claude Code desta volta
+  const listados = new Map<string, string>();
   // arquivos já lidos e sem mudança (stamp igual) não são abertos; banco mexido por fora invalida o mapa
   let memo = seenFiles.get(db);
   if (!memo || memo.sig !== cursorSig(db)) seenFiles.set(db, (memo = { sig: "", files: new Map() }));
@@ -732,10 +823,12 @@ export async function ingestAll(db: Db, config: Config, adapters?: SourceAdapter
       const known = memo.files.get(path);
       if (known && known.stamp === stamp) {
         present.add(known.shown);
+        if (adapter === claudeCode) listados.set(known.shown, path);
         continue;
       }
       const shown = redact(path);
       present.add(shown);
+      if (adapter === claudeCode) listados.set(shown, path);
       try {
         const releitura = soMarcado(marcado.get(shown), path);
         if (releitura && relendo > relerMs) continue; // fica para a próxima volta
@@ -833,5 +926,10 @@ export async function ingestAll(db: Db, config: Config, adapters?: SourceAdapter
   memo.sig = cursorSig(db);
   setMeta(db, "last_ingest", JSON.stringify({ at: new Date().toISOString(), files: report.files, linesRead: report.linesRead }));
   report.runIds = [...changed];
+  // depois do derive: o evento não muda aresta nenhuma, e o id só avisa a tela
+  if (opts.relerMs !== undefined) {
+    const lidas = releAntigas(db, cfg, listados, writer(db, cfg, claudeCode.id, report, new Set()), opts.uso ?? leUsoMaquina);
+    report.runIds = [...new Set([...report.runIds, ...lidas])];
+  }
   return report;
 }
