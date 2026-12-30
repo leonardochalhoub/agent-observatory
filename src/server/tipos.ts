@@ -88,13 +88,17 @@ export interface Contrato {
 /** A tabela existe e não passa na conferência: a mensagem diz o campo, nunca o caminho. */
 export class TabelaInvalida extends Error {}
 
+/** Caminho da tabela de tipos: `OBS_TIPOS`, senão `~/fabrica/tipos/tipos.json`. */
 export function caminhoDaTabela(env: Record<string, string | undefined>): string {
   return env.OBS_TIPOS || join(homedir(), "fabrica", "tipos", "tipos.json");
 }
 
 type Dado = Record<string, unknown>;
+/** O valor como objeto, ou `undefined` se não for um. */
 const dado = (v: unknown): Dado | undefined => (v !== null && typeof v === "object" && !Array.isArray(v) ? (v as Dado) : undefined);
+/** Diz se o valor é ausente, null ou texto em branco. */
 const vazio = (v: unknown): boolean => v === undefined || v === null || (typeof v === "string" && v.trim() === "");
+/** A lista, se todos os itens forem texto; senão `undefined`. */
 const lista = (v: unknown): string[] | undefined => {
   if (!Array.isArray(v)) return undefined;
   const itens: unknown[] = v;
@@ -102,6 +106,7 @@ const lista = (v: unknown): string[] | undefined => {
 };
 
 const regexes = new Map<string, RegExp>();
+/** Expressão regular do padrão, compilada uma vez; padrão inválido lança. */
 function regex(padrao: string): RegExp {
   const achada = regexes.get(padrao);
   if (achada) return achada;
@@ -115,21 +120,25 @@ function lerTipo(bruto: unknown): Tipo {
   const d = dado(bruto);
   if (d === undefined || typeof d.id !== "string" || d.id.trim() === "") throw new TabelaInvalida("tipo sem id");
   const id = d.id;
+  /** Campo obrigatório pelo caminho de chaves; vazio lança `TabelaInvalida`. */
   const ver = (...chave: string[]): unknown => {
     const v = chave.reduce<unknown>((atual, k) => dado(atual)?.[k], d);
     if (vazio(v)) throw new TabelaInvalida(`${id}: falta ${chave.join(".")}`);
     return v;
   };
+  /** Campo obrigatório de texto; outro tipo lança `TabelaInvalida`. */
   const txt = (...chave: string[]): string => {
     const v = ver(...chave);
     if (typeof v !== "string") throw new TabelaInvalida(`${id}: ${chave.join(".")} deve ser texto`);
     return v;
   };
+  /** Campo obrigatório de lista de textos; outro formato lança `TabelaInvalida`. */
   const arr = (...chave: string[]): string[] => {
     const v = lista(ver(...chave));
     if (v === undefined) throw new TabelaInvalida(`${id}: ${chave.join(".")} deve ser lista de texto`);
     return v;
   };
+  /** Campo obrigatório nos três idiomas (pt, es, en). */
   const trilingue = (...chave: string[]): Trilingue => ({ pt: txt(...chave, "pt"), es: txt(...chave, "es"), en: txt(...chave, "en") });
 
   const nivel = ver("nivel");
@@ -194,6 +203,7 @@ export function lerTabela(caminho: string): Tipo[] {
 
 /** Primeira linha do mesmo nível em que todo critério não vazio casa (AND entre critérios, OU dentro de cada lista). Nenhuma casa: null. */
 export function classificar(tabela: Tipo[], u: Unidade): string | null {
+  /** Diz se o critério é vazio ou algum valor está nele. */
   const casa = (criterio: string[], valores: string[]) => criterio.length === 0 || valores.some((v) => criterio.includes(v));
   for (const t of tabela) {
     if (t.nivel !== u.nivel) continue;
@@ -242,6 +252,7 @@ export function porTipo(tabela: Tipo[], casos: Caso[]): Resumo {
 
 const FOLHA = /^[A-Za-z0-9][A-Za-z0-9._-]{0,200}$/;
 
+/** Arquivos e quantidade de `eval_N` de um contrato; sem cabeçalho legível, null. */
 function lerContrato(texto: string): Contrato | null {
   const corpo = texto.replace(/\r\n?/g, "\n");
   const cabecalho = /^---\n([\s\S]*?)\n---\n/.exec(corpo)?.[1];
@@ -253,6 +264,7 @@ function lerContrato(texto: string): Contrato | null {
     return null;
   }
   const d = dado(campos);
+  /** Lista de caminhos do cabeçalho; `(none)` é vazia e outro formato é null. */
   const caminhosDe = (v: unknown): string[] | null => (v === "(none)" ? [] : (lista(v) ?? null));
   const touches = caminhosDe(d?.touches_paths);
   const creates = caminhosDe(d?.creates_paths);
@@ -278,6 +290,7 @@ export function contratoDe(folha: string, repos: string[]): Contrato | null {
   return null;
 }
 
+/** Unidade classificável de uma etapa: papéis, especialistas do registro e arquivos do contrato. */
 function unidadeDaEtapa(c: CicloDoMedidor, contrato: Contrato | null): Unidade {
   const executores: unknown[] = Array.isArray(c.linha.executores) ? c.linha.executores : [];
   const supervisor = text(obj(c.linha.supervisor_sessao).claude) !== undefined;
@@ -295,7 +308,9 @@ function unidadeDaEtapa(c: CicloDoMedidor, contrato: Contrato | null): Unidade {
  * o relógio entra quando a folha 3 decidir (trocar só esta função).
  */
 function casoDaTarefa(numero: number, etapas: Caso[]): Caso {
+  /** Soma dos valores; null se algum for null. */
   const soma = (valores: (number | null)[]): number | null => (valores.some((v) => v === null) ? null : valores.reduce<number>((s, v) => s + (v ?? 0), 0));
+  /** Valores sem repetição, na ordem de entrada. */
   const unicos = (valores: string[]): string[] => [...new Set(valores)];
   return {
     id: `tarefa-${numero}`,
@@ -318,6 +333,7 @@ export function casosDoBanco(db: Db, r: { from: Date; to: Date; factory: string 
     return fim >= r.from.getTime() && fim < r.to.getTime();
   });
   const dono = donoDasSessoes(db, noPeriodo.flatMap((c) => c.sessoes));
+  /** Número da tarefa dona de alguma sessão da etapa; sem prova, null. */
   const numeroDe = (c: CicloDoMedidor): number | null => {
     for (const sessao of c.sessoes) {
       const numero = dono(sessao, Date.parse(c.etapa.inicio));
@@ -339,6 +355,7 @@ export function casosDoBanco(db: Db, r: { from: Date; to: Date; factory: string 
     ),
   );
   const chamadas = callsByRun(db, [...new Set(execucoes.values())]);
+  /** Tokens e custo em nano dólar das sessões da etapa; custo com chamada sem preço é null. */
   const medidoDe = (sessoesDaEtapa: string[]): { tokens: number | null; custoNano: number | null } => {
     const ids = new Set(sessoesDaEtapa.flatMap((s) => { const id = execucoes.get(s); return id === undefined ? [] : [id]; }));
     const m = metric([...ids].flatMap((id) => chamadas.get(id) ?? []));
@@ -347,6 +364,7 @@ export function casosDoBanco(db: Db, r: { from: Date; to: Date; factory: string 
   };
 
   const contratos = new Map<string, Contrato | null>();
+  /** Contrato da folha, lido uma vez por chamada; ausente, null. */
   const contratoDaFolha = (folha: string): Contrato | null => {
     if (!contratos.has(folha)) contratos.set(folha, contratoDe(folha, repos));
     return contratos.get(folha) ?? null;
@@ -378,6 +396,7 @@ const DIA_SP = new Intl.DateTimeFormat("en-US", { timeZone: "America/Sao_Paulo",
 /** O dia civil de São Paulo de um instante, AAAA-MM-DD. */
 function diaSP(at: Date): string {
   const partes = DIA_SP.formatToParts(at);
+  /** Parte da data (ano, mês ou dia); ausente, texto vazio. */
   const pega = (tipo: string) => partes.find((p) => p.type === tipo)?.value ?? "";
   return `${pega("year")}-${pega("month")}-${pega("day")}`;
 }

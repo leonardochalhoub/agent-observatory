@@ -22,6 +22,7 @@ export interface ContextoEstado {
 
 /** Etapas do passo em que o código do WORKER está em prova (F62 B-3 e B-10). */
 const EM_TESTE = new Set<string>(["testando", "conferindo", "entregando"]);
+/** Diz se a etapa de um passo é de teste. */
 export const ehEmTeste = (etapa: string): boolean => EM_TESTE.has(etapa);
 
 /** As folhas com passo vivo em teste, sem o `-N` final (a mesma conta de `folhaDoExecutor`). */
@@ -49,6 +50,7 @@ const COLUNAS = "id, external_id, source, kind, role, cwd, task_id, tool_use_id,
 /** Estados de despacho do Orca que o estado conhece; outro valor vira `null`. */
 const DESPACHOS = ["completed", "failed", "stopped", "working"] as const;
 type EstadoDespacho = (typeof DESPACHOS)[number];
+/** Diz se o texto é um dos estados de despacho conhecidos. */
 const ehDespacho = (v: string | null | undefined): v is EstadoDespacho => (DESPACHOS as readonly string[]).includes(v ?? "");
 
 /** Filho com escrita nos últimos 30 min conta como ativo. */
@@ -81,6 +83,7 @@ function folhaDoExecutor(r: Execucao): string | null {
   return r.task_id.replace(/-\d+$/, "");
 }
 
+/** Diz se a execução não tem resultado; as da Factory não contam como turno aberto. */
 const turnoAberto = (r: Execucao): boolean => r.outcome === null && r.source !== "fabrica";
 /** Última escrita: o `mtime`; sem ele, o fim registrado. */
 const escritaDe = (r: Execucao): number | null => r.mtime ?? instante(r.ended_at);
@@ -135,6 +138,7 @@ interface Chamada {
   erro: boolean;
   corpo: string;
 }
+/** O primeiro resultado de ferramenta de cada `ref`, lido numa consulta só; sem `refs`, mapa vazio. */
 function resultadosDasChamadas(db: Db, refs: string[]): Map<string, Chamada> {
   const primeiro = new Map<string, Chamada>();
   if (refs.length === 0) return primeiro;
@@ -241,6 +245,7 @@ function decisoesDasFolhas(db: Db, visiveis: Execucao[]): Map<number, Decisao> {
       titulares.set(g.id, g.folha);
     }
   }
+  /** Desfecho da folha pelo gate: verdadeiro, falso ou `null` sem prova. */
   const resultado = (folha: string): boolean | null => resultadoDaFolha(corposDoGate.get(folha) ?? []);
 
   for (const [folha, tentativas] of tentativasExec) decidirExecutores(tentativas, resultado(folha), decisao);
@@ -269,6 +274,7 @@ function tarefaDoExterno(externo: string): string | null {
 
 /** Marcas de cada bloco `<task-notification>`, em ordem. O bloco vai até o fechamento, ou até o fim do corpo se vier cortado. Cada marca vale dentro do seu bloco. */
 const MARCA = /<(task-id|tool-use-id|status)>([^<]*)<\/\1>/g;
+/** As marcas de cada bloco `<task-notification>` do corpo; sem bloco, lista vazia. */
 function blocosDoAviso(corpo: string): Map<string, string>[] {
   return corpo.split("<task-notification>").slice(1).map((parte) => {
     const fim = parte.indexOf("</task-notification>");
@@ -349,6 +355,7 @@ export function estadosDe(db: Db, ids: number[], contexto: ContextoEstado): Map<
   const saida = new Map<number, EstadoAgente>();
   if (ids.length === 0) return saida;
   const { agora, papel } = contexto;
+  /** Os descendentes da execução, sem ela mesma. */
   const descendentesDe = (id: number): number[] => (contexto.descendentes.get(id) ?? []).filter((d) => d !== id);
 
   const alvo = new Set<number>(ids.flatMap((id) => [id, ...descendentesDe(id)]));
@@ -396,12 +403,14 @@ export function estadosDe(db: Db, ids: number[], contexto: ContextoEstado): Map<
   const terminos = terminosDoLaco(db, visiveis, paiDe);
 
   // filho ativo: turno aberto e escrita nos últimos 30 min
+  /** Diz se o turno está aberto e a última escrita é dos últimos 30 min. */
   const ativo = (r: Execucao): boolean => {
     const escrita = escritaDe(r);
     return turnoAberto(r) && escrita !== null && agora - escrita <= JANELA_ATIVA_MS;
   };
 
   // despacho do Orca da execução: o `--dispatch-id` do primeiro pedido, achado em `ref` ou `latest`
+  /** O despacho do Orca pelo `--dispatch-id` do primeiro pedido; `undefined` sem pedido ou sem despacho. */
   const dispatchDe = (r: Execucao): DespachoOrca | undefined => {
     const pedido = pedidos.get(r.id);
     const idDespacho = pedido === undefined ? undefined : idDoDespacho(pedido);
@@ -413,12 +422,14 @@ export function estadosDe(db: Db, ids: number[], contexto: ContextoEstado): Map<
     return d !== undefined && d.estado !== null && FECHADOS.includes(d.estado) ? [{ supervisor: r.id, execucoes: [r.id, ...descendentesDe(r.id)], settledAt: d.fim }] : [];
   });
   const voltaram = voltas(db, fechados, agora);
+  /** Estado do despacho da execução (`working` para supervisor que voltou); `null` se desconhecido. */
   const despachoDe = (r: Execucao): EstadoDespacho | null => {
     if (voltaram.has(r.id)) return "working";
     const valor = dispatchDe(r)?.estado;
     return ehDespacho(valor) ? valor : null;
   };
   // o SUPERVISOR trabalha: despacho `working`; sem despacho, turno aberto e recente
+  /** Diz se o pai trabalha: despacho `working` ou, sem despacho, turno aberto e recente. */
   const supervisorTrabalha = (pai: Execucao | undefined): boolean => {
     if (pai === undefined) return false;
     const despacho = despachoDe(pai);

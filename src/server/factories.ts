@@ -37,8 +37,11 @@ export interface Declaracao {
   avisos: string[];
 }
 
+/** Caminho do `factories.yaml`: `OBS_FACTORIES` ou `~/fabrica/factories.yaml`. */
 const caminhoDaDeclaracao = (): string => process.env.OBS_FACTORIES || join(homedir(), "fabrica", "factories.yaml");
+/** Declaração sem nenhuma factory, só com o aviso do motivo. */
 const semDeclaracao = (aviso: string): Declaracao => ({ declaradas: [], avisos: [aviso] });
+/** Diz se o valor é um objeto simples (não nulo e não lista). */
 const registro = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
 /** Lista de textos; se algum item não for texto, `null`. */
@@ -107,6 +110,7 @@ export function lerDeclaracao(arquivo: string = caminhoDaDeclaracao(), raizes: s
   return juntaDescobertas(lerCentral(arquivo), varredura(raizes).lista);
 }
 
+/** Diz se o id tem o formato válido e não é o reservado de sem factory. */
 const idValido = (id: string): boolean => ID.test(id) && id !== SEM_FACTORY;
 
 /** O id de uma pasta sem id declarado: o nome sem acento, em minúsculas, com um traço no lugar de cada sequência de outros caracteres. */
@@ -139,6 +143,7 @@ interface Grupo {
 /** Entre cópias sem `factory.yaml`: a de mais commits, depois a de nome mais curto, depois a de nome em ordem. */
 function representante(membros: Achado[]): Achado {
   const commits = new Map(membros.map((m): [Achado, number] => [m, membros.length > 1 ? commitsDo(m.caminho) : 0]));
+  /** Compara duas pastas: mais commits primeiro, depois nome mais curto, depois ordem do nome. */
   const ordem = (x: Achado, y: Achado): number =>
     (commits.get(y) ?? 0) - (commits.get(x) ?? 0) || x.pasta.length - y.pasta.length || (x.pasta < y.pasta ? -1 : x.pasta > y.pasta ? 1 : 0);
   return [...membros].sort(ordem)[0];
@@ -158,6 +163,7 @@ function juntaDescobertas(central: Declaracao, achadas: Achado[]): Declaracao {
 
   for (const a of achadas) if (a.temYaml && declaradoNoYaml(a) === null) avisos.push(`factory.yaml: a pasta ${a.pasta} está sem um id válido.`);
 
+  /** Cria um grupo descoberto, ainda sem pastas, e o registra na lista e no índice por id. */
   const criaGrupo = (id: string, nome: string, resumo: string): Grupo => {
     const g: Grupo = { id, nome, resumo, central: false, repos: [], raizes: new Set<string>() };
     grupos.push(g);
@@ -165,12 +171,14 @@ function juntaDescobertas(central: Declaracao, achadas: Achado[]): Declaracao {
     return g;
   };
   // a pasta que já é de outro grupo fica de fora, com aviso
+  /** Diz se a pasta já é de outro grupo, registrando o aviso nesse caso. */
   const colide = (g: Grupo | undefined, a: Achado): boolean => {
     const outro = dono.get(a.pasta);
     if (outro === undefined || outro === g) return false;
     avisos.push(`factories: a pasta ${a.pasta} já é da ${outro.nome}, e fica de fora.`);
     return true;
   };
+  /** Põe a pasta no grupo e guarda o commit raiz quando ele serve para juntar cópias. */
   const acrescenta = (g: Grupo, a: Achado): void => {
     dono.set(a.pasta, g);
     if (!g.repos.includes(a.pasta)) g.repos.push(a.pasta);
@@ -243,10 +251,12 @@ export function intervaloDoPedido(q: URLSearchParams): { from: string; to: strin
   return { from, to };
 }
 
+/** Roda a consulta no banco e devolve todas as linhas. */
 function consulta<T>(db: Db, sql: string): T[] {
   return db.raw.prepare(sql).all() as unknown as T[];
 }
 
+/** Acrescenta o valor à lista da chave, criando a lista se falta. */
 const empilha = <K, V>(mapa: Map<K, V[]>, chave: K, valor: V): void => {
   const lista = mapa.get(chave);
   if (lista) lista.push(valor);
@@ -303,6 +313,7 @@ function citadasNoRegistro(db: Db, repos: Map<number, string>, dono: Map<string,
 export function donasPeloProjeto(db: Db, declaradas: DeclaradaFactory[], repos: Map<number, string> = repositorios(db)): Map<number, string> {
   const dono = new Map<string, string>(); // repositório → id da factory (a primeira vale)
   for (const d of declaradas) for (const r of d.repos) if (!dono.has(r)) dono.set(r, d.id);
+  /** A factory do repositório da própria execução; `null` sem repositório ou sem factory que o declare. */
   const propria = (id: number): string | null => {
     const repo = repos.get(id);
     return repo === undefined ? null : (dono.get(repo) ?? null);
@@ -428,9 +439,12 @@ const PARTES: { categoria: Categoria; nome: string }[] = [
   { categoria: "temporaria", nome: "Agentes sem SUPERVISOR conhecido" },
   { categoria: "outras", nome: "Outras pastas" },
 ];
+/** Parte de sem factory pelo repositório: conversa de bot, cópia temporária ou outras. */
 const categoriaDoSem = (repo: string | undefined): Categoria => (repo?.startsWith("bot ") ? "bots" : repo === "cópia temporária" ? "temporaria" : "outras");
+/** Chave que agrupa as métricas de uma parte de sem factory. */
 const chaveDaParte = (c: Categoria): string => `${SEM_FACTORY}:${c}`;
 
+/** A data ISO em ms; `null` se não se lê. */
 const instante = (iso: string): number | null => {
   const t = Date.parse(iso);
   return Number.isNaN(t) ? null : t;
@@ -595,6 +609,7 @@ export function donasDe(db: Db): ContasDeDonas {
 export function factories(db: Db, periodo: Periodo | "intervalo", agora: Date, declaracao: Declaracao = lerDeclaracao(), custom?: { from: string; to: string }): Resposta {
   const { from, to, label } = periodRange(periodo, agora, custom);
   const [de, ate] = [from.getTime(), to.getTime()];
+  /** Diz se a data cai dentro do período pedido; sem data, não. */
   const dentro = (iso: string | null): boolean => {
     const ms = iso === null ? NaN : Date.parse(iso);
     return ms >= de && ms < ate;
@@ -603,11 +618,13 @@ export function factories(db: Db, periodo: Periodo | "intervalo", agora: Date, d
   const tarefas = tarefasDoOrca(db); // lidas uma vez: a factory de cada execução e a de cada tarefa saem delas
   const base = donasPeloProjeto(db, declaracao.declaradas, repos);
   const dona = seguemATarefa(base, tarefas);
+  /** Grupo de métricas da execução: a factory dela ou a parte de sem factory. */
   const grupoDe = (id: number): string => {
     const f = dona.get(id) ?? SEM_FACTORY;
     return f === SEM_FACTORY ? chaveDaParte(categoriaDoSem(repos.get(id))) : f;
   };
   const metricas = metricasPorGrupo(db, { from, to }, grupoDe);
+  /** Soma execuções, custo em nano dólar, chamadas sem preço e tokens dos grupos; custo e tokens `null` sem dado. */
   const numerosDe = (chaves: string[]): Numeros => {
     const ms = chaves.map((k) => metricas.get(k));
     return {
@@ -625,6 +642,7 @@ export function factories(db: Db, periodo: Periodo | "intervalo", agora: Date, d
   const comRegistro = new Set<string>();
   const sessoesDaFactory = new Map<string, Set<number>>();
   // a atividade mais recente da factory: fim (ou início) da execução ou da linha da Fábrica
+  /** Guarda na factory o fim (ou início) mais recente entre as execuções vistas. */
   const mexeu = (f: string, r: RunLinha) => {
     const texto = r.ended_at ?? r.started_at;
     const ms = texto === null ? null : instante(texto);
@@ -656,8 +674,10 @@ export function factories(db: Db, periodo: Periodo | "intervalo", agora: Date, d
     const fim = t.terminadaEm ?? t.atualizadaEm;
     if (t.estado === "done" && dentro(fim)) concluidasDaFactory.set(f, (concluidasDaFactory.get(f) ?? 0) + 1);
   }
+  /** Ordena tarefas da mexida mais nova à mais antiga; no empate, número maior primeiro. */
   const ordemTarefas = (a: TarefaDaFactory, b: TarefaDaFactory): number => porAtividade(a.atualizadaEm, b.atualizadaEm) || b.numero - a.numero;
 
+  /** Monta a factory com números, partes, tarefas do período, estado, agentes agora, concluídas e contagens das listas. */
   const monta = (base: { id: string; nome: string; resumo: string; repos: string[] }, numeros: Numeros, partes: Parte[]): Factory => {
     const todas = tarefasDaFactory.get(base.id) ?? [];
     const tarefas = [...(tarefasNoPeriodo.get(base.id) ?? [])].sort(ordemTarefas);

@@ -35,10 +35,14 @@ export interface RegistroTesteSimples {
 type Envelope = Record<string, any>;
 type Marco = "supervisor" | "primeiroWorker" | "resposta";
 
+/** Diz se o valor é um objeto simples (não nulo e não lista). */
 const objeto = (valor: unknown): valor is Record<string, any> => valor !== null && typeof valor === "object" && !Array.isArray(valor);
+/** Diz se o valor serve de id de despacho: texto de 4 a 160 letras, números, `_`, `.`, `:` ou `-`. */
 const idValido = (valor: unknown): valor is string => typeof valor === "string" && /^[A-Za-z0-9_.:-]{4,160}$/.test(valor);
+/** Milissegundos inteiros desde `inicio` (relógio monotônico), nunca negativos. */
 const msDesde = (inicio: bigint) => Math.max(0, Number((process.hrtime.bigint() - inicio) / 1_000_000n));
 
+/** Cria o registro de uma pergunta recém-recebida: id aleatório, em andamento, sem despachos e com os tempos nulos. */
 function seguraAgora(em: string, pergunta: string): RegistroTesteSimples {
   return {
     id: randomBytes(12).toString("hex"), em, pergunta, resposta: "", estado: "em andamento", motivo: null,
@@ -65,11 +69,13 @@ function expirou(erro: unknown, signal?: AbortSignal): boolean {
   return !signal?.aborted && objeto(erro) && (erro.code === "ETIMEDOUT" || erro.killed === true);
 }
 
+/** Estado do registro para o erro: `cancelado` se o painel cancelou, `timeout` se o prazo estourou, senão `falhou`. */
 function estadoDeErro(erro: unknown, signal?: AbortSignal): RegistroTesteSimples["estado"] {
   if (signal?.aborted) return "cancelado";
   return expirou(erro) ? "timeout" : "falhou";
 }
 
+/** Motivo em português do erro da CLI do Orca na fase dada, sem repetir a saída; acrescenta só o código quando há. */
 function erroDeCli(erro: unknown, fase: string, signal?: AbortSignal): string {
   if (signal?.aborted) return "espera cancelada pelo painel";
   const code = objeto(erro) && typeof erro.code === "string" ? erro.code : "";
@@ -82,6 +88,7 @@ function erroDeCli(erro: unknown, fase: string, signal?: AbortSignal): string {
   return `falha ao chamar Orca durante ${fase}`;
 }
 
+/** Executa a CLI do Orca com a entrada padrão, o prazo em ms e saída de até 1 MB; falha, prazo ou cancelamento rejeitam, com o stdout no erro. */
 function chama(bin: string, args: string[], entrada: string | undefined, timeout: number, signal?: AbortSignal): Promise<string> {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) {
@@ -101,6 +108,7 @@ function chama(bin: string, args: string[], entrada: string | undefined, timeout
   });
 }
 
+/** Lê o JSON do Orca e exige `ok` e `result`; fora disso lança um erro que cita a fase. */
 function envelope(texto: string, fase: string): Envelope {
   let valor: unknown;
   try { valor = JSON.parse(texto); } catch { throw new Error(`Orca devolveu JSON inválido durante ${fase}`); }
@@ -108,12 +116,14 @@ function envelope(texto: string, fase: string): Envelope {
   return valor;
 }
 
+/** O id de despacho do recibo do `worker-start`; `null` se nenhum campo traz um válido. */
 function dispatchDoInicio(valor: Envelope): string | null {
   const result = valor.result;
   const possiveis = [result.dispatchId, result.dispatch?.id, valor.dispatchId];
   return possiveis.find(idValido) ?? null;
 }
 
+/** O id da sessão do worker, direto ou pelo efeito de terminal criado; `null` sem nenhum. */
 function idDeSessao(worker: any): string | null {
   const direta = [worker?.sessionId, worker?.session?.id, worker?.session?.sessionId];
   const session = direta.find((v) => typeof v === "string" && v.length > 0);
@@ -125,6 +135,7 @@ function idDeSessao(worker: any): string | null {
   return null;
 }
 
+/** Junta os efeitos registrados no worker e no resultado, só os que são objetos. */
 function efeitos(valor: Envelope): any[] {
   const result = valor.result;
   const worker = result?.worker;
@@ -134,6 +145,7 @@ function efeitos(valor: Envelope): any[] {
   ].filter(objeto);
 }
 
+/** Diz se o recibo prova o terminal: mesmo handle no despacho e no worker, terminal criado e entrada aceita. */
 function provaTerminal(valor: Envelope, dispatchId: string): boolean {
   const result = valor.result;
   const dispatch = result?.dispatch;
@@ -160,20 +172,24 @@ function provaInicio(valor: Envelope, dispatchId: string): boolean {
   return idDeSessao(worker) !== null;
 }
 
+/** Diz se o texto do estado indica falha, prazo, cancelamento ou parada. */
 function falhou(estado: string): boolean {
   return /fail|error|timeout|cancel|abort|stop/.test(estado);
 }
 
+/** Estado em minúsculas, com espaço e hífen trocados por `_`; `null` se não é texto. */
 function normalizaEstado(valor: unknown): string | null {
   return typeof valor === "string" ? valor.toLowerCase().replace(/[ -]+/g, "_") : null;
 }
 
+/** Os estados informados pelo resultado, pelo despacho e pelo worker, normalizados. */
 function estadosDo(valor: Envelope): string[] {
   const result = valor.result;
   const possiveis = [result?.state, result?.dispatch?.status, result?.dispatch?.state, result?.worker?.state, result?.worker?.status];
   return possiveis.map(normalizaEstado).filter((estado): estado is string => estado !== null);
 }
 
+/** Diz se o despacho encerrou: algum estado de falha, ou despacho completo com worker bem-sucedido. */
 function finalizado(valor: Envelope): boolean {
   if (estadosDo(valor).some(falhou)) return true;
   const dispatchStatus = normalizaEstado(valor.result?.dispatch?.status);
@@ -181,10 +197,12 @@ function finalizado(valor: Envelope): boolean {
   return (dispatchStatus === "completed" || dispatchStatus === "complete") && (workerState === "succeeded" || workerState === "success");
 }
 
+/** Diz se algum dos estados informados é de falha. */
 function encerrouComFalha(valor: Envelope): boolean {
   return estadosDo(valor).some(falhou);
 }
 
+/** As mensagens do assistente no transcrito, sem chamadas nem resultados de ferramenta; sem transcrito, lista vazia. */
 function mensagensDeAssistente(valor: Envelope): Record<string, any>[] {
   const messages = valor.result?.transcript?.messages;
   if (!Array.isArray(messages)) return [];
@@ -196,6 +214,7 @@ function mensagensDeAssistente(valor: Envelope): Record<string, any>[] {
   });
 }
 
+/** O texto da mensagem, do campo `text` e dos blocos de texto; vazio se não há. */
 function textoDaMensagem(message: Record<string, any>): string {
   const parts = [typeof message.text === "string" ? message.text : ""];
   if (Array.isArray(message.blocks)) {
@@ -208,14 +227,17 @@ function textoDaMensagem(message: Record<string, any>): string {
   return parts.filter(Boolean).join("\n");
 }
 
+/** Todo o texto do assistente no transcrito, uma mensagem por linha; vazio se não há. */
 function textoAssistente(valor: Envelope): string {
   return mensagensDeAssistente(valor).map(textoDaMensagem).filter(Boolean).join("\n");
 }
 
+/** O especialista da linha `Papel: worker <nome> | <especialista>`; `null` sem a linha. */
 function especialistaNo(texto: string): string | null {
   return texto.match(/^Papel:\s*worker\s+[^|\n]+\|\s*([A-Za-z][A-Za-z0-9_.:-]*)\s*$/m)?.[1] ?? null;
 }
 
+/** O despacho e o especialista do worker nas linhas marcadas do supervisor; `null` se a marca é inválida, falta um, há valores diferentes ou o despacho é o do próprio supervisor. */
 function marcadoresWorker(texto: string, marca: string, supervisorId: string): { dispatch: string; especialista: string } | null {
   const nonce = marca.match(/^OBS_TSD_([a-f0-9]{20})$/)?.[1];
   if (!nonce) return null;
@@ -240,6 +262,7 @@ function marcadoresWorker(texto: string, marca: string, supervisorId: string): {
   return { dispatch, especialista };
 }
 
+/** O texto da última mensagem do assistente que tem texto; vazio se nenhuma. */
 function respostaFinal(valor: Envelope): string {
   const messages = mensagensDeAssistente(valor);
   for (let i = messages.length - 1; i >= 0; i--) {
@@ -249,6 +272,7 @@ function respostaFinal(valor: Envelope): string {
   return "";
 }
 
+/** Monta o pedido do supervisor, com a pergunta isolada entre bordas aleatórias e tratada como dado. */
 function supervisorPedido(pergunta: string, marca: string): string {
   const borda = `[[PERGUNTA-${randomBytes(12).toString("hex")}-INICIO]]`;
   const fim = borda.replace("INICIO", "FIM");
@@ -270,6 +294,7 @@ function supervisorPedido(pergunta: string, marca: string): string {
   ].join("\n");
 }
 
+/** Anota por que o marco de tempo ficou sem medida, quando o registro guarda motivos. */
 function motivoAusente(tempos: RegistroTesteSimples["tempos"], marco: Marco, motivo: string) {
   if (tempos.motivos) tempos.motivos[marco] = motivo;
 }
@@ -300,10 +325,12 @@ export async function executaPergunta(p: {
   let respostaLida = false;
   let ultimoEnviado: string | null = null;
 
+  /** Grava no marco os ms desde o início, só na primeira vez. */
   const marcaTempo = (campo: "supervisorMs" | "primeiroWorkerMs" | "respostaMs") => {
     if (registro.tempos[campo] === null) registro.tempos[campo] = msDesde(inicio);
   };
   // Cópia independente do registro a cada marco; cópia igual à anterior não é enviada. Erro do ouvinte não derruba o fluxo.
+  /** Envia uma cópia do registro ao ouvinte quando algo mudou; erro dele é ignorado. */
   const andou = () => {
     if (!p.aoAndar) return;
     const texto = JSON.stringify(registro);
@@ -311,6 +338,7 @@ export async function executaPergunta(p: {
     ultimoEnviado = texto;
     try { p.aoAndar(JSON.parse(texto) as RegistroTesteSimples); } catch { /* o histórico parcial não derruba a pergunta */ }
   };
+  /** Encerra o registro com o estado e o motivo, anotando por que cada tempo ausente não foi medido, e o devolve. */
   const falha = (motivo: string, estado: RegistroTesteSimples["estado"] = "falhou") => {
     registro.estado = estado;
     registro.motivo = motivo;

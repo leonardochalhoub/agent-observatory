@@ -88,9 +88,11 @@ const TUDO = "tudo";
 const FORA = "fora";
 const FORA_NOME = "Fora de tarefa";
 const CHAMADAS_POR_PAGINA = 25;
+/** Soma zerada, com os tokens e o custo ainda sem dado (`null`). */
 const vazia = (): Soma => ({ chamadas: 0, ferramentas: 0, nova: null, gravada: null, relida: null, sai: null, raciocinio: null, nanoUsd: null, semPreco: 0 });
 /** Soma que respeita a falta: `null` com `null` continua `null`; só zero quando nenhum lado tem número. */
 const mais = (a: number | null, b: number | null): number | null => (a === null ? b : b === null ? a : a + b);
+/** Junta duas somas; o custo fica `null` se alguma chamada não tem preço. */
 function soma(a: Soma, b: Soma): Soma {
   const semPreco = a.semPreco + b.semPreco;
   return {
@@ -125,7 +127,9 @@ function limitesDaTabela(tabela: PriceTable): number[] {
 function taxasDaFaixa(tabela: PriceTable, provider: Provider, model: string, speed: string | null, geo: string | null, dia: string, faixa: number, limites: number[]): Record<Categoria, number | null> {
   const prompt = faixa === 0 ? 0 : limites[faixa - 1]!;
   const at = new Date(`${dia}T00:00:00Z`);
+  /** Preço em nano dólar dos tokens dados no modelo e na hora; `null` sem preço. */
   const preco = (t: Tokens) => priceCall(tabela, { provider, model, at, tokens: t, speed, geo }).nanoUsd;
+  /** Chamada sintética só com o prompt da faixa lido do cache. */
   const base = (): Tokens => ({ input: 0, output: 0, cacheWriteShort: 0, cacheWriteLong: 0, cacheRead: prompt, reasoning: null });
   const p0 = preco(base());
   const taxas = {} as Record<Categoria, number | null>;
@@ -241,6 +245,7 @@ type Alvo =
   | { nivel: "agente"; id: number };
 const ID_DE_FACTORY = "[a-z0-9]+(?:-[a-z0-9]+)*";
 const ENDERECO = new RegExp(`^(?:(tudo)|f(${ID_DE_FACTORY})(\\.fora)?|t(\\d+)|a(\\d+))$`);
+/** Interpreta o endereço da camada; `undefined` se não tem a forma. */
 function lerAlvo(camada: string): Alvo | undefined {
   const m = ENDERECO.exec(camada);
   if (m === null) return undefined;
@@ -268,6 +273,7 @@ function nomeDaFactoryDe(declaradas: DeclaradaFactory[]): (id: string) => string
 
 /** Ordem das linhas de factory ou de tarefa: "Sem factory" e "Fora de tarefa" por último; o que mais entrou primeiro. */
 function ordenaLinhas(lista: Linha[]): Linha[] {
+  /** Diz se a linha é a de sem factory ou fora de tarefa, que vão para o fim. */
   const ultimo = (id: number | string) => id === SEM_FACTORY || id === FORA;
   return lista.sort((a, b) => Number(ultimo(a.id)) - Number(ultimo(b.id)) || entrou(b) - entrou(a) || String(a.id).localeCompare(String(b.id), "pt-BR", { numeric: true }));
 }
@@ -275,15 +281,18 @@ function ordenaLinhas(lista: Linha[]): Linha[] {
 /** Nível tudo (sem factory) e nível de uma factory: uma linha por factory, ou por tarefa e "Fora de tarefa". Como na folha 1. */
 function nivelDeFactories(db: Db, j: Janela, fator: string | undefined): Camadas {
   const { dona, declaradas, tarefas } = donasDe(db);
+  /** A factory da execução, ou sem factory. */
   const donaDe = (id: number) => dona.get(id) ?? SEM_FACTORY;
   const nomeDaFactory = nomeDaFactoryDe(declaradas);
   const vencedora = tarefaVencedora(tarefas);
   const titulos = new Map(tarefas.map((t): [number, string] => [t.numero, t.titulo]));
   const porExecucao = tokensPorExecucao(db, j.de, j.ate);
   // no nível de uma factory, só as dela; a factory da página corta os dois níveis
+  /** Diz se a execução é do nível e da factory pedidos. */
   const noNivel = (id: number) => (fator === undefined || donaDe(id) === fator) && (j.factory === undefined || donaDe(id) === j.factory);
 
   const linhas = new Map<number | string, Linha>();
+  /** Soma na linha do id, criando-a se falta. */
   const acumula = (id: number | string, nome: string, s: Soma) => {
     const atual = linhas.get(id);
     linhas.set(id, { id, nome, ...soma(atual ?? vazia(), s) });
@@ -394,6 +403,7 @@ function nivelDeTarefa(db: Db, j: Janela, numero: number): Camadas | undefined {
   const conta = contaDoNivel(db, { tarefa: numero }, j.civil);
   const tarefa = conta.contas.tarefas.find((t) => t.numero === numero);
   if (tarefa === undefined) return undefined;
+  /** A factory da execução, ou sem factory. */
   const donaDe = (id: number) => conta.contas.dona.get(id) ?? SEM_FACTORY;
   const sem = sinteticas(db);
   const ids = [...tarefaVencedora(conta.contas.tarefas)].filter(([id, t]) => t.numero === numero && !sem.has(id) && (j.factory === undefined || donaDe(id) === j.factory)).map(([id]) => id);

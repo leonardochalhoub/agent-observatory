@@ -117,6 +117,7 @@ const TIPOS: Record<string, TipoDeFerramenta> = {
   Task: "worker",
 };
 
+/** O tipo da ferramenta pelo nome; desconhecida ou sem nome, `ferramenta`. */
 const tipoDe = (nome: string | null): TipoDeFerramenta => (nome && Object.hasOwn(TIPOS, nome) ? TIPOS[nome]! : "ferramenta");
 
 /** A frase do tipo da ferramenta; sem o campo que ela pede, só diz que usou a ferramenta. */
@@ -136,6 +137,7 @@ function fraseDe(nome: string | null, body: string | null, cwd: string | null): 
     const comando = campo("command") ?? campo("cmd") ?? (body && !body.startsWith("{") ? body : undefined);
     if (comando) return { tipo: "rodouComando", texto: curto(comando, LETRAS_DO_COMANDO) };
   }
+  /** Frase do tipo com o valor encurtado; `undefined` sem valor. */
   const com = (t: "procurou" | "chamou" | "skill" | "pesquisou" | "pagina", valor: string | undefined): Frase | undefined => (valor ? { tipo: t, texto: curto(valor) } : undefined);
   let frase: Frase | undefined;
   if (nome === "Grep") {
@@ -189,6 +191,7 @@ function le(db: Db, id: number) {
   );
 
   const inicio = epoch(run.started_at);
+  /** Ms entre o início do trace e o instante; `null` se falta um dos dois. */
   const desde = (at: number | null) => (at === null || inicio === null ? null : at - inicio);
   const carimbos = eventos.flatMap((e) => (e.at === null ? [] : [e.at]));
 
@@ -217,8 +220,11 @@ function le(db: Db, id: number) {
     }
     return lo;
   };
+  /** A resposta do modelo ligada ao instante de índice `i`; `undefined` quando não há ligação. */
   const resposta = (i: number) => (liga && instantes[i] !== undefined ? porInstante.get(instantes[i]) : undefined);
+  /** A resposta que produziu o evento; `undefined` sem hora ou sem ligação. */
   const produziu = (e: Evento) => (e.at === null ? undefined : resposta(claude ? antesDe(e.at, true) - 1 : antesDe(e.at, false)));
+  /** A resposta que recebeu o evento; `undefined` sem hora ou sem ligação. */
   const consumiu = (e: Evento) => (e.at === null ? undefined : resposta(antesDe(e.at, claude)));
 
   const resultados = new Map<string, Evento>();
@@ -287,10 +293,13 @@ function le(db: Db, id: number) {
   return { pedido, entrega, contexto, raiz, todas };
 }
 
+/** A mensagem do evento, para abrir no passo; `null` sem evento. */
 const uma = (e: Evento | undefined): IoMessage | null => (e ? ioParts([e])[0]! : null);
 
+/** Item de contexto com o nome e o tamanho em caracteres do texto redigido. */
 const itemDeContexto = (e: Evento): PassosDoTrace["contexto"][number] => ({ id: `e${e.id}`, nome: redact(e.name ?? "context"), caracteres: redact(e.body ?? "").length });
 
+/** Diz se o evento tem corpo. */
 const temTexto = (e: Evento) => e.body !== null;
 
 /** Redige, tira `*`, `#` e crase e só então corta; sem texto, null. */
@@ -310,6 +319,7 @@ function fechado({ passo, recebeu, respondeu }: Entrada): Pick<PassoDoTrace, "re
   };
 }
 
+/** A história do trace em passos, com o custo das chamadas em nano dólar; `undefined` se a execução não existe. */
 export function passosDoTrace(db: Db, id: number): PassosDoTrace | undefined {
   const lido = le(db, id);
   if (!lido) return undefined;
@@ -339,6 +349,7 @@ export function passosCompletos(db: Db, id: number) {
   const lido = le(db, id);
   if (!lido) return undefined;
   const porId = new Map(lido.todas.map((t) => [t.passo.id, t]));
+  /** Percorre os passos e os filhos, um por vez, com o que cada um recebeu e respondeu. */
   function* passos() {
     for (const { passo } of lido!.raiz) {
       for (const [p, pai] of [[passo, null] as const, ...(passo.filhos ?? []).map((f) => [f, passo.id] as const)]) {
