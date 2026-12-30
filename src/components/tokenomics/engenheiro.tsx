@@ -86,6 +86,7 @@ function SegundaConta({ k, cfg, diasMes, horasUteisDia }: { k: ContaCodigo; cfg:
   );
 }
 
+/** O bloco "Engenheiro N vezes": compara a factory com uma equipe de pessoas. */
 export function Engenheiro({ c, eq, cfg, verTudo, codigo, cfgCodigo }: { c: Conta; eq: ContaEquipe; cfg: EquipeCfg; verTudo: () => void; codigo: ContaCodigo | null; cfgCodigo: CodigoCfg }) {
   // a lib devolve null (o tipo não diz) quando falta hora de pessoa ou a sua
   const n = c.N as number[] | null;

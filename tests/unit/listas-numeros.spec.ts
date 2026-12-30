@@ -12,7 +12,7 @@ const HORAS = NUMEROS.map((h) => h * 3_600_000);
 
 const CASOS = [
   { idioma: "pt", inteiros: ["999", "1.000", "1.234", "12.345"], dolar: "US$ 3.386,14", horas: ["999 h 00 min", "1.000 h 00 min", "1.234 h 00 min", "12.345 h 00 min"] },
-  { idioma: "es", inteiros: ["999", "1000", "1234", "12.345"], dolar: "3386,14\u00a0US$", horas: ["999 h 00 min", "1.000 h 00 min", "1.234 h 00 min", "12.345 h 00 min"] },
+  { idioma: "es", inteiros: ["999", "1000", "1234", "12.345"], dolar: "3386,14\u00a0US$", horas: ["999 h 00 min", "1000 h 00 min", "1234 h 00 min", "12.345 h 00 min"] },
   { idioma: "en", inteiros: ["999", "1,000", "1,234", "12,345"], dolar: "US$ 3,386.14", horas: ["999 h 00 min", "1,000 h 00 min", "1,234 h 00 min", "12,345 h 00 min"] },
 ] as const;
 

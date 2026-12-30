@@ -752,6 +752,7 @@ export function Fluxo({ factory, percurso }: { factory?: string; percurso?: Perc
   });
   const nomeDaEtapa = (id: IdEtapa) => t(FICHAS.find((f) => f.id === id)?.nome ?? "Lições");
   // no celular o percurso fica em pé: a ordem põe cada ligação e o balão logo depois da sua caixa (só no percurso)
+  /** A posição da peça na coluna do mapa em pé. */
   const ordem = (n: number): CSSProperties => ({ order: n }); // só vale com o mapa em pé (celular); no desenho as peças são absolutas
 
   let desenho;

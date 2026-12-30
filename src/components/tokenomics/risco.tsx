@@ -71,6 +71,7 @@ function contratarDe(recusadas: { nano: number | null }[] | null | undefined): {
   return { valor: usd(m.mediana), notas: [tk("por tentativa recusada (mediana)"), cauda, tk("todas as recusadas do período somam {v}", { v: usd(soma, sem) }), ...semCusto] };
 }
 
+/** O bloco do risco de contratar ao lado do risco medido da factory. */
 export function Risco({ cfg, lado, risco, primeiro, recusadas }: { cfg: EquipeCfg; lado: LadoCfg; risco?: Partial<Record<Cartao, string>> | null; primeiro?: number[]; recusadas?: { nano: number | null }[] | null }) {
   // um Pleno durante o contrato de experiência: três meses de custo do mês provável
   const meses = lado.contratar.dias / DIAS_POR_MES;

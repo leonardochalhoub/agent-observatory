@@ -268,8 +268,8 @@ describe("os números saem no padrão do idioma e arredondados", () => {
     expect(textoDosPontos(pontos(1, 0, 12.4))).toBe("medido: 1 parte, 12 min"); // 12,4 arredonda para 12
   });
 
-  test("total 1500: '1.500' em português e espanhol e '1,500' em inglês", () => {
-    for (const [idioma, total] of [["pt", "1.500"], ["es", "1.500"], ["en", "1,500"]] as const) {
+  test("total 1500: '1.500' em português, '1500' em espanhol e '1,500' em inglês", () => {
+    for (const [idioma, total] of [["pt", "1.500"], ["es", "1500"], ["en", "1,500"]] as const) {
       define(idioma);
       expect(rotuloMais(1500)).toContain(total); // 1.500 linhas no total
     }

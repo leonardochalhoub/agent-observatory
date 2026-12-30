@@ -77,10 +77,10 @@ describe("QT: a frase sem passo, nos três idiomas", () => {
     expect(q({ situacao: "entre-etapas", desde: ha(3), workers: 0 })).toBe("Entre una etapa y otra desde **18:57**, hace **3 min**.");
     expect(q({ situacao: "ninguem", desde: ha(40), workers: 0 })).toBe("Nadie ahora desde **18:20**, hace **40 min**.");
     define("en");
-    expect(q(DOIS)).toBe("2 WORKERS have been working since **17:55**, for **1 h 05 min**.");
-    expect(q(SOZINHO)).toBe("The SUPERVISOR has been alone with the task since **18:48**, for **12 min**.");
-    expect(q({ situacao: "github", desde: ha(30), workers: 0 })).toBe("Waiting for the GitHub test since **18:30**, for **30 min**.");
-    expect(q({ situacao: "entre-etapas", desde: ha(3), workers: 0 })).toBe("Between one stage and the next since **18:57**, for **3 min**.");
-    expect(q({ situacao: "ninguem", desde: ha(40), workers: 0 })).toBe("Nobody now since **18:20**, for **40 min**.");
+    expect(q(DOIS)).toBe("2 WORKERS have been working since **05:55 PM**, for **1 h 05 min**.");
+    expect(q(SOZINHO)).toBe("The SUPERVISOR has been alone with the task since **06:48 PM**, for **12 min**.");
+    expect(q({ situacao: "github", desde: ha(30), workers: 0 })).toBe("Waiting for the GitHub test since **06:30 PM**, for **30 min**.");
+    expect(q({ situacao: "entre-etapas", desde: ha(3), workers: 0 })).toBe("Between one stage and the next since **06:57 PM**, for **3 min**.");
+    expect(q({ situacao: "ninguem", desde: ha(40), workers: 0 })).toBe("Nobody now since **06:20 PM**, for **40 min**.");
   });
 });
