@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.84 — Revisão dos Mestres
+
+- página de um trace: com o passo aberto, o nome segue visível e os botões "Ocultar …" ficam inteiros em linha própria; no computador, a coluna da seta deixou de tirar largura do nome
+
 ## 0.7.83 — Revisão dos Mestres
 
 - página de um trace: a seta de cada passo tem coluna própria e cada ação tem alvo de 44 × 44 px; "Passos", a busca e a régua ficam presos no alto ao rolar; a duração aparece sempre em segundos

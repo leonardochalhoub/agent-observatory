@@ -141,6 +141,45 @@
   height: 44px;
   transform: translateY(-50%);
 }
+/* passo aberto: "Ocultar …" não cabe ao lado do nome. O nome fica numa linha e os botões, inteiros, na de baixo */
+.tno .tno-passo:has(.tno-parte-btn[aria-expanded="true"]) {
+  grid-template-rows: auto;
+}
+.tno-rotulo-passo:has(.tno-parte-btn[aria-expanded="true"]) {
+  flex-wrap: wrap;
+}
+.tno-rotulo-passo:has(.tno-parte-btn[aria-expanded="true"]) .tno-identificacao {
+  flex: 1 0 100%;
+  height: 46px; /* como na seta: 1 px de folga em cima e embaixo do alvo */
+}
+.tno-rotulo-passo:has(.tno-parte-btn[aria-expanded="true"]) .tno-passo-botoes {
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  max-width: none;
+  gap: 4px;
+  margin: 0 0 4px;
+}
+.tno .tno-rotulo-passo:has(.tno-parte-btn[aria-expanded="true"]) .tno-parte-btn {
+  height: 46px;
+  line-height: normal;
+  white-space: nowrap;
+}
+@media (min-width: 900px) {
+  /* a coluna da seta sai da régua, não do nome: 104 px são a duração e os dois vãos */
+  .tno-esquerda {
+    --colunas-tempo: calc((100% - 104px) / 2.6 + 46px) minmax(0, 1fr) 80px;
+  }
+  /* como no celular, "Abrir o trace" usa a coluna da seta */
+  .tno-ordem { order: -2; }
+  .tno .tno-ir { order: -1; width: 46px; }
+  .tno-identidade:has(+ .tno-ir) { margin-left: 0; }
+  .tno-passo:has(.tno-parte-btn[aria-expanded="true"]) > :is(.tno-pista, .tno-duracao) {
+    align-self: start;
+    height: 46px;
+    line-height: 46px;
+  }
+}
 .tno-icone {
   flex: none;
 }
@@ -346,7 +385,20 @@
     line-height: 10px;
     white-space: normal;
   }
+  .tno .tno-passo:has(.tno-parte-btn[aria-expanded="true"]) {
+    grid-template-rows: auto 9px;
+  }
+  .tno-rotulo-passo:has(.tno-parte-btn[aria-expanded="true"]) {
+    grid-template-rows: 46px auto;
+  }
+  .tno .tno-rotulo-passo:has(.tno-parte-btn[aria-expanded="true"]) :is(.tno-ordem, .tno-seta, .tno-ir) {
+    grid-row: 1;
+  }
+  .tno-rotulo-passo:has(.tno-parte-btn[aria-expanded="true"]) .tno-passo-botoes {
+    grid-area: 2 / 1 / 3 / -1;
+  }
   .tno-duracao { grid-area: 1 / 2; }
+  .tno-passo:has(.tno-parte-btn[aria-expanded="true"]) > .tno-duracao { align-self: start; line-height: 46px; }
   .tno-pista { grid-area: 2 / 1 / 3 / -1; margin-inline: 10px; }
   .tno .tno-barra-passos { height: auto; gap: 4px; padding: 2px 8px; }
   .tno .tno-barra-passos .tno-trilho { flex: 0 0 auto; order: 0; }

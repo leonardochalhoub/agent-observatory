@@ -93,3 +93,33 @@ test("PA-3: o passo trazido pelo endereço ou pelo próximo erro não fica debai
     await page.unrouteAll();
   }
 });
+
+/** Quantas linhas o texto do botão ocupa, e se ele sai da caixa. */
+const texto = (botao: Locator) => botao.evaluate((el) => {
+  const r = document.createRange();
+  r.selectNodeContents(el);
+  const caixa = el.getBoundingClientRect(), letras = [...r.getClientRects()];
+  return { linhas: new Set(letras.map((c) => Math.round(c.top))).size, fora: letras.some((c) => c.left < caixa.left || c.right > caixa.right) };
+});
+const cortado = (nome: Locator) => nome.evaluate((el) => el.scrollWidth - el.clientWidth);
+
+test("PA-4: com o passo aberto, o nome segue inteiro, cada botão diz o seu texto numa linha e os alvos se mantêm", async ({ page, start }) => {
+  const app = await start();
+  for (const [width, height] of TELAS) {
+    await abrir(page, app, width, height);
+    const nome = (id: string) => linha(page, id).getByTestId("passo-nome");
+    // fechada, em 1272 px a coluna da seta não tira largura do nome (168 px sem ela)
+    if (width === 1272) expect((await nome("f3-1").boundingBox())!.width, "nome do passo fechado").toBeGreaterThanOrEqual(167);
+    for (const id of ["f3-1", "f1-1", "m1"]) {
+      for (const parte of ["Entrada", "Saída", "Metadados"]) await linha(page, id).getByRole("button", { name: parte, exact: true }).click();
+      expect(await cortado(nome(id)), `${width}: nome de ${id}`).toBeLessThanOrEqual(0);
+      const botoes = await linha(page, id).locator(".tno-parte-btn").all();
+      expect(botoes.length, `${width}: ${id}`).toBe(4);
+      for (const botao of botoes) expect(await texto(botao), `${width}: ${id} ${await botao.textContent()}`).toEqual({ linhas: 1, fora: false });
+      for (const alvo of await linha(page, id).locator(".tno-rotulo-passo").locator("button, a").all()) expect(await fora(alvo), `${width}: ${id} ${await alvo.textContent()}`).toEqual([]);
+      await linha(page, id).getByRole("button", { name: "Ocultar tudo" }).click();
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    await page.unrouteAll();
+  }
+});
