@@ -24,6 +24,7 @@ export async function manda(url: string, corpo: Record<string, unknown>): Promis
   }
 }
 
+/** Ícone de lápis. */
 export function Lapis() {
   return (
     <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -32,6 +33,7 @@ export function Lapis() {
   );
 }
 
+/** Prazo da subtarefa, com alerta quando venceu; sem prazo, diz isso. */
 function Prazo({ s }: { s: Subtarefa }) {
   if (!s.prazo) return <span>{t("sem prazo")}</span>;
   const [ano, mes, dia] = s.prazo.split("-");
@@ -71,6 +73,7 @@ interface PropsDoForm {
   fechar: () => void;
 }
 
+/** Formulário para criar ou editar uma subtarefa; o nome é obrigatório. */
 function Formulario({ historia, sub, escala, pessoas, reler, fechar }: PropsDoForm) {
   const uid = useId();
   const [nome, setNome] = useState(sub?.nome ?? "");
@@ -86,6 +89,7 @@ function Formulario({ historia, sub, escala, pessoas, reler, fechar }: PropsDoFo
 
   useEffect(() => campo.current?.focus(), []);
 
+  /** Valida e grava a subtarefa; um pedido por vez, e falha é avisada. */
   const grava = async (ev: FormEvent) => {
     ev.preventDefault();
     if (gravando.current) return;
@@ -158,6 +162,7 @@ function Formulario({ historia, sub, escala, pessoas, reler, fechar }: PropsDoFo
   );
 }
 
+/** Subtarefas de uma história: contagem, pontos e lista; mostra erro ou "ainda não tem". */
 export function Subtarefas({ numero, pontos, escala }: { numero: number; pontos: number | null; escala: Escala | undefined }) {
   useIdioma();
   const uid = useId();
@@ -180,14 +185,17 @@ export function Subtarefas({ numero, pontos, escala }: { numero: number; pontos:
   const soma = comPontos.reduce((a, s) => a + s.pontos!, 0);
   const semPontos = (lista?.length ?? 0) - comPontos.length;
   const concluidas = lista?.filter((s) => s.situacao === "concluida").length ?? 0;
+  /** Pede de novo subtarefas e pessoas. */
   const reler = () => {
     subtarefas.tentar();
     cadastro.tentar();
   };
+  /** Fecha o formulário e marca para onde volta o foco. */
   const fechar = () => {
     setVoltar(aberto);
     setAberto(null);
   };
+  /** Formulário de uma subtarefa existente ou nova. */
   const formulario = (sub: Subtarefa | null) => <Formulario key={sub?.id ?? "nova"} historia={numero} sub={sub} escala={escala} pessoas={pessoas} reler={reler} fechar={fechar} />;
 
   return (

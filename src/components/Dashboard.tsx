@@ -74,6 +74,7 @@ function Cartao({ id, nome, significado, periodo, nomePeriodo, factory, numero, 
   useLayoutEffect(() => {
     const titulo = tituloRef.current;
     if (!titulo) return;
+    /** Tira o período do título do cartão quando ele não cabe. */
     const mede = () => {
       delete titulo.dataset.semPeriodo;
       if (titulo.scrollWidth > titulo.clientWidth) titulo.dataset.semPeriodo = "";
@@ -142,9 +143,11 @@ function dadosDaFaixa(p: Painel, factory: string | null, daFabrica: Recorte | un
 /** Os quatro números do período. Sem `p` (ainda carregando), a mesma grade com a barra no lugar de cada número. */
 function Indicadores({ p, factory, nomePeriodo, factoryNome, periodoMovel, q, quadroFalhou, qs }: { p: Painel | null; factory: string | null; nomePeriodo: string; factoryNome: string; periodoMovel: boolean; q: Quadro | null; quadroFalhou: boolean; qs: string }) {
   // a lista de cada cartão: o mesmo período e a mesma factory deste cartão
+  /** Endereço da lista de um cartão, no mesmo período e factory. */
   const lista = (caminho: string) => `/lista/${caminho}?${qs}`;
   const fontesHref = comFactory("/ingestao", factory);
   // a variação só sai com o período anterior: sem ele, a linha fica vazia e o cartão não muda de altura
+  /** Frase da variação contra o período anterior; sem base, vazio. */
   const comparar = (agora: number | null, antes: number | null) => (p?.anterior && agora !== null ? (variacao(agora, antes, traduz(datas(p.anterior.rotulo))) ?? "") : "");
 
   const periodo = p ? traduz(datas(p.periodo.rotulo)) : nomePeriodo;
@@ -247,7 +250,7 @@ export function Dashboard({ inicial, linkInvalido }: { inicial: Escolha; linkInv
   const p = painel.data;
   // a conta de cada linha da faixa: as execuções de cada factory (porFactory). Sem porFactory, nenhuma linha tem número
   const numeros = useMemo<Numeros>(
-    () => (p?.porFactory ? { texto: (n) => int(n), total: p.execucoes.total, porId: Object.fromEntries(Object.entries(p.porFactory).map(([id, r]) => [id, r.execucoes.total])) } : null),
+    () => (p?.porFactory ? { texto: /** Escreve o número de execuções de uma factory na faixa. */ (n) => int(n), total: p.execucoes.total, porId: Object.fromEntries(Object.entries(p.porFactory).map(([id, r]) => [id, r.execucoes.total])) } : null),
     [p],
   );
   useEffect(() => {
@@ -274,6 +277,7 @@ export function Dashboard({ inicial, linkInvalido }: { inicial: Escolha; linkInv
   const contas = factory === null ? undefined : q?.porFactory?.[factory];
   const naoExiste = factory !== null && q?.porFactory !== undefined && !contas;
   const semNada = contas?.total === 0 && daFabrica?.execucoes.total === 0;
+  /** Volta a faixa para todas as factories, no endereço. */
   const todasAsFactories = () => window.history.pushState(null, "", `${window.location.pathname}${enderecoDaFactory(window.location.search, null)}`);
   // a última resposta do quadro fica na tela enquanto o período novo chega (B-9)
   const [quadroVisto, setQuadroVisto] = useState<Quadro | null>(null);
@@ -282,6 +286,7 @@ export function Dashboard({ inicial, linkInvalido }: { inicial: Escolha; linkInv
   }, [quadroBusca.data]);
 
   // o endereço leva o período (Semana fica de fora; o intervalo leva de e ate) e a tela troca sem recarregar
+  /** Põe o período no endereço sem recarregar. */
   const enderecoDo = (valor: Escolhido, dias: Intervalo | null) => {
     const q = new URLSearchParams(window.location.search);
     q.delete("periodo");
@@ -294,12 +299,14 @@ export function Dashboard({ inicial, linkInvalido }: { inicial: Escolha; linkInv
     } else if (valor !== "semana") q.set("periodo", valor);
     window.history.replaceState(null, "", `${window.location.pathname}${q.size ? `?${q}` : ""}`);
   };
+  /** Troca para um período de calendário. */
   const escolhe = (chave: Escolhido) => {
     setAvisoLink(false);
     setEscolhido(chave);
     setIntervalo(null);
     enderecoDo(chave, null);
   };
+  /** Aplica o intervalo De e Até. */
   const aplica = (dias: Intervalo) => {
     setAvisoLink(false);
     setEscolhido("intervalo");
