@@ -15,6 +15,10 @@
 .vigia-medidas dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
 .vigia-medidas dd > span { display: block; }
 .vigia-medidas svg { flex: none; width: 14px; height: 14px; }
+/* sem medida, "não registrado" é largo: rótulo em cima e valor embaixo, nos mesmos 32 px */
+@media (min-width: 901px) and (max-width: 1199px) {
+  .vigia-medidas > div[data-ausente] { display: grid; font-size: 12px; line-height: 14px; }
+}
 
 @media (max-width: 900px) {
   .vigia-faixa { flex-basis: 100%; flex-direction: column; align-items: stretch; gap: 4px; }

@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.152 — Revisão dos Mestres
+
+- linha do título do quadro não dobra sem medida da máquina, de 901 a 1199 px
+
 ## 0.7.151 — Revisão dos Mestres
 
 - testes da página da tarefa conferem a nota depois do grafo (TP-1, TP-2); só testes

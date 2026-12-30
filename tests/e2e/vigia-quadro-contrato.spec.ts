@@ -129,3 +129,15 @@ test("VQ-2: Hoje com o aviso de custo aberto mostra o rodapé dentro de 1272 × 
   expect(rodape, "rodapé renderizado").not.toBeNull();
   expect(rodape!.y + rodape!.height, "rodapé totalmente dentro da janela").toBeLessThanOrEqual(649);
 });
+
+test("VQ-2: sem medida da máquina a linha do título do quadro segue em 32 px", async ({ page, start }) => {
+  const app = await start();
+  await page.route("**/api/quadro?*", (route) => route.fulfill({ json: { ...quadroFalso("semana"), vagas: null } }));
+  for (const largura of [901, 984, 1100]) {
+    await page.setViewportSize({ width: largura, height: 662 });
+    await page.goto(app.url("/"));
+    await expect(page.getByTestId("quadro")).toHaveAttribute("aria-busy", "false");
+    await expect(page.getByTestId("vigia-medidas").locator("dd"), `${largura}: texto`).toHaveText(Array(3).fill("não registrado"));
+    expect((await page.locator(".quadro-cab").boundingBox())!.height, `${largura}: linha do título`).toBeLessThanOrEqual(32.5);
+  }
+});
