@@ -98,6 +98,7 @@ export function Horas24({ periodo, de, ate, factory, horasDoDia, linhas, fabrica
   const semDados = !horasDoDia || dias.every((d) => d < DESDE);
   const { n, m } = contaDoTitulo(horas, factory, dias, relogio);
   const titulo = semDados ? tk("sem dado") : m === 0 ? tk("Nenhuma hora passou ainda neste recorte.") : tk("Houve agente trabalhando em {n} de {m} horas.", { n: numero(n, 1), m: numero(m, 1) });
+  const comConta = !semDados && m !== 0;
   const contas = horasDoDia && !semDados ? duasContas(linhas, horasDoDia, factory, dias) : null;
   const hoje = periodo === "dia" && grupos.length === 1;
   const maximo = Math.max(1, ...valores.flat().map((v) => v ?? 0));
@@ -106,6 +107,7 @@ export function Horas24({ periodo, de, ate, factory, horasDoDia, linhas, fabrica
     <div className="h24">
       <div className="h24-cab">
         <p className="h24-titulo" data-testid="h24-titulo">{titulo}</p>
+        {comConta && <span className="h24-rotulo">{tk("horas cheias no mapa: hora com algum trabalho conta inteira")}</span>}
         <p className="h24-contas" data-testid="duas-contas">
           {tk("{medida}: {valor}", { medida: tk("Horas de execução"), valor: contas ? `${numero(contas.agente, 1)} h` : tk("sem dado") })}
           {" · "}
