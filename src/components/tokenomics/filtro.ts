@@ -7,6 +7,7 @@ export type Escolha = { p: Periodo; f: string; t: string | null; de?: string; at
 const PERIODOS: readonly string[] = ["24h", "dia", "ontem", "semana", "mes", "6meses", "12meses", "geral"];
 export const INICIO: Escolha = { p: "semana", f: "", t: null };
 
+/** Chave da tarefa na aba: número e factory, separados por `|`. */
 export const chaveDaTarefa = (x: { n: number; factory: string }) => `${x.n}|${x.factory}`;
 
 /** Uma factory na cena: o formato de `factories` (e de `sem`) em `src/server/factories.ts`. */

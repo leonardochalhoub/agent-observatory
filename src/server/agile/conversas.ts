@@ -72,6 +72,7 @@ type Linha = { evento: string; ordem: number; em: string; tipo: string; quem: st
 
 /** Anunciado e não entregue: uid → o último acontecimento anunciado. Só some quando o Orca anuncia outro, ou com o painel reiniciado. */
 const semEntrega = new WeakMap<Db, Map<string, string>>();
+/** O mapa, por banco, dos acontecimentos anunciados e ainda não entregues. */
 const semEntregaDe = (db: Db): Map<string, string> => {
   let m = semEntrega.get(db);
   if (!m) semEntrega.set(db, (m = new Map()));
@@ -90,6 +91,7 @@ const codigoDe = (e: unknown): string => {
   return typeof c === "string" || typeof c === "number" ? String(c) : "erro";
 };
 
+/** A maior ordem gravada da conversa do item; `null` sem nenhuma. */
 const ultimaOrdem = (db: Db, uid: string): number | null =>
   (db.raw.prepare("SELECT max(ordem) AS m FROM item_evento WHERE item = ?").get(uid) as { m: number | null }).m;
 
@@ -176,6 +178,7 @@ export function resumoDasConversas(db: Db): { tarefas: number; comentarios: numb
   return { tarefas: tarefas.length, comentarios, faltam };
 }
 
+/** As perguntas do pedido com as opções, ainda sem escolha; sem texto, a pergunta sai. */
 const perguntasDo = (ask: Record<string, unknown>): Pergunta[] =>
   (Array.isArray(ask.questions) ? ask.questions : []).flatMap((q: unknown) => {
     const p = obj(q);
@@ -236,6 +239,7 @@ function comPainel(doOrca: Acontecimento[], numero: number, painel: Painel): { a
   const { falas, rascunhos } = rascunhosDoPainel(numero, painel);
   if (!minhas.length && !minhasComentarios.length && !falas.length) return { acontecimentos: doOrca, comentarios: 0, doDono: 0, rascunhos };
   const registro = lerRegistro().epicos;
+  /** O texto do valor de uma mudança: o número ou o nome do épico; `null` sem valor. */
   const lido = (v: number | string | null): string | null =>
     v === null ? null : typeof v === "number" ? String(v) : ((painel.epicos.get(v) ?? registro.get(v))?.nome ?? v);
   const comoAcontecimento: Na[] = [
@@ -271,6 +275,7 @@ export function historia(db: Db, numero: number): Historia | null {
   const item = (state?.items ?? []).find((i) => i.number === numero);
   if (!state || !item) return null;
   const bots = state.bots ?? {};
+  /** O autor do acontecimento: a pessoa, o Orca ou um bot (nome `null` se desconhecido). */
   const autorDe = (quem: string): Autor => {
     if (quem === "owner") return { tipo: "dono", nome: null };
     if (quem === "orca") return { tipo: "orca", nome: null };
@@ -278,6 +283,7 @@ export function historia(db: Db, numero: number): Historia | null {
   };
   const prs = new Map<string, PrDoOrca>();
   for (const p of [...(item.prs ?? []), ...(item.dispatches ?? []).flatMap((d) => prDoOrca(d.pr) ?? [])]) if (!prs.has(p.ref)) prs.set(p.ref, p);
+  /** O título do despacho com essa referência; `null` se não há. */
   const tituloDoDespacho = (ref: string): string | null => (item.dispatches ?? []).find((d) => d.ref === ref || d.latest === ref)?.title || null;
 
   const painel = lePainel();

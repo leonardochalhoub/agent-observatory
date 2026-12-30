@@ -36,6 +36,7 @@ export interface Painel {
 }
 /** As colunas do quadro em que a pessoa pode mexer na ordem (as cinco de `quadro.ts`). */
 export type ColunaDaOrdem = "planejada" | "andamento" | "esperando" | "erro" | "concluida";
+/** Diz se o valor é uma das cinco colunas do quadro em que a ordem muda. */
 export const ehColunaDaOrdem = (v: unknown): v is ColunaDaOrdem => ["planejada", "andamento", "esperando", "erro", "concluida"].includes(v as string);
 export interface ComentarioDoDono {
   id: string;
@@ -44,6 +45,7 @@ export interface ComentarioDoDono {
   em: string;
 }
 export type Decisao = "publicar" | "nao-publicar";
+/** Diz se o valor é uma decisão conhecida: publicar ou não publicar. */
 export const ehDecisao = (v: unknown): v is Decisao => v === "publicar" || v === "nao-publicar";
 export interface RascunhoDoSupervisor {
   id: string;
@@ -90,18 +92,24 @@ export type LinhaDoPainel = { v: 1; id: string; em: string } & (
 
 const NOME = "painel.jsonl";
 
+/** Diz se o valor é um número de tarefa: inteiro seguro maior que zero. */
 export const numeroDeTarefa = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) > 0;
 /** Só números de tarefa, sem repetir. */
 export const listaDeTarefas = (v: unknown): v is number[] => Array.isArray(v) && v.every(numeroDeTarefa) && new Set(v).size === v.length;
 
 /** Antes e depois: nulo, ou um valor que existe em alguma escala. Que valor vale na escala da linha é `valorValido`. */
 export const pontosOuNulo = (v: unknown): v is number | null => v === null || ESCALAS.some((e) => valorValido(v, e));
+/** Diz se o valor é nulo ou uma chave de épico válida. */
 export const chaveOuNula = (v: unknown): v is string | null => v === null || (typeof v === "string" && CHAVE.test(v));
+/** Diz se o valor é uma das cores de épico. */
 export const corDeEpico = (v: unknown): v is Cor => (CORES as readonly unknown[]).includes(v);
+/** Conta os caracteres do texto por ponto de código. */
 const letras = (s: string): number => [...s].length;
 /** Nome de 1 a 70 letras, sem espaço nas pontas. */
 export const nomeDeEpico = (v: unknown): v is string => typeof v === "string" && v !== "" && v === v.trim() && letras(v) <= 70;
+/** Diz se o valor é um objetivo de épico: texto de até 300 caracteres, podendo ser vazio. */
 export const objetivoDeEpico = (v: unknown): v is string => typeof v === "string" && letras(v) <= 300;
+/** Diz se o valor é um texto com data legível. */
 const hora = (v: unknown): v is string => typeof v === "string" && !Number.isNaN(Date.parse(v));
 
 /** Aplica a linha ao painel; a que não vale não muda nada. */
@@ -183,6 +191,7 @@ function texto(): string {
   }
 }
 
+/** Monta o painel aplicando as linhas do arquivo em ordem; as inválidas são puladas. */
 function le(conteudo: string): Painel {
   const painel: Painel = { versao: 0, lista: [], revisao: new Map(), pontos: new Map(), primeiros: new Map(), epicoDaTarefa: new Map(), epicos: new Map(), mudancas: [], comentarios: [], rascunhos: [], decisoes: [], acoes: new Map(), explicitas: new Set() };
   for (const linha of conteudo.split("\n")) if (linha.trim()) entra(painel, linha);
@@ -208,6 +217,7 @@ function grava(monta: (antes: Painel) => Conteudo[]): number {
   return antes.versao + linhas.length;
 }
 
+/** Grava a ação de ordem (subir ao topo ou voltar à automática) na coluna e devolve a versão nova. */
 export function gravaOrdem(acao: AcaoOrdem): number {
   return grava(({ lista }) => {
     const coluna = acao.coluna ?? null;
@@ -244,10 +254,12 @@ export interface Autoria {
   acoes: Partial<Record<ColunaDaOrdem, "topo" | "automatica">>;
   antigos: number[];
 }
+/** A autoria da ordem para a tela: última ação de cada coluna e números de linha antiga. */
 export function autoriaDoPainel(painel: PainelDaOrdem): Autoria {
   return { acoes: Object.fromEntries(painel.acoes ?? []), antigos: painel.lista.filter((n) => !painel.explicitas?.has(n)) };
 }
 
+/** Grava que a tarefa entrou em Revisão ou saiu dela e devolve a versão nova. */
 export function gravaRevisao(tarefa: number, posta: boolean): number {
   return grava(() => [{ tipo: "tag", tarefa, tag: "revisao", posta }]);
 }
@@ -272,6 +284,7 @@ export function gravaDecisao(tarefa: number, rascunho: string, decisao: Decisao)
   return grava(() => [{ tipo: "decisao", tarefa, rascunho, decisao }]);
 }
 
+/** Grava a troca de épico da tarefa (`null` tira), com o antes e o depois, e devolve a versão nova. */
 export function gravaEpicoDaTarefa(tarefa: number, valor: string | null, antes: string | null, depois: string | null): number {
   return grava(() => [{ tipo: "epico-da-tarefa", tarefa, valor, antes, depois }]);
 }
@@ -290,6 +303,7 @@ export function gravaEpico(novo: EpicoNovo, naTarefa: { tarefa: number; antes: s
 
 // A fronteira das rotas que gravam.
 
+/** Resposta JSON de recusa com o status e o motivo. */
 const recusa = (status: 400 | 403 | 413 | 500, erro: string) => Response.json({ erro }, { status });
 
 /** Lê o corpo sem passar de `teto` bytes; `null` se passou (o resto não é lido). */

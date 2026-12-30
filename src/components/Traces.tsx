@@ -1,6 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Papel, SortKey, TracePage, TraceRow, TraceStats } from "@/server/traces";
 import { t, traduz, type Chave } from "@/lib/idioma";
 import { curto, porcento } from "@/lib/numero";
@@ -202,6 +202,92 @@ function EspecialidadeDaLinha({ x }: { x: TraceRow }) {
   );
 }
 
+/**
+ * O título da tarefa na linha. Cabendo inteiro, é texto. Cortado em duas linhas, vira botão: o foco abre a dica com o título
+ * inteiro, o clique a fixa (e não leva ao trace), e o Esc fecha. O `title` segue para o mouse. A dica fica na árvore sempre,
+ * com `hidden` quando fechada. Tradeoff: o título continua sendo o mesmo elemento nos dois casos, para o corte ser medido
+ * sempre no mesmo lugar (um `<button>` no lugar mudaria o corte e faria a medição oscilar).
+ */
+function TituloDaTarefa({ x }: { x: TraceRow }) {
+  const texto = useRef<HTMLDivElement>(null);
+  const id = useId();
+  const [cortado, setCortado] = useState(false);
+  const [aberto, setAberto] = useState(false);
+  const [fixo, setFixo] = useState(false);
+  const titulo = tarefa(x);
+  useEffect(() => {
+    const elemento = texto.current;
+    if (!elemento) return;
+    const medir = () => {
+      const corte = elemento.scrollHeight > elemento.clientHeight;
+      setCortado(corte);
+      // sem corte não há dica: fecha, para ela não abrir sozinha quando o título voltar a cortar
+      if (!corte) {
+        setAberto(false);
+        setFixo(false);
+      }
+    };
+    const observador = new ResizeObserver(medir);
+    observador.observe(elemento);
+    medir();
+    return () => observador.disconnect();
+  }, [titulo]);
+  useEffect(() => {
+    if (!aberto) return;
+    const tecla = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setAberto(false);
+      setFixo(false);
+    };
+    document.addEventListener("keydown", tecla);
+    return () => document.removeEventListener("keydown", tecla);
+  }, [aberto]);
+  // o clique alterna: a primeira vez fixa a dica; a segunda a fecha
+  const alterna = () => {
+    setFixo(!fixo);
+    setAberto(!fixo);
+  };
+  return (
+    <>
+      <div
+        ref={texto}
+        className="trace-duas-linhas"
+        data-testid="trace-tarefa"
+        title={titulo}
+        role={cortado ? "button" : undefined}
+        tabIndex={cortado ? 0 : undefined}
+        aria-expanded={cortado ? aberto : undefined}
+        aria-controls={cortado ? id : undefined}
+        onFocus={cortado ? () => setAberto(true) : undefined}
+        onBlur={
+          cortado
+            ? () => {
+                if (!fixo) setAberto(false);
+              }
+            : undefined
+        }
+        onClick={cortado ? alterna : undefined}
+        onKeyDown={
+          cortado
+            ? (e) => {
+                if (e.key !== "Enter" && e.key !== " ") return;
+                e.preventDefault();
+                alterna();
+              }
+            : undefined
+        }
+      >
+        {titulo}
+      </div>
+      {cortado && (
+        <div id={id} role="tooltip" className="trace-titulo-dica" hidden={!aberto} data-testid="trace-titulo-dica">
+          {titulo}
+        </div>
+      )}
+    </>
+  );
+}
+
 function Linha({ x, siglas }: { x: TraceRow; siglas: Chaves }) {
   const router = useRouter();
   const abre = `/traces/${x.id}`;
@@ -209,8 +295,8 @@ function Linha({ x, siglas }: { x: TraceRow; siglas: Chaves }) {
     <tr
       data-testid="trace-linha"
       onClick={(e) => {
-        // o link do nome já navega; o clique no resto da linha leva ao mesmo lugar
-        if ((e.target as HTMLElement).closest("a, button, dialog")) return;
+        // o link do nome já navega; o clique no resto da linha leva ao mesmo lugar, menos no título cortado (botão, que abre a dica)
+        if ((e.target as HTMLElement).closest("a, button, dialog, [role=button]")) return;
         router.push(abre);
       }}
     >
@@ -222,9 +308,7 @@ function Linha({ x, siglas }: { x: TraceRow; siglas: Chaves }) {
       </td>
       <td>
         {x.tarefaNumero !== null && <Sigla numero={x.tarefaNumero} chave={siglas[x.tarefaNumero]} />}
-        <div className="trace-duas-linhas" data-testid="trace-tarefa" title={tarefa(x)}>
-          {tarefa(x)}
-        </div>
+        <TituloDaTarefa x={x} />
         <div className="muted trace-projeto-curto" data-testid="trace-projeto" title={projeto(x)}>
           {projeto(x)}
         </div>
@@ -275,7 +359,7 @@ function Cartao({ x, siglas }: { x: TraceRow; siglas: Chaves }) {
         {x.tarefaNumero !== null && <Sigla numero={x.tarefaNumero} chave={siglas[x.tarefaNumero]} />}
         <span className="muted" data-testid="trace-tarefa">{tarefa(x)}</span>
         <span className={`muted trace-cartao-especialidade ${classeDaAbertura(x.abertura) ?? ""}`}>{especialista(x)}</span>
-        <span className="muted">{x.model ? <><strong>{x.model}</strong>{esforco(x)}</> : modelo(x)}</span>
+        <span className="muted" title={t("Modelo: {valor}", { valor: modelo(x) })}>{modeloNome(x)}</span>
         <span className="muted" data-testid="trace-temperatura">{temperatura(x)}</span>
         <span className="trace-cartao-numeros">
           <span>{duration(x.durationMs)}</span>

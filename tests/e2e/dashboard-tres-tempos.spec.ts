@@ -121,7 +121,7 @@ test("TD-C2-1 A-1 números grandes cabem em 390 px nas três línguas; global e 
   for (const idioma of ["pt", "es", "en"] as const) {
     const page = await abreTelaEm(browser, app.url("/"), idioma, { prepara: (p) => cena(p, { dashboard: (q) => fixture(q) }), pronta: (p) => expect(faixa(p)).toBeVisible() }, [390, 844], "light");
     const locale = { pt: "pt-BR", es: "es-ES", en: "en-US" }[idioma];
-    const formato = new Intl.NumberFormat(locale, { useGrouping: "always" });
+    const formato = new Intl.NumberFormat(locale, { useGrouping: "auto" });
     const localizados = [1060, 11285, 2503, 12345, 8782, 9842].map((n) => formato.format(n));
     const [ag, conv, sem, total, convF, totalF] = localizados;
     await expect(numero(page, "agentes")).toHaveText(ag!);
@@ -564,7 +564,7 @@ test("TD-5 A-4 explicação abre por clique e teclado, fecha com Esc e restaura 
 test("TD-6 A-4 espanhol e inglês traduzem parcelas e preservam contraste (A-4, B-6)", async ({ browser, start }) => {
   const app = await start();
   const casos = [
-    { i: "es", cor: "light", rotulos: ["agentes trabajando · cuesta ≈ US$ 546,00", "conversaciones", "tiempo solo abierto · no cuesta"], ajuda: "Explicar los tres tiempos", usos: "tú hablando con los bots, un bot hablando con otro, automatizaciones y otros usos sin factory" },
+    { i: "es", cor: "light", rotulos: ["agentes trabajando · cuesta ≈ 546,00\u00a0US$", "conversaciones", "tiempo solo abierto · no cuesta"], ajuda: "Explicar los tres tiempos", usos: "tú hablando con los bots, un bot hablando con otro, automatizaciones y otros usos sin factory" },
     { i: "en", cor: "dark", rotulos: ["agents working · costs ≈ US$ 546.00", "conversations", "open time only · costs nothing"], ajuda: "Explain the three times", usos: "you talking to the bots, a bot talking to another, automations and other uses without a factory" },
   ] as const;
   for (const { i, cor, rotulos, ajuda, usos } of casos) {
@@ -574,7 +574,7 @@ test("TD-6 A-4 espanhol e inglês traduzem parcelas e preservam contraste (A-4, 
     await expect(nome(page, "agentes")).toHaveText(rotulos[0]);
     // o custo entra no rótulo (B-5): "≈ US$ 2,00" com a vírgula ou o ponto do idioma
     await expect(nome(page, "conversas")).toContainText(rotulos[1]);
-    await expect(nome(page, "conversas")).toContainText(/US\$[\u00a0 ]2[.,]00/);
+    await expect(nome(page, "conversas")).toContainText(i === "es" ? /2,00\u00a0US\$/ : /US\$[\u00a0 ]2\.00/);
     await expect(nome(page, "aberto")).toHaveText(rotulos[2]);
     await expect(numero(page, "agentes")).toHaveText("546");
     await expect(page.getByRole("button", { name: ajuda })).toBeVisible();

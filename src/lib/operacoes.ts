@@ -56,9 +56,13 @@ export const POR_PAGINA = 50;
 /** Ordem fixa dos papéis nas opções; só os que aparecem entram. */
 const PAPEIS: Papel[] = ["supervisor", "worker", "sub-worker", "juiz", "executor", "agente"];
 
+/** Texto sem acento, em minúsculas e sem espaços nas pontas. */
 export const norma = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+/** Momento da operação em ms de época; `NaN` se a data é ilegível. */
 const instante = (o: Operacao) => Date.parse(o.quando);
+/** Comparador: mais recente primeiro; no empate, o maior id. */
 const maisRecente = (a: Operacao, b: Operacao) => instante(b) - instante(a) || b.id - a.id;
+/** Comparador de textos na ordem do português do Brasil. */
 const alfabetica = (a: string, b: string) => a.localeCompare(b, "pt-BR");
 
 /**
@@ -88,6 +92,7 @@ export function filtra(lista: Operacao[], f: Filtro): Operacao[] {
 
 /** Cópia ordenada. Custo nulo no fim das "caras". Empate: a mais recente e, por fim, o maior id. */
 export function ordena(lista: Operacao[], ordem: Ordem): Operacao[] {
+  /** Comparador da ordem pedida; em "caras", custo não calculado (`null`) vai para o fim. */
   const cmp = (a: Operacao, b: Operacao): number => {
     if (ordem === "recentes") return maisRecente(a, b);
     if (ordem === "nome") return alfabetica(a.titulo, b.titulo) || maisRecente(a, b);
@@ -113,6 +118,7 @@ export function soma(lista: Operacao[]): { n: number; nanoUsd: number | null; se
  * (key → nome), traz também `factories`: por nome, com "sem factory" no fim. Sem `nomes`, a resposta não tem esse campo.
  */
 export function opcoes(lista: Operacao[], nomes?: Map<string, string>): { projetos: string[]; papeis: Papel[]; modelos: string[]; cobrancas: string[]; factories?: { key: string; nome: string | null }[] } {
+  /** Conjunto dos valores, sem repetição. */
   const com = (valores: Iterable<string>) => new Set(valores);
   const projetos = com(lista.map((o) => o.projeto));
   const papeis = com(lista.map((o) => o.papel));

@@ -9,6 +9,7 @@ export const dynamic = "force-dynamic";
 const TETO_PEDIDO = 64 * 1024;
 const CHAVES: readonly string[] = ["spec", "proposta", "aceitar"];
 
+/** Resposta de recusa `{ok: false, erro}` com o status HTTP, o código e o motivo dados. */
 const erro = (status: number, codigo: string, motivo: string): Response => Response.json({ ok: false, erro: { codigo, motivo } }, { status });
 
 /** `spec` com texto e `proposta` como objeto. `aceitar`, se vier, só pode ser `true`: o aceite é este pedido. Outra chave recusa. */
@@ -20,6 +21,7 @@ function pedidoDo(corpo: unknown): { spec: string; proposta: unknown } | null {
   return { spec, proposta };
 }
 
+/** Aceita uma proposta e grava o plano: 201 se é novo, 200 se já existia; 400 ou 413 no pedido, 422 se a proposta não vale, 503 sem catálogo, 500 na gravação. */
 export async function POST(request: Request): Promise<Response> {
   const lido = await lePedido(request, TETO_PEDIDO);
   if ("recusa" in lido) return lido.recusa;
@@ -42,6 +44,7 @@ export async function POST(request: Request): Promise<Response> {
   return Response.json({ ok: true, plano: resultado.plano }, { status: resultado.novo ? 201 : 200 });
 }
 
+/** Devolve os planos aceitos e os `ilegiveis`; 500 se a leitura falha. */
 export function GET(): Response {
   try {
     const { planos, ilegiveis } = listaPlanos();

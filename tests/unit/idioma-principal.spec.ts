@@ -19,7 +19,7 @@ describe("IU-1: números e dinheiro na forma do idioma; a moeda continua ≈ US$
   const todos = () => [int(1491), int(1_234_567), int(null), usd(12_873_880_000_000), usd(40_000), usd(null), usd(5_000_000_000, 3), signed(-1.5)];
   test.each([
     ["pt", ["1.491", "1.234.567", "sem dado", "≈ US$ 12.873,88", "≈ US$ 0,00004", "sem dado", "≈ US$ 5,00 parcial (3 sem dado)", "−US$ 1,50"]],
-    ["es", ["1.491", "1.234.567", "sin datos", "≈ US$ 12.873,88", "≈ US$ 0,00004", "sin datos", "≈ US$ 5,00 parcial (3 sin datos)", "−US$ 1,50"]],
+    ["es", ["1491", "1.234.567", "sin datos", "≈ 12.873,88\u00a0US$", "≈ 0,00004\u00a0US$", "sin datos", "≈ 5,00\u00a0US$ parcial (3 sin datos)", "−1,50\u00a0US$"]],
     ["en", ["1,491", "1,234,567", "no data", "≈ US$ 12,873.88", "≈ US$ 0.00004", "no data", "≈ US$ 5.00 partial (3 without data)", "−US$ 1.50"]],
   ] as const)("%s", (i, esperado) => expect(em(i, todos)).toEqual(esperado));
   test("os campos de uma métrica sem valor, ou que ainda não rodou, também", () => {
@@ -36,7 +36,7 @@ describe("IU-2: datas na ordem do idioma, sempre no horário de São Paulo", () 
   test.each([
     ["pt", ["22/12/2026 19:05:09", "22/12 19:05", "20/12", "sem dado", "sem dado", "sem dado", "sem dado"]],
     ["es", ["22/12/2026 19:05:09", "22/12 19:05", "20/12", "sin datos", "sin datos", "sin datos", "sin datos"]],
-    ["en", ["12/22/2026 19:05:09", "12/22 19:05", "12/20", "no data", "no data", "no data", "no data"]],
+    ["en", ["12/22/2026 07:05:09 PM", "12/22 07:05 PM", "12/20", "no data", "no data", "no data", "no data"]],
   ] as const)("%s", (i, esperado) => expect(em(i, todas)).toEqual(esperado));
   test("períodos escritos pelo servidor", () => {
     const casos = ["22/12/2026", "21/12/2026 a 27/12/2026", "1 a 22/11", "1/11", "sem data nenhuma"];
@@ -81,7 +81,7 @@ describe("IU-4: a regra de cada número, que vem pronta do servidor", () => {
   });
   test("as regras montadas com o período e a faixa também, e a data fica na ordem do idioma", () => {
     const regra = "Soma do tempo de parede das execuções (em paralelo contam cada uma), cortado nos limites do período (21/12/2026 00:00:00 a 28/12/2026 00:00:00), contando só o trecho dentro da faixa 2026-12-22";
-    expect(em("en", () => datas(traduz(regra)))).toBe("Sum of the wall-clock time of the runs (runs in parallel each count), cut at the limits of the period (12/21/2026 00:00:00 to 12/28/2026 00:00:00), counting only the part inside 2026-12-22");
+    expect(em("en", () => datas(traduz(regra)))).toBe("Sum of the wall-clock time of the runs (runs in parallel each count), cut at the limits of the period (12/21/2026 12:00:00 AM to 12/28/2026 12:00:00 AM), counting only the part inside 2026-12-22");
     expect(em("es", () => datas(traduz(regra)))).toBe("Suma del tiempo de reloj de las ejecuciones (en paralelo cuentan cada una), recortado a los límites del período (21/12/2026 00:00:00 a 28/12/2026 00:00:00), contando solo el tramo dentro de la franja 2026-12-22");
     expect(datas(traduz(regra))).toBe(regra);
   });

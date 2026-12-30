@@ -18,6 +18,7 @@ const DESENHO: Record<Bloco, React.ReactNode> = {
 const ROTULO = { erro: "Erro", licao: "Lição", trava: "Trava", ganho: "Ganho" } as const;
 const BLOCOS = Object.keys(DESENHO) as Bloco[];
 
+/** Monta número, frase e apoio de cada bloco do ciclo (Erro, Lição, Trava, Ganho) a partir da resposta. */
 function textos(data: Resposta): Record<Bloco, { numero: number; lado: string | null; frase: React.ReactNode; apoio: React.ReactNode }> {
   const { erro, licoes, travas, ganho } = data.ciclo;
   const total = data.licoes.length;
@@ -108,6 +109,7 @@ export function DesempenhoCiclo({ data, abre }: { data: Resposta | null; abre: (
   );
 }
 
+/** Frase sobre a lição de uma causa: ainda sem lição, ajudou, cedo para dizer, ou se o erro voltou. */
 function situacao(licao: LinhaCausa["licao"]): React.ReactNode {
   if (!licao) return t("ainda sem lição");
   if (licao.leitura === "ajudou") return t("tem lição, e ela ajudou: {n}% antes, {m}% depois", { n: licao.antesPct ?? 0, m: licao.depoisPct ?? 0 });

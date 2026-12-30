@@ -13,8 +13,11 @@ interface Props {
   irPara: (ini: string, fim: string) => void;
 }
 
+/** "dd/mm" da chave de um dia. */
 const rotuloDeDia = (chave: string) => `${chave.slice(8, 10)}/${chave.slice(5, 7)}`;
+/** "HHh" da chave de uma hora. */
 const rotuloDeHora = (chave: string) => `${chave.slice(11, 13)}h`;
+/** O valor como porcentagem do máximo, para a altura da barra. */
 const altura = (v: number, max: number) => `${(v / max) * 100}%`;
 
 const PAINEIS = ["entrou", "saiu"] as const;
@@ -26,9 +29,11 @@ const PARTES = [
 
 type Ponto = { painel: typeof PAINEIS[number]; chave: string };
 
+/** Diz se o balde traz as três partes da entrada. */
 const detalhado = (b: Balde): b is Balde & Required<Pick<Balde, typeof PARTES[number][0]>> =>
   PARTES.every(([parte]) => b[parte] !== undefined);
 
+/** O que entrou e o que saiu por dia ou por hora, cada painel na sua escala. Sem balde com chamada o total é "sem dado"; o clique num dia leva a ele. */
 export function CamadasGrafico({ buckets, hora, irPara }: Props) {
   // A saída é muito menor que a entrada: na escala comum o painel dela parecia vazio.
   const maxEntrada = Math.max(0, ...buckets.map((b) => b.entra));
@@ -39,6 +44,7 @@ export function CamadasGrafico({ buckets, hora, irPara }: Props) {
   const ativo = mouse ?? foco;
   const visto = buckets.find((b) => b.chave === ativo?.chave);
   const mostraChave = buckets.some(detalhado);
+  /** A leitura de um balde: entrada, saída, chamadas e, se houver, as partes da entrada. */
   const textoDe = (b: Balde) => {
     const total = tk("{dia}: entrou {entrou}, saiu {saiu}, {n} chamadas", {
       dia: hora ? rotuloDeHora(b.chave) : rotuloDeDia(b.chave), entrou: int(b.entra), saiu: int(b.sai), n: b.chamadas,
@@ -80,11 +86,11 @@ export function CamadasGrafico({ buckets, hora, irPara }: Props) {
                 const alvo = {
                   className: "camadas-grafico-alvo",
                   "aria-label": textoDe(b),
-                  onFocus: () => { setMouse(null); setFoco(ponto); },
-                  onBlur: () => { setFoco(null); setToque(null); },
-                  onPointerEnter: (ev: ReactPointerEvent) => { if (ev.pointerType === "mouse") setMouse(ponto); },
-                  onPointerLeave: (ev: ReactPointerEvent) => { if (ev.pointerType === "mouse") setMouse(null); },
-                  onKeyDown: (ev: KeyboardEvent<HTMLElement>) => {
+                  onFocus: /** O foco do teclado mostra o valor do ponto. */ () => { setMouse(null); setFoco(ponto); },
+                  onBlur: /** Sair do ponto esconde o valor do foco e o do toque. */ () => { setFoco(null); setToque(null); },
+                  onPointerEnter: /** O mouse em cima mostra o valor. */ (ev: ReactPointerEvent) => { if (ev.pointerType === "mouse") setMouse(ponto); },
+                  onPointerLeave: /** O mouse fora esconde o valor. */ (ev: ReactPointerEvent) => { if (ev.pointerType === "mouse") setMouse(null); },
+                  onKeyDown: /** Esc fecha o valor mostrado. */ (ev: KeyboardEvent<HTMLElement>) => {
                     if (ev.key === "Escape") {
                       setMouse(null);
                       ev.currentTarget.blur();

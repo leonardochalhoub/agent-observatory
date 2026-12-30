@@ -64,10 +64,15 @@ export function caminhoDasPassagens(env: Record<string, string | undefined> = pr
   return join(dirname(passos), "passagens.jsonl");
 }
 
+/** Diz se o valor é texto não vazio. */
 const ehTexto = (x: unknown): x is string => typeof x === "string" && x !== "";
+/** Diz se o valor é inteiro maior que zero. */
 const ehNumero = (x: unknown): x is number => typeof x === "number" && Number.isInteger(x) && x > 0;
+/** Diz se o valor é uma etapa conhecida do fluxo. */
 const ehEtapa = (x: unknown): x is IdEtapa => typeof x === "string" && (ETAPAS as readonly string[]).includes(x);
+/** Diz se o valor é um modo conhecido. */
 const ehModo = (x: unknown): x is Modo => typeof x === "string" && (MODOS as readonly string[]).includes(x);
+/** Diz se o valor é "entrada" ou "saida". */
 const ehEvento = (x: unknown): x is Evento => x === "entrada" || x === "saida";
 /** Hora em UTC: sem Z (ou com outro fuso) a linha é inválida. */
 const ehHora = (x: unknown): x is string =>
@@ -99,6 +104,7 @@ function lerLinha(texto: string): PassagemDoRegistro | null {
   return { passagem: r.passagem, evento: r.evento, etapa: r.etapa, hora: r.hora, modo: r.modo, folha, tarefa, supervisor, para };
 }
 
+/** Chave que identifica uma passagem: tarefa, supervisor, passagem e evento. */
 const chaveDaLinha = (p: PassagemDoRegistro): string => JSON.stringify([p.tarefa, p.supervisor, p.passagem, p.evento]);
 /** Sem o evento: a entrada e a saída com a mesma chave formam o par da passagem. */
 const chaveDaPassagem = (p: PassagemDoRegistro): string => JSON.stringify([p.tarefa, p.supervisor, p.passagem]);
@@ -234,7 +240,9 @@ export interface LugaresDasTarefas {
 /** Vivas: em andamento e em espera de gate humano. Planejada e espera fora de gate ficam de fora. */
 const VIVAS = new Set<string | null>(["in_progress", "needs_you"]);
 
+/** Lugar parado numa etapa. */
 const etapa = (e: IdEtapa): Lugar => ({ tipo: "etapa", etapa: e });
+/** Lugar na seta entre duas etapas; `ate` nulo quando o destino não é conhecido. */
 const seta = (de: IdEtapa, ate: IdEtapa | null): Lugar => ({ tipo: "seta", de, ate });
 
 /** A etapa seguinte, na ordem do fluxo; nulo depois da última. */

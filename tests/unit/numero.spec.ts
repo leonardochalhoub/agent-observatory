@@ -20,7 +20,7 @@ describe("NU-1 curto: forma curta no idioma da bandeira", () => {
     [12345, "12,3 mil", "12,3 mil", "12.3K"], // 12.345 com 3 algarismos = 12.300
     [263100, "263 mil", "263 mil", "263K"], // 263.100 com 3 algarismos = 263.000
     [13200000, "13,2 mi", "13,2 M", "13.2M"], // 13.200.000 / 1.000.000 = 13,2; o espanhol diz M, não mi
-    [1580000000, "1,58 bi", "1.580 M", "1.58B"], // 1.580.000.000: o espanhol não passa a mil milhões, fica em M
+    [1580000000, "1,58 bi", "1580 M", "1.58B"], // 1.580.000.000: o espanhol não passa a mil milhões, fica em M
     [15185055383, "15,2 bi", "15,2 mil M", "15.2B"], // 15.185.055.383 / 1.000.000.000 = 15,19; o espanhol usa mil M
   ];
   it.each(TABELA)("%s", (valor, pt, es, en) => {

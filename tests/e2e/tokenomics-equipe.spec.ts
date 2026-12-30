@@ -195,6 +195,8 @@ test("TE-9 (B-9, R-18): ao vivo, o número troca no lugar, o bloco aberto contin
   await expect(page.locator('#b5 [data-bloco="equipe"] [data-papel="lider"] [data-itens]')).toBeVisible();
   await expect(page.locator("#como")).toHaveAttribute("open", "");
   // pausa: "Pausado" aparece e nenhum pedido novo sai durante 16 s
+  // o botão mora no painel que a pílula ao vivo abre (como em agora-tela.spec.ts)
+  await page.locator(".ao-vivo button").first().click();
   await page.getByRole("button", { name: /Pausar atualização/ }).click();
   await expect(page.getByText("Pausado").first()).toBeVisible();
   const n = pedidos.length;

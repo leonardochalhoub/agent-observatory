@@ -14,6 +14,7 @@ interface Local {
   lido: string | null;
 }
 
+/** Lê de um texto JSON os pares papel e especialista declarados; `null` se não for texto JSON de lista. */
 function declaradoOf(v: unknown): Declarado[] | null {
   if (typeof v !== "string") return null;
   try {
@@ -24,6 +25,7 @@ function declaradoOf(v: unknown): Declarado[] | null {
   }
 }
 
+/** Campo `subagent_type` do corpo de uma chamada, ou `null` se ausente ou ilegível. */
 function subagentTypeOf(body: unknown): string | null {
   try {
     const tipo = JSON.parse(String(body))?.subagent_type;
@@ -120,10 +122,12 @@ export function deriveAgentes(db: Db, registrados: Map<number, string> = new Map
     if (achada) citada.set(m.run_id, { task: achada, tipo: tipoDoPedido(String(m.body)) });
   }
   // a folha é o task_id sem o sufixo numérico (`T-AAAAMMDD-fol-c2-1235` → `T-AAAAMMDD-fol-c2`)
+  /** Folha do registro para um task_id, sem o sufixo numérico; `undefined` se não houver. */
   const folha = (task: string | null | undefined): Folha | undefined => {
     const id = task?.replace(/-\d+$/, "");
     return id ? folhas.get(id) : undefined;
   };
+  /** Junta o papel aos dados da folha; `undefined` sem folha. */
   const com = (papel: string, f: Folha | undefined, tipo?: Tipo): Registro | undefined => (f ? { papel, ...f, tipo } : undefined);
   /** Registro da execução pela prova: executor (folha própria), supervisor (folhas que ligou) ou juiz (folha citada, com o tipo dele). */
   const registroDe = (r: any): Registro | undefined => {
@@ -174,6 +178,7 @@ export function deriveAgentes(db: Db, registrados: Map<number, string> = new Map
   // despacho sem declaração (B-3): sem linha Papel, sem especialista de fonte nenhuma e sem supervisor que o abriu. Quem abriu é
   // supervisor pela prova ou por ser ele mesmo assim (cadeia de despachos); fora de `so`, vale o gravado. Ciclo não liga.
   const sem = new Map<number, boolean>();
+  /** Diz se a execução sem declaração vale como supervisor, por não ter supervisor acima; um ciclo não liga. */
   const semDeclaracao = (d: Decidida, emCurso: ReadonlySet<number>): boolean => {
     const { r, pedido, c } = d;
     if (!pedido || pedido.papel !== null || c.especialistaFonte !== null) return false;
@@ -184,6 +189,7 @@ export function deriveAgentes(db: Db, registrados: Map<number, string> = new Map
     sem.set(r.id, valor);
     return valor;
   };
+  /** Diz se a execução é supervisor, pela decisão deste ciclo ou pelo papel já gravado. */
   const supervisorAgora = (id: number, emCurso: ReadonlySet<number>): boolean => {
     const d = porEscolhida.get(id);
     if (!d) {
@@ -199,12 +205,14 @@ export function deriveAgentes(db: Db, registrados: Map<number, string> = new Map
     if (r.kind === "main" && !supervisoresNascidos.has(r.id) && pedido?.nome?.trim()) nomePedido.run(pedido.nome.trim(), r.id);
     const semDecl = !d.supervisor && semDeclaracao(d, new Set());
     // a fonte (1) está na chamada do pai; a (3) de um registro ligado, na linha do registro; as demais, na própria execução
+    /** Arquivo, linha e instante de leitura da prova conforme a fonte da decisão. */
     const local = (fonte: Fonte): Local =>
       fonte === "1" && chamada
         ? { path: chamada.src_path, line: chamada.src_line, lido: chamada.read_at }
         : fonte === "3" && registro
           ? registro.local
           : { path: r.src_path, line: r.src_line, lido: r.read_at };
+    /** Fonte junto do local da prova, ou `null` sem fonte. */
     const item = (fonte: Fonte | null) => (fonte === null ? null : { fonte, ...local(fonte) });
     const fontes = semDecl ? SEM_DECLARACAO : c.especialistaFonte === null ? null : JSON.stringify({ especialista: item(c.especialistaFonte) });
     const papel = d.supervisor || semDecl ? "supervisor" : pedido ? "worker" : null;

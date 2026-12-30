@@ -11,7 +11,26 @@
   --colunas-tempo: minmax(0, 1fr) minmax(0, 1.6fr) 80px;
 }
 .tno-barra-passos {
+  box-sizing: border-box;
   height: 36px;
+}
+/* barra e régua presas ao rolar. O fundo da barra é `background-image` porque a cor de fundo dela segue transparente (TBF-1) */
+.tno .tno-barra-passos, .tno .tno-eixo {
+  position: sticky;
+  z-index: 4;
+}
+.tno .tno-barra-passos {
+  top: 0;
+  border-radius: 10px 10px 0 0;
+  background-image: linear-gradient(var(--color-subtle), var(--color-subtle));
+}
+.tno .tno-eixo {
+  top: 36px;
+  background: var(--color-subtle);
+}
+/* o passo trazido à vista para abaixo da faixa (até 76 px) */
+.tno .tno-passo {
+  scroll-margin-top: 80px;
 }
 .tno .tno-eixo, .tno .tno-passo {
   display: grid;
@@ -78,9 +97,18 @@
 }
 .tno .tno-seta {
   flex: none;
-  width: 32px;
+  width: 46px; /* 44 px de alvo com 1 px de folga de cada lado: o arredondamento de pixel não tira a borda */
   height: 100%;
   margin: 0;
+}
+/* a coluna da seta fica reservada também no passo sem seta */
+.tno-ordem + .tno-identidade {
+  margin-left: 46px;
+}
+.tno .tno-ir {
+  width: 44px;
+  min-width: 44px;
+  height: 100%;
 }
 .tno-identificacao, .tno-identidade {
   display: flex;
@@ -108,10 +136,49 @@
   content: "";
   position: absolute;
   top: 50%;
-  right: 0;
-  left: 0;
+  right: -1px; /* a borda do botão: o alvo fecha 44 px também nos cantos */
+  left: -1px;
   height: 44px;
   transform: translateY(-50%);
+}
+/* passo aberto: "Ocultar …" não cabe ao lado do nome. O nome fica numa linha e os botões, inteiros, na de baixo */
+.tno .tno-passo:has(.tno-parte-btn[aria-expanded="true"]) {
+  grid-template-rows: auto;
+}
+.tno-rotulo-passo:has(.tno-parte-btn[aria-expanded="true"]) {
+  flex-wrap: wrap;
+}
+.tno-rotulo-passo:has(.tno-parte-btn[aria-expanded="true"]) .tno-identificacao {
+  flex: 1 0 100%;
+  height: 46px; /* como na seta: 1 px de folga em cima e embaixo do alvo */
+}
+.tno-rotulo-passo:has(.tno-parte-btn[aria-expanded="true"]) .tno-passo-botoes {
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  max-width: none;
+  gap: 4px;
+  margin: 0 0 4px;
+}
+.tno .tno-rotulo-passo:has(.tno-parte-btn[aria-expanded="true"]) .tno-parte-btn {
+  height: 46px;
+  line-height: normal;
+  white-space: nowrap;
+}
+@media (min-width: 900px) {
+  /* a coluna da seta sai da régua, não do nome: 104 px são a duração e os dois vãos */
+  .tno-esquerda {
+    --colunas-tempo: calc((100% - 104px) / 2.6 + 46px) minmax(0, 1fr) 80px;
+  }
+  /* como no celular, "Abrir o trace" usa a coluna da seta */
+  .tno-ordem { order: -2; }
+  .tno .tno-ir { order: -1; width: 46px; }
+  .tno-identidade:has(+ .tno-ir) { margin-left: 0; }
+  .tno-passo:has(.tno-parte-btn[aria-expanded="true"]) > :is(.tno-pista, .tno-duracao) {
+    align-self: start;
+    height: 46px;
+    line-height: 46px;
+  }
 }
 .tno-icone {
   flex: none;
@@ -198,6 +265,10 @@
 .tno-span-detalhe dd { min-width: 0; margin: 2px 0 0; overflow-wrap: anywhere; font-size: 13px; font-variant-numeric: tabular-nums; }
 .tno-span-detalhe a { color: var(--color-ink); text-decoration: underline; text-underline-offset: 3px; }
 .tno-span-detalhe a:focus-visible { outline: 2px solid var(--color-strong); outline-offset: 2px; }
+/* a partir de 900 px, cada link Chamou fica 16 px depois do anterior; abaixo disso nada muda */
+@media (min-width: 900px) {
+  .tno-span-detalhe a + a { margin-left: 16px; }
+}
 .tno-span-voltar { min-height: 36px; align-self: end; }
 
 .tno-trabalho {
@@ -285,20 +356,29 @@
     padding-block: 4px;
   }
   .tno .tno-passo:first-child { grid-template-rows: 47px 9px; }
+  /* a seta (ou "Abrir o trace") tem coluna própria, na altura do nome e dos botões: o alvo de um não cobre o do outro */
   .tno-rotulo-passo {
+    display: grid;
     grid-area: 1 / 1;
-    flex-direction: column;
-    align-items: stretch;
-    justify-content: center;
+    grid-template-columns: minmax(22px, max-content) 46px minmax(0, 1fr);
+    grid-template-rows: 26px 20px;
+    align-content: center;
   }
   .tno-identificacao {
-    flex: none;
-    height: 26px;
+    display: contents;
   }
+  .tno-ordem { grid-area: 1 / 1 / 3; align-self: center; }
+  .tno .tno-seta { grid-area: 1 / 2 / 3; }
+  .tno-identidade { grid-area: 1 / 3; }
+  .tno-ordem + .tno-identidade { margin-left: 0; }
+  /* "Abrir o trace" usa a coluna da seta: só ferramenta abre trace, e ferramenta não tem passos dentro.
+     Numa coluna à direita, os botões com "Ocultar entrada" e "Tudo" o cobriam */
+  .tno .tno-ir { grid-area: 1 / 2 / 3; width: 46px; }
   .tno-identificacao .tno-nomes {
     line-height: 13px;
   }
   .tno-rotulo-passo .tno-passo-botoes {
+    grid-area: 2 / 3;
     flex-wrap: nowrap;
     justify-content: flex-start;
     max-width: none;
@@ -309,9 +389,21 @@
     line-height: 10px;
     white-space: normal;
   }
+  .tno .tno-passo:has(.tno-parte-btn[aria-expanded="true"]) {
+    grid-template-rows: auto 9px;
+  }
+  .tno-rotulo-passo:has(.tno-parte-btn[aria-expanded="true"]) {
+    grid-template-rows: 46px auto;
+  }
+  .tno .tno-rotulo-passo:has(.tno-parte-btn[aria-expanded="true"]) :is(.tno-ordem, .tno-seta, .tno-ir) {
+    grid-row: 1;
+  }
+  .tno-rotulo-passo:has(.tno-parte-btn[aria-expanded="true"]) .tno-passo-botoes {
+    grid-area: 2 / 1 / 3 / -1;
+  }
   .tno-duracao { grid-area: 1 / 2; }
+  .tno-passo:has(.tno-parte-btn[aria-expanded="true"]) > .tno-duracao { align-self: start; line-height: 46px; }
   .tno-pista { grid-area: 2 / 1 / 3 / -1; margin-inline: 10px; }
-  .tno .tno-seta { width: 44px; }
   .tno .tno-barra-passos { height: auto; gap: 4px; padding: 2px 8px; }
   .tno .tno-barra-passos .tno-trilho { flex: 0 0 auto; order: 0; }
   .tno .tno-barra-passos .tno-busca { flex: 1 1 0; }
@@ -339,5 +431,10 @@
   .tno .tno-detalhes .trace-par :is(dt, dd) { text-align: start; overflow-wrap: anywhere; }
 }
 @media (min-width: 370px) and (max-width: 899px) {
-  .tno .tno-barra-passos { flex-wrap: nowrap; }
+  .tno .tno-barra-passos { flex-wrap: nowrap; height: 49px; padding-block: 0; }
+  .tno .tno-eixo { top: 49px; }
+}
+/* abaixo disso a barra quebra em duas linhas e a altura varia: só ela fica presa */
+@media (max-width: 369px) {
+  .tno .tno-eixo { position: static; }
 }

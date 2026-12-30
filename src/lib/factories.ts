@@ -78,6 +78,7 @@ export function seloDaTarefa(estado: string | null, agora = false): Selo {
 
 /** Contagem do que é de agora: em andamento e esperando você (o dono). As concluídas são do período, não daqui. */
 export function contagem(tarefas: { estado: string | null }[]): { andamento: number; esperando: number } {
+  /** Quantas tarefas têm o estado dado. */
   const conta = (estado: string) => tarefas.filter((x) => x.estado === estado).length;
   return { andamento: conta("in_progress"), esperando: conta("needs_you") };
 }
@@ -106,7 +107,9 @@ export function noPeriodo(periodo: PeriodoDeCalendario): string {
 
 /** Ordem da lista: alguém trabalhando primeiro, depois a que espera o dono, depois as demais pela mexida mais recente (sem data, por último). Não muda a lista recebida. */
 export function emOrdem<T extends TarefaDaFactory>(tarefas: T[]): T[] {
+  /** Posição na lista: 0 trabalhando agora, 1 esperando a pessoa, 2 as demais. */
   const grupo = (t: T) => (t.agora ? 0 : t.estado === "needs_you" ? 1 : 2);
+  /** Última mexida em ms desde a época; sem data, `-Infinity`. */
   const instante = (t: T) => (t.atualizadaEm ? Date.parse(t.atualizadaEm) : -Infinity);
   return [...tarefas].sort((a, b) => {
     if (grupo(a) !== grupo(b)) return grupo(a) - grupo(b);

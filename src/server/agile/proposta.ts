@@ -62,9 +62,13 @@ export type ResultadoProposta =
   | { ok: false; erro: { codigo: CodigoErro; motivo: string } };
 export type Executar = (pedido: PedidoSimulado) => Promise<RespostaSimulada>;
 
+/** Resultado de recusa com código e motivo. */
 const falha = (codigo: CodigoErro, motivo: string): ResultadoProposta => ({ ok: false, erro: { codigo, motivo } });
+/** Diz se o valor é texto não vazio. */
 const texto = (v: unknown): v is string => typeof v === "string" && v.trim() !== "";
+/** Diz se o valor é uma lista só de textos não vazios. */
 const listaDeTextos = (v: unknown): v is string[] => Array.isArray(v) && v.every(texto);
+/** Texto sem espaços nas pontas e em minúsculas, para comparar. */
 const normal = (t: string): string => t.trim().toLowerCase();
 
 /** Trechos da spec: frases e linhas, na ordem em que aparecem. Só leitura. */
@@ -90,6 +94,7 @@ function lerItem(v: unknown): ItemProposto | null {
   return { tipo, id, titulo, resumo, pontos, prontoQuando, dependeDe, pai: paiLido, ordem: ordem as number, motivo, referencias };
 }
 
+/** Os itens da resposta do modelo; `null` se ela ou algum item não tem a forma. */
 function lerResposta(bruta: unknown): ItemProposto[] | null {
   if (typeof bruta !== "object" || bruta === null) return null;
   const brutos = (bruta as { itens?: unknown }).itens;
@@ -134,6 +139,7 @@ function conferir(itens: ItemProposto[], trechos: string[], catalogo: CatalogoAg
   }
 
   // Hierarquia: épico não tem pai; história pai é épico; sub-história pai é história.
+  /** O tipo do id na resposta ou no catálogo; `undefined` se desconhecido. */
   const tipoDe = (id: string): TipoItem | undefined => ids.get(id)?.tipo ?? noCatalogo.get(id);
   for (const it of itens) {
     if (it.tipo === "epico" && it.pai !== null) return falha("pai_invalido", `épico ${it.id} não pode ter pai`);
@@ -236,6 +242,7 @@ export class ErroExecucao extends Error {
   readonly codigo: CodigoExecucao;
   readonly duracaoMs: number;
   readonly custoUsd: number | undefined;
+  /** Cria a falha de execução com código, duração em ms e custo em dólar, se houver. */
   constructor(codigo: CodigoExecucao, duracaoMs: number, custoUsd?: number) {
     super(MOTIVO[codigo]);
     this.codigo = codigo;
@@ -313,6 +320,7 @@ function somaCusto(a: number | undefined, b: number | undefined): number | undef
   if (a === undefined && b === undefined) return undefined;
   return Math.round(((a ?? 0) + (b ?? 0)) * 1e9) / 1e9;
 }
+/** Monta a execução com resposta e duração em ms; o custo em dólar só entra quando existe. */
 const pronta = (resposta: RespostaSimulada, custoUsd: number | undefined, duracaoMs: number): ExecucaoProposta => ({
   resposta,
   duracaoMs,
@@ -415,6 +423,7 @@ function lerSaida(stdout: string, duracaoMs: number): ExecucaoProposta {
   };
 }
 
+/** O custo total em dólar que a CLI informou; `undefined` sem número. */
 function custoDe(saida: unknown): number | undefined {
   const custo = objeto(saida) ? saida.total_cost_usd : undefined;
   return typeof custo === "number" && Number.isFinite(custo) ? custo : undefined;

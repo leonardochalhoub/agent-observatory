@@ -16,6 +16,7 @@ const HORAS_DO_EIXO = [0, 6, 12, 18];
 // Mesmos intervalos de faixa(): o limite inferior entra, o superior fica na próxima cor.
 const FAIXAS = ["0", "0 < n < 1", "1 ≤ n < 3", "3 ≤ n < 6", "6 ≤ n < 12", "12+"] as const;
 
+/** Uma linha da grade (um dia ou uma semana) com rótulo e datas. */
 function grupoDe(s: string[]): Grupo {
   const [ini, fim] = [s[0], s[s.length - 1]];
   return { chave: ini, dias: s, rotulo: s.length === 1 ? diaCurto(ini) : tk("de {de} a {ate}", { de: diaCurto(ini), ate: diaCurto(fim) }), de: ini, ate: fim };
@@ -27,6 +28,7 @@ const agentesTexto = (v: number) => (Math.round(v * 10) === 10 ? tk("{n} agente 
 /** O valor da célula no atributo da tela: vazio quando não há registro; o zero continua zero. */
 const valorDaCelula = (v: number | null) => (v === null ? "" : String(Number(v.toFixed(2))));
 
+/** Agentes trabalhando em cada hora do dia: barras em Hoje, grade nos outros períodos. Hora sem registro ou que não começou não vira zero. */
 export function Horas24({ periodo, de, ate, factory, horasDoDia, linhas, fabricas, agora, fotos, escolhe }: {
   periodo: Periodo;
   /** o recorte, já limitado ao que a resposta cobre */
@@ -60,8 +62,10 @@ export function Horas24({ periodo, de, ate, factory, horasDoDia, linhas, fabrica
 
   // os botões do celular andam em ordem de tempo: de 23h passa para a linha seguinte
   const posicao = ativo ? gi * 24 + ativo.h : -1;
+  /** Seleciona a célula pela posição no tempo. */
   const irPara = (p: number) => setSel({ chave: grupos[Math.floor(p / 24)].chave, h: p % 24, botao: true });
 
+  /** O nome da factory; desconhecida, o próprio id. */
   const nomeDe = (id: string) => fabricas.find((f) => f.id === id)?.nome ?? id;
 
   /** O painel e o nome da célula: o dia, a hora e os agentes; num dia, também de qual factory e quantos minutos. */
@@ -90,6 +94,7 @@ export function Horas24({ periodo, de, ate, factory, horasDoDia, linhas, fabrica
     celulas.current.get(`${g + passo[0]}-${h + passo[1]}`)?.focus();
   };
 
+  /** Guarda ou solta o botão de cada célula, para as setas. */
   const ref = (k: string) => (el: HTMLButtonElement | null) => {
     if (el) celulas.current.set(k, el);
     else celulas.current.delete(k);
@@ -98,6 +103,7 @@ export function Horas24({ periodo, de, ate, factory, horasDoDia, linhas, fabrica
   const semDados = !horasDoDia || dias.every((d) => d < DESDE);
   const { n, m } = contaDoTitulo(horas, factory, dias, relogio);
   const titulo = semDados ? tk("sem dado") : m === 0 ? tk("Nenhuma hora passou ainda neste recorte.") : tk("Houve agente trabalhando em {n} de {m} horas.", { n: numero(n, 1), m: numero(m, 1) });
+  const comConta = !semDados && m !== 0;
   const contas = horasDoDia && !semDados ? duasContas(linhas, horasDoDia, factory, dias) : null;
   const hoje = periodo === "dia" && grupos.length === 1;
   const maximo = Math.max(1, ...valores.flat().map((v) => v ?? 0));
@@ -106,6 +112,7 @@ export function Horas24({ periodo, de, ate, factory, horasDoDia, linhas, fabrica
     <div className="h24">
       <div className="h24-cab">
         <p className="h24-titulo" data-testid="h24-titulo">{titulo}</p>
+        {comConta && <span className="h24-rotulo">{tk("horas cheias no mapa: hora com algum trabalho conta inteira")}</span>}
         <p className="h24-contas" data-testid="duas-contas">
           {tk("{medida}: {valor}", { medida: tk("Horas de execução"), valor: contas ? `${numero(contas.agente, 1)} h` : tk("sem dado") })}
           {" · "}

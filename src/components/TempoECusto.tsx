@@ -39,15 +39,21 @@ const COMO_ABERTAS: Chave = "Sem conclusão registrada. Vale hoje, em qualquer p
 const COMO_SEM: Chave = "Concluídas sem prova de quando houve trabalho.";
 const COMO_SOMA: Chave = "Gasto dentro do período: o das tarefas mais o de fora de tarefa, comparado com o total do FinOps.";
 
+/** Nano-dólar em texto; sem número, "sem dado". */
 const custo = (nano: number | null) => (nano === null ? t("sem dado") : dolar(nano / 1e9));
+/** O número da linha na coluna pedida: minutos ou custo. */
 const valorDe = (l: LinhaDoBloco, c: Coluna) => (c === "tempo" ? l.minutos : l.nanoUsd);
+/** O nome da factory sem o prefixo "Factory"; o que não tem factory é "Sem factory". */
 const nomeDe = (r: Recorte) => (r.factory === SEM_FABRICA ? t("Sem factory") : (r.nome ?? "").replace(/^Factory (?=.)/, ""));
+/** A contagem de tarefas, no singular ou plural. */
 const quantasTarefas = (n: number) => contagem(n, "{n} tarefa", "{n} tarefas");
 
+/** Diz se a consulta de mídia vale e acompanha as mudanças. */
 function useMidia(consulta: string) {
   const [vale, setVale] = useState(() => window.matchMedia(consulta).matches);
   useEffect(() => {
     const midia = window.matchMedia(consulta);
+    /** Atualiza o estado com a consulta. */
     const muda = () => setVale(midia.matches);
     muda();
     midia.addEventListener("change", muda);
@@ -58,7 +64,9 @@ function useMidia(consulta: string) {
 
 // ---------- a lista ----------
 
+/** Pede as listas de tarefas e completa cada linha com a coluna que veio de outra lista. */
 async function busca(pedido: Pedido, periodo: BlocoTarefas["periodo"], signal: AbortSignal): Promise<LinhaDoBloco[]> {
+  /** Pede a lista de uma medida. */
   const uma = async (medida: MedidaDoBloco) => {
     const params = new URLSearchParams({ period: "intervalo", from: periodo.de, to: periodo.ate, medida, ...(pedido.factory ? { factory: pedido.factory } : {}) });
     const r = await fetch(`/api/finops/tarefas?${params}`, { signal });
@@ -83,6 +91,7 @@ async function busca(pedido: Pedido, periodo: BlocoTarefas["periodo"], signal: A
   return pedido.medidas.length > 1 ? linhas.sort((a, b) => (b.minutos ?? -1) - (a.minutos ?? -1)) : linhas;
 }
 
+/** O índice da linha mais perto do típico; sem típico, -1. */
 function maisPerto(linhas: LinhaDoBloco[], tipico: Pedido["tipico"]) {
   if (!tipico || tipico.valor === null) return -1;
   let melhor = -1;
@@ -94,6 +103,7 @@ function maisPerto(linhas: LinhaDoBloco[], tipico: Pedido["tipico"]) {
   return melhor;
 }
 
+/** Total da coluna, dizendo quantas linhas estão sem dado; sem nenhuma com dado, "sem dado". */
 function soma(linhas: LinhaDoBloco[], coluna: Coluna) {
   const com = linhas.flatMap((l) => valorDe(l, coluna) ?? []);
   if (!com.length) return t("sem dado");
@@ -103,8 +113,10 @@ function soma(linhas: LinhaDoBloco[], coluna: Coluna) {
   return sem ? `${texto} ${t("({n} sem dado)", { n: int(sem) })}` : texto;
 }
 
+/** Tabela das tarefas ou execuções, com a típica marcada e o total no rodapé. */
 function Linhas({ pedido, linhas, siglas }: { pedido: Pedido; linhas: LinhaDoBloco[]; siglas: Chaves }) {
   const marcada = maisPerto(linhas, pedido.tipico);
+  /** O texto da célula, com "parcial" no custo incompleto. */
   const celula = (l: LinhaDoBloco, c: Coluna) => {
     if (c === "tempo") return duracaoTarefa(l.minutos);
     return l.parcial && l.nanoUsd !== null ? `${custo(l.nanoUsd)} (${t("parcial")})` : custo(l.nanoUsd);
@@ -145,6 +157,7 @@ function Linhas({ pedido, linhas, siglas }: { pedido: Pedido; linhas: LinhaDoBlo
   );
 }
 
+/** Diálogo com a lista que está por trás de um número, com carregando, erro e prazo. */
 function Lista({ dialogo, pedido, periodo, fecha }: { dialogo: RefObject<HTMLDialogElement | null>; pedido: Pedido | null; periodo: BlocoTarefas["periodo"] | undefined; fecha: () => void }) {
   const [carga, setCarga] = useState<{ pedido: Pedido; linhas?: LinhaDoBloco[] } | null>(null);
   const [tentativa, setTentativa] = useState(0);
@@ -168,6 +181,7 @@ function Lista({ dialogo, pedido, periodo, fecha }: { dialogo: RefObject<HTMLDia
     };
   }, [pedido, periodo, tentativa]);
   const atual = carga && carga.pedido === pedido ? carga : null;
+  /** Diz se o clique caiu fora da caixa do diálogo. */
   const eFora = (e: MouseEvent<HTMLDialogElement>) => {
     if (e.target !== e.currentTarget) return false;
     const c = e.currentTarget.getBoundingClientRect();
@@ -199,7 +213,7 @@ function Lista({ dialogo, pedido, periodo, fecha }: { dialogo: RefObject<HTMLDia
       </div>
       <div className="dlg-rola" tabIndex={0}>
         {pedido && !atual && <Estado tipo="carregando" />}
-        {atual && !atual.linhas && <Estado tipo="erro" acao={{ rotulo: t("Tentar de novo"), onClick: () => setTentativa((n) => n + 1) }} />}
+        {atual && !atual.linhas && <Estado tipo="erro" acao={{ rotulo: t("Tentar de novo"), onClick: /** Pede a lista de novo. */ () => setTentativa((n) => n + 1) }} />}
         {atual?.linhas && <Linhas pedido={atual.pedido} linhas={atual.linhas} siglas={siglas} />}
       </div>
     </dialog>
@@ -221,6 +235,7 @@ function Numero({ texto, sufixo, rotulo, classe, abre }: { texto: string; sufixo
   );
 }
 
+/** O lugar do número quando não há dado. */
 function SemDado() {
   return (
     <div className="val">
@@ -229,7 +244,9 @@ function SemDado() {
   );
 }
 
+/** Barra até onde ficam 9 em cada 10 e marca no típico; sem dado, vazia. */
 function Trilha({ tipico, p90, max }: { tipico: number | null; p90: number | null; max: number | null }) {
+  /** A posição do valor na barra, em porcentagem. */
   const onde = (v: number) => `${Math.min(100, (v / max!) * 100)}%`;
   return (
     <div className="trilha" aria-hidden="true">
@@ -255,6 +272,7 @@ const Detalhe = ({ trechos }: { trechos: ReactNode[] }) => (
   </div>
 );
 
+/** O título da medida e a pergunta que ela responde. */
 const Nome = ({ titulo, pergunta }: { titulo: string; pergunta?: string }) => (
   <div className="nome">
     <b>{titulo}</b>
@@ -285,11 +303,14 @@ function Distribuicao(p: { classe: string; medida?: string; papel?: string; titu
   );
 }
 
+/** Tempo e custo de uma tarefa, concentração do gasto, duração por papel e tarefas abertas; o que falta aparece como "sem dado". */
 function Medidas({ r, estreito, factory, abre }: { r: Recorte | undefined; estreito: boolean; factory?: string; abre: Abre }) {
+  /** Abre a lista, no recorte de factory em uso. */
   const tarefas = (p: Omit<Pedido, "factory">) => abre({ ...p, factory });
   const nTop = r ? Math.min(POUCAS, r.custo.n) : 0;
   const tituloTop = nTop > 0 && nTop < POUCAS ? t("Gasto nas {n} mais caras", { n: nTop }) : t("Gasto nas dez mais caras");
   const top = r && r.top10.fracao !== null ? r.top10 : null;
+  /** Abre as tarefas mais caras. */
   const abreTop = () => tarefas({ titulo: t("As tarefas mais caras"), como: `${t(COMO_TOP)} ${t(DUAS)}`, medidas: ["top10"], completa: ["tempo"], colunas: ["tempo", "custo"] });
   const ab = r?.abertas;
   const dias = ab && ab.n > 0 ? ab.maisAntigaDias : null;
@@ -338,6 +359,7 @@ function Medidas({ r, estreito, factory, abre }: { r: Recorte | undefined; estre
   );
 }
 
+/** As medidas típicas por factory, "Sem factory" no fim; com poucas tarefas, diz isso. */
 function Fabricas({ linhas, escolhida, estreito, abre }: { linhas: Recorte[]; escolhida?: string; estreito: boolean; abre: Abre }) {
   const largo = useMidia("(min-width: 1200px)");
   const [aberto, setAberto] = useState(largo);
@@ -345,8 +367,10 @@ function Fabricas({ linhas, escolhida, estreito, abre }: { linhas: Recorte[]; es
   // no papel a lista vai aberta, sem mudar o que a pessoa deixou na tela
   const { imprimindo } = useImpressao();
   const ordenadas = [...linhas].sort((a, b) => Number(a.factory === SEM_FABRICA) - Number(b.factory === SEM_FABRICA));
+  /** O maior 9 em cada 10 entre as factories com casos suficientes, para a escala das barras. */
   const maximo = (m: Coluna) => Math.max(0, ...linhas.filter((r) => r[m].n >= POUCAS).map((r) => r[m].p90 ?? 0));
   const max = { tempo: maximo("tempo"), custo: maximo("custo") };
+  /** Diz se há casos, mas poucos. */
   const pouco = (m: Medida) => m.n > 0 && m.n < POUCAS;
   return (
     <details data-testid="tempo-fabricas" open={aberto || imprimindo} onToggle={(e) => !imprimindo && setAberto(e.currentTarget.open)}>
@@ -363,6 +387,7 @@ function Fabricas({ linhas, escolhida, estreito, abre }: { linhas: Recorte[]; es
         // a frase aparece uma vez por linha: sob o custo; se só o tempo tem poucas, sob o tempo
         const aviso: Coluna | null = pouco(r.custo) ? "custo" : pouco(r.tempo) ? "tempo" : null;
         const feitas = r.tempo.n + r.semRegistro;
+        /** O típico de tempo ou custo de uma factory. */
         const celula = (coluna: Coluna, fmt: (v: number | null) => string, rotulo: string) => {
           const m = r[coluna];
           return (
@@ -421,12 +446,14 @@ function Conta({ soma: s, uma }: { soma: Recorte["soma"] | undefined; uma: boole
   );
 }
 
+/** O bloco "Quanto leva e quanto custa": medidas, por factory, o que ficou sem registro, a conta que fecha e como se conta. */
 export function TempoECusto({ bloco, periodo, fabrica }: { bloco: BlocoTarefas | undefined; periodo: string; fabrica?: string }) {
   const escolhida = fabrica || undefined;
   const r = escolhida ? bloco?.porFactory.find((x) => x.factory === escolhida) : bloco?.atual;
   const estreito = useMidia("(max-width: 599px)");
   const dialogo = useRef<HTMLDialogElement>(null);
   const [pedido, setPedido] = useState<Pedido | null>(null);
+  /** Guarda o pedido e abre o diálogo. */
   const abre: Abre = (p) => {
     setPedido(p);
     dialogo.current?.showModal();

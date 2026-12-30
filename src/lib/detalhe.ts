@@ -27,6 +27,7 @@ export interface ParteDeContexto {
 /** Contexto acima de 200 mil: o cartão e a aba Contexto marcam igual. Nulo não é acima. */
 export const acimaDe200k = (maximo: number | null): boolean => maximo !== null && maximo > LIMITE_CONTEXTO;
 
+/** Rótulo "acima de 200k" para o máximo de contexto em tokens; `null` se não passa ou falta o dado. */
 export const marcaContexto = (maximo: number | null): Chave | null => (acimaDe200k(maximo) ? "acima de 200k" : null);
 
 /** Parte de contexto: o prompt de sistema tem dois nomes (Claude e Codex); o resto são skills e arquivos carregados. */

@@ -8,6 +8,7 @@ const ESPANHOL = ["ES", "MX", "CO", "AR", "PE", "VE", "CL", "EC", "GT", "CU", "B
 /** Só a cidade: `America/Buenos_Aires` e `America/Argentina/Buenos_Aires` são o mesmo lugar. */
 const cidade = (fuso: string) => fuso.slice(fuso.lastIndexOf("/") + 1);
 // o TypeScript 5.9 ainda não conhece getTimeZones
+/** As cidades dos fusos dos países dados. */
 const cidadesDe = (paises: string[]) =>
   new Set(paises.flatMap((pais) => (new Intl.Locale(`und-${pais}`) as Intl.Locale & { getTimeZones(): string[] }).getTimeZones().map(cidade)));
 

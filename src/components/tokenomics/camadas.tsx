@@ -31,10 +31,15 @@ interface Props {
   irPara: (ini: string, fim: string) => void;
 }
 
-/** Tokens que entraram: novos, gravados no cache e relidos. */
-const entrou = (l: Pick<Soma, "nova" | "gravada" | "relida">) => (l.nova ?? 0) + (l.gravada ?? 0) + (l.relida ?? 0);
-/** Tokens do total: entrou mais o que saiu. */
-const total = (l: Pick<Soma, "nova" | "gravada" | "relida" | "sai">) => entrou(l) + (l.sai ?? 0);
+/** Tokens que entraram: novos, gravados no cache e relidos; `null` se falta alguma contagem. */
+const entrou = (l: Pick<Soma, "nova" | "gravada" | "relida">) =>
+  l.nova === null || l.gravada === null || l.relida === null ? null : l.nova + l.gravada + l.relida;
+/** Tokens do total: entrou mais o que saiu; `null` se falta alguma parcela. */
+const total = (l: Pick<Soma, "nova" | "gravada" | "relida" | "sai">) => {
+  const e = entrou(l);
+  return e === null || l.sai === null ? null : e + l.sai;
+};
+/** O valor como porcentagem do máximo. */
 const pct = (v: number, m: number) => `${(v / m) * 100}%`;
 
 /** O endereço (`camada`) de um item do caminho; "Fora de tarefa" leva a factory que está antes dele. */
@@ -65,6 +70,7 @@ function descidaDa(dados: Camadas, id: number | string): string | null {
   return null;
 }
 
+/** "O que entra e o que sai", descendo de factory até chamada. Carregando e período sem dado aparecem como tais. */
 export function CamadasEntraSai({ periodo, dados, factory, camada, mudaCamada, irPara, paginaPedida, irDePagina, carregando }: Props) {
   const nivelPedido = camada ?? (factory ? `f${factory}` : TUDO);
 
@@ -88,12 +94,14 @@ export function CamadasEntraSai({ periodo, dados, factory, camada, mudaCamada, i
   }, [dados]);
 
   const pai = dados ? enderecoDoPai(dados.caminho) : TUDO;
+  /** Desce um nível e guarda de onde saiu, para devolver o foco na volta. */
   const desce = (endereco: string, id: number | string, posicao: number) => {
     origem.current = { id: String(id), posicao };
     foco.current = { nivel: endereco, id: PRIMEIRA };
     setAberta(null);
     mudaCamada(endereco);
   };
+  /** Sobe um nível e marca a linha de origem para receber o foco. */
   const sobe = () => {
     // a origem pode estar depois da oitava linha: abre a lista toda, senão a linha não existe para receber o foco
     if ((origem.current?.posicao ?? 0) >= LIMITE) setTodasDe(pai);
@@ -166,12 +174,13 @@ interface CorpoProps {
   irDePagina: (n: number) => void;
 }
 
+/** O caminho até o nível aberto e as linhas dele (oito até "Ver todas"); nas chamadas, as páginas. */
 function Corpo({ periodo, dados, todas, setTodas, desce, sobe, mudaCamada, aberta, setAberta, pagina, irDePagina }: CorpoProps) {
   const { nivel, caminho, linhas } = dados;
   const agente = nivel === "agente";
   const visiveis = agente || todas ? linhas : linhas.slice(0, LIMITE);
   // o eixo comum começa no zero e vai até a maior linha que entrou; o que saiu tem a própria faixa
-  const eixo = Math.max(1, ...visiveis.map((l) => entrou(l)));
+  const eixo = Math.max(1, ...visiveis.map((l) => entrou(l) ?? 0));
 
   return (
     <div className="camadas-corpo">
@@ -288,7 +297,7 @@ function Trilhas({ l, eixo }: { l: Soma; eixo: number }) {
   return (
     <>
       <span className="camadas-trilha">
-        <span data-barra="entrou" className="camadas-barra" style={{ width: pct(entrou(l), eixo) }}>
+        <span data-barra="entrou" className="camadas-barra" style={{ width: pct(entrou(l) ?? 0, eixo) }}>
           <span className="camadas-seg camadas-seg-novo" style={{ flexGrow: l.nova ?? 0 }} />
           <span className="camadas-seg camadas-seg-gravado" style={{ flexGrow: l.gravada ?? 0 }} />
           <span className="camadas-seg camadas-seg-relido" style={{ flexGrow: l.relida ?? 0 }} />

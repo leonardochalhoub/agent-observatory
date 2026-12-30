@@ -45,11 +45,14 @@ function Olho({ estado }: { estado: Estado | null }) {
   );
 }
 
+/** Valor em dólar aproximado, ou "sem dado". */
 const dinheiro = (v: number | null) => (v === null ? t(NO_DATA) : `≈ ${dolar(v)}`);
 /** "dd/mm/aaaa hh:mm" em São Paulo. */
 const quando = (iso: string | null) => (iso && !Number.isNaN(Date.parse(iso)) ? datas(formatDateTime(new Date(iso)).slice(0, 16)) : t(NO_DATA));
+/** Segundos passados desde o instante, nunca negativo. */
 const segundos = (iso: string) => Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 1000));
 
+/** Linhas do cartão do Vigia: estado, modelo, custos e contagens; o que falta aparece como "sem dado". */
 function linhasDoCartao(l: Leitura, estado: Estado): [Chave, ReactNode][] {
   const custo = custoDoVigia(l);
   const sinal =
@@ -60,6 +63,7 @@ function linhasDoCartao(l: Leitura, estado: Estado): [Chave, ReactNode][] {
   const modelo = l.modelo ? nomeCompleto(l.modelo) : t(NO_DATA);
   // o effort entra como o identificador registrado (high, xhigh, max…); ausente, não aparece
   const esforco = l.esforco ? ` · ${l.esforco}` : "";
+  /** Contagem total e a parte dela numa frase; faltando uma, "sem dado". */
   const conta = (total: number | null, parte: number | null, frase: Chave) =>
     total === null || parte === null ? t(NO_DATA) : `${int(total)} · ${t(frase, { n: int(parte) })}`;
   return [
@@ -75,6 +79,7 @@ function linhasDoCartao(l: Leitura, estado: Estado): [Chave, ReactNode][] {
   ];
 }
 
+/** Olho do Vigia: mostra o estado, liga e desliga, e abre o cartão com os dados; sem leitura, aparece sem dado. */
 export function Vigia({ quadroFalhou = false }: { quadroFalhou?: boolean }) {
   useIdioma();
   const id = useId();
@@ -100,11 +105,13 @@ export function Vigia({ quadroFalhou = false }: { quadroFalhou?: boolean }) {
   const abriuPeloBotao = useRef(false);
   const devolvendo = useRef(false);
 
+  /** Guarda a leitura na tela e na referência, para dois cliques seguidos não partirem do estado velho. */
   const mostra = useCallback((l: Leitura | null | undefined) => {
     naTela.current = l;
     setLeitura(l);
   }, []);
 
+  /** Pede o estado do Vigia; descarta resposta anterior a um clique. */
   const le = useCallback(async () => {
     pedido.current?.abort();
     const controle = new AbortController();
@@ -132,6 +139,7 @@ export function Vigia({ quadroFalhou = false }: { quadroFalhou?: boolean }) {
     };
   }, [le]);
 
+  /** Liga ou desliga na hora e grava em fila; falhando, volta ao confirmado. */
   const clica = () => {
     const antes = naTela.current;
     if (!antes) return;
@@ -164,6 +172,7 @@ export function Vigia({ quadroFalhou = false }: { quadroFalhou?: boolean }) {
   const aberto = !!leitura && (fixado || ((sobre || foco) && !dispensada));
   useEffect(() => {
     if (!aberto && !falhou) return;
+    /** Esc fecha o cartão e devolve o foco. */
     const esc = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       // o foco que estava no cartão volta a quem abriu, sem reabrir

@@ -469,7 +469,7 @@
   ],
   "Trabalho: {tempo}": ["Trabajo: {tempo}", "Work: {tempo}"],
   "Espera: {tempo}": ["Espera: {tempo}", "Waiting: {tempo}"],
-  "Agente-horas: {tempo}": ["Agente-horas: {tempo}", "Agent-hours: {tempo}"],
+  "Agente-horas: {tempo}": ["Horas-agente: {tempo}", "Agent-hours: {tempo}"],
   "Pausas: {n}": ["Pausas: {n}", "Pauses: {n}"],
   "{n} pausa": ["{n} pausa", "{n} pause"],
   "{n} pausas": ["{n} pausas", "{n} pauses"],

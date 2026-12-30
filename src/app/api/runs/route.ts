@@ -4,6 +4,7 @@ import { listRuns, metricOfRuns, totalMetric } from "@/server/metrics";
 import { lerRecorte, sessoesDe } from "@/server/recorte";
 import { badRequest, now, reply, runId } from "@/server/runtime";
 
+/** Lista as execuções, com filtro por projeto, tarefa ou factory. Sem `limit`, devolve a lista inteira e o total dela; com `limit` (1 a 500), uma página, com busca e período. Parâmetro inválido dá 400. */
 export function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const project = params.get("project") || undefined;

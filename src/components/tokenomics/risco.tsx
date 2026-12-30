@@ -32,6 +32,12 @@ function Fontes({ fontes }: { fontes: Fonte[] }) {
   );
 }
 
+/** Faixa escrita na configuração ("6 a 7") no idioma da tela; valor sem faixa sai como veio. */
+export function faixaNaTela(valor: string): string {
+  const [a, b] = valor.split(" a ");
+  return b === undefined ? valor : tk("{a} a {b}", { a: a!, b });
+}
+
 /** O lado da factory: o número do registro, ou "sem dado" com o motivo. `notas` aparecem só quando há número. */
 function LadoFactory({ valor, notas, medida }: { valor: string | null; notas?: string[]; medida?: ChaveTk }) {
   return (
@@ -65,6 +71,7 @@ function contratarDe(recusadas: { nano: number | null }[] | null | undefined): {
   return { valor: usd(m.mediana), notas: [tk("por tentativa recusada (mediana)"), cauda, tk("todas as recusadas do período somam {v}", { v: usd(soma, sem) }), ...semCusto] };
 }
 
+/** O bloco do risco de contratar ao lado do risco medido da factory. */
 export function Risco({ cfg, lado, risco, primeiro, recusadas }: { cfg: EquipeCfg; lado: LadoCfg; risco?: Partial<Record<Cartao, string>> | null; primeiro?: number[]; recusadas?: { nano: number | null }[] | null }) {
   // um Pleno durante o contrato de experiência: três meses de custo do mês provável
   const meses = lado.contratar.dias / DIAS_POR_MES;
@@ -99,7 +106,7 @@ export function Risco({ cfg, lado, risco, primeiro, recusadas }: { cfg: EquipeCf
             <div data-lado="pessoa">
               <span className="rotulo">{tk("Pessoa")}</span>
               <p className="risco-medida">{tk("Tempo até a produtividade")}</p>
-              <b>{tk("{m} meses", { m: lado.render.meses })}</b>
+              <b>{tk("{m} meses", { m: faixaNaTela(lado.render.meses) })}</b>
               <p>{tk("para render; em projeto grande, são {g} meses", { g: lado.render.grande })}</p>
               <Fontes fontes={[lado.render.fonte]} />
             </div>
@@ -111,7 +118,7 @@ export function Risco({ cfg, lado, risco, primeiro, recusadas }: { cfg: EquipeCf
           <div className="risco-par">
             <div data-lado="pessoa">
               <span className="rotulo">{tk("Pessoa")}</span>
-              <b>{tk("{s} salários anuais", { s: lado.sair.salarios })}</b>
+              <b>{tk("{s} salários anuais", { s: faixaNaTela(lado.sair.salarios) })}</b>
               <p>{tk("de quem sai; rotatividade de {r}", { r: lado.sair.rotatividade })}</p>
               <Fontes fontes={lado.sair.fontes} />
             </div>

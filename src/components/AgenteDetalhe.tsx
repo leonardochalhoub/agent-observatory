@@ -20,6 +20,7 @@ export function AgenteDetalhe({ linha, origem, onFechar }: { linha: LinhaDoAgent
   }, [origem]);
 
   useEffect(() => {
+    /** Fecha o detalhe do agente quando a tecla é Escape. */
     const esc = (e: globalThis.KeyboardEvent) => {
       if (e.key === "Escape") onFechar();
     };
@@ -28,6 +29,7 @@ export function AgenteDetalhe({ linha, origem, onFechar }: { linha: LinhaDoAgent
   }, [onFechar]);
 
   // diálogo modal: o Tab não sai dele; com um só botão, ele fica no Fechar
+  /** Mantém o foco do Tab dentro do diálogo, voltando do último botão ao primeiro e vice-versa. */
   function prende(e: KeyboardEvent<HTMLElement>) {
     if (e.key !== "Tab") return;
     const botoes = Array.from(caixa.current?.querySelectorAll<HTMLElement>("button:not([disabled])") ?? []);
@@ -44,6 +46,7 @@ export function AgenteDetalhe({ linha, origem, onFechar }: { linha: LinhaDoAgent
   }
 
   const nunca = linha.chamadas === 0;
+  /** Texto para campo sem valor: "nunca chamado" se o agente não tem chamadas, senão "sem dado". */
   const vazio = (): string => (nunca ? t("nunca chamado") : t("sem dado"));
   const nome = linha.semEspecialidade ? t("⚠ sem especialidade") : (linha.especialidade ?? t("sem dado"));
   const tk = linha.tokens;

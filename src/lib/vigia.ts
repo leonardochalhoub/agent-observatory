@@ -3,6 +3,7 @@ import type { Leitura } from "@/server/vigia";
 
 export type Estado = "olhando" | "agindo" | "desligado" | "sem-sinal" | "ligando";
 
+/** Estado desenhado do olho: desligado vence; sem sinal vira `ligando` se a leitura diz que está ligando, senão `sem-sinal`. */
 export function estadoDoOlho(l: Leitura): Estado {
   if (!l.ligado) return "desligado";
   if (l.situacao !== "sem sinal") return l.situacao;

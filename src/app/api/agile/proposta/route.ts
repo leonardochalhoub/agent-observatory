@@ -82,6 +82,7 @@ function falhaDaExecucao(e: unknown, inicio: number): Response {
   return Response.json(corpo, { status: 502 });
 }
 
+/** Pede ao modelo a decomposição de `spec` e devolve a proposta validada, sem gravar. Sem catálogo (503) o modelo não é chamado; 409 ocupado, 422 proposta inválida, 502 falha da execução. */
 export async function POST(request: Request): Promise<Response> {
   const inicio = performance.now();
   const lido = await lePedido(request, TETO_PEDIDO);

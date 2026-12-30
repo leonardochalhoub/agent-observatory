@@ -69,10 +69,14 @@ export type Conta = {
   motivo: string | null;
 };
 
+/** Monta um cenário chamando `f` para baixo (0), provável (1) e alto (2). */
 const tres = (f: (i: 0 | 1 | 2) => number): Cenario => [f(0), f(1), f(2)];
+/** Multiplica dois cenários posição a posição. */
 const por = (a: Cenario, b: Cenario): Cenario => tres((i) => a[i] * b[i]);
+/** Cenário com o mesmo número nas três posições. */
 const constante = (n: number): Cenario => [n, n, n];
 
+/** Papel da config pelo id, com salário em R$ por mês. Id desconhecido lança `Error`. */
 function papel(cfg: EquipeCfg, id: string): Papel {
   const p = cfg.papeis.find((x) => x.id === id);
   if (!p) throw new Error(`papel desconhecido: ${id}`);
@@ -80,22 +84,26 @@ function papel(cfg: EquipeCfg, id: string): Papel {
 }
 
 // Quantas pessoas de cada papel da config. Papel fora da config com gente é erro, não some em silêncio.
+/** Pares de papel e quantidade, na ordem da config; papel ausente na equipe vale 0. Id fora da config com gente lança `Error`. */
 function pessoasPorPapel(cfg: EquipeCfg, eq: Equipe): [Papel, number][] {
   for (const [id, n] of Object.entries(eq)) if (n !== 0) papel(cfg, id);
   return cfg.papeis.map((p): [Papel, number] => [p, eq[p.id] ?? 0]);
 }
 
+/** Cópia da composição (pessoas por papel) da equipe com esse total de pessoas. Total sem equipe na config lança `Error`. */
 export function equipeDoConfig(cfg: EquipeCfg, pessoas: number): Equipe {
   const e = cfg.equipes.find((x) => x.pessoas === pessoas);
   if (!e) throw new Error(`equipe de ${pessoas} pessoas não está na config`);
   return { ...e.quantos };
 }
 
+/** Nova equipe com uma pessoa a mais ou a menos no papel, nunca abaixo de 0. Papel desconhecido lança `Error`. */
 export function ajusta(cfg: EquipeCfg, eq: Equipe, id: string, delta: 1 | -1): Equipe {
   papel(cfg, id);
   return { ...eq, [id]: Math.max(0, (eq[id] ?? 0) + delta) };
 }
 
+/** Os nove itens do custo mensal de uma pessoa, em R$ sem arredondar, cada um com a fonte. `i`: 0 baixo, 1 provável, 2 alto. Papel desconhecido lança `Error`. */
 export function itensPessoa(cfg: EquipeCfg, id: string, i: 0 | 1 | 2): Item[] {
   const p = papel(cfg, id);
   const s = p.salario[i];
@@ -114,20 +122,24 @@ export function itensPessoa(cfg: EquipeCfg, id: string, i: 0 | 1 | 2): Item[] {
   ];
 }
 
+/** Custo mensal de uma pessoa do papel, em R$ sem arredondar. Papel desconhecido lança `Error`. */
 export function custoPessoaMes(cfg: EquipeCfg, id: string, i: 0 | 1 | 2): number {
   return itensPessoa(cfg, id, i).reduce((s, it) => s + it.valor, 0);
 }
 
+/** Custo mensal da equipe em R$, nos três cenários; equipe vazia dá zeros. Papel desconhecido com gente lança `Error`. */
 export function custoEquipeMes(cfg: EquipeCfg, eq: Equipe): Cenario {
   const c = pessoasPorPapel(cfg, eq);
   return tres((i) => c.reduce((s, [p, n]) => s + n * custoPessoaMes(cfg, p.id, i), 0));
 }
 
 // Horas do Lead provável convertidas em reais: horas × custo do Lead ÷ (dias do mês × hora útil).
+/** Converte horas em R$ pelo custo provável do papel "lider". Config sem esse papel lança `Error`. */
 export function seuTempoReais(cfg: EquipeCfg, horas: number): number {
   return (horas * custoPessoaMes(cfg, "lider", 1)) / (cfg.diasMes * cfg.horasUteisDia);
 }
 
+/** Prazo e custo somando trabalho, férias, contratação e rampa; `bruto` em meses, custo em R$. Linha não paga custa 0 e fica fora dos meses pagos. */
 function prazoDe(cfg: EquipeCfg, bruto: Cenario, custoMes: Cenario): Prazo {
   const { ferias, contratar, rampa } = cfg.descontos;
   const fatorFerias = ferias.num / ferias.den - 1;
@@ -152,6 +164,7 @@ function prazoDe(cfg: EquipeCfg, bruto: Cenario, custoMes: Cenario): Prazo {
   };
 }
 
+/** Conta completa da equipe: salários e custo em R$, horas, razões N e mão na massa, e prazo. Sem quem construa ou sem horas, `motivo` diz qual e horas e prazo ficam `null`; as razões também ficam `null` sem horas pessoais positivas. */
 export function contaEquipe(cfg: EquipeCfg, eq: Equipe, horas: Horas): Conta {
   const c = pessoasPorPapel(cfg, eq);
   const pessoas = c.reduce((s, [, n]) => s + n, 0);

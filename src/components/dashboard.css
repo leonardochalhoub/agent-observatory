@@ -284,3 +284,10 @@
   .indicadores > .indicador-meta-acabamento[data-indicador="execucoes"] { order: 5; }
   .indicadores > .indicador-meta-acabamento[data-indicador="aceite"] { order: 7; }
 }
+
+/* aviso de custo (tarefa 382): até 900 px ele entra no fluxo, entre a barra do período e os indicadores, e deixa de cobrir o painel do ⓘ.
+   Simplificação deliberada: o Avisos.tsx ainda põe a geometria fixa em linha; aqui ela não vale. Caminho de volta: tirar essa geometria do Avisos.tsx. */
+@media (max-width: 900px) {
+  .dashboard > .aviso-canto[data-compacto] { position: static; max-width: 100%; margin: 10px 0 8px; }
+  .dashboard:has(> .aviso-canto[data-compacto]) > .indicadores { margin-top: 0; }
+}

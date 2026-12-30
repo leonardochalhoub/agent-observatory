@@ -11,7 +11,7 @@ export type Source = Record<string, string | number | undefined>;
 type Item = { sourcePath: string; line: number; readAt: string; originRemoved: boolean };
 
 type Actions = { open: (q: Source, owner: string) => void; release: (owner: string) => void };
-const Actions = createContext<Actions>({ open: () => {}, release: () => {} });
+const Actions = createContext<Actions>({ open: /** Sem provedor, abrir a fonte não faz nada. */ () => {}, release: /** Sem provedor, soltar a fonte não faz nada. */ () => {} });
 
 /** "Ver a fonte": arquivo, linha, regra e hora da leitura do número clicado. */
 export function ProvenanceProvider({ children }: { children: ReactNode }) {
@@ -19,13 +19,16 @@ export function ProvenanceProvider({ children }: { children: ReactNode }) {
   // o pedido da fonte e a resposta dele vivem juntos: clicar de novo ou fechar descarta os dois
   const [asked, setAsked] = useState<{ owner: string; query: string; found?: { rule: string; note?: string; items: Item[] } } | null>(null);
   const found = asked?.found;
+  /** Fecha a janela da fonte e descarta o pedido. */
   const close = () => setAsked(null);
   const actions = useMemo<Actions>(
     () => ({
+      /** Abre a janela da fonte e pede a regra e as linhas do número, guardando quem pediu. */
       open: (q, owner) => {
         const params = new URLSearchParams(Object.entries(q).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]));
         setAsked({ owner, query: String(params) });
       },
+      /** Fecha a janela só se ela ainda for de quem a solta. */
       release: (owner) => setAsked((a) => (a?.owner === owner ? null : a)),
     }),
     [],
@@ -48,6 +51,7 @@ export function ProvenanceProvider({ children }: { children: ReactNode }) {
   const active = asked !== null;
   useEffect(() => {
     if (!active) return;
+    /** Esc fecha a janela da fonte, mesmo com o pedido pendente. */
     const esc = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       e.stopImmediatePropagation();
@@ -156,6 +160,7 @@ type MetadadosDoIndicador = {
   detalhes?: ReactNode;
 };
 
+/** Botão de informação de um indicador: significado, período, factory, fonte, regra e hora; o que a fonte não registra aparece como não registrado. */
 export function FonteDoIndicador({ nome, significado, cartao, valor, fonteLocal, horaDaLeitura, regra, periodo, factory, src, href, fontesHref, rotuloBotao, classeBotao, detalhes }: MetadadosDoIndicador) {
   const [modo, setModo] = useState<"hover" | "focus" | "click" | null>(null);
   const botao = useRef<HTMLButtonElement>(null);
@@ -175,6 +180,7 @@ export function FonteDoIndicador({ nome, significado, cartao, valor, fonteLocal,
   useEffect(() => {
     if (!cartao) return;
     const consulta = matchMedia("(max-width: 560px)");
+    /** Acompanha se a tela está no tamanho de celular. */
     const atualiza = () => setMovel(consulta.matches);
     atualiza();
     consulta.addEventListener("change", atualiza);
@@ -185,6 +191,7 @@ export function FonteDoIndicador({ nome, significado, cartao, valor, fonteLocal,
     const el = painel.current;
     const ancora = area.current;
     if (!cartao || !aberta || movel || !el || !ancora) return;
+    /** Mantém o painel dentro da janela e fora de cima do próprio botão. */
     const reposiciona = () => {
       el.style.removeProperty("inset");
       const box = el.getBoundingClientRect();
@@ -228,6 +235,7 @@ export function FonteDoIndicador({ nome, significado, cartao, valor, fonteLocal,
     if (cartao && aberta && movel) painel.current?.focus({ preventScroll: true });
   }, [aberta, cartao, movel]);
 
+  /** Fecha o painel, devolve o foco ao botão e, no celular, a rolagem. */
   const fechar = () => {
     botao.current?.focus({ preventScroll: true });
     // o espaço do fim da página sai junto com o painel: fecha antes e só então devolve a rolagem de antes da abertura
@@ -238,7 +246,9 @@ export function FonteDoIndicador({ nome, significado, cartao, valor, fonteLocal,
   useEffect(() => {
     const elemento = area.current?.parentElement;
     if (!elemento) return;
+    /** Abre o painel ao passar o mouse, fora do celular. */
     const entra = (e: PointerEvent) => { if (!movel && e.pointerType === "mouse") setModo((atual) => atual ?? "hover"); };
+    /** Fecha o painel aberto só pelo mouse quando ele sai. */
     const sai = () => setModo((atual) => atual === "hover" ? null : atual);
     elemento.addEventListener("pointerenter", entra);
     elemento.addEventListener("pointerleave", sai);
@@ -250,9 +260,11 @@ export function FonteDoIndicador({ nome, significado, cartao, valor, fonteLocal,
 
   useEffect(() => {
     if (!aberta) return;
+    /** Fecha o painel no toque ou clique fora dele. */
     const fora = (e: PointerEvent) => {
       if (!area.current?.contains(e.target as Node) && !painel.current?.contains(e.target as Node)) setModo(null);
     };
+    /** Esc fecha o painel e devolve o foco. */
     const esc = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       e.stopImmediatePropagation();

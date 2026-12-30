@@ -51,7 +51,7 @@ test.describe("página da tarefa sem passo gravado", () => {
     const quem = { situacao: "sozinho", desde: iso(65), workers: 0 };
     for (const [idioma, lang, esperado] of [
       ["es", "es-ES", "El SUPERVISOR está solo con la tarea desde 17:55, hace 1 h 05 min."],
-      ["en", "en-US", "The SUPERVISOR has been alone with the task since 17:55, for 1 h 05 min."],
+      ["en", "en-US", "The SUPERVISOR has been alone with the task since 05:55 PM, for 1 h 05 min."],
     ] as const) {
       await page.context().addCookies([{ name: "obs-idioma-escolhido", value: idioma, url: app.url("/") }]);
       await abrePagina(page, app, quem);

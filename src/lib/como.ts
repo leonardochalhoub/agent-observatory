@@ -36,6 +36,7 @@ export type RespostaComo =
 
 type Quadro = { valores: Selo[]; principios: Selo[]; calms: Selo[]; dora: Selo[] };
 
+/** Diz se é um número finito; `null`, NaN e infinito não são. */
 const finito = (v: number | null): v is number => v !== null && Number.isFinite(v);
 
 /** a / b, ou null se falta um dos dois ou o divisor é zero. */

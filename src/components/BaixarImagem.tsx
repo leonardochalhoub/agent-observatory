@@ -24,6 +24,7 @@ export function BaixarImagem({ foto, de }: { foto: () => Foto; de?: string }) {
   const volta = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(volta.current), []);
 
+  /** Gera e baixa a imagem uma vez por vez, mostrando as fases gerando, baixada ou falhou. */
   const clica = () => {
     if (ocupado.current) return;
     ocupado.current = true;

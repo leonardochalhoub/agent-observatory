@@ -91,6 +91,7 @@ export interface EventoDoOrca {
   dados: Record<string, unknown>;
 }
 
+/** A lista de objetos; o que não é lista vira lista vazia. */
 const list = (v: unknown) => (Array.isArray(v) ? v.map(obj) : []);
 
 /** Instante do Orca: milissegundos ou texto ISO; o resto não é instante. */
@@ -101,10 +102,12 @@ function instante(v: unknown): string | null {
 
 /** O Orca só mostra o presente: o que já foi visto fica, marcado como removido. */
 export function mergeOrca(prev: OrcaState | null, now: OrcaState): OrcaState {
+  /** Chave de uma worktree: id, pai, pasta e bot. */
   const key = (w: OrcaState["worktrees"][number]) => JSON.stringify([w.id, w.parent, w.path, w.bot]);
   const current = new Map(now.worktrees.map((w) => [key(w), { ...w, gone: false }]));
   for (const w of prev?.worktrees ?? []) if (!current.has(key(w))) current.set(key(w), { ...w, gone: true });
   const chats = { ...prev?.chats, ...now.chats };
+  /** Ordena os pares pela chave. */
   const sorted = <T>(entries: [string, T][]) => entries.sort(([a], [b]) => a.localeCompare(b));
   const items = mergeItems(prev?.items, now.items);
   const bots = { ...prev?.bots, ...now.bots };
@@ -138,6 +141,7 @@ export function conservaHistorico(de: OrcaItem[] | undefined, para: OrcaItem[]):
 }
 
 // só subcomandos de leitura; sem shell, e o que vem de fora (nome do bot, cursor) vai como argumento separado
+/** Roda um subcomando de leitura do Orca sem shell e devolve o `result`; erro, prazo de 10 s ou resposta ruim rejeitam. */
 function run(bin: string, args: string[]): Promise<Record<string, any>> {
   return new Promise((resolve, reject) => {
     execFile(bin, args, { timeout: 10_000, maxBuffer: 16 * 1024 * 1024 }, (error, stdout) => {
@@ -207,6 +211,7 @@ export function ordemDoEvento(id: unknown): number | undefined {
 /** Item do Orca; sem uid ou número inteiro não é item. Só os links `kind: "dispatch"` viram despacho; os pull requests vêm de `prsDoItem`. */
 const normalizaTitulo = (s: string): string => s.trim().replace(/\s+/g, " ");
 
+/** Converte um item do Orca; `undefined` sem uid ou número inteiro. */
 function itemDoOrca(i: Record<string, any>, bot: string, historias: Map<number, HistoriaEscrita>): OrcaItem | undefined {
   const uid = text(i.uid);
   const numero = i.number;
@@ -422,6 +427,7 @@ async function fimDosWorkers(bin: string, conhecidos: Record<string, FimDoWorker
   }
 }
 
+/** Lê pela CLI do Orca os bots, conversas, worktrees e itens de agora. */
 export async function readOrca(bin: string, workersConhecidos: Record<string, FimDoWorker> = {}): Promise<OrcaState> {
   const chats: OrcaState["chats"] = {};
   const bots: string[] = [];

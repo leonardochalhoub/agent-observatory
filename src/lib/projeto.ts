@@ -12,6 +12,7 @@ export interface Soma {
   semPontos: number;
 }
 
+/** Soma o custo (nano US$) e os pontos das histórias. Soma sem nenhum valor é `null`; as faltas vão em `semValor` e `semPontos`, e `parciais` conta só quem tem custo. */
 export function somaDoProjeto(hs: { nanoUsd: number | null; pontos: number | null; parcial: boolean }[]): Soma {
   const s: Soma = { historias: hs.length, nanoUsd: null, semValor: 0, parciais: 0, pontos: null, semPontos: 0 };
   for (const h of hs) {

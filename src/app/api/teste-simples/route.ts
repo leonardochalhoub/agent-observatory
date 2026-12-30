@@ -11,10 +11,12 @@ const MOTIVO_SEM_RETORNO = "o painel parou antes de gravar o fim, ou o prazo pas
 // id da pergunta em execução neste processo; nulo quando nenhuma roda
 let emUso: string | null = null;
 
+/** A hora de agora em ISO, deslocada para UTC-3. */
 function agoraUtc3(): string {
   return new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString().replace("Z", "-03:00");
 }
 
+/** Arquivo do histórico (`OBS_TESTE_SIMPLES_REGISTRO` ou a pasta de estado da pessoa); lança erro se ele ficar dentro do repositório. */
 function caminhoDoRegistro(): string {
   const dado = process.env.OBS_TESTE_SIMPLES_REGISTRO;
   const caminho = resolve(dado || join(homedir(), ".local", "state", "agent-observatory", "teste-simples.jsonl"));
@@ -23,12 +25,14 @@ function caminhoDoRegistro(): string {
   return caminho;
 }
 
+/** Acrescenta uma linha ao histórico, criando a pasta se faltar; a pasta e o arquivo novos ficam só com quem roda o painel. */
 function grava(registro: RegistroTesteSimples): void {
   const caminho = caminhoDoRegistro();
   mkdirSync(dirname(caminho), { recursive: true, mode: 0o700 });
   appendFileSync(caminho, `${JSON.stringify(registro)}\n`, { encoding: "utf8", mode: 0o600 });
 }
 
+/** Registro de uma pergunta que começa: em andamento, com os tempos ainda `null` e o motivo de cada falta. */
 function registroInicial(pergunta: string): RegistroTesteSimples {
   return {
     id: randomUUID(), em: agoraUtc3(), pergunta, resposta: "", estado: "em andamento", motivo: null,
@@ -45,6 +49,7 @@ function registroInicial(pergunta: string): RegistroTesteSimples {
   };
 }
 
+/** Registro de uma pergunta que falhou pelo motivo dado, sem nenhum tempo observado. */
 function registroFalho(pergunta: string, motivo: string): RegistroTesteSimples {
   return {
     ...registroInicial(pergunta), estado: "falhou", motivo,
@@ -55,6 +60,7 @@ function registroFalho(pergunta: string, motivo: string): RegistroTesteSimples {
   };
 }
 
+/** Registro a partir do erro lançado: tempo esgotado vira "timeout" com a mensagem; qualquer outro erro vira "falhou" com um texto genérico, sem repetir a mensagem. */
 function registroDaFalha(pergunta: string, erro: unknown): RegistroTesteSimples {
   const motivo = erro instanceof Error
     ? erro.message
@@ -70,10 +76,12 @@ function registroDaFalha(pergunta: string, erro: unknown): RegistroTesteSimples 
   return registroFalho(pergunta, "falha inesperada durante o fluxo; nenhum retry automático foi feito");
 }
 
+/** Diz se o valor é um objeto simples, nem nulo nem lista. */
 function ehObjeto(valor: unknown): valor is Record<string, unknown> {
   return valor !== null && typeof valor === "object" && !Array.isArray(valor);
 }
 
+/** Lê o histórico, valendo a última linha de cada pergunta, e devolve as 100 mais novas; arquivo ausente dá lista vazia, linha quebrada é ignorada e outro erro de leitura sobe. */
 function ler(): RegistroTesteSimples[] {
   let texto: string;
   try { texto = readFileSync(caminhoDoRegistro(), "utf8"); }
@@ -109,11 +117,13 @@ function semRetorno(registro: RegistroTesteSimples, inicioDoProcesso: number, ag
   return { ...registro, estado: "sem retorno", motivo: MOTIVO_SEM_RETORNO };
 }
 
+/** Devolve o histórico das perguntas; se não der para ler, responde 500. */
 export function GET(): Response {
   try { return Response.json({ registros: ler() }); }
   catch { return Response.json({ erro: "não foi possível ler o histórico local" }, { status: 500 }); }
 }
 
+/** Recebe uma pergunta, grava o início, roda o fluxo e grava o fim. Pergunta vazia ou longa demais dá 400; com outra em andamento, 409 e a tentativa fica registrada; falha ao gravar dá 500. */
 export async function POST(request: Request): Promise<Response> {
   // A origem é conferida por lePedido antes de corpo, histórico ou executor.
   const lido = await lePedido(request, LIMITE_CORPO);

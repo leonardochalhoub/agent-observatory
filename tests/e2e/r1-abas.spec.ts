@@ -181,11 +181,15 @@ test("R1A-6 (B-9): na Agile estreita, sem o título segurando o lugar, o Ao vivo
       const onde = `${largura} ${visao}`;
       const s = (await seletor.boundingBox())!;
       const cab = (await page.locator(".agile-cab").boundingBox())!;
-      expect(Math.round(s.x - cab.x), `${onde}: seletor à esquerda`).toBe(0);
+      // tarefa 381: no quadro, busca e visão dividem a linha
+      const juntos = visao === "?visao=quadro";
+      if (juntos) expect(Math.round(cab.x + cab.width - s.x - s.width), `${onde}: seletor à direita`).toBe(0);
+      else expect(Math.round(s.x - cab.x), `${onde}: seletor à esquerda`).toBe(0);
       if (temBusca) {
         const b = (await page.locator(".agile-cab > .agile-busca").boundingBox())!;
         expect(Math.round(b.x - cab.x), `${onde}: busca à esquerda`).toBe(0);
-        expect(s.y, `${onde}: seletor abaixo da busca`).toBeGreaterThanOrEqual(b.y + b.height);
+        if (juntos) expect(Math.round(s.y - b.y), `${onde}: na mesma linha`).toBe(0);
+        else expect(s.y, `${onde}: seletor abaixo da busca`).toBeGreaterThanOrEqual(b.y + b.height);
       }
     }
   }

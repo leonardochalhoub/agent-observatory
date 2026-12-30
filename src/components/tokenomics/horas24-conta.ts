@@ -14,6 +14,7 @@ export type HorasDoDia = Record<string, Record<string, number[]>>;
 /** Uma linha de `dias` da resposta; `horasAbertas` só existe quando a API manda a linha. */
 export type LinhaDia = { dia: string; factory: string; horasAbertas?: number | null };
 
+/** Lista nova de 24 zeros, um por hora do dia. */
 const zeros = (): number[] => Array.from({ length: 24 }, () => 0);
 
 /** Os dias de `de` a `ate`, os dois incluídos (aaaa-mm-dd). Vazio se `de` é depois de `ate`. */

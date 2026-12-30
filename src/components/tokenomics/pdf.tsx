@@ -11,6 +11,7 @@ type Folha = "portrait" | "landscape";
 export function PdfBotao({ prepara }: { prepara?: (folha: Folha) => Promise<void> }) {
   const [folha, setFolha] = useState<Folha>("portrait");
   const [avisa, setAvisa] = useState(false);
+  /** Espera o `prepara`, se houver, mostra o aviso e abre a janela de impressão do navegador. */
   const baixa = async () => {
     // sem `prepara`, nada espera: a impressão sai no mesmo clique
     if (prepara) await prepara(folha);

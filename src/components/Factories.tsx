@@ -54,6 +54,7 @@ const resumoDe = (f: Factory) => (f.id === SEM ? traduz(f.resumo) : f.resumo);
 
 /** Os atalhos do cartão: a lista de tarefas, de execuções e de traces dela, no mesmo período. Zero não vira link; sem nenhum, não há lista. */
 function AtalhosDaFactory({ f, periodo }: { f: Factory; periodo: string }) {
+  /** Endereço de uma lista desta factory, no mesmo período. */
   const alvo = (aba: string) => `${aba}?factory=${f.id}&${periodo}`;
   const itens: [string, string][] = [];
   if (f.tarefas.length > 0) itens.push([alvo("/tarefas"), plural(f.tarefas.length, "tarefa", "tarefas")]);
@@ -71,6 +72,7 @@ function AtalhosDaFactory({ f, periodo }: { f: Factory; periodo: string }) {
   );
 }
 
+/** Selo do estado da factory: símbolo, texto e cor. */
 function SeloDe({ selo, testid }: { selo: Selo; testid: string }) {
   return (
     <span data-testid={testid} data-cor={selo.cor} className="factory-selo">
@@ -112,6 +114,7 @@ function colunaDoPasso(testid: string, iso: string | null, passo: PassoDoMarco) 
   );
 }
 
+/** Sigla e link de uma tarefa na frase do que acontece agora. */
 function TarefaDoAgora({ t: tarefa, siglas }: { t: TarefaDaFactory; siglas: Chaves }) {
   return (
     <>
@@ -176,6 +179,7 @@ function Resumo({ texto }: { texto: string }) {
   const [aberto, setAberto] = useState(false);
   useMedida(() => {
     const el = ref.current!;
+    /** Vê se a descrição passa de três linhas, para oferecer "Mostrar tudo". */
     const mede = () => setPassa(el.scrollHeight > 3 * parseFloat(getComputedStyle(el).lineHeight) + 1);
     mede();
     const olho = new ResizeObserver(mede);
@@ -196,6 +200,7 @@ function Resumo({ texto }: { texto: string }) {
   );
 }
 
+/** Nome da factory, com link para a página dela no mesmo período. */
 function NomeDaFactory({ f, escolha }: { f: Factory; escolha: Escolha }) {
   return (
     <a data-testid="factory-link" href={`/factories/${f.id}${qsDoPeriodo(escolha)}`}>
@@ -226,6 +231,7 @@ function NumerosDaFactory({ f, p }: { f: Factory; p: Escolha["p"] }) {
   );
 }
 
+/** Custo da factory, com os tokens na dica quando há conta. */
 function CustoDaFactory({ f }: { f: Factory }) {
   return (
     <p data-testid="factory-custo" className="factory-custo" title={f.tokens !== null ? `${int(f.tokens)} tokens` : undefined}>
@@ -234,6 +240,7 @@ function CustoDaFactory({ f }: { f: Factory }) {
   );
 }
 
+/** Cartão de uma factory: estado, descrição, o que acontece agora, números, custo e atalhos. */
 function Cartao({ f, escolha, instante, brilho, siglas }: { siglas: Chaves; f: Factory; escolha: Escolha; instante: number; brilho: number | undefined }) {
   return (
     <li data-testid="factory-cartao" data-estado={f.estado} className="factory-cartao">
@@ -290,7 +297,7 @@ export function ListaDeFactories() {
     const todas = [...data.factories, data.sem];
     const porId: Record<string, number> = {};
     for (const f of todas) porId[f.id] = f.concluidas;
-    return { texto: (n) => t(n === 1 ? "{n} tarefa" : "{n} tarefas", { n: int(n) }), total: todas.reduce((s, f) => s + f.concluidas, 0), porId };
+    return { texto: /** Escreve a contagem de tarefas concluídas na faixa. */ (n) => t(n === 1 ? "{n} tarefa" : "{n} tarefas", { n: int(n) }), total: todas.reduce((s, f) => s + f.concluidas, 0), porId };
   }, [data]);
   useEffect(() => {
     mostraNumeros(numeros);
@@ -315,6 +322,7 @@ export function ListaDeFactories() {
     const nanoTotal = nanos.length ? nanos.reduce((a, b) => a + b, 0) : null;
     const semPreco = todas.reduce((a, f) => a + f.semPreco, 0);
     const execucoes = todas.reduce((a, f) => a + f.execucoes, 0);
+    /** Soma, entre as factories, as tarefas de um estado. */
     const soma = (chave: "andamento" | "esperando") => todas.reduce((a, f) => a + contagem(f.tarefas)[chave], 0);
     const trabalhando = factories.filter((f) => f.estado === "trabalhando").length;
     corpo = (

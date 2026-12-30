@@ -13,6 +13,7 @@ const PAPEIS: { id: Papel; nome: Chave }[] = [
   { id: "pm", nome: "Project Manager" },
 ];
 
+/** Os botões que escolhem a visão do quadro por papel. */
 export function SeletorDePapel({ papel, muda }: { papel: Papel; muda: (p: Papel) => void }) {
   return (
     <div className="sq-papeis" role="group" aria-label={t("Visão")}>

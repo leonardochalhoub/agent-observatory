@@ -29,25 +29,33 @@ export interface Config {
   livros?: Livro[];
 }
 
+/** Troca o `~` inicial pela pasta pessoal. */
 const home = (p: string) => (p === "~" || p.startsWith("~/") ? join(homedir(), p.slice(1)) : p);
 
+/** Lê e valida o arquivo de configuração, aplicando os padrões; lança erro com o campo inválido. */
 export function loadConfig(path: string = process.env.OBS_CONFIG || "config/observatory.json"): Config {
   const raw: unknown = JSON.parse(readFileSync(path, "utf8"));
+  /** Lança o erro de configuração inválida no campo dado. */
   const bad = (key: string): never => {
     throw new Error(`configuração inválida em ${path}: ${key}`);
   };
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) bad("raiz");
   const o = raw as Record<string, unknown>;
 
+  /** Exige texto não vazio no campo. */
   const str = (key: string, v: unknown): string => (typeof v === "string" && v ? v : bad(key));
+  /** Lista de textos do campo, ou o padrão se ausente. */
   const list = (key: string, def: string[]): string[] => {
     const v = o[key] ?? def;
     return Array.isArray(v) ? v.map((x) => str(key, x)) : bad(key);
   };
+  /** Exige inteiro de 1 a `max`. */
   const int = (key: string, v: unknown, max: number): number =>
     Number.isInteger(v) && (v as number) > 0 && (v as number) <= max ? (v as number) : bad(key);
+  /** Caminho absoluto, com `~` expandido. */
   const dir = (p: string) => resolve(home(p));
   // null desliga; ausente usa o padrão (com ~ expandido, como o valor dado)
+  /** Caminho opcional: `null` desliga, ausente usa o padrão. */
   const optional = (key: string, def: string | null): string | null =>
     o[key] === null ? null : o[key] === undefined ? (def === null ? null : home(def)) : home(str(key, o[key]));
 

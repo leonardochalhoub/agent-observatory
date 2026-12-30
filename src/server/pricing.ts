@@ -28,8 +28,10 @@ const CATEGORIES = [
   ["cacheRead", "cache_read"],
 ] as const;
 
+/** Lê e valida a tabela de preços; inválida, lança. */
 export function loadPrices(path: string): PriceTable {
   const t = JSON.parse(readFileSync(path, "utf8")) as PriceTable;
+  /** Diz se o preço é nulo ou um número finito não negativo. */
   const price = (v: unknown) => v === null || (typeof v === "number" && Number.isFinite(v) && v >= 0);
   const ok =
     Array.isArray(t?.rows) &&
@@ -53,6 +55,7 @@ export function priceCall(
 ): { nanoUsd: number | null; assumptions: string[]; reason: string | null } {
   // o Codex não registra faixa de serviço nem duração do cache
   const assumptions = c.provider === "openai" ? ["standard", "cache-30min"] : [];
+  /** Resultado sem preço (`null`), com o motivo. */
   const none = (reason: string) => ({ nanoUsd: null, assumptions, reason });
 
   if (c.speed && c.speed !== "standard" && c.speed !== "fast") return none(`sem preço para a velocidade ${c.speed}`);

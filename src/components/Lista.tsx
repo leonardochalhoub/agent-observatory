@@ -28,6 +28,7 @@ const CAMPO = { custo: "usd", agentes: "agents", tarefas: "tarefas", aceite: "ac
 
 /** A lista pedida pelo endereço. `horas` precisa de `parte` (agentes ou bots); o resto ignora `parte`. */
 export type ListaDoEndereco = { tipo: Tipo; parte: "agentes" | "conversas" | "total" | "semVinculo" | null };
+/** Valida o tipo e a parte pedidos no endereço; tipo desconhecido, ou horas sem parte válida, devolve null. */
 export function listaDoEndereco(tipo: string, parte: string | null): ListaDoEndereco | null {
   if (!(TIPOS as readonly string[]).includes(tipo)) return null;
   const doTipo = tipo as Tipo;
@@ -177,6 +178,7 @@ export function Lista({ tipo, parte }: { tipo: string; parte: string | null }) {
   const siglas = useSiglas(lista?.tipo === "tarefas");
   // o nome de cada factory (o endereço só traz o id); "Sem factory" tem nome próprio
   const nomes = useBusca<RespostaFactories>(lista ? `/api/factories?${pedido}` : null, aviso);
+  /** Nome da factory pelo id; sem o nome carregado, mostra o próprio id. */
   const nomeDe = (id: string): string => (id === SEM ? t("Sem factory") : (nomes.data?.factories.find((f) => f.id === id)?.nome ?? id));
 
   const volta = `/?${qsDaLista(escolha, factory)}`;

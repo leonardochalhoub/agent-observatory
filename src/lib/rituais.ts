@@ -30,6 +30,7 @@ export type Campos = Partial<{ dia: string; inicio: number; duracao: number; tit
 export type MotivoDeCampos = "campo-invalido" | "dia-invalido" | "horario-invalido";
 export type Validado = { ok: true; campos: Campos } | { ok: false; motivo: MotivoDeCampos };
 
+/** Verdadeiro só para número inteiro seguro. */
 const inteiro = (v: unknown): v is number => Number.isSafeInteger(v);
 /** Início múltiplo de 15 dentro da grade, e a duração que cabe antes das 18:00. */
 export const horarioValido = (inicio: number, duracao: number): boolean =>
@@ -76,13 +77,18 @@ export function validaEdicao(s: Sprint, atual: Ritual, bruto: unknown): Validado
 }
 
 const DIA = 86_400_000;
+/** Dia AAAA-MM-DD em ms de época (meia-noite UTC); `NaN` se inválido. */
 const doTexto = (dia: string): number => Date.parse(`${dia}T00:00:00Z`);
+/** Ms de época no dia AAAA-MM-DD (UTC). */
 const textoDe = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
+/** Verdadeiro se o instante (ms de época, UTC) cai em sábado ou domingo. */
 const fimDeSemana = (ms: number): boolean => [0, 6].includes(new Date(ms).getUTCDay());
+/** Ritual com a duração padrão do tipo; `inicio` em minutos do dia em São Paulo. */
 const cartao = (tipo: Tipo, dia: string, inicio: number): Ritual => ({ tipo, dia, inicio, duracao: DURACAO[tipo] });
 
 /** Feriados nacionais de datas fixas. Os móveis (Sexta-feira Santa, Corpus Christi) ficam de fora até o dono decidir (D-303-d). */
 const FIXOS = ["01-01", "04-21", "05-01", "09-07", "10-12", "11-02", "11-15", "11-20", "12-25"];
+/** Os nove feriados nacionais de data fixa do ano (AAAA-MM-DD); os móveis ficam de fora. */
 export function feriadosNacionais(ano: number): string[] {
   return FIXOS.map((md) => `${ano}-${md}`);
 }

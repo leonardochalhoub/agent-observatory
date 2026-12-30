@@ -3,6 +3,7 @@ import "./tarefa.css";
 import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Frase, FraseQuem } from "@/components/Agora";
+import { BotaoComposicao } from "@/components/Composicao";
 import { Conversa } from "@/components/Conversa";
 import { useBatida, useBusca, useLiveCalmo } from "@/components/data";
 import { Detail, type Abrir } from "@/components/Detail";
@@ -122,6 +123,7 @@ function useLargo(): boolean {
   const [largo, setLargo] = useState(() => typeof window !== "undefined" && matchMedia("(min-width: 900px)").matches);
   useEffect(() => {
     const consulta = matchMedia("(min-width: 900px)");
+    /** Atualiza o estado conforme a janela casa ou não com o corte de largura. */
     const muda = () => setLargo(consulta.matches);
     muda();
     consulta.addEventListener("change", muda);
@@ -161,6 +163,7 @@ function Despacho({ d, sozinho, n, total, agora, tarefa, aberto, alterna, abrir,
   useEffect(() => {
     if (!matchMedia("(max-width: 899px)").matches || !secao.current) return;
     const el = secao.current;
+    /** Clica no botão do grafo se ele existe e está fechado e devolve `true`; senão devolve `false`, e o observador segue esperando. */
     const abreGrafo = () => {
       const botao = el.querySelector<HTMLButtonElement>(".abrir-grafo");
       if (!botao || botao.getAttribute("aria-expanded") !== "false") return false;
@@ -219,6 +222,7 @@ function Despacho({ d, sozinho, n, total, agora, tarefa, aberto, alterna, abrir,
   );
 }
 
+/** Página de uma tarefa, com as abas Arquitetura, Spec e Conversa; a faixa de números mostra a duração do início ao fim, o custo e os tokens. */
 export default function Page() {
   const { numero } = useParams<{ numero: string }>();
   // a arquitetura pela busca de data.ts: um relógio só, com a janela de 10 s (o tempo escolhido, se for maior), contada da última busca
@@ -237,6 +241,7 @@ export default function Page() {
   const { caminho, falhou } = useCaminho();
   // um só detalhe aberto na página: o contêiner do grafo grava a execução dele (`run`) e a vez soma a cada abertura
   const [detalhe, setDetalhe] = useState<Detalhe | null>(null);
+  /** Para um despacho e sua execução, monta o que abre o painel de um agente; cada abertura soma a vez. */
   const abrirDe = (ref: string) => (run: string): Abrir => (agente, voltar) => setDetalhe((prev) => ({ ref, run, agente, voltar, vez: (prev?.vez ?? 0) + 1 }));
   // os despachos recolhidos, pelo `ref`: o ao vivo não reabre o que foi recolhido
   const [fechados, setFechados] = useState<ReadonlySet<string>>(() => new Set());
@@ -272,6 +277,7 @@ export default function Page() {
   const [voltou, setVoltou] = useState<string | null>(null);
   const [naoVoltou, setNaoVoltou] = useState<string | null>(null);
   const voltando = useRef(false);
+  /** Devolve a tarefa ao quadro. Ignora o clique enquanto grava; se falha, mostra o erro; se dá certo, esconde a tag e leva o foco à aba escolhida. */
   const voltaAoQuadro = async (revisao: string) => {
     if (voltando.current) return;
     voltando.current = true;
@@ -308,6 +314,7 @@ export default function Page() {
   const revisao = t.revisao && t.revisao !== voltou ? t.revisao : null;
   // o resumo que repete o título não aparece
   const comResumo = resumo !== "" && resumo !== t.titulo.trim();
+  /** Guarda se o despacho ficou recolhido, para a atualização ao vivo não o reabrir. */
   const alternaDe = (ref: string) => (aberto: boolean) =>
     setFechados((prev) => {
       if (prev.has(ref) === !aberto) return prev;
@@ -319,6 +326,7 @@ export default function Page() {
   // sem nenhum supervisor: a situação e, quando ainda pode mudar, o que vai aparecer
   const sem = despachos.length === 0 ? semSupervisor(t.estado, t.criadaEm, t.bot, agora) : null;
   // fora da Arquitetura não há grafo: o painel do agente fecha, senão ficaria espremido na altura do resumo
+  /** Troca a aba e a grava no endereço; fora da Arquitetura fecha o painel do agente. Devolve `false` se a Arquitetura está desligada. */
   const trocaAba = (proxima: Aba) => {
     if (proxima === "arquitetura" && desligada) return false;
     setEscolha(proxima);
@@ -332,6 +340,7 @@ export default function Page() {
   const atual = ordem.find(({ d }) => d.ref === escolhido) ?? doPainel ?? ordem[0];
   const varios = largo && despachos.length > 1;
   const visiveis = varios && !todos && atual ? [atual] : ordem;
+  /** Monta a linha do seletor de supervisores; sem custo calculado, o custo fica `null`. */
   const item = ({ n, d }: (typeof ordem)[number]): ItemSupervisor => ({
     ref: d.ref,
     n,
@@ -341,6 +350,7 @@ export default function Page() {
     custo: d.total.nanoUsd === null ? null : usd(d.total.nanoUsd, d.total.missing),
   });
   // as setas andam pelas abas, sem dar a volta, e levam o foco junto; a Arquitetura desligada não recebe
+  /** Setas esquerda e direita andam pelas abas, sem dar a volta, e levam o foco junto. */
   const setas = (e: KeyboardEvent<HTMLButtonElement>) => {
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
     e.preventDefault();
@@ -419,7 +429,7 @@ export default function Page() {
           </button>
         </div>
       )}
-      {naoVoltou === numero && revisao !== null && <Estado tipo="erro" acao={{ rotulo: traducao("Tentar de novo"), onClick: () => void voltaAoQuadro(revisao) }} />}
+      {naoVoltou === numero && revisao !== null && <Estado tipo="erro" acao={{ rotulo: traducao("Tentar de novo"), onClick: /** Tenta de novo devolver a tarefa ao quadro. */ () => void voltaAoQuadro(revisao) }} />}
       <div className={detalhe ? "tarefa-corpo com-detalhe" : "tarefa-corpo"}>
         <div className="tarefa-centro">
           <div className="tarefa-faixa-linha">
@@ -427,7 +437,7 @@ export default function Page() {
               <li>{t.bot}</li>
               {t.criadaEm !== null && <li>{datas(dia(t.criadaEm))}</li>}
               {calls > 0 && t.total.durationMs !== null && (
-                <li title={traducao("Do primeiro início ao último fim dos agentes desta tarefa")}>{duration(t.total.durationMs)}</li>
+                <li title={traducao("Do primeiro início ao último fim dos agentes desta tarefa")}>{traducao("Do início ao fim: {tempo}", { tempo: duration(t.total.durationMs) })}</li>
               )}
               {calls > 0 && t.total.durationMs !== null && (
                 <li className="tarefa-tempo">
@@ -441,22 +451,27 @@ export default function Page() {
                 </li>
               )}
               {calls > 0 && tokens !== null && <li className="tarefa-tokens" title={int(tokens)}>{traducao("{n} tokens", { n: compacto(tokens) })}</li>}
+              {/* sem despacho não há janela de tempo onde pôr o botão: fica na faixa (a planejada ainda não tem o que compor) */}
+              {despachos.length === 0 && t.estado !== "planned" && <li><BotaoComposicao tarefa={t.numero} /></li>}
             </ul>
             {varios && atual && aba === "arquitetura" && (
               <SeletorSupervisor
                 itens={ordem.map(item)}
                 atual={item(atual)}
                 todos={todos}
+                /** Mostra o supervisor escolhido; se muda, fecha o painel do agente. */
                 escolhe={(ref) => {
                   setEscolhido(ref);
                   if (ref !== atual.d.ref) setDetalhe(null);
                 }}
+                /** Abre todos os despachos, recolhendo os que passam do limite, e guarda o atual para a volta. */
                 verTodos={() => {
                   // o que estava à vista é para onde o seletor volta
                   setEscolhido(atual.d.ref);
                   setFechados(new Set(ordem.slice(ABERTOS).map(({ d }) => d.ref)));
                   setTodos(true);
                 }}
+                /** Volta a mostrar um despacho só; fecha o painel se ele era de outro. */
                 umPorVez={() => {
                   setTodos(false);
                   if (detalhe && detalhe.ref !== atual.d.ref) setDetalhe(null);
@@ -537,6 +552,7 @@ export default function Page() {
               run={detalhe.run}
               agente={detalhe.agente}
               vez={detalhe.vez}
+              /** Devolve o foco ao que abriu o painel e o fecha. */
               onClose={() => {
                 detalhe.voltar.focus();
                 setDetalhe(null);

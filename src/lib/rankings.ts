@@ -24,6 +24,7 @@ function entra(l: LinhaDoAgente, grupo: Grupo): boolean {
   return l.papel === "worker";
 }
 
+/** Chave do ranking: o papel no grupo `papel`; nos outros, a especialidade, ou `null` sem ela. */
 function chaveDe(l: LinhaDoAgente, grupo: Grupo): string | null {
   if (grupo === "papel") return l.papel;
   return l.semEspecialidade ? null : l.especialidade;

@@ -25,6 +25,7 @@ function muda(url: string, coluna: 0 | 1 | 2): string {
   const corte = url.search(/[?#]/);
   const caminho = corte < 0 ? url : url.slice(0, corte);
   const partes = caminho.split("/");
+  /** Troca o segmento `i` do caminho pelo nome na coluna pedida; segmento fora da tabela fica. */
   const troca = (i: number, tabela: Nomes[]) => {
     const nomes = tabela.find((n) => n.includes(partes[i]!));
     if (nomes) partes[i] = nomes[coluna];

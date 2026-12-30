@@ -2,20 +2,33 @@
 // A pílula "ao vivo": de que hora são os dados, a pausa e os tempos de atualizar.
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
-import { t } from "@/lib/idioma";
+import { localAtual, t } from "@/lib/idioma";
 import { assina, escolheTempo, estadoDaPilula, leituraDaPilula, ouveAPausa, pausaAoVivo, registraPilula, tentaAgora, TEMPOS_ATUALIZAR_S, type EstadoDaPilula } from "./data";
 import { useIdioma } from "./Idioma";
 import "./ao-vivo.css";
 
-const hora = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
 const LUGAR = "\u0000";
-// a hora mais larga que a pílula mostra: os dígitos da fonte não medem igual (0 e 1 são mais estreitos), então o medidor reserva esta
-const MAIOR_HORA = "22:22:22";
+
+/** A hora de São Paulo na pílula, no idioma escolhido: AM/PM em inglês, 24 h em português e espanhol. */
+export function horaDaPilula(ms: number): string {
+  const local = localAtual();
+  const relogio = local === "en-US" ? "h12" : "h23";
+  return new Intl.DateTimeFormat(local, { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: relogio }).format(ms);
+}
+
+// os dígitos da fonte não medem igual (0 e 1 são mais estreitos), então o medidor reserva a hora mais larga
+/** A maior hora do idioma, para o medidor da pílula; em inglês conta o AM. */
+export function maiorHora(): string {
+  // 05:22:22 UTC é 02:22:22 em São Paulo: em 12 h não há hora 22
+  return localAtual() === "en-US" ? horaDaPilula(Date.UTC(2027, 0, 2, 5, 22, 22)) : "22:22:22";
+}
 
 type Leitura = ReturnType<typeof leituraDaPilula> & { agora: number; online: boolean; estreito: boolean };
 
+/** Diz se o estado da pílula é de falha: parado, velho, sem conexão ou atrasado. */
 const emFalha = (e: EstadoDaPilula) => e === "parado" || e === "velho" || e === "sem-conexao" || e === "atrasado";
 
+/** O desenho do estado na pílula: anéis no ao vivo, ponto oco no recente, arco na busca, barras na pausa e triângulo de alerta nos demais. */
 function Sinal({ estado }: { estado: EstadoDaPilula }) {
   if (estado === "vivo")
     return (
@@ -62,18 +75,21 @@ function posiciona(painel: HTMLElement) {
 // uma pílula por tela: entre as montadas, aparece a primeira que traz a hora dos dados; sem nenhuma, a primeira
 const montadas = new Map<string, boolean>();
 const revejam = new Set<() => void>();
+/** Qual pílula montada aparece: a primeira que traz a hora dos dados; sem nenhuma, a primeira. */
 const dona = () => [...montadas].find(([, comDados]) => comDados)?.[0] ?? montadas.keys().next().value;
 
 // os nós da faixa, entregues pela própria faixa (ref): valem mesmo quando ela chega, ou é trocada, depois da peça
 type Lugar = "faixa" | "periodo";
 const nos: Record<Lugar, Element | null> = { faixa: null, periodo: null };
 const leitores = new Set<() => void>();
+/** Cria a ref de um lugar da faixa, que guarda o nó e avisa quem o espera. */
 const registra = (lugar: Lugar) => (no: Element | null) => {
   nos[lugar] = no;
   leitores.forEach((f) => f());
 };
 export const registraFaixa = registra("faixa");
 export const registraLugar = registra("periodo");
+/** Assina as trocas dos nós da faixa e devolve o cancelamento. */
 function ouveOsNos(f: () => void) {
   leitores.add(f);
   return () => {
@@ -86,6 +102,7 @@ export function useNaFaixa(lugar: Lugar): Element | null {
   return useSyncExternalStore(ouveOsNos, () => nos[lugar], () => null);
 }
 
+/** A pílula "ao vivo": o estado, a hora dos dados, a pausa e os tempos de atualizar. */
 export function AoVivo({ dados }: { dados?: number | null }) {
   useIdioma();
   const id = useId();
@@ -94,6 +111,7 @@ export function AoVivo({ dados }: { dados?: number | null }) {
   const [aparece, setAparece] = useState(true);
   const comDados = dados !== undefined;
   useLayoutEffect(() => {
+    /** Refaz a decisão de esta pílula aparecer. */
     const ve = () => setAparece(dona() === id);
     montadas.set(id, comDados);
     revejam.add(ve);
@@ -106,15 +124,17 @@ export function AoVivo({ dados }: { dados?: number | null }) {
   }, [id, comDados]);
   // nulo no servidor e antes de montar: "vivo", sem hora
   const [l, setL] = useState<Leitura | null>(null);
+  /** Lê o estado ao vivo, a hora, a conexão e a largura da tela. */
   const le = () => setL({ ...leituraDaPilula(), agora: Date.now(), online: navigator.onLine, estreito: window.matchMedia("(max-width: 899px)").matches });
 
   useEffect(() => {
     const sai = registraPilula();
     // mantém a conexão ao vivo aberta nesta tela
-    const fim = assina({ run: null, sobe: () => {} });
+    const fim = assina({ run: null, sobe: /** Esta tela não reage aos avisos; a assinatura só segura a conexão. */ () => {} });
     const semPausa = ouveAPausa(le);
     le();
     const relogio = setInterval(le, 500);
+    /** Reposiciona o painel quando a página rola ou muda de tamanho. */
     const acompanha = () => painel.current && posiciona(painel.current);
     window.addEventListener("online", le);
     window.addEventListener("offline", le);
@@ -133,7 +153,8 @@ export function AoVivo({ dados }: { dados?: number | null }) {
     // `le` só lê o estado de fora e grava com `setL`
   }, []);
 
-  const dadosMs = l ? (dados ?? l.certo ?? l.ultimoMs) : null;
+  // a tela que passa `dados` (mesmo nulo) diz só a hora dos seus números, nunca a de outra busca
+  const dadosMs = l ? (dados !== undefined ? dados : (l.certo ?? l.ultimoMs)) : null;
   const estado = l ? estadoDaPilula({ ...l, dadosMs }) : "vivo";
 
   // o leitor de tela só ouve ao entrar em falha e ao voltar
@@ -154,7 +175,7 @@ export function AoVivo({ dados }: { dados?: number | null }) {
 
   // atrasado: a hora é a da última volta terminada, não a da chegada da resposta
   const mostrada = estado === "atrasado" ? l!.parada : dadosMs;
-  const quando = mostrada === null ? null : hora.format(mostrada);
+  const quando = mostrada === null ? null : horaDaPilula(mostrada);
   let pref = "";
   let visivel = "";
   // a busca com hora já mostrada mantém a hora: só sem hora diz "atualizando…"
@@ -172,6 +193,7 @@ export function AoVivo({ dados }: { dados?: number | null }) {
 
   const explica = t("Para os dados e o movimento da tela. Os agentes continuam trabalhando.");
 
+  /** As setas andam pelos tempos de atualizar, dando a volta, escolhem o tempo e levam o foco. */
   const setas = (e: KeyboardEvent<HTMLDivElement>) => {
     const passo = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
     if (!passo || !l) return;
@@ -193,7 +215,7 @@ export function AoVivo({ dados }: { dados?: number | null }) {
           <b className="ao-rotulo">{rotulo}</b>{" "}
           <i className="ao-filete" aria-hidden="true" />
           {/* os medidores são pseudo-elementos (CSS, `attr`): reservam a largura do maior texto que pode aparecer, sem entrar na leitura nem no texto da pílula */}
-          <span className="ao-texto" data-medida-pref={t("dados de {hora}", { hora: MAIOR_HORA })} data-medida-hora={MAIOR_HORA} data-medida-busca={t("atualizando…")}>
+          <span className="ao-texto" data-medida-pref={t("dados de {hora}", { hora: maiorHora() })} data-medida-hora={maiorHora()} data-medida-busca={t("atualizando…")}>
             <span className="ao-vis">
               {visivel &&
                 (pref ? (

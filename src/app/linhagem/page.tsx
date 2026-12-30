@@ -26,6 +26,7 @@ function lerEsquema(): { nome: string; colunas: { nome: string; tipo: string; pk
   }
 }
 
+/** Tela Linhagem: o mapa junto do esquema atual do banco; se o banco não abre ou não se lê, a tela recebe a falta de dados. */
 export default function Page() {
   const esquema = lerEsquema();
   const dados: DadosLinhagem | null = esquema ? { tabelas: juntaEsquema(esquema, MAPA), relacoes: MAPA.relacoes, fontes: MAPA.fontes } : null;

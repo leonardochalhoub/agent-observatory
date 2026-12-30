@@ -89,6 +89,7 @@ export function comFactory(href: string, id: string | null): string {
 /** Quem trabalha agora (pedido ao montar e a cada abertura). Sem resposta, a lista fica sem anel. */
 function useVivas() {
   const [vivas, setVivas] = useState<string[] | null>(null);
+  /** Pede quem está trabalhando agora; falhando, a lista fica sem marca. */
   const pedeVivas = useCallback(() => {
     fetch("/api/faixa")
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
@@ -137,6 +138,7 @@ export function FactoryNoTopo({ fabricas }: { fabricas: Fabrica[] }) {
   const naTarefa = secao === "tarefas" && sub !== undefined && !leitura;
   // os nomes vêm no HTML; o anel de quem trabalha entra quando /api/faixa responder
   const visivel = aberto && !leitura;
+  /** Nome de tela da factory pelo id. */
   const nomeDe = (id: string) => (id === TODAS ? t("Todas as factories") : id === SEM ? t("Sem factory") : (fabricas.find((f) => f.id === id)?.nome ?? id));
   const nome = nomeDe(escolhida ?? TODAS);
   const comBusca = fabricas.length > SEM_BUSCA_ATE;
@@ -144,16 +146,19 @@ export function FactoryNoTopo({ fabricas }: { fabricas: Fabrica[] }) {
   const ids = ordemDaLista(fabricas.map((f) => f.id)).filter((id) => !procurado || nomeDe(id).toLowerCase().includes(procurado));
   const atual = ids.includes(ativo) ? ativo : ids[0];
 
+  /** Abre a lista de factories na escolhida, atualizando quem trabalha. */
   const abre = () => {
     pedeVivas();
     setBusca("");
     setAtivo(escolhida ?? TODAS);
     setAberto(true);
   };
+  /** Fecha a lista e devolve o foco à setinha. */
   const fecha = () => {
     setAberto(false);
     seta.current?.focus();
   };
+  /** Vai para a factory escolhida, na tela que faz sentido para onde se está. */
   const escolhe = (id: string) => {
     fecha();
     const nova = id === TODAS ? null : id;
@@ -165,6 +170,7 @@ export function FactoryNoTopo({ fabricas }: { fabricas: Fabrica[] }) {
   };
 
   // o período troca o endereço sem recarregar: a lista e a página leem o período dele (usePeriodo)
+  /** Troca o período no endereço, sem recarregar. */
   const troca = (p: Escolha["p"], dias: Intervalo | null) => window.history.replaceState(null, "", `${window.location.pathname}${enderecoDoPeriodo(window.location.search, p, dias)}`);
 
   useEffect(() => setAberto(false), [rota]);
@@ -177,6 +183,7 @@ export function FactoryNoTopo({ fabricas }: { fabricas: Fabrica[] }) {
   // o clique fora só fecha a lista; no seletor de idioma e nos outros da barra, fecha e segue o clique
   useEffect(() => {
     if (!aberto) return;
+    /** Clique fora fecha a lista. */
     const fora = (e: MouseEvent) => {
       const alvo = e.target as Element;
       if (alvo.closest(".faixa-caixa, .faixa-seta")) return;
@@ -193,6 +200,7 @@ export function FactoryNoTopo({ fabricas }: { fabricas: Fabrica[] }) {
   useEffect(() => {
     // o que cada link dizia antes de ser completado: o próximo clique parte dele, não do endereço já escrito
     const completados = new WeakMap<HTMLAnchorElement, { de: string; para: string }>();
+    /** Antes de o navegador seguir um link para outra aba, põe nele a factory e o período. */
     const completa = (e: MouseEvent) => {
       const a = (e.target as Element).closest<HTMLAnchorElement>("a[href]");
       // de outra origem, com download ou blob: (a origem de um blob: é a do site) o endereço fica como veio
@@ -218,6 +226,7 @@ export function FactoryNoTopo({ fabricas }: { fabricas: Fabrica[] }) {
     return () => window.removeEventListener("click", completa, true);
   }, [escolhida]);
 
+  /** Move a opção ativa, dando a volta nas pontas. */
   const anda = (passo: number) => setAtivo(ids[(ids.indexOf(atual!) + passo + ids.length) % ids.length]!);
   /** A letra (ou o começo do nome, digitado em seguida) leva à opção; "Factory " no começo do nome não conta. */
   const pelaLetra = (letra: string) => {
@@ -231,6 +240,7 @@ export function FactoryNoTopo({ fabricas }: { fabricas: Fabrica[] }) {
     });
     if (achada) setAtivo(achada);
   };
+  /** Teclado da lista: setas, Home, End, Enter, Esc, Tab e a letra inicial. */
   const teclado = (e: KeyboardEvent) => {
     const k = e.key;
     if (k === "Tab") {

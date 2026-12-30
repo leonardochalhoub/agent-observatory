@@ -50,10 +50,12 @@ interface Lido {
 /** `ok` aplicada; `ignorada` é de uma Factory mais nova (não conta); `ilegivel` conta, salvo a última linha ainda sendo escrita. */
 type Resultado = "ok" | "ignorada" | "ilegivel";
 
+/** Diz se o valor é um objeto simples (não nulo e não lista). */
 export const objeto = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 /** Sigla de uma factory sem sigla no registro: as três primeiras letras do id, em maiúsculas (B-8). */
 export const siglaPadrao = (id: string): string => id.slice(0, 3).toUpperCase();
 
+/** Aplica uma linha de factory; devolve falso, sem mudar nada, se ela é inválida. */
 function entraFactory(lido: Lido, l: Record<string, unknown>): boolean {
   const { id, sigla } = l;
   if (typeof id !== "string" || !ID.test(id)) return false;
@@ -64,6 +66,7 @@ function entraFactory(lido: Lido, l: Record<string, unknown>): boolean {
   return true;
 }
 
+/** Aplica uma linha de épico sobre o que já havia; devolve falso se ela é inválida. */
 function entraEpico(lido: Lido, l: Record<string, unknown>): boolean {
   const { chave } = l;
   if (typeof chave !== "string" || !CHAVE.test(chave)) return false;
@@ -93,6 +96,7 @@ function entraEpico(lido: Lido, l: Record<string, unknown>): boolean {
   return true;
 }
 
+/** Aplica uma linha de história (épico, pontos e nome); devolve falso se ela é inválida. */
 function entraHistoria(lido: Lido, l: Record<string, unknown>): boolean {
   const { numero, epico: epicoLinha, pontos: pontosLinha, origem, porque } = l;
   if (typeof numero !== "number" || !Number.isInteger(numero) || numero < 1) return false;
@@ -161,6 +165,7 @@ function entra(lido: Lido, linha: string): Resultado {
   return ok ? "ok" : "ilegivel";
 }
 
+/** Lê o registro inteiro e conta as linhas ilegíveis, menos a última ainda sendo escrita. */
 function leArquivo(caminho: string): Lido {
   const lido: Lido = { epicos: new Map(), historias: new Map(), factories: new Map(), estragadas: 0 };
   const linhas = readFileSync(caminho, "utf8").split("\n");
@@ -184,6 +189,7 @@ function resolve(lido: Lido): RegistroLido {
   return { epicos: lido.epicos, historias, factories: lido.factories, avisos };
 }
 
+/** Registro vazio com o aviso `sem-registro`: arquivo ausente ou sem permissão de leitura. */
 const semRegistro = (): RegistroLido => ({ epicos: new Map(), historias: new Map(), factories: new Map(), avisos: [{ tipo: "sem-registro" }] });
 
 /** Por caminho: a versão (tamanho e hora) do que foi lido. Muda uma, relê; igual, devolve o guardado. */

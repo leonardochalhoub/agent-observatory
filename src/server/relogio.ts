@@ -53,6 +53,7 @@ function une(lista: Intervalo[]): Intervalo[] {
   return saida;
 }
 
+/** Intervalos cortados para dentro de [`de`, `ate`]; os que ficam vazios saem. */
 const recorta = (lista: Intervalo[], de: number, ate: number): Intervalo[] =>
   lista.flatMap(([a, b]): Intervalo[] => (Math.max(a, de) < Math.min(b, ate) ? [[Math.max(a, de), Math.min(b, ate)]] : []));
 
@@ -90,6 +91,7 @@ function comandoDe(corpo: string): string {
 
 interface Linha { id: number; ts: string | null; type: string; name: string | null; ref: string | null; corpo: string | null }
 
+/** Resume uma sessão: instantes dos registros, trechos ativos e passos de edição e de comando (ms). */
 function resume(db: Db, id: number): Resumo {
   const nomes = [...SHELL].map((n) => `'${n}'`).join(", ");
   const linhas = db.raw.prepare(`SELECT id, ts, type, name, ref,
@@ -198,6 +200,7 @@ function noEstado(item: Item, para: string, limite: number): Intervalo[] {
 function emFaixas(inicio: number, fim: number, ordem: [Parte, Intervalo[]][]): Faixa[] {
   const listas = ordem.map(([parte, lista]) => ({ parte, lista: une(recorta(lista, inicio, fim)), i: 0 }));
   const cortes = [...new Set([inicio, fim, ...listas.flatMap((l) => l.lista.flat())])].sort((a, b) => a - b);
+  /** Une faixas vizinhas da mesma parte. */
   const junta = (faixas: Faixa[]): Faixa[] => {
     const saida: Faixa[] = [];
     for (const f of faixas) {
@@ -226,6 +229,7 @@ export function relogioPorTarefa(db: Db, agora: number, comecos: Map<number, num
   if (!itens.length) return saida;
 
   const memoria = lembra(db);
+  /** Resumo da sessão, calculado uma vez e guardado; vazio se ela não tem registro. */
   const resumo = (id: number): Resumo => {
     const m = memoria.get(id);
     if (!m) return { pontos: [], ativas: [], passos: [] };
@@ -252,6 +256,7 @@ export function relogioPorTarefa(db: Db, agora: number, comecos: Map<number, num
     if (lista) lista.push(e.to_id);
     else arestas.set(e.from_id, [e.to_id]);
   }
+  /** Execuções alcançadas pelas raízes no grafo, sem as raízes, as supervisoras e as da Fábrica. */
   const alcancadas = (raizes: number[]): number[] => {
     const vistas = new Set(raizes);
     const fila = [...raizes];

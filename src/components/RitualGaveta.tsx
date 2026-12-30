@@ -37,6 +37,7 @@ interface Props {
   aoFechar: () => void;
 }
 
+/** Gaveta modal de um ritual da sprint, para aceitar a sugestão ou editar título, dia, horário, duração e pauta, e baixar o convite; fechada sem cartão. */
 export function RitualGaveta({ cartao, factory, sugerido, razao, uteis, erroDeCampos, aoSalvar, aoAgir, aoFechar }: Props) {
   const caixa = useRef<HTMLDialogElement>(null);
   const tituloRef = useRef<HTMLInputElement>(null);
@@ -64,6 +65,7 @@ export function RitualGaveta({ cartao, factory, sugerido, razao, uteis, erroDeCa
     } else if (!aberta && d.open) d.close();
   }, [aberta, sugerido]);
 
+  /** Envia só os campos que mudaram; pauta igual ao modelo volta a ser o modelo (nulo). */
   const salvar = () => {
     if (!cartao || !tituloRef.current || !diaRef.current || !inicioRef.current || !duracaoRef.current || !pautaRef.current) return;
     const campos: Campos = {};
@@ -80,6 +82,7 @@ export function RitualGaveta({ cartao, factory, sugerido, razao, uteis, erroDeCa
   };
 
   // o arquivo leva o que está na tela, salvo ou não; é montado aqui, sem pedido ao servidor e sem gravar
+  /** Monta no navegador o arquivo de convite com o que está na tela, salvo ou não, e o baixa sem gravar nada. */
   const baixarConvite = () => {
     if (!cartao || !tituloRef.current || !diaRef.current || !inicioRef.current || !duracaoRef.current || !pautaRef.current) return;
     const dia = diaRef.current.value;
