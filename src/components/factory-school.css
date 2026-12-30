@@ -43,7 +43,9 @@
 .aula-figura > svg { display: block; width: 100%; height: auto; border: 1px solid var(--color-border); border-radius: 8px; }
 .aula-figura figcaption { font-size: 12px; color: var(--color-muted); margin: 4px 0; }
 .aula-figura button { min-height: 44px; padding: 0 12px; }
-.aula-figura dialog { width: min(96vw, 1248px); max-height: 92vh; box-sizing: border-box; padding: 8px; background: var(--color-subtle); color: inherit; border: 1px solid var(--color-border); border-radius: 8px; }
+.aula-figura dialog { width: min(96vw, 1248px); max-height: 92vh; overflow: auto; box-sizing: border-box; padding: 8px; background: var(--color-subtle); color: inherit; border: 1px solid var(--color-border); border-radius: 8px; }
+/* o Fechar fica à vista quando a imagem ampliada rola para o lado */
+.aula-figura dialog > form { position: sticky; left: 0; width: fit-content; }
 .aula-figura dialog svg { display: block; width: 100%; height: auto; }
 
 .aula-tabela { overflow-x: auto; }
@@ -53,8 +55,18 @@
 /* tela estreita: o percurso termina até y=680 em 390x844 */
 @media (max-width: 899px) {
   .aula-meta { line-height: 1.2; }
-  .aula .aula-pergunta { margin: 0; line-height: 1.25; }
+  /* 13 px: a pergunta cabe em duas linhas nos três idiomas e o percurso sobe */
+  .aula .aula-pergunta { margin: 0; font-size: 13px; line-height: 1.25; }
   .aula .aula-percurso h2 { margin: 0; line-height: 1.2; }
+  /* tabela em blocos: a factory numa linha e os seis valores embaixo do cabeçalho; cada coluna tem a largura do próprio texto */
+  .aula-tabela table { display: grid; grid-template-columns: repeat(6, auto); }
+  .aula-tabela :is(thead, tbody, tfoot) { display: contents; }
+  .aula-tabela tr { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; border-bottom: 1px solid var(--color-border); }
+  .aula-tabela tr > :first-child { grid-column: 1 / -1; text-align: left; }
+  .aula-tabela thead th:not(:first-child) { text-align: right; }
+  .aula-tabela th, .aula-tabela td { padding: 4px; border: 0; font-size: 12px; }
+  /* a ampliação tem pelo menos o dobro da imagem na página: a trilha de 200vw deixa o Fechar (sticky) acompanhar a rolagem */
+  .aula-figura dialog[open] { display: grid; grid-template-columns: 200vw; }
 }
 
 @media (min-width: 900px) {
