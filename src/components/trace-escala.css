@@ -265,6 +265,10 @@
 .tno-span-detalhe dd { min-width: 0; margin: 2px 0 0; overflow-wrap: anywhere; font-size: 13px; font-variant-numeric: tabular-nums; }
 .tno-span-detalhe a { color: var(--color-ink); text-decoration: underline; text-underline-offset: 3px; }
 .tno-span-detalhe a:focus-visible { outline: 2px solid var(--color-strong); outline-offset: 2px; }
+/* a partir de 900 px, cada link Chamou fica 16 px depois do anterior; abaixo disso nada muda */
+@media (min-width: 900px) {
+  .tno-span-detalhe a + a { margin-left: 16px; }
+}
 .tno-span-voltar { min-height: 36px; align-self: end; }
 
 .tno-trabalho {
