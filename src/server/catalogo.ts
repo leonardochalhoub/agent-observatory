@@ -1040,6 +1040,71 @@ export const CATALOGO = {
         },
       },
     },
+    "esperas.jsonl": {
+      porque: "Por que cada tarefa encerrada levou o tempo que levou, já calculado, para a tela não esperar a conta. Só cresce, e leva só números, horas e listas fechadas.",
+      tipos: {
+        linha: {
+          v: "Versão do formato da linha, para um formato futuro não ser lido como este. Hoje é 1.",
+          conta: {
+            porque: "Versão da conta que gerou a linha: conta nova deixa a linha antiga sem valer, e a tarefa é refeita.",
+            de: "src/server/esperas-guardadas.ts",
+            para: "src/server/esperas-guardadas.ts",
+          },
+          tarefa: "Número da tarefa analisada. Vale a última linha de cada uma.",
+          fechadaEm: {
+            porque: "O fechamento que a linha analisou: reaberta e fechada de novo, a linha deixa de valer.",
+            de: "src/server/esperas-guardadas.ts, do closedAt do item do Orca",
+            para: "src/server/esperas-guardadas.ts",
+          },
+          em: {
+            porque: "Quando a linha foi gravada, em UTC.",
+            de: "src/server/esperas-guardadas.ts, pelo relógio do servidor",
+            para: "src/server/esperas-guardadas.ts",
+          },
+          inicio: "Começo do relógio da tarefa, em UTC. Nulo sem relógio.",
+          fim: "Fim do relógio da tarefa, em UTC. Nulo sem relógio.",
+          totalMs: {
+            porque: "Tempo total da tarefa em milissegundos. Nulo sem relógio, nunca zero.",
+            de: "src/server/esperas-guardadas.ts, com a conta de src/server/esperas.ts",
+            para: "src/server/esperas-guardadas.ts",
+          },
+          porMotivo: {
+            porque: "Quanto do tempo cada motivo levou, em milissegundos; a soma é o total.",
+            de: "src/server/esperas-guardadas.ts, com a conta de src/server/esperas.ts",
+            para: "src/server/esperas-guardadas.ts",
+          },
+          "porMotivo.agente": "Tempo com agente trabalhando.",
+          "porMotivo.conversa-com-bot": "Tempo em conversa com o bot.",
+          "porMotivo.pessoa": "Tempo esperando a resposta da pessoa responsável.",
+          "porMotivo.pausa": "Tempo em pausa pedida.",
+          "porMotivo.outra-tarefa": "Tempo esperando outra tarefa.",
+          "porMotivo.vaga": "Tempo esperando vaga na máquina.",
+          "porMotivo.sem-motivo": "Tempo que os registros não explicam.",
+          causaMaior: {
+            porque: "A maior espera, fora o trabalho e a conversa. Nula quando não houve.",
+            de: "src/server/esperas-guardadas.ts, com a conta de src/server/esperas.ts",
+            para: "src/server/esperas-guardadas.ts",
+          },
+          melhoriaMs: {
+            porque: "Quanto tempo a causa que ganha sugestão levou. Nulo sem sugestão.",
+            de: "src/server/esperas-guardadas.ts",
+            para: "src/server/esperas-guardadas.ts",
+          },
+          melhoriaTarefa: "A tarefa esperada por mais tempo, quando a sugestão é sobre ela. Nulo nos outros casos.",
+          intervalos: {
+            porque: "A linha do tempo da tarefa, sem buraco nem sobreposição.",
+            de: "src/server/esperas-guardadas.ts, com a conta de src/server/esperas.ts",
+            para: "src/server/esperas-guardadas.ts",
+          },
+          "intervalos[].inicio": "Começo do trecho, em UTC.",
+          "intervalos[].fim": "Fim do trecho, em UTC.",
+          "intervalos[].motivo": "O motivo do trecho, de uma lista fechada.",
+          "intervalos[].esperado": "O papel de quem era esperado, de uma lista fechada. Nulo quando não se esperava ninguém.",
+          "intervalos[].tarefa": "Número da tarefa esperada, só no trecho de outra tarefa.",
+          nanoUsd: "Custo da análise em nano dólar. É sempre zero: nenhuma chamada de modelo entra na conta.",
+        },
+      },
+    },
     "pessoas.json": {
       porque: "Cadastro das pessoas das histórias. É dado pessoal: fica fora do repositório e é reescrito inteiro, para que apagar alguém o tire mesmo do arquivo.",
       tipos: {
