@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.80 — Revisão dos Mestres
+
+- resposta que só está demorando não vira mensagem de erro: a tela segue carregando e tenta de novo
+
 ## 0.7.79 — Revisão dos Mestres
 
 - a Tokenomics tem fila própria e já vem calculada ao abrir: não espera as contas das outras telas
