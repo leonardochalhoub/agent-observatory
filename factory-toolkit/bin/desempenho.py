@@ -1213,7 +1213,7 @@ def relogio_da_tarefa(medidor, abertas, t):
     return None
 
 
-# --- o teto de US$ por tarefa (30/12, B-1): o gasto do SUPERVISOR de todas as partes da tarefa ---------
+# --- o US$ do SUPERVISOR de cada parte (o corrige_aceite soma) ---------
 
 def custo_usd_da_parte(linha):
     """O US$ do SUPERVISOR da parte mais o dos subagentes dele (usd + agentes_usd). Registro antigo, sem agentes_usd, conta só o usd.
@@ -1224,100 +1224,6 @@ def custo_usd_da_parte(linha):
     if not all(type(v) in (int, float) and math.isfinite(v) for v in (usd, agentes)):
         return None
     return usd + agentes
-
-
-def sessao_da_parte(linha):
-    """A sessão do SUPERVISOR que fechou a parte no medidor, ou None."""
-    dela = linha.get("supervisor_sessao")
-    sessao = dela.get("claude") if isinstance(dela, dict) else None
-    return sessao if isinstance(sessao, str) else None
-
-
-def tarefa_da_parte(fatos_, linha):
-    """A tarefa que a sessão da parte tinha quando ela começou: a última estimativa ou revisão dessa sessão até o início (B-1, borda
-    tempo). None quando não dá para datar a parte ou a sessão não tinha fato antes dela: a parte não sai da conta por isso."""
-    sessao, inicio = sessao_da_parte(linha), segundos(linha.get("started_at"))
-    if sessao is None or inicio is None:
-        return None
-    antes = [(segundos(f.get("hora")), f.get("tarefa")) for f in fatos_
-             if f.get("fato") in ("estimativa", "revisao") and f.get("sessao") == sessao]
-    antes = [(hora, tarefa) for hora, tarefa in antes if hora is not None and hora <= inicio]
-    return max(antes, key=lambda par: par[0])[1] if antes else None
-
-
-def inicio_da_tarefa(n, fatos_):
-    """Segundos (1970) da primeira estimativa da tarefa n; None sem ela."""
-    horas = [segundos(f.get("hora")) for f in fatos_ if f.get("tarefa") == n and f.get("fato") == "estimativa"]
-    horas = [h for h in horas if h is not None]
-    return min(horas) if horas else None
-
-
-def partes_da_tarefa(n, medidor, fatos_):
-    """As linhas do medidor das sessões que já trabalharam na tarefa n, fechadas depois da estimativa dela (B-1).
-    Mesmo critério do fecha (ler_medidores): a sessão liga a parte à tarefa; a data separa a tarefa anterior da sessão.
-    A diferença: a parte que começou na janela de outra tarefa da sessão sai (B-1, borda tempo); o fecha ainda não faz isso."""
-    inicio = inicio_da_tarefa(n, fatos_)
-    sessoes = {f.get("sessao") for f in fatos_
-               if f.get("tarefa") == n and f.get("fato") in ("estimativa", "assume", "revisao") and isinstance(f.get("sessao"), str)}
-    partes = []
-    for linha in medidor:
-        dela = linha.get("supervisor_sessao")
-        fim = segundos(linha.get("ended_at"))
-        if (inicio is not None and isinstance(dela, dict) and isinstance(dela.get("claude"), str)
-                and dela["claude"] in sessoes and fim is not None and fim > inicio
-                and tarefa_da_parte(fatos_, linha) in (None, n)):  # a parte que começou na janela de outra tarefa sai (B-1, borda tempo)
-            partes.append(linha)
-    return partes
-
-
-def partes_de_outra_tarefa_na_conversa(n, eu, medidor, fatos_, inicio, ate):
-    """As partes desta sessão que começaram entre `inicio` e `ate` (segundos) numa tarefa que não é n: saem da conversa (B-1)."""
-    saida = []
-    for linha in medidor:
-        comeco = segundos(linha.get("started_at"))
-        if (eu and sessao_da_parte(linha) == eu and comeco is not None and inicio <= comeco <= ate
-                and tarefa_da_parte(fatos_, linha) not in (None, n)):
-            saida.append(linha)
-    return saida
-
-
-def gasto_da_tarefa(partes, conversa_usd, conversas=()):
-    """(US$ da tarefa ou None, faltam). A soma tem as partes medidas, a conversa desta sessão e as dos executores (cada uma None
-    quando não se mede). O que não se mede conta em `faltam` e fica fora da soma; sem nada medido, é None (B-1, B-4)."""
-    medidos = [usd for usd in map(custo_usd_da_parte, partes) if usd is not None]
-    faltam = len(partes) - len(medidos)
-    for usd in (conversa_usd, *conversas):
-        if usd is None:
-            faltam += 1
-        else:
-            medidos.append(usd)
-    return (sum(medidos) if medidos else None), faltam
-
-
-def fim_da_parte_que_levou(partes, limite):
-    """O fim (ISO) da parte em que o gasto da tarefa chegou a `limite`, na ordem do fim; None se não chegou (B-1)."""
-    total = 0.0
-    for linha in sorted(partes, key=lambda p: segundos(p["ended_at"])):
-        usd = custo_usd_da_parte(linha)
-        if usd is None:
-            continue
-        total += usd
-        if round(total, 6) >= limite:
-            return linha["ended_at"]
-    return None
-
-
-def causa_gravada_depois(fatos_, tarefa, fim_iso):
-    """Há revisão desta tarefa com causa não vazia gravada depois de fim_iso? Sem fim (a parte não fechou), não há depois (B-1)."""
-    fim = segundos(fim_iso)
-    if fim is None:
-        return False
-    for f in fatos_:
-        hora = segundos(f.get("hora"))
-        if (f.get("fato") == "revisao" and f.get("tarefa") == tarefa and hora is not None and hora > fim
-                and isinstance(f.get("causa"), str) and f["causa"].strip()):
-            return True
-    return False
 
 
 # --- ao terminar: compara e fecha ----------------------------------------------

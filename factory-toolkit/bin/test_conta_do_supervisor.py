@@ -1,4 +1,4 @@
-"""Conta do SUPERVISOR numa parte (spec F89, conta-do-supervisor): custo, agentes soltos, teto e aviso.
+"""Conta do SUPERVISOR numa parte (spec F89, conta-do-supervisor): custo, agentes soltos e aviso.
 
 Conversas INVENTADAS, escritas no teste. HOME, TMPDIR, pasta de desempenho, vagas e registro de nascimento são
 de teste: nada lê a conta real nem o GitHub. Rode na raiz do projeto: python3 bin/test_conta_do_supervisor.py
@@ -336,31 +336,6 @@ class Parte(unittest.TestCase):
         r = self.folha("fim", "spec.md")
         self.assertEqual(r.returncode, 0, msg(r))
         self.assertEqual(round(self.ledger()[-1]["supervisor_custo"]["usd"], 6), 0.002)
-
-    def medidor(self, *partes):
-        """Partes fechadas da tarefa 1 (sessão SID): uma por (US$ do SUPERVISOR, fim). O preflight soma as da tarefa (30/12)."""
-        arq = self.repo / "factory/runs.jsonl"
-        arq.parent.mkdir(parents=True, exist_ok=True)
-        arq.write_text("".join(json.dumps({"task": "anterior", "supervisor_sessao": {"claude": SID}, "ended_at": iso(fim),
-                                           "supervisor_custo": {"usd": usd, "tokens": {}, "respostas": 9, "sem_preco": 0,
-                                                                "agentes_usd": 0.0}}) + "\n" for usd, fim in partes))
-        self.git("add", "factory/runs.jsonl"), self.git("commit", "-q", "-m", "medidor")
-
-    def test_parte_de_3_dolares_nao_recusa_a_folha(self):
-        self.medidor((3.0, AGORA - datetime.timedelta(hours=1)))
-        r = self.folha("preflight", "spec.md")
-        self.assertNotIn("--revisao", msg(r))  # US$ 3 da tarefa: abaixo de US$ 5, o teto não recusa
-
-    def test_tarefa_acima_de_5_sem_causa_e_recusada_e_com_causa_passa(self):
-        self.medidor((3.0, AGORA - datetime.timedelta(hours=2)), (2.40, AGORA - datetime.timedelta(hours=1)))  # a tarefa: US$ 5,40
-        r = self.folha("preflight", "spec.md")
-        self.assertEqual(r.returncode, 1, msg(r))
-        self.assertIn("--revisao", msg(r))
-        with (self.desem / "desempenho.jsonl").open("a") as f:
-            f.write(json.dumps({"fato": "revisao", "projeto": "teste", "tarefa": 1, "hora": iso(AGORA), "causa": "escopo",
-                                "motivo": "x", "previsto_min": 10**7, "teto_min": 2 * 10**7}) + "\n")
-        r = self.folha("preflight", "spec.md")
-        self.assertEqual(r.returncode, 0, msg(r))
 
 
 def custo(usd):

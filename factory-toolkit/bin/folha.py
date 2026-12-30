@@ -1506,12 +1506,7 @@ def progresso(a):
     tarefa = relogio_da_tarefa(e["raiz"])
     if tarefa:
         print(("FALHA: " if tarefa[0] else "AVISO: ") + tarefa[1])
-    teto = teto_da_tarefa(e["raiz"])  # B-4 (30/12): passou avisa; dobro manda parar e avisar o coordenador
-    texto_teto = conta.texto_da_faixa(teto["faixa"], teto["usd"], teto["faltam"]) if teto else ""
-    if texto_teto:
-        print(texto_teto)
-    falhou = (any(n in ("PARAR", "PARADO") for n, _ in avisos) or bool(tarefa and tarefa[0])
-              or bool(teto and teto["faixa"] == "dobro"))
+    falhou = any(n in ("PARAR", "PARADO") for n, _ in avisos) or bool(tarefa and tarefa[0])
     print("PROGRESSO=" + ("FALHOU" if falhou else "OK"))
     return 1 if falhou else 0
 
@@ -1704,72 +1699,6 @@ def resumo_do_supervisor(dados, avisos, agentes):
     if agentes:
         linhas.append(f"agentes sem especialista nesta parte: {agentes}")
     return linhas + [f"AVISO: {a}" for a in avisos]
-
-
-def gasto_da_conversa(sessao_, desde, ate):
-    """US$ do SUPERVISOR (ou de um executor) e dos subagentes dele entre `desde` e `ate`. None quando não se mede: sem sessão ou
-    sem início, conversa não achada, ou modelo sem preço. O valor parcial não sai (B-4)."""
-    if not sessao_ or desde is None:
-        return None
-    dados, _ = conta.custo(conta.conversa(sessao_), desde, ate)
-    if dados is None or dados["sem_preco"]:
-        return None
-    return dados["usd"] + dados["agentes_usd"]
-
-
-def sessoes_dos_executores(partes, raiz):
-    """A sessão de cada executor do cvg loop da tarefa, uma vez (B-3): os das partes fechadas e os da parte em curso, que o fundo grava
-    no estado da folha desta raiz. Worker Orca (motor "orca") fica de fora. Executor sem sessão vira None: conta em faltam."""
-    linhas = [e for p in partes for e in (p.get("executores") or [])]
-    for _, estado in estados_abertos(raiz_e_pasta()[1]):
-        if estado.get("raiz") == str(raiz):
-            linhas += estado.get("executores") or []
-    unicos = {}
-    for e in linhas:
-        if isinstance(e, dict) and e.get("motor") != "orca":
-            sessao_ = e.get("sessao") if isinstance(e.get("sessao"), str) else None
-            unicos.setdefault(sessao_ or e.get("pasta"), sessao_)
-    return list(unicos.values())
-
-
-def teto_da_tarefa(raiz):
-    """B-1..B-4 (30/12): a tarefa desta sessão frente ao teto de US$ 5 e de US$ 10. O gasto é a conversa desta sessão da estimativa
-    até agora (sem a janela de outra tarefa nela), as partes fechadas das outras sessões (usd + agentes_usd) e os executores do cvg
-    loop, uma vez por sessão. O que não se mede conta em `faltam`, nunca como zero. None sem estimativa da sessão."""
-    quem = desempenho.quem_sou()
-    minha = desempenho.da_sessao(quem) if quem else None
-    if not minha:
-        return None
-    n, base = minha
-    fatos_, medidor = desempenho.fatos(), ledger_de(Path(raiz))[0]
-    partes = desempenho.partes_da_tarefa(n, medidor, fatos_)
-    eu, inicio = quem.get("sessao"), desempenho.inicio_da_tarefa(n, fatos_)
-    agora_ = agora()
-    desde = datetime.datetime.fromtimestamp(inicio, datetime.timezone.utc) if inicio is not None else None
-    conversa = gasto_da_conversa(eu, desde, agora_)
-    if conversa is not None:  # a janela de outra tarefa sai pelo gravado dela; sem gravado, a conversa não se separa (B-4)
-        janelas = desempenho.partes_de_outra_tarefa_na_conversa(n, eu, medidor, fatos_, inicio, agora_.timestamp())
-        gravados = [desempenho.custo_usd_da_parte(p) for p in janelas]
-        conversa = None if None in gravados else conversa - sum(gravados)
-    # as partes desta sessão já estão na conversa; sem conversa medida, o gravado delas é que vale
-    somadas = [p for p in partes if conversa is None or desempenho.sessao_da_parte(p) != eu]
-    executores = [gasto_da_conversa(s, desde, agora_) for s in sessoes_dos_executores(partes, raiz)]
-    usd, faltam = desempenho.gasto_da_tarefa(somadas, conversa, executores)
-    causa = desempenho.causa_gravada_depois(fatos_, n, desempenho.fim_da_parte_que_levou(partes, conta.TETO_TAREFA_USD))
-    return {"n": n, "projeto": (base or {}).get("projeto") or "<projeto>", "usd": usd, "faltam": faltam,
-            "faixa": conta.faixa_da_tarefa(usd), "causa": causa}
-
-
-def recusa_do_teto(t):
-    """A FALHA do preflight: dobro recusa sempre; passou recusa sem causa gravada depois da parte que levou a US$ 5 (B-1)."""
-    if not conta.bloqueia_folha_nova(t["faixa"], t["causa"]):
-        return ""
-    if t["faixa"] == "dobro":
-        return conta.texto_da_faixa("dobro", t["usd"], t["faltam"])
-    eu = f"python3 {shlex.quote(str(Path(desempenho.__file__).resolve()))}"
-    return (f"FALHA: a tarefa {t['n']} gastou US$ {conta.dinheiro(t['usd'])} do SUPERVISOR, acima de US$ {conta.TETO_TAREFA_USD:g}, "
-            f"e não tem causa gravada depois do fim da parte que levou a US$ {conta.TETO_TAREFA_USD:g}; grave com "
-            f"`{eu} estima {t['projeto']} {t['n']} --pontos N --razao '…' --revisao '<o que houve>' --causa <causa>`")
 
 
 def licao_evento(a):
@@ -2379,15 +2308,12 @@ def licoes_do_supervisor(estado, texto):
         return []
 
 
-def licao_da_recusa(spec, texto, raiz, contrato, teto):
-    """A recusa real do preflight vira lição do SUPERVISOR: uma por preflight, o teto antes do contrato (B-1 a B-3).
+def licao_da_recusa(spec, texto, raiz, contrato):
+    """A recusa de contrato do preflight vira lição do SUPERVISOR: uma por preflight.
     Sem causa identificável, nada é gravado. Falha ao aprender é AVISO: a recusa segue visível e bloqueante (B-6)."""
-    if teto:
-        (causa, regra), tipo = licao.RECUSA_TETO, "teto_preflight"
-    elif contrato:
-        (causa, regra), tipo = licao.RECUSA_CONTRATO, "assinatura_preflight"
-    else:
+    if not contrato:
         return
+    (causa, regra), tipo = licao.RECUSA_CONTRATO, "assinatura_preflight"
     try:
         arq, _ = arquivo_estado(spec)
         inicio = ler_estado(arq)["inicio"] if arq.exists() else licao.agora_utc()  # o relógio da folha, se já existe
@@ -2446,9 +2372,6 @@ def avaliar_preflight(spec, raiz=None):
     erros = contrato + problemas_do_uso() + problemas_da_base(raiz)  # contrato e assinatura primeiro: é a recusa que a lição descreve
     recusa, trava_quebrada = trava_do_contrato(spec, raiz, texto, tipo)
     erros += [recusa] * bool(recusa)
-    teto_t = teto_da_tarefa(raiz)  # B-1 (30/12): tarefa no teto de US$ 5 sem causa, ou de US$ 10, não abre folha nova
-    teto = recusa_do_teto(teto_t) if teto_t else ""
-    erros += [teto] * bool(teto)
     sujo = git(raiz, "status", "--porcelain")
     if sujo:
         erros.append("árvore suja ou merge no meio (commite ou reverta; _state.yaml: git checkout --):\n" + sujo)
@@ -2462,8 +2385,6 @@ def avaliar_preflight(spec, raiz=None):
     avisos = aviso_node(raiz) + aviso_nao_rastreado(spec, raiz)  # avisos não reprovam: ficam fora de erros
     avisos += [f"grupo: {aviso_grupo}"] * bool(aviso_grupo)
     avisos += [trava_quebrada] * bool(trava_quebrada)
-    aviso_teto = conta.texto_da_faixa(teto_t["faixa"], teto_t["usd"], teto_t["faltam"]) if teto_t and not teto else ""
-    avisos += [aviso_teto] * bool(aviso_teto)  # B-4: passou só avisa; a recusa, quando há, já está em erros
     dados = frontmatter_de(texto)[0] or {}
     if dados.get("signed_off") is not True and (risco_antes := risco_que_chama(raiz, dados)):
         avisos.append(f"esta folha precisa do ok do dono antes da assinatura: {risco_antes}")  # antes da assinatura só avisa (B-6)
@@ -2495,7 +2416,7 @@ def avaliar_preflight(spec, raiz=None):
     tarefa = relogio_da_tarefa(raiz)
     if tarefa:
         (erros if tarefa[0] else avisos).append(tarefa[1])
-    return {"spec": spec, "raiz": raiz, "texto": texto, "contrato": contrato, "teto": teto, "falta": falta,
+    return {"spec": spec, "raiz": raiz, "texto": texto, "contrato": contrato, "falta": falta,
             "erros": erros, "avisos": avisos}
 
 
@@ -2503,7 +2424,7 @@ def relatar_preflight(avaliacao):
     spec, texto, raiz = avaliacao["spec"], avaliacao["texto"], avaliacao["raiz"]
     erros, avisos = avaliacao["erros"], avaliacao["avisos"]
     if erros:
-        licao_da_recusa(spec, texto, raiz, contrato=bool(avaliacao["contrato"]), teto=bool(avaliacao["teto"]))
+        licao_da_recusa(spec, texto, raiz, contrato=bool(avaliacao["contrato"]))
     for e in erros:
         print("FALHA:", e)
     for w in avisos:
@@ -2968,15 +2889,6 @@ def fundo(nome, cmd, espera, de_novo, leve=False, trava=None, termina=False, ace
             print(("FALHA: " if barra else "AVISO: ") + tarefa[1])
             if barra:
                 return 2
-        teto = teto_da_tarefa(raiz)  # B-4 (30/12): em dobro a rodada nova não abre, nem com causa; em passou só avisa
-        if teto:
-            texto = conta.texto_da_faixa(teto["faixa"], teto["usd"], teto["faltam"])
-            if teto["faixa"] == "dobro":
-                print(texto)
-                print("FUNDO=PARADO pelo teto da tarefa; nada foi iniciado")
-                return 2
-            if texto:
-                print(texto)
         avisos_antes = estouros()  # B-1: folha no limite duro não começa; o filho nem sai
         parados = [m for n, m in avisos_antes if n == "PARAR"]
         if parados:

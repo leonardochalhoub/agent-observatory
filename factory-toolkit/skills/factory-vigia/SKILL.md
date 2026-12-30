@@ -52,7 +52,7 @@ A cobertura parte do Orca, não da lista de fatos: conferir só os fatos deixou 
 
 ## Só manda ordem com algo concreto (30/12/2026)
 
-A pessoa responsável pelo projeto, em 30/12/2026: "Corrigir e religar: só manda ordem com algo concreto".
+O dono, em 30/12/2026: "Corrigir e religar: só manda ordem com algo concreto".
 
 - **Ordem leva as duas coisas:** um alvo com nome (comando, teste, arquivo ou WORKER, parado ou a cortar) e o que fazer
   com ele. Sem uma delas, não sai.

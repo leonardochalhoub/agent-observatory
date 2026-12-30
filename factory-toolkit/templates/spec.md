@@ -18,6 +18,8 @@
 
 ## 3. Escopo
 
+Se escreve ontologia, glossário ou tradução: declare o domínio e o país de cada base, com citações; termo duvidoso vira pergunta; uma pessoa valida (quem e quando). Lição 141 da `/factory-licoes`.
+
 **Dentro**
 
 - <o que entra>

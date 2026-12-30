@@ -7,13 +7,14 @@ import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from unittest import mock
 os.environ["FABRICA_FACTORY_ROOTS"] = ""  # sem busca de factories na pasta pessoal (desempenho.py)
+import licao_do_especialista as licao  # noqa: E402 (depois do ambiente acima; o registro é lido a cada chamada)
 
 RAIZ = Path(__file__).resolve().parents[1]
 FOLHA = RAIZ / "bin" / "folha.py"
 REGRAS_CANONICAS = [
     "Feche o contrato antes do preflight: titulo, effort XS ou S, Bordas, Pedido do dono, B-N com pedido e papéis; o preflight diz o que falta",
-    "Gasto do SUPERVISOR passou do teto nesta conversa: grave a causa e comece a parte seguinte em conversa nova",
     "Antes de retomar, grave onde o tempo foi gasto.",
 ]
 
@@ -113,29 +114,6 @@ class LicaoAutomaticaRecusa(unittest.TestCase):
         self.assertIn("sem CVG_CLAUDE_AGENT", result.stderr + result.stdout)
         self.assertEqual(self.licoes(), [])
 
-    def test_teto_real_recusa_preflight_e_a_falta_de_licao_e_o_vermelho(self):
-        spec = self.spec("---\nid: T-20261226-teto\nsigned_off: false\naccepted: false\n---\n")
-        session = "sessao-sintetica-teto"
-        self.env["CLAUDE_CODE_SESSION_ID"] = session
-        ledger = self.repo / "factory" / "runs.jsonl"
-        ledger.parent.mkdir()
-        ledger.write_text(json.dumps({
-            "task": "T-20261226-uma-parte", "ended_at": datetime.now(timezone.utc).isoformat(),
-            "supervisor_sessao": {"claude": session}, "supervisor_custo": {"usd": 3.0},
-        }) + "\n")
-        subprocess.run(["git", "add", "factory/runs.jsonl"], cwd=self.repo, check=True)
-        subprocess.run(["git", "commit", "-qm", "ledger fixture"], cwd=self.repo, check=True)
-
-        result = self.run_folha("preflight", str(spec))
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("parte anterior desta conversa gastou US$ 3,00", result.stdout)
-        self.assertIn("PREFLIGHT=FALHOU", result.stdout)
-        # The ceiling cause must become a local lesson; this assertion is the intended red.
-        licoes = self.licoes()
-        self.assertEqual(len(licoes), 1)
-        self.assertTrue(licoes[0].get("causa"))
-        self.assertTrue(licoes[0].get("regra"))
-
     def test_teto_da_folha_no_fundo_recusa_antes_do_filho_e_pede_licao(self):
         spec = self.spec("---\nid: T-20261226-teto-fundo\ntitulo: \"Teto de teste\"\neffort: S\nsigned_off: false\naccepted: false\n---\n")
         # The same persisted estimate/clock pattern used by test_folha.Base.estimada + inicio --ha.
@@ -174,6 +152,45 @@ class LicaoAutomaticaRecusa(unittest.TestCase):
         self.assertEqual(len(licoes), 1)
         self.assertTrue(licoes[0].get("causa"))
         self.assertTrue(licoes[0].get("regra"))
+
+
+TRECHOS_DE_CUSTO = ("gasto do supervisor passou do teto", "saldo do teto da tarefa")  # o teto de dinheiro, já aposentado
+
+
+def de_custo(regra):
+    return any(trecho in regra.casefold() for trecho in TRECHOS_DE_CUSTO)
+
+
+def licao_gravada(regra, causa, ordem):
+    """Registro como folha.py grava lição de supervisor: papel supervisor, sem especialista."""
+    return {"fato": "licao_especialista", "regra": regra, "causa": causa, "papel": "supervisor", "especialista": "",
+            "projeto": "projeto-x", "tarefa": f"T-20261230-antiga-{ordem}", "inicio": "2026-12-30T10:00:00Z",
+            "hora": f"2026-12-30T10:0{ordem}:00Z", "forma": "regra", "grupo": "*"}
+
+
+class LicaoDeCustoAposentada(unittest.TestCase):
+    def test_regra_de_custo_ja_gravada_nao_sai_e_o_registro_nao_muda(self):
+        """Regra de custo já gravada não sai de em_vigor() nem de texto_do_supervisor(); outra lição sai; licoes.jsonl não muda."""
+        outra = "Antes de retomar, grave onde o tempo foi gasto."
+        gravadas = [
+            licao_gravada("- Gasto do SUPERVISOR passou do teto nesta conversa: grave a causa e comece a parte seguinte em conversa nova", "partes", 0),
+            licao_gravada("Gasto do SUPERVISOR passou do teto nesta conversa: grave a causa e comece a parte seguinte em conversa nova", "partes", 1),
+            licao_gravada("- O saldo do teto da tarefa 444 acabou: grave a causa antes da folha nova", "partes", 2),
+            licao_gravada("O saldo do teto da tarefa 445 acabou: grave a causa antes da folha nova", "partes", 3),
+            licao_gravada(outra, "parada", 4),
+        ]
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {"FABRICA_DESEMPENHO_DIR": tmp}):
+            arq = Path(tmp) / "licoes.jsonl"
+            arq.write_text("".join(json.dumps(d, ensure_ascii=False) + "\n" for d in gravadas), encoding="utf-8")
+            antes = (arq.read_bytes(), arq.stat().st_mtime_ns)
+            vigor = [d["regra"] for d in licao.em_vigor()]
+            texto = licao.texto_do_supervisor("supervisor:sem-skill", "projeto-x")
+            depois = (arq.read_bytes(), arq.stat().st_mtime_ns)
+        self.assertEqual(depois, antes, "licoes.jsonl não é reescrito")
+        self.assertEqual([r for r in vigor if de_custo(r)], [], "a regra de custo gravada não sai em em_vigor()")
+        self.assertEqual([l for l in texto.splitlines() if de_custo(l)], [], "nem em texto_do_supervisor()")
+        self.assertIn(outra, vigor)
+        self.assertIn(outra, texto)
 
 
 if __name__ == "__main__":
