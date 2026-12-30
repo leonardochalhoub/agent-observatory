@@ -7,6 +7,7 @@ import { PassoPainel, type Parte } from "./PassoPainel";
 
 /** O marcador que o servidor põe no lugar de um segredo. */
 export const SEGREDO = /\[REDIGIDO:[^\]]*\]/g;
+/** Troca o marcador de segredo pelo aviso de segredo removido. */
 export const limpa = (s: string) => s.replace(SEGREDO, t("[segredo removido]"));
 
 const CONTA: Record<TipoDeFerramenta, [um: Chave, varios: Chave]> = {
@@ -19,8 +20,10 @@ const CONTA: Record<TipoDeFerramenta, [um: Chave, varios: Chave]> = {
   ferramenta: ["{n} ferramenta", "{n} ferramentas"],
 };
 const VEREDITOS: Record<string, Chave> = { UPHELD: "aceito", REFUTED: "refutado", aceito: "aceito", refutado: "refutado" };
+/** Traduz o veredito conhecido; outro texto sai como veio. */
 export const veredito = (v: string) => (Object.hasOwn(VEREDITOS, v) ? t(VEREDITOS[v]!) : v);
 
+/** Frase do passo no idioma atual, pelo tipo. */
 function frase(f: Frase): string {
   switch (f.tipo) {
     case "texto": return f.texto;
@@ -52,6 +55,7 @@ export function fraseDoPasso(p: PassoDoTrace): string {
   if (!p.erro) return limpa(frase(f));
   return limpa(t("Falhou: {texto}", { texto: f.tipo === "rodou" || f.tipo === "rodouComando" ? f.texto : frase(f) }));
 }
+/** Pasta do arquivo lido, editado ou criado; nos outros passos, vazio. */
 export const pastaDoPasso = (p: PassoDoTrace) => ((p.frase.tipo === "leu" || p.frase.tipo === "editou" || p.frase.tipo === "criou") ? limpa(p.frase.pasta) : "");
 
 const DESENHOS = {
@@ -73,6 +77,7 @@ const DESENHOS = {
 };
 type NomeDoIcone = keyof typeof DESENHOS;
 
+/** Ícone de traço pelo nome. */
 export function Icone({ nome }: { nome: NomeDoIcone }) {
   return (
     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -81,6 +86,7 @@ export function Icone({ nome }: { nome: NomeDoIcone }) {
   );
 }
 
+/** Ícone do passo: falha, resposta do modelo ou o tipo da ferramenta. */
 function iconeDoPasso(p: PassoDoTrace): NomeDoIcone {
   if (p.erro) return "falhou";
   if (p.kind === "modelo") return "resposta";
@@ -91,6 +97,7 @@ function iconeDoPasso(p: PassoDoTrace): NomeDoIcone {
 }
 
 const TIPO_DA_FRASE: Partial<Record<Frase["tipo"], Chave>> = { leu: "Leitura", editou: "Edição", criou: "Arquivo novo", rodou: "Comando", rodouComando: "Comando", buscou: "Busca", procurou: "Busca", chamou: "Agente" };
+/** Nome do tipo do passo. */
 const tipoDoPasso = (p: PassoDoTrace): Chave => (p.kind === "modelo" ? "Resposta" : p.kind === "julgamento" ? "Avaliação" : (TIPO_DA_FRASE[p.frase.tipo] ?? "Ferramenta"));
 
 /** Sempre em segundos, sem perder milissegundo. A coluna pede casas fixas, para alinhar; a régua usa só as necessárias. */
@@ -142,9 +149,11 @@ export function PassoLinha({ run, p, dados, ordem, nivel, abertas, escolhido, in
   const todas = partes.length > 1 && partes.every((x) => abertas.includes(x));
   const n = p.filhos?.length ?? 0;
   const pai = dados.passos.find((candidato) => candidato.filhos?.some((filho) => filho.id === p.id));
+  /** Posição de um tempo na escala do trace, em %; sem escala, 0. */
   const proporcao = (ms: number) => escala ? (ms / escala) * 100 : 0;
   const inicio = p.inicioMs === null || escala === null ? null : Math.min(100, Math.max(0, proporcao(p.inicioMs)));
   const largura = inicio === null || p.duracaoMs === null ? null : Math.max(0, Math.min(100 - inicio, proporcao(p.duracaoMs)));
+  /** Data e hora do passo a partir do começo do trace; sem base, "não registrado". */
   const instante = (offset: number | null) => {
     const base = inicioTrace ? Date.parse(inicioTrace) : Number.NaN;
     const timestamp = offset === null ? Number.NaN : base + offset;
@@ -166,6 +175,7 @@ export function PassoLinha({ run, p, dados, ordem, nivel, abertas, escolhido, in
     );
   };
   const rotuloDaSeta = n === 1 ? t(recolhido ? "Mostrar o passo dentro" : "Ocultar o passo dentro") : t(recolhido ? "Mostrar os {n} passos dentro" : "Ocultar os {n} passos dentro", { n: int(n) });
+  /** Esc fecha as partes abertas e mantém o foco na linha. */
   const teclado = (e: KeyboardEvent) => {
     if (e.key !== "Escape" || (!escolhido && abertas.length === 0)) return;
     e.preventDefault();
