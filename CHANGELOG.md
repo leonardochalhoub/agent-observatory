@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.121 — Revisão dos Mestres
+
+- se a busca de factories no disco não responder em 60 segundos, ela é encerrada, o site segue com a última busca boa e tenta de novo na leitura seguinte
+
 ## 0.7.120 — Revisão dos Mestres
 
 - Os comentários de src/server/metrics.ts ficam para depois, para não cruzar com outra mudança no arquivo; ele sai da lista do verificador.

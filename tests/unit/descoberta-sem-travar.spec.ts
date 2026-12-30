@@ -5,15 +5,21 @@ import { join } from "node:path";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { tmp } from "./helpers";
 
-const linhas = vi.hoisted(() => [] as { raizes: string[]; emite: (evento: string, valor?: unknown) => void }[]);
+const linhas = vi.hoisted(() => [] as { raizes: string[]; emite: (evento: string, valor?: unknown) => void; encerrada: boolean }[]);
 vi.mock("node:worker_threads", async (original) => {
   const { EventEmitter } = await import("node:events");
   class Worker extends EventEmitter {
+    private eu: (typeof linhas)[number];
     constructor(_url: URL, opcoes: { workerData: { raizes: string[] } }) {
       super();
-      linhas.push({ raizes: opcoes.workerData.raizes, emite: (evento, valor) => void this.emit(evento, valor) });
+      this.eu = { raizes: opcoes.workerData.raizes, emite: (evento, valor) => void this.emit(evento, valor), encerrada: false };
+      linhas.push(this.eu);
     }
     unref() {}
+    terminate() {
+      this.eu.encerrada = true;
+      return Promise.resolve(1);
+    }
   }
   return { ...(await original<typeof import("node:worker_threads")>()), Worker };
 });
@@ -30,7 +36,7 @@ const passa = (ms: number) => vi.setSystemTime(Date.now() + ms);
 
 beforeEach(() => {
   linhas.length = 0;
-  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
 });
 afterEach(() => vi.useRealTimers());
 
@@ -78,4 +84,31 @@ test("VT-4 primeira subida com falha: prepara() termina sem erro, e a leitura va
   linhas[0].emite("error", new Error("falhou"));
   await expect(pronta).resolves.toBeUndefined();
   expect(nomes(raiz)).toEqual(["loja-aurora"]);
+});
+
+test("VT-5 linha que nunca responde: no prazo é encerrada, fica a última boa, e a leitura seguinte tenta de novo", () => {
+  const raiz = tmp();
+  projeto(raiz, "loja-aurora");
+  nomes(raiz);
+  passa(31_000);
+  nomes(raiz);
+  vi.advanceTimersByTime(59_999);
+  expect(linhas[0].encerrada).toBe(false);
+  expect(nomes(raiz)).toEqual(["loja-aurora"]);
+  expect(linhas).toHaveLength(1);
+  vi.advanceTimersByTime(1);
+  expect(linhas[0].encerrada).toBe(true);
+  expect(nomes(raiz)).toEqual(["loja-aurora"]);
+  expect(linhas).toHaveLength(2);
+  linhas[0].emite("message", [achado("loja-atrasada")]);
+  expect(nomes(raiz)).toEqual(["loja-aurora"]);
+  linhas[1].emite("message", [achado("loja-boreal")]);
+  expect(nomes(raiz)).toEqual(["loja-boreal"]);
+});
+
+test("VT-6 primeira subida sem resposta: prepara() termina no prazo e a linha é encerrada", async () => {
+  const pronta = prepara([tmp()]);
+  vi.advanceTimersByTime(60_000);
+  await expect(pronta).resolves.toBeUndefined();
+  expect(linhas[0].encerrada).toBe(true);
 });
