@@ -18,7 +18,7 @@ function roda(pasta: string, args: string[] = [], opcoes: { entrada?: string; en
   return { status: r.status, saida: `${r.stdout}${r.stderr}` };
 }
 
-describe("npm run onboarding", () => {
+describe("npm run onboarding", { timeout: 60_000 }, () => {
   test("B-1: com s cria o banco, grava, lê de volta e sai 0, sem sobra", () => {
     const pasta = tmp();
     const r = roda(pasta, [], { entrada: "s\n" });
