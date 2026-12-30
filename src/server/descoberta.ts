@@ -14,6 +14,8 @@ const PROFUNDIDADE = 3;
 const LIMITE_YAML = 64 * 1024;
 /** Por quanto tempo uma varredura vale, para o mesmo valor de raízes: o disco não é relido a cada pedido. */
 const VALE_MS = 30_000;
+/** Prazo da linha à parte: passou disso sem resposta, ela é encerrada e a leitura seguinte tenta de novo. */
+const PRAZO_MS = 60_000;
 
 /** Um projeto achado no disco, com o que a leitura prova. */
 export interface Achado {
@@ -190,7 +192,10 @@ function termina(g: Guarda, lista?: Achado[]): void {
   g.curso = null;
 }
 
-/** Roda a varredura na linha à parte. Nunca rejeita. Em segundo plano, o Worker não segura o processo. */
+/**
+ * Roda a varredura na linha à parte, com prazo de `PRAZO_MS`. Nunca rejeita. Em segundo plano, o Worker não segura o processo.
+ * Vencido o prazo, encerra a linha, mantém a última boa e deixa a leitura seguinte tentar de novo.
+ */
 function lanca(raizes: string[], g: Guarda, emSegundoPlano: boolean): Promise<void> {
   let linha: Worker;
   try {
@@ -206,9 +211,16 @@ function lanca(raizes: string[], g: Guarda, emSegundoPlano: boolean): Promise<vo
     const acaba = (lista?: Achado[]) => {
       if (feita) return;
       feita = true;
+      clearTimeout(prazo);
       termina(g, lista);
       resolve();
     };
+    const prazo = setTimeout(() => {
+      acaba();
+      g.em = 0; // prazo vencido: a próxima leitura já tenta, sem esperar VALE_MS
+      void linha.terminate(); // sem esperar: a linha presa num comando pode demorar a sair
+    }, PRAZO_MS);
+    prazo.unref();
     linha.on("message", (lista: Achado[]) => acaba(lista));
     linha.on("error", () => acaba());
     linha.on("exit", () => acaba());
@@ -238,7 +250,7 @@ export function varredura(raizes: string[]): Varredura {
 
 /**
  * A primeira varredura, na subida: sem guarda, roda na linha à parte e espera; chamadas juntas dividem a mesma. Nunca rejeita. Se
- * falha, a leitura seguinte varre ali mesmo, e a nova tentativa só depois de VALE_MS.
+ * falha, a leitura seguinte varre ali mesmo, e a nova tentativa só depois de VALE_MS. Sem resposta, termina no prazo de `lanca`.
  */
 export function prepara(raizes: string[] = raizesDeFactory()): Promise<void> {
   const g = guardaDe(raizes);
