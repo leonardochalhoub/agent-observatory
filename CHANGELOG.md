@@ -2,6 +2,38 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.160 — Revisão dos Mestres
+
+- Três comentários de função corrigidos para dizer o que o código faz; só comentários.
+
+## 0.7.159 — Revisão dos Mestres
+
+- Funções de src documentadas, parte 7 de 7: só comentários e a lista do verificador.
+
+## 0.7.158 — Revisão dos Mestres
+
+- Funções de src documentadas, parte 6 de 7: só comentários e a lista do verificador.
+
+## 0.7.157 — Revisão dos Mestres
+
+- Funções de src documentadas, parte 5 de 7: só comentários e a lista do verificador.
+
+## 0.7.156 — Revisão dos Mestres
+
+- Funções de src documentadas, parte 4 de 7: só comentários e a lista do verificador.
+
+## 0.7.155 — Revisão dos Mestres
+
+- Funções de src documentadas, parte 3 de 7: só comentários e a lista do verificador.
+
+## 0.7.154 — Revisão dos Mestres
+
+- Funções de src documentadas, parte 2 de 7: só comentários e a lista do verificador.
+
+## 0.7.153 — Revisão dos Mestres
+
+- Funções de src documentadas, parte 1 de 7: só comentários e a lista do verificador.
+
 ## 0.7.152 — Revisão dos Mestres
 
 - linha do título do quadro não dobra sem medida da máquina, de 901 a 1199 px

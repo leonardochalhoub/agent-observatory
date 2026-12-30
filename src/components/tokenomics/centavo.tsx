@@ -13,7 +13,9 @@ const RAMPA = [100, 82, 67, 56, 49, 44, 40, 37];
 /** O nome de cada papel na tela; a chave é o `data-papel`. `as const`: cada texto é uma chave da tabela. */
 const PAPEL_NOME = { supervisor: "Supervisores", worker: "Workers", juiz: "Juízes", agente: "Outros agentes", bot: "Conversas com os bots", avulso: "Agentes sem factory" } as const;
 type Papel = keyof typeof PAPEL_NOME;
+/** Diz se o texto é um dos papéis com nome na tela. */
 const ehPapel = (s: string): s is Papel => Object.prototype.hasOwnProperty.call(PAPEL_NOME, s);
+/** Segundos com uma casa, ou nenhuma quando o valor é inteiro. */
 const segundos = (v: number) => numero(v, Number.isInteger(v) ? 0 : 1);
 
 /**
@@ -81,8 +83,10 @@ interface NivelProps {
 /** Um nível: a barra (a largura é o centavo, a cor é o lado) e a legenda com os botões. */
 function Nivel({ k, pai, fatias, caminho, escolhe }: NivelProps) {
   const total = fatias.reduce((s, f) => s + f.cents, 0);
+  /** A parte da fatia no nível, em porcentagem; sem total, 0. */
   const pctDe = (f: Fatia) => (total > 0 ? (f.cents / total) * 100 : 0);
   // no primeiro nível, o lado é a própria fatia; nos demais, é o primeiro da trilha
+  /** O lado da fatia (dentro ou fora das factories): no primeiro nível é ela mesma; nos demais, o primeiro passo da trilha. */
   const ladoDe = (f: Fatia) => (k === 0 ? (f.chave ?? "") : (pai[0] ?? ""));
   return (
     <div className="centavo-nivel">
@@ -152,6 +156,7 @@ interface Props {
   factory: string | null;
 }
 
+/** "Cada centavo tem dono": o gasto em fatias até chegar às chamadas, com a fatia aberta guardada no endereço. Sem os gastos, "sem dado". */
 export function Centavo({ dados, de, ate, factory, diasCivis24h }: Props) {
   // o pedido de fatia (do endereço ou dos cliques); `caminho` é o que cabe nos gastos e no período
   const [pedido, setPedido] = useState<string[]>(caminhoDoEndereco);
@@ -183,6 +188,7 @@ export function Centavo({ dados, de, ate, factory, diasCivis24h }: Props) {
     alvo?.focus();
   });
 
+  /** Esc volta um nível e marca a fatia que recebe o foco. */
   function sair(e: KeyboardEvent<HTMLElement>) {
     if (e.key !== "Escape" || caminho.length === 0) return;
     e.preventDefault();

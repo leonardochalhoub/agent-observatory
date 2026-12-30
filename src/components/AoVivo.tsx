@@ -25,8 +25,10 @@ export function maiorHora(): string {
 
 type Leitura = ReturnType<typeof leituraDaPilula> & { agora: number; online: boolean; estreito: boolean };
 
+/** Diz se o estado da pílula é de falha: parado, velho, sem conexão ou atrasado. */
 const emFalha = (e: EstadoDaPilula) => e === "parado" || e === "velho" || e === "sem-conexao" || e === "atrasado";
 
+/** O desenho do estado na pílula: anéis no ao vivo, ponto oco no recente, arco na busca, barras na pausa e triângulo de alerta nos demais. */
 function Sinal({ estado }: { estado: EstadoDaPilula }) {
   if (estado === "vivo")
     return (
@@ -73,18 +75,21 @@ function posiciona(painel: HTMLElement) {
 // uma pílula por tela: entre as montadas, aparece a primeira que traz a hora dos dados; sem nenhuma, a primeira
 const montadas = new Map<string, boolean>();
 const revejam = new Set<() => void>();
+/** Qual pílula montada aparece: a primeira que traz a hora dos dados; sem nenhuma, a primeira. */
 const dona = () => [...montadas].find(([, comDados]) => comDados)?.[0] ?? montadas.keys().next().value;
 
 // os nós da faixa, entregues pela própria faixa (ref): valem mesmo quando ela chega, ou é trocada, depois da peça
 type Lugar = "faixa" | "periodo";
 const nos: Record<Lugar, Element | null> = { faixa: null, periodo: null };
 const leitores = new Set<() => void>();
+/** Cria a ref de um lugar da faixa, que guarda o nó e avisa quem o espera. */
 const registra = (lugar: Lugar) => (no: Element | null) => {
   nos[lugar] = no;
   leitores.forEach((f) => f());
 };
 export const registraFaixa = registra("faixa");
 export const registraLugar = registra("periodo");
+/** Assina as trocas dos nós da faixa e devolve o cancelamento. */
 function ouveOsNos(f: () => void) {
   leitores.add(f);
   return () => {
@@ -106,6 +111,7 @@ export function AoVivo({ dados }: { dados?: number | null }) {
   const [aparece, setAparece] = useState(true);
   const comDados = dados !== undefined;
   useLayoutEffect(() => {
+    /** Refaz a decisão de esta pílula aparecer. */
     const ve = () => setAparece(dona() === id);
     montadas.set(id, comDados);
     revejam.add(ve);
@@ -118,15 +124,17 @@ export function AoVivo({ dados }: { dados?: number | null }) {
   }, [id, comDados]);
   // nulo no servidor e antes de montar: "vivo", sem hora
   const [l, setL] = useState<Leitura | null>(null);
+  /** Lê o estado ao vivo, a hora, a conexão e a largura da tela. */
   const le = () => setL({ ...leituraDaPilula(), agora: Date.now(), online: navigator.onLine, estreito: window.matchMedia("(max-width: 899px)").matches });
 
   useEffect(() => {
     const sai = registraPilula();
     // mantém a conexão ao vivo aberta nesta tela
-    const fim = assina({ run: null, sobe: () => {} });
+    const fim = assina({ run: null, sobe: /** Esta tela não reage aos avisos; a assinatura só segura a conexão. */ () => {} });
     const semPausa = ouveAPausa(le);
     le();
     const relogio = setInterval(le, 500);
+    /** Reposiciona o painel quando a página rola ou muda de tamanho. */
     const acompanha = () => painel.current && posiciona(painel.current);
     window.addEventListener("online", le);
     window.addEventListener("offline", le);
@@ -185,6 +193,7 @@ export function AoVivo({ dados }: { dados?: number | null }) {
 
   const explica = t("Para os dados e o movimento da tela. Os agentes continuam trabalhando.");
 
+  /** As setas andam pelos tempos de atualizar, dando a volta, escolhem o tempo e levam o foco. */
   const setas = (e: KeyboardEvent<HTMLDivElement>) => {
     const passo = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
     if (!passo || !l) return;

@@ -1,6 +1,7 @@
 import { factories, intervaloDoPedido, lerDeclaracao, PERIODOS, type Periodo } from "@/server/factories";
 import { badRequest, now, reply } from "@/server/runtime";
 
+/** Diz se o texto é um dos períodos que a lista de factories aceita. */
 const ehPeriodo = (v: string): v is Periodo => (PERIODOS as readonly string[]).includes(v);
 
 /** `periodo=intervalo` pede `from` e `to` (dias que existem, `from` não depois de `to`); sem eles, 400. */

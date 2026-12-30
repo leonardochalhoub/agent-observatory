@@ -27,6 +27,7 @@ const PASSO_LINHA = 54;
 
 /** Número do atributo de dado: duas casas no máximo, sem ruído de ponto flutuante. */
 const numero = (n: number): string => String(Math.round(n * 100) / 100);
+/** O número arredondado para o atributo de dado; sem número, o atributo não sai. */
 const numeroOuNada = (n: number | null | undefined): string | undefined => (typeof n === "number" ? numero(n) : undefined);
 /** Um dia AAAA-MM-DD em dd/mm, como o período aparece na tela. */
 const diaMes = (dia: string): string => `${dia.slice(8, 10)}/${dia.slice(5, 7)}`;
@@ -136,6 +137,7 @@ export function TiposDeTarefas() {
 
   // a lista cabe a coluna em linhas inteiras (TT-16): a coluna tem a altura que o layout lhe dá, e a lista recebe o múltiplo de 54 px que cabe
   const raizRef = useRef<HTMLDivElement>(null);
+  /** Dá à lista a altura de linhas inteiras que cabe na coluna. */
   const ajustaLista = () => {
     const coluna = raizRef.current?.querySelector<HTMLElement>(".tipos-coluna");
     const lista = coluna?.querySelector<HTMLElement>(".tipos-lista");
@@ -159,6 +161,7 @@ export function TiposDeTarefas() {
   }, []);
 
   // as setas para cima e para baixo andam pela lista, como numa lista de botões
+  /** Setas para cima e para baixo andam pela lista, sem dar a volta. */
   const andaLista = (e: KeyboardEvent<HTMLUListElement>) => {
     const passo = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
     const botoes = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>("button[data-tipo]"));
@@ -201,7 +204,7 @@ export function TiposDeTarefas() {
           {dado.tipos.length === 0 ? (
             !semTabela && <Estado tipo="vazio" texto={t("A tabela não tem nenhum tipo.")} />
           ) : buscando && linhas.length === 0 ? (
-            <Estado tipo="vazio" texto={t("Nenhum tipo com «{termo}». Apague a busca para ver todos.", { termo: busca.trim() })} acao={{ rotulo: t("Apagar a busca"), onClick: () => setBusca("") }} />
+            <Estado tipo="vazio" texto={t("Nenhum tipo com «{termo}». Apague a busca para ver todos.", { termo: busca.trim() })} acao={{ rotulo: t("Apagar a busca"), onClick: /** Limpa a busca. */ () => setBusca("") }} />
           ) : (
             <>
               {linhas.length === 0 ? (

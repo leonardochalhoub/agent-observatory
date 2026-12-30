@@ -9,10 +9,13 @@ import { Medido, Ref, type Janela } from "./saiu";
 /** Estimativa conferida por outro caminho; só vem se a resposta trouxer. */
 export type Terceira = { prs: number; prsLidos: number; entregas: number; min: number; max: number; porTamanho?: number[] };
 
+/** Diz se o valor é um número finito. */
 const finito = (v: number | null | undefined): v is number => typeof v === "number" && Number.isFinite(v);
 // Sem valor, diz "sem dado" e não ganha unidade.
+/** Valor em reais com unidade opcional; sem valor, "sem dado", sem unidade. */
 const reais = (v: number | null | undefined, casas = 0, unidade?: ChaveTk) => (finito(v) ? `R$ ${numero(v, casas)}${unidade ? ` ${tk(unidade)}` : ""}` : tk("sem dado"));
 // A fonte de um item pode juntar duas ("Marsh, 2025; IBGE, Censo 2022"): cada parte passa pela tabela.
+/** Traduz cada parte de uma fonte composta. */
 const fonteTk = (de: string) => de.split("; ").map((parte) => tk(parte as ChaveTk)).join("; ");
 
 /** Nome de cada item da lista de um papel (os nove de `itensPessoa`). */
@@ -30,6 +33,7 @@ const ROTULO: Record<string, ChaveTk> = {
 const ENCARGOS = ["decimo", "terco", "fgts", "inss"];
 const BENEFICIOS = ["vale", "saude", "odonto", "ppr"];
 
+/** "Onde esta estimativa é fraca": a conferência por outro caminho (quando há) e os outros pontos fracos. */
 function Fraco({ c, terceira, tudo, horasUteis }: { c: Conta; terceira: Terceira | undefined; tudo: boolean; horasUteis: number }) {
   const pct = concentracao10(c);
   const t = terceira;
@@ -64,6 +68,7 @@ const OUTROS: readonly [number, ChaveTk][] = [
   [20, "Microsoft: 26% mais tarefas, com um assistente que completa código, não com agentes."],
 ];
 
+/** Os estudos de outros autores que têm fonte; sem nenhum, não aparece. */
 function Outros({ fontes, abre }: { fontes: readonly Fonte[]; abre: (j: Janela) => void }) {
   const lista = OUTROS.filter(([n]) => fontes.some((f) => f.n === n));
   if (!lista.length) return null;
@@ -105,6 +110,7 @@ type Props = {
   abre: (j: Janela) => void;
 };
 
+/** "E se fosse uma equipe?": custo, papéis que dá para mudar e prazo, em estimativa. Recorte sem estimativa diz "sem dado". */
 export function Equipe({ c, eq, cfg, quantos, padrao, tamanho, de, escolheTamanho, mudaQuantos, horasUteis, terceira, tudo, fontes, abre }: Props) {
   // quais papéis estão com a lista de itens aberta (o estado fica ao atualizar a resposta)
   const [abertos, setAbertos] = useState<string[]>([]);
@@ -118,6 +124,7 @@ export function Equipe({ c, eq, cfg, quantos, padrao, tamanho, de, escolheTamanh
         {c.um && <Medido x={c.um} />}
       </div>
     );
+  /** Quantas pessoas do papel. */
   const q = (id: string) => quantos[id] ?? 0;
   const mudou = cfg.papeis.some((p) => q(p.id) !== (padrao[p.id] ?? 0));
   const dU = eq.prazo?.diasUteis;
@@ -154,6 +161,7 @@ export function Equipe({ c, eq, cfg, quantos, padrao, tamanho, de, escolheTamanh
           {cfg.papeis.map((p) => {
             const n = q(p.id);
             const itens = itensPessoa(cfg, p.id, 1);
+            /** Soma dos itens escolhidos, vezes as pessoas do papel. */
             const soma = (ids: string[]) => n * itens.filter((i) => ids.includes(i.id)).reduce((s, i) => s + i.valor, 0);
             const aberto = abertos.includes(p.id);
             return (

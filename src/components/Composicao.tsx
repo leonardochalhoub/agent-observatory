@@ -31,6 +31,7 @@ const dur = (ms: number) => duration(ms).replace(/(\d) /g, "$1\u00a0");
 /** `null` é falta de prova, nunca zero. */
 const tempo = (ms: number | null) => (ms === null ? t("não registrado") : dur(ms));
 
+/** O custo de uma parte; sem preço, diz "custo não calculado" se houve chamadas e "não registrado" se não houve. */
 function custo(p: Parte): string {
   if (p.nanoUsd !== null) return usd(p.nanoUsd, p.semPreco);
   return p.chamadas > 0 ? t("custo não calculado") : t("não registrado");

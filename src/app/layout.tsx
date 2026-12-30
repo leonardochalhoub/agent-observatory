@@ -24,6 +24,7 @@ const geistSans = Geist({ subsets: ["latin"], variable: "--font-geist-sans" })
 const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" })
 const fraunces = Fraunces({ subsets: ["latin"], axes: ["opsz"], variable: "--font-fraunces" })
 
+/** Moldura de todas as telas: cabeçalho, faixa da factory e rodapé, já no tema e no idioma do cookie; sem cookie de idioma, vale o do país do fuso deste computador. */
 export default async function RootLayout({ children }: { children: ReactNode }) {
   // a escolha vem no cookie: o servidor já entrega a página no tema escolhido (sem piscar)
   const jar = await cookies()

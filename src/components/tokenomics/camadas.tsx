@@ -39,6 +39,7 @@ const total = (l: Pick<Soma, "nova" | "gravada" | "relida" | "sai">) => {
   const e = entrou(l);
   return e === null || l.sai === null ? null : e + l.sai;
 };
+/** O valor como porcentagem do máximo. */
 const pct = (v: number, m: number) => `${(v / m) * 100}%`;
 
 /** O endereço (`camada`) de um item do caminho; "Fora de tarefa" leva a factory que está antes dele. */
@@ -69,6 +70,7 @@ function descidaDa(dados: Camadas, id: number | string): string | null {
   return null;
 }
 
+/** "O que entra e o que sai", descendo de factory até chamada. Carregando e período sem dado aparecem como tais. */
 export function CamadasEntraSai({ periodo, dados, factory, camada, mudaCamada, irPara, paginaPedida, irDePagina, carregando }: Props) {
   const nivelPedido = camada ?? (factory ? `f${factory}` : TUDO);
 
@@ -92,12 +94,14 @@ export function CamadasEntraSai({ periodo, dados, factory, camada, mudaCamada, i
   }, [dados]);
 
   const pai = dados ? enderecoDoPai(dados.caminho) : TUDO;
+  /** Desce um nível e guarda de onde saiu, para devolver o foco na volta. */
   const desce = (endereco: string, id: number | string, posicao: number) => {
     origem.current = { id: String(id), posicao };
     foco.current = { nivel: endereco, id: PRIMEIRA };
     setAberta(null);
     mudaCamada(endereco);
   };
+  /** Sobe um nível e marca a linha de origem para receber o foco. */
   const sobe = () => {
     // a origem pode estar depois da oitava linha: abre a lista toda, senão a linha não existe para receber o foco
     if ((origem.current?.posicao ?? 0) >= LIMITE) setTodasDe(pai);
@@ -170,6 +174,7 @@ interface CorpoProps {
   irDePagina: (n: number) => void;
 }
 
+/** O caminho até o nível aberto e as linhas dele (oito até "Ver todas"); nas chamadas, as páginas. */
 function Corpo({ periodo, dados, todas, setTodas, desce, sobe, mudaCamada, aberta, setAberta, pagina, irDePagina }: CorpoProps) {
   const { nivel, caminho, linhas } = dados;
   const agente = nivel === "agente";
