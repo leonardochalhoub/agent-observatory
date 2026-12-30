@@ -1,0 +1,9 @@
+/* Aula Factory School: só o encaixe da estrutura (390 e 1272). Cor, ícone e enfeite vêm na folha do visual. */
+.aula { min-width: 0; overflow-wrap: anywhere; }
+.aula nav a { display: flex; align-items: center; min-height: 44px; }
+.aula summary { min-height: 44px; padding: 12px 0; cursor: pointer; }
+.aula summary h2 { display: inline; }
+.aula a:focus-visible, .aula summary:focus-visible, .aula-tabela:focus-visible { outline: 2px solid; outline-offset: 2px; }
+.aula-tabela { overflow-x: auto; }
+.aula-tabela th, .aula-tabela td { padding: 4px 8px; overflow-wrap: normal; }
+.aula-tabela td { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
