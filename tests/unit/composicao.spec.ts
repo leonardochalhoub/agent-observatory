@@ -1,7 +1,7 @@
 // Tarefa 413: a composição do tempo e do custo de uma tarefa. Tudo inventado (Loja Aurora).
 import { join } from "node:path";
 import { describe, expect, test, vi } from "vitest";
-import { abreTurno, composicaoDaTarefa } from "../../src/server/composicao";
+import { abreTurno, composicaoDaTarefa, type Trechos } from "../../src/server/composicao";
 import { openDb } from "../../src/server/db";
 import { runTree } from "../../src/server/metrics";
 import { tarefaArquitetura, tarefasDoOrca } from "../../src/server/tarefas";
@@ -197,5 +197,372 @@ describe("composicaoDaTarefa", () => {
   test("B-7 chamada sem preço é contada e não vira zero", () => {
     const c = da(cena({ sup: { passos: agentes.sup.passos, usos: [[15, "modelo-inventado"]] } }).db);
     expect([c.agentes.nanoUsd, c.agentes.chamadas, c.agentes.semPreco]).toEqual([null, 1, 1]);
+  });
+});
+
+// Tarefa 414: os trechos que a conta já reparte saem por um parâmetro opcional. Os quatro casos foram gravados na base.
+const soDeBots = () => cena({ bot }, [item({ dispatches: [] })]).db;
+const reaberta = () => cena({ ...agentes }, [item({ historico: [...HISTORICO.slice(0, 2), { em: iso(40), para: "done" }, { em: iso(120), para: "in_progress" }, { em: iso(200), para: "done" }] })], [["sup", "w1"]]).db;
+const comPergunta = () => cena({ sup: { passos: [msg(10, PEDIDO), ...ferramenta(11, 51, "AskUserQuestion", "{}"), ...fala(52)] }, bot }, [item()], [["bot", "sup"]]).db;
+const emAndamento = () => cena({ ...agentes, bot }, [item({ status: "in_progress", historico: HISTORICO.slice(0, 2) })], [["sup", "w1"]]).db;
+
+const uniao = (l: [number, number][]) =>
+  [...l].sort((a, b) => a[0] - b[0]).reduce(([soma, ate], [a, b]) => [soma + Math.max(0, b - Math.max(a, ate)), Math.max(ate, b)], [0, -Infinity])[0]!;
+
+describe("composicaoDaTarefa entrega os trechos", () => {
+  const casos = [["só bots", soDeBots], ["reaberta", reaberta], ["pergunta e espera", comPergunta], ["em andamento", emAndamento]] as const;
+
+  test("B-2 só bots: o mesmo de antes", () => {
+    expect(da(soDeBots())).toMatchInlineSnapshot(`
+      {
+        "agentes": {
+          "chamadas": 0,
+          "motivo": "sem-execucao",
+          "ms": null,
+          "nanoUsd": null,
+          "noRelogioMs": null,
+          "semPreco": 0,
+          "sessoes": 0,
+          "somaMs": null,
+          "turnos": null,
+        },
+        "ambiguos": {
+          "chamadas": 1,
+          "motivo": null,
+          "ms": 120000,
+          "nanoUsd": 2000000000,
+          "noRelogioMs": 120000,
+          "semPreco": 0,
+          "sessoes": 1,
+          "somaMs": 120000,
+          "turnos": 1,
+        },
+        "avisos": {
+          "chamadas": 0,
+          "motivo": null,
+          "ms": 180000,
+          "nanoUsd": null,
+          "noRelogioMs": 180000,
+          "semPreco": 0,
+          "sessoes": 1,
+          "somaMs": 180000,
+          "turnos": 1,
+        },
+        "comBots": {
+          "chamadas": 2,
+          "motivo": null,
+          "ms": 360000,
+          "nanoUsd": 4000000000,
+          "noRelogioMs": 360000,
+          "semPreco": 0,
+          "sessoes": 1,
+          "somaMs": 360000,
+          "turnos": 2,
+        },
+        "depoisDoFimMs": 300000,
+        "entreBots": {
+          "chamadas": 0,
+          "motivo": "sem-conversa",
+          "ms": null,
+          "nanoUsd": null,
+          "noRelogioMs": null,
+          "semPreco": 0,
+          "sessoes": 0,
+          "somaMs": null,
+          "turnos": null,
+        },
+        "parado": {
+          "esperandoOutroMs": 600000,
+          "esperandoVoceMs": 1800000,
+          "motivo": null,
+          "motivoEspera": null,
+          "ms": 11340000,
+          "semRegistroMs": 8940000,
+        },
+        "relogio": {
+          "aberta": false,
+          "fim": "2026-12-20T15:20:00.000Z",
+          "inicio": "2026-12-20T12:00:00.000Z",
+          "motivo": null,
+          "totalMs": 12000000,
+        },
+        "sobreposicoes": [],
+        "tarefa": 7,
+        "turnosAmbiguos": 1,
+      }
+    `);
+  });
+  test("B-2 reaberta: o mesmo de antes", () => {
+    expect(da(reaberta())).toMatchInlineSnapshot(`
+      {
+        "agentes": {
+          "chamadas": 2,
+          "motivo": null,
+          "ms": 1200000,
+          "nanoUsd": 4000000000,
+          "noRelogioMs": 1200000,
+          "semPreco": 0,
+          "sessoes": 2,
+          "somaMs": 1500000,
+          "turnos": null,
+        },
+        "ambiguos": {
+          "chamadas": 0,
+          "motivo": "sem-conversa",
+          "ms": null,
+          "nanoUsd": null,
+          "noRelogioMs": null,
+          "semPreco": 0,
+          "sessoes": 0,
+          "somaMs": null,
+          "turnos": null,
+        },
+        "avisos": {
+          "chamadas": 0,
+          "motivo": "sem-conversa",
+          "ms": null,
+          "nanoUsd": null,
+          "noRelogioMs": null,
+          "semPreco": 0,
+          "sessoes": 0,
+          "somaMs": null,
+          "turnos": null,
+        },
+        "comBots": {
+          "chamadas": 0,
+          "motivo": "sem-conversa",
+          "ms": null,
+          "nanoUsd": null,
+          "noRelogioMs": null,
+          "semPreco": 0,
+          "sessoes": 0,
+          "somaMs": null,
+          "turnos": null,
+        },
+        "depoisDoFimMs": 0,
+        "entreBots": {
+          "chamadas": 0,
+          "motivo": "sem-conversa",
+          "ms": null,
+          "nanoUsd": null,
+          "noRelogioMs": null,
+          "semPreco": 0,
+          "sessoes": 0,
+          "somaMs": null,
+          "turnos": null,
+        },
+        "parado": {
+          "esperandoOutroMs": 0,
+          "esperandoVoceMs": 0,
+          "motivo": null,
+          "motivoEspera": null,
+          "ms": 10800000,
+          "semRegistroMs": 10800000,
+        },
+        "relogio": {
+          "aberta": false,
+          "fim": "2026-12-20T15:20:00.000Z",
+          "inicio": "2026-12-20T12:00:00.000Z",
+          "motivo": null,
+          "totalMs": 12000000,
+        },
+        "sobreposicoes": [],
+        "tarefa": 7,
+        "turnosAmbiguos": 0,
+      }
+    `);
+  });
+  test("B-2 pergunta e espera: o mesmo de antes", () => {
+    expect(da(comPergunta())).toMatchInlineSnapshot(`
+      {
+        "agentes": {
+          "chamadas": 0,
+          "motivo": null,
+          "ms": 120000,
+          "nanoUsd": null,
+          "noRelogioMs": 120000,
+          "semPreco": 0,
+          "sessoes": 1,
+          "somaMs": 120000,
+          "turnos": null,
+        },
+        "ambiguos": {
+          "chamadas": 1,
+          "motivo": null,
+          "ms": 120000,
+          "nanoUsd": 2000000000,
+          "noRelogioMs": 120000,
+          "semPreco": 0,
+          "sessoes": 1,
+          "somaMs": 120000,
+          "turnos": 1,
+        },
+        "avisos": {
+          "chamadas": 0,
+          "motivo": null,
+          "ms": 180000,
+          "nanoUsd": null,
+          "noRelogioMs": 180000,
+          "semPreco": 0,
+          "sessoes": 1,
+          "somaMs": 180000,
+          "turnos": 1,
+        },
+        "comBots": {
+          "chamadas": 2,
+          "motivo": null,
+          "ms": 360000,
+          "nanoUsd": 4000000000,
+          "noRelogioMs": 360000,
+          "semPreco": 0,
+          "sessoes": 1,
+          "somaMs": 360000,
+          "turnos": 2,
+        },
+        "depoisDoFimMs": 300000,
+        "entreBots": {
+          "chamadas": 0,
+          "motivo": null,
+          "ms": 360000,
+          "nanoUsd": null,
+          "noRelogioMs": 360000,
+          "semPreco": 0,
+          "sessoes": 1,
+          "somaMs": 360000,
+          "turnos": 1,
+        },
+        "parado": {
+          "esperandoOutroMs": 600000,
+          "esperandoVoceMs": 3660000,
+          "motivo": null,
+          "motivoEspera": null,
+          "ms": 10860000,
+          "semRegistroMs": 6600000,
+        },
+        "relogio": {
+          "aberta": false,
+          "fim": "2026-12-20T15:20:00.000Z",
+          "inicio": "2026-12-20T12:00:00.000Z",
+          "motivo": null,
+          "totalMs": 12000000,
+        },
+        "sobreposicoes": [],
+        "tarefa": 7,
+        "turnosAmbiguos": 1,
+      }
+    `);
+  });
+  test("B-2 em andamento: o mesmo de antes", () => {
+    expect(da(emAndamento())).toMatchInlineSnapshot(`
+      {
+        "agentes": {
+          "chamadas": 2,
+          "motivo": null,
+          "ms": 1200000,
+          "nanoUsd": 4000000000,
+          "noRelogioMs": 1200000,
+          "semPreco": 0,
+          "sessoes": 2,
+          "somaMs": 1500000,
+          "turnos": null,
+        },
+        "ambiguos": {
+          "chamadas": 1,
+          "motivo": null,
+          "ms": 120000,
+          "nanoUsd": 2000000000,
+          "noRelogioMs": 120000,
+          "semPreco": 0,
+          "sessoes": 1,
+          "somaMs": 120000,
+          "turnos": 1,
+        },
+        "avisos": {
+          "chamadas": 0,
+          "motivo": null,
+          "ms": 180000,
+          "nanoUsd": null,
+          "noRelogioMs": 180000,
+          "semPreco": 0,
+          "sessoes": 1,
+          "somaMs": 180000,
+          "turnos": 1,
+        },
+        "comBots": {
+          "chamadas": 3,
+          "motivo": null,
+          "ms": 660000,
+          "nanoUsd": 6000000000,
+          "noRelogioMs": 660000,
+          "semPreco": 0,
+          "sessoes": 1,
+          "somaMs": 660000,
+          "turnos": 3,
+        },
+        "depoisDoFimMs": 0,
+        "entreBots": {
+          "chamadas": 0,
+          "motivo": null,
+          "ms": 360000,
+          "nanoUsd": null,
+          "noRelogioMs": 0,
+          "semPreco": 0,
+          "sessoes": 1,
+          "somaMs": 360000,
+          "turnos": 1,
+        },
+        "parado": {
+          "esperandoOutroMs": 0,
+          "esperandoVoceMs": 0,
+          "motivo": null,
+          "motivoEspera": null,
+          "ms": 27840000,
+          "semRegistroMs": 27840000,
+        },
+        "relogio": {
+          "aberta": true,
+          "fim": "2026-12-20T20:20:00.000Z",
+          "inicio": "2026-12-20T12:00:00.000Z",
+          "motivo": null,
+          "totalMs": 30000000,
+        },
+        "sobreposicoes": [
+          {
+            "ms": 360000,
+            "partes": [
+              "agentes",
+              "entreBots",
+            ],
+          },
+        ],
+        "tarefa": 7,
+        "turnosAmbiguos": 1,
+      }
+    `);
+  });
+
+  test.each(casos)("B-1 %s: chamado uma vez, a união dura o relógio menos o parado, e o resultado não muda", (_, faz) => {
+    const db = faz();
+    const aoRepartir = vi.fn<(t: Trechos) => void>();
+    const c = composicaoDaTarefa(db, 7, T0 + 500 * MIN, aoRepartir)!;
+    expect(c).toEqual(da(db));
+    expect(aoRepartir).toHaveBeenCalledTimes(1);
+    const { intervalos } = aoRepartir.mock.calls[0]![0];
+    expect(uniao(Object.values(intervalos).flat())).toBe(c.relogio.totalMs! - c.parado.ms!);
+  });
+
+  test("B-1 as perguntas são as do parado, com ou sem histórico; número desconhecido não chama", () => {
+    const perguntas = (db: ReturnType<typeof openDb>) => {
+      let dadas: [number, number][] | null = null;
+      composicaoDaTarefa(db, 7, T0 + 500 * MIN, (t) => (dadas = t.perguntas));
+      return dadas;
+    };
+    const passos = [msg(10, PEDIDO), ...ferramenta(11, 51, "AskUserQuestion", "{}"), ...fala(52)];
+    const esperada = [[T0 + 11 * MIN, T0 + 51 * MIN]];
+    expect(perguntas(cena({ sup: { passos } }).db)).toEqual(esperada);
+    expect(perguntas(cena({ sup: { passos } }, [item({ historico: undefined })]).db)).toEqual(esperada);
+    const nao = vi.fn();
+    expect(composicaoDaTarefa(soDeBots(), 99, T0, nao)).toBeNull();
+    expect(nao).not.toHaveBeenCalled();
   });
 });

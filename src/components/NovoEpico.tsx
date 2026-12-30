@@ -10,13 +10,16 @@ interface Epico { chave: string; factory: string; nome: string; cor: string }
 const CORES: [string, Chave][] = [["terracota", "Terracota"], ["petroleo", "Petróleo"], ["ocre", "Ocre"], ["ameixa", "Ameixa"], ["oliva", "Oliva"], ["ardosia", "Ardósia"], ["rosa", "Rosa"], ["pedra", "Pedra"]];
 const PRAZO_MS = 30_000;
 
+/** Nome sem acentos e em minúsculas, para comparar. */
 const igual = (nome: string) => nome.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 /** A cor menos usada na factory; no empate, a primeira da lista. */
 function menosUsada(epicos: Epico[], factory: string): string {
+  /** Quantos épicos da factory já usam a cor. */
   const usos = (cor: string) => epicos.filter((e) => e.factory === factory && e.cor === cor).length;
   return CORES.map(([cor]) => cor).reduce((a, b) => (usos(b) < usos(a) ? b : a));
 }
 
+/** Lê os épicos; status de erro ou demora lança. */
 async function lerEpicos(): Promise<Epico[]> {
   const r = await fetch("/api/agile", { signal: AbortSignal.timeout(PRAZO_MS) });
   if (!r.ok) throw new Error(String(r.status));
@@ -32,10 +35,12 @@ interface Props {
   aoFechar: (epicoNovo: { chave: string; nome: string } | null) => void;
 }
 
+/** Diálogo de épico novo, só quando aberto. */
 export function NovoEpico(props: Props) {
   return props.aberto ? <Dialogo {...props} /> : null;
 }
 
+/** Formulário do épico novo, com nome conferido contra os existentes e cor sugerida; falha é avisada. */
 function Dialogo({ factory, tarefa, aoFechar }: Props) {
   useIdioma();
   const { data } = useBusca<{ epicos: Epico[] }>("/api/agile");
@@ -59,11 +64,13 @@ function Dialogo({ factory, tarefa, aoFechar }: Props) {
     };
   }, []);
 
+  /** Marca o nome como vazio ou repetido e devolve o foco. */
   const recusa = (motivo: "vazio" | "repetido") => {
     setErro(motivo);
     campo.current?.focus();
   };
 
+  /** Confere o nome numa lista fresca e cria o épico. */
   const cria = async (ev: FormEvent) => {
     ev.preventDefault();
     const limpo = nome.trim();

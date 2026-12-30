@@ -73,6 +73,10 @@ header.top button.tema { margin-left: 0; }
 @media (min-width: 1200px) and (max-width: 1320px) {
   header.top nav:has(.aba-n) a { padding: 0 5px; }
 }
+/* com o nome longo de uma página dos três pontos na barra (Tipos de Tarefas), o botão do tema saía da tela a 1272 px */
+@media (min-width: 1200px) and (max-width: 1320px) {
+  header.top:has(button.mais[data-pagina]) nav a { padding: 0 3px; }
+}
 @media (max-width: 1199px) {
   header.top { gap: 12px; }
   header.top nav a { padding: 0 5px; }
@@ -604,6 +608,8 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
 /* Atividade: "4.459 ferramentas" cabe numa linha com 8 px só à esquerda */
 .traces-tabela :is(th, td):nth-child(9) { padding-right: 0; }
 @media (min-width: 1300px) { .traces-tabela thead th:nth-child(2) { width: 200px; } }
+/* em inglês a hora leva AM ou PM ("12/12 03:05 PM"): a coluna do início precisa de mais largura */
+:lang(en) .traces-tabela thead th:nth-child(4) { width: 132px; }
 /* o que desce para a linha de baixo (duração e tokens) só aparece até 1100 px; antes da media, que vence por vir depois */
 .trace-embaixo, .trace-embaixo-titulo { display: none; }
 /* até 1100 px somem Duração e Tokens (vão para baixo do início e do custo); a Tarefa e o Modelo ficam com 136 px, Estado com 108 e Atividade segue com 116 */

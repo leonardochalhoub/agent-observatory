@@ -13,9 +13,13 @@ const REFERENCIA = 8;
 /** Quanto a estimativa da equipe de 8 poderia estar errada, para a frase do exagero. */
 const EXAGERO = 10;
 
+/** Diz se o valor é um número finito. */
 const finito = (v: number | null | undefined): v is number => typeof v === "number" && Number.isFinite(v);
+/** Os três cenários, ou `null` se falta algum. */
 const trio = (v: readonly (number | null)[]): Cenario | null => (v.every(finito) ? [v[0]!, v[1]!, v[2]!] : null);
+/** Reais arredondados, sem o símbolo. */
 const reais = (v: number) => numero(Math.round(v));
+/** O valor como porcentagem do máximo. */
 const pct = (v: number, max: number) => `${(100 * v) / max}%`;
 
 /** Data longa em pt-BR (ou no idioma da tela) do último dia do período, mais `mais` dias. */
@@ -41,6 +45,7 @@ function Trilho({ nome, provavel, baixo, alto, max }: { nome: "prazo" | "custo";
 
 type Dia = { tarefas: number; reais: number } | null;
 
+/** Uma equipe: prazo, custo, custo por tarefa e, com um dia escolhido, onde estaria nele. Sem prazo, "sem dado" e o motivo. */
 function EquipeLinha({ id, titulo, l, N, de, dia, maxPrazo, maxCusto }: {
   id: string;
   titulo: string;
@@ -111,7 +116,9 @@ export function Corrida({ c, cfg, cambio, de, ate, montada }: { c: Conta; cfg: E
 
   const msPorDia = 86_400_000;
   const dataBase = Date.parse(ate);
+  /** A data a tantos dias do último dia do período. */
   const dataCivil = (dia: number) => new Date(dataBase + dia * msPorDia).toISOString().slice(0, 10);
+  /** Dias úteis do começo do período até esse dia da corrida. */
   const uteisNoDia = (dia: number) => uteis(de, dataCivil(dia));
   const args = { H, dono, N, uteisDoPeriodo, fabrica, uteisNoDia };
   const linhas = cfg.equipes.map((e) => linhaEquipe(cfg, equipeDoConfig(cfg, e.pessoas), args));
@@ -129,8 +136,10 @@ export function Corrida({ c, cfg, cambio, de, ate, montada }: { c: Conta; cfg: E
   }, 0);
   const diaAtual = Math.min(Math.max(dia, 0), maxDia);
   const uteisNaData = uteisNoDia(diaAtual);
+  /** Diz se a equipe já terminou no dia escolhido. */
   const terminou = (l: LinhaEquipe) => l.termina !== null && diaAtual >= l.termina;
 
+  /** Tarefas e custo da equipe até o dia escolhido; sem prazo, `null`. */
   const noDia = (l: LinhaEquipe): Dia => {
     if (!l.prazo) return null;
     return ponto({ N, u: uteisNaData, bruto: l.prazo.linhas[0]!.meses[1], custoMes: l.custoMes[1], custoTotal: l.prazo.custo[1], diasMes: cfg.diasMes });
@@ -157,6 +166,7 @@ export function Corrida({ c, cfg, cambio, de, ate, montada }: { c: Conta; cfg: E
   const texto = tk("{data}: as factories entregaram as {N}; {partes}", { data: dataDoDia(ate, diaAtual), N: numero(N), partes: partes.join("; ") });
 
   // o teclado: setas (nativas) andam 1; PgUp e PgDn andam 7; Home e End vão às pontas
+  /** PgUp e PgDn andam 7 dias; Home e End vão às pontas. As setas ficam com o controle nativo. */
   const teclas = (ev: KeyboardEvent<HTMLInputElement>) => {
     const passo = ev.key === "PageUp" ? -7 : ev.key === "PageDown" ? 7 : 0;
     if (passo) {

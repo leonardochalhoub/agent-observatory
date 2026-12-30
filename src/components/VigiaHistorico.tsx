@@ -11,6 +11,7 @@ import "./vigia.css";
 
 const LONGO = 200;
 
+/** Texto do registro; acima de 200 letras vem cortado, com botão para mostrar tudo. */
 function Longo({ texto }: { texto: string }) {
   const [tudo, setTudo] = useState(false);
   if (texto.length <= LONGO) return <span className="vg-texto">{texto}</span>;
@@ -24,6 +25,7 @@ function Longo({ texto }: { texto: string }) {
   );
 }
 
+/** O texto do campo, ou "sem dado" quando é null. */
 const ou = (v: string | null) => (v === null ? t(NO_DATA) : <Longo texto={v} />);
 
 interface Coluna<T> {
@@ -32,6 +34,7 @@ interface Coluna<T> {
   valor: (linha: T) => ReactNode;
 }
 
+/** Seção com título e tabela do histórico; diz se a origem está ausente ou se não há linhas. */
 function Bloco<T>({
   id,
   titulo,
@@ -82,6 +85,7 @@ function Bloco<T>({
   );
 }
 
+/** Nome em tela do estado do sinal do Vigia; estado desconhecido vira "Sem sinal". */
 function estadoDoSinal(estado: Historico["sinal"]["estado"]): Chave {
   switch (estado) {
     case "olhando": return "olhando";
@@ -92,6 +96,7 @@ function estadoDoSinal(estado: Historico["sinal"]["estado"]): Chave {
   }
 }
 
+/** Um número do placar; com a origem indisponível mostra "sem dado", não zero. */
 function Contagem({ id, rotulo, valor, indisponivel }: { id: string; rotulo: Chave; valor: number; indisponivel: boolean }) {
   return (
     <div className="vg-metrica">
@@ -101,6 +106,7 @@ function Contagem({ id, rotulo, valor, indisponivel }: { id: string; rotulo: Cha
   );
 }
 
+/** Item de ordem com efeito "ajudou": tarefa (ou aviso de que falta o identificador) e hora. */
 function Caso({ acao }: { acao: Acao }) {
   return (
     <li>
@@ -111,6 +117,7 @@ function Caso({ acao }: { acao: Acao }) {
   );
 }
 
+/** Página do Vigia: síntese, placar, comparações, custo e histórico do período; mostra carregando ou erro com nova tentativa. */
 export function VigiaHistorico() {
   useIdioma();
   const busca = useSearchParams();
@@ -118,6 +125,7 @@ export function VigiaHistorico() {
   // undefined: carregando; null: a leitura falhou
   const [dados, setDados] = useState<Historico | null | undefined>(undefined);
   const [vez, setVez] = useState(0);
+  /** Volta ao estado de carregando e pede os dados de novo. */
   const tenta = useCallback(() => {
     setDados(undefined);
     setVez((v) => v + 1);
@@ -290,11 +298,11 @@ export function VigiaHistorico() {
               ausente="Origem das ordens ausente; histórico: sem dado."
               linhas={dados.acoes}
               colunas={[
-                { nome: "Quando", valor: (a) => dateTime(a.hora) },
-                { nome: "Tarefa", valor: (a) => ou(a.tarefa) },
-                { nome: "Motivos", valor: (a) => ou(a.motivos.length ? a.motivos.join("\n") : null) },
-                { nome: "Resposta", valor: (a) => ou(a.resposta) },
-                { nome: "Efeito", valor: (a) => ou(a.efeito) },
+                { nome: "Quando", valor: /** Hora da ação. */ (a) => dateTime(a.hora) },
+                { nome: "Tarefa", valor: /** Tarefa da ação, ou "sem dado". */ (a) => ou(a.tarefa) },
+                { nome: "Motivos", valor: /** Motivos da ação, um por linha, ou "sem dado". */ (a) => ou(a.motivos.length ? a.motivos.join("\n") : null) },
+                { nome: "Resposta", valor: /** Resposta recebida, ou "sem dado". */ (a) => ou(a.resposta) },
+                { nome: "Efeito", valor: /** Efeito registrado, ou "sem dado". */ (a) => ou(a.efeito) },
               ]}
             />
             <Bloco
@@ -304,12 +312,12 @@ export function VigiaHistorico() {
               ausente="Origem das chamadas ausente; histórico: sem dado."
               linhas={dados.analises}
               colunas={[
-                { nome: "Quando", valor: (a) => dateTime(a.hora) },
-                { nome: "Tarefa", valor: (a) => ou(a.tarefa) },
-                { nome: "Modelo", valor: (a) => ou(modeloCurto(a.modelo)) },
-                { nome: "Custo", numero: true, valor: (a) => (a.custo === null ? t(NO_DATA) : `≈ ${dolar(a.custo)}`) },
-                { nome: "Motivo", valor: (a) => ou(a.motivo) },
-                { nome: "Pediu ordem", valor: (a) => (a.necessario === null ? t(NO_DATA) : a.necessario ? tk("sim") : t("não")) },
+                { nome: "Quando", valor: /** Hora da análise. */ (a) => dateTime(a.hora) },
+                { nome: "Tarefa", valor: /** Tarefa analisada, ou "sem dado". */ (a) => ou(a.tarefa) },
+                { nome: "Modelo", valor: /** Nome curto do modelo da análise. */ (a) => ou(modeloCurto(a.modelo)) },
+                { nome: "Custo", numero: true, valor: /** Custo estimado da chamada em dólar, ou "sem dado". */ (a) => (a.custo === null ? t(NO_DATA) : `≈ ${dolar(a.custo)}`) },
+                { nome: "Motivo", valor: /** Motivo registrado da análise, ou "sem dado". */ (a) => ou(a.motivo) },
+                { nome: "Pediu ordem", valor: /** Se a análise pediu ordem: sim, não ou "sem dado". */ (a) => (a.necessario === null ? t(NO_DATA) : a.necessario ? tk("sim") : t("não")) },
               ]}
             />
             <Bloco
@@ -319,9 +327,9 @@ export function VigiaHistorico() {
               ausente="Origem das propostas ausente; histórico: sem dado."
               linhas={dados.licoes}
               colunas={[
-                { nome: "Causa", valor: (l) => l.causa },
-                { nome: "Texto", valor: (l) => <Longo texto={l.texto} /> },
-                { nome: "Situação", valor: () => <span className="vg-etiqueta">{t("proposta")}</span> },
+                { nome: "Causa", valor: /** Causa da lição proposta. */ (l) => l.causa },
+                { nome: "Texto", valor: /** Texto da lição proposta, recolhível. */ (l) => <Longo texto={l.texto} /> },
+                { nome: "Situação", valor: /** Etiqueta fixa "proposta": o registro não diz se foi aplicada. */ () => <span className="vg-etiqueta">{t("proposta")}</span> },
               ]}
             />
             <Bloco
@@ -331,10 +339,10 @@ export function VigiaHistorico() {
               ausente="Origem das paradas ausente; histórico: sem dado."
               linhas={dados.parados}
               colunas={[
-                { nome: "Quando", valor: (p) => dateTime(p.hora) },
-                { nome: "Tipo", valor: (p) => ou(p.tipo) },
-                { nome: "Ajudas", numero: true, valor: (p) => (p.ajudas === null || p.de === null ? t(NO_DATA) : t("{n} de {total}", { n: int(p.ajudas), total: int(p.de) })) },
-                ...(dados.parados?.some((p) => p.causa) ? [{ nome: "Causa" as const, valor: (p: NonNullable<Historico["parados"]>[number]) => ou(p.causa) }] : []),
+                { nome: "Quando", valor: /** Hora em que parou de cobrar. */ (p) => dateTime(p.hora) },
+                { nome: "Tipo", valor: /** Tipo de cobrança parada, ou "sem dado". */ (p) => ou(p.tipo) },
+                { nome: "Ajudas", numero: true, valor: /** Quantas ajudaram sobre o total, ou "sem dado". */ (p) => (p.ajudas === null || p.de === null ? t(NO_DATA) : t("{n} de {total}", { n: int(p.ajudas), total: int(p.de) })) },
+                ...(dados.parados?.some((p) => p.causa) ? [{ nome: "Causa" as const, valor: /** Causa da parada, ou "sem dado". */ (p: NonNullable<Historico["parados"]>[number]) => ou(p.causa) }] : []),
               ]}
             />
           </section>

@@ -18,6 +18,7 @@ const HORA = 3_600_000;
 const DIA = 24 * HORA;
 /** São Paulo: UTC-3 fixo (sem horário de verão desde 2019). O dia começa às 03:00Z. */
 const FUSO = 3 * HORA;
+/** Instante (ms) em que o dia começa em São Paulo. */
 const inicioDoDia = (dia: string): number => Date.parse(`${dia}T00:00:00Z`) + FUSO;
 
 interface RunDaConta {
@@ -75,6 +76,7 @@ export function fatiaDe(run: { kind: string }, factory: string | null | undefine
  * e `total`, quantas chamadas há nas três horas (com ou sem tempo medido). Sem medida, `null` (mesmo com chamadas sem tempo medido).
  */
 const TRES_HORAS = 3 * HORA;
+/** Atraso, em segundos, entre o consumo e a leitura nas últimas três horas, só do que este processo leu; `null` sem medida. */
 export function chegadaDe(db: Db, agora: Date, subiuEm: number): Chegada | null {
   const fim = agora.getTime();
   const linhas = db.raw.prepare("SELECT ts, read_at FROM usage WHERE ts >= ?1 AND ts <= ?2").all(new Date(fim - TRES_HORAS).toISOString(), new Date(fim).toISOString()) as unknown as { ts: string; read_at: string }[];
@@ -249,6 +251,7 @@ const LISTA = `SELECT u.id, u.run_id, u.ts, u.provider, u.model, u.input, u.outp
   WHERE u.ts >= ?1 AND u.ts <= ?2 AND (u.ts < ?2 OR (u.ts = ?2 AND u.id < ?3))
   ORDER BY u.ts DESC, u.id DESC LIMIT ?4`;
 
+/** Diz se a fatia e quem gastou passam pelos filtros pedidos. */
 function casa(f: Filtro, fatia: Fatia, quem: string | null): boolean {
   const factoryConfere = f.factory === undefined
     || (f.factory === SEM_FACTORY ? fatia.factory === null : fatia.factory === f.factory && fatia.papel !== "bot");
@@ -281,6 +284,7 @@ export function chamadasRecentes(db: Db, agora: Date, f: Filtro): Chamadas {
   // o último milissegundo do dia `ate`, de São Paulo, e o corte: o que vier antes
   const topoInicial = new Date(Math.min(f.corte, agora.getTime(), inicioDoDia(f.ate) + DIA - 1)).toISOString();
   const consulta = db.raw.prepare(LISTA);
+  /** Próximas `n` linhas de consumo a partir do ponto dado, da mais nova para a mais antiga. */
   const ler = (topoTs: string, topoId: number, n: number): LinhaDeUso[] => consulta.all(inicio, topoTs, topoId, n) as unknown as LinhaDeUso[];
 
   const chamadas: Chamada[] = [];

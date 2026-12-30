@@ -1205,6 +1205,7 @@ function lugaresDe(caixa: HTMLElement | null): { els: Map<number, HTMLElement>; 
   return { els, lugares };
 }
 
+/** Vagas, CPU e RAM na linha do título; a medida sem valor leva `data-ausente`, para o CSS empilhar rótulo e texto. */
 function MedidasDoVigia({ vagas, maquina, idioma }: Pick<Dados, "vagas" | "maquina"> & { idioma: Idioma }) {
   const ausente = t("não registrado");
   const numero = new Intl.NumberFormat(idioma, { maximumFractionDigits: 1 });
@@ -1214,18 +1215,21 @@ function MedidasDoVigia({ vagas, maquina, idioma }: Pick<Dados, "vagas" | "maqui
   const medidas = [
     {
       id: "vagas",
+      ausente: !vagas,
       rotulo: t("Vagas"),
       valor: vagas ? t("{n} de {total}", { n: int(vagas.ocupadas), total: int(vagas.limite) }) : ausente,
       icone: <path d="M3 5h18v14H3Zm6 0v14m6-14v14" />,
     },
     {
       id: "cpu",
+      ausente: maquina?.cpuPct === undefined,
       rotulo: t("CPU"),
       valor: percentual(maquina?.cpuPct),
       icone: <path d="M6 6h12v12H6Zm4 4h4v4h-4ZM9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4" />,
     },
     {
       id: "ram",
+      ausente: ram === undefined,
       rotulo: ram === undefined && capacidade ? t("RAM · {n}", { n: capacidade }) : t("RAM"),
       valor: ram !== undefined && capacidade ? `${percentual(ram)} / ${capacidade}` : percentual(ram),
       icone: <path d="M2 7h20v10H2Zm4 3v4m4-4v4m4-4v4m4-4v4M6 17v3m6-3v3m6-3v3" />,
@@ -1234,8 +1238,8 @@ function MedidasDoVigia({ vagas, maquina, idioma }: Pick<Dados, "vagas" | "maqui
 
   return (
     <dl className="vigia-medidas" data-testid="vigia-medidas">
-      {medidas.map(({ id, rotulo, valor, icone }) => (
-        <div key={id} data-testid={id === "vagas" ? "quadro-vagas" : undefined}>
+      {medidas.map(({ id, rotulo, valor, icone, ausente: semValor }) => (
+        <div key={id} data-ausente={semValor ? "" : undefined} data-testid={id === "vagas" ? "quadro-vagas" : undefined}>
           <dt>
             <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7">
               {icone}

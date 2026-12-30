@@ -107,6 +107,7 @@ Procure antes de criar outra. Todo arquivo de `src/server` e dos adapters está 
 | `dashboard.ts` | números do alto da página inicial, com a comparação com o período anterior |
 | `composicao.ts` | composição do tempo e do custo de uma tarefa: agentes (a conta de `tempoDoGrupo`), turnos de bot por quem os abriu, tempo parado, sobreposições e relógio do pedido ao fim; sem prova, `null` com o motivo |
 | `contas-tarefas.ts` | blocos "Quanto leva e quanto custa" do FinOps: medida, tempo de trabalho e papel |
+| `esperas.ts` | por que uma tarefa levou o tempo que levou: linha do tempo sem buraco por motivo (agente, conversa com bot, pessoa, pausa, outra tarefa, vaga, sem motivo), total, causa maior e frase de melhoria; `esperasDaTarefa` só lê o banco |
 | `gastos.ts`, `camadas.ts` | Tokenomics: gastos do primeiro nível (chamadas por dia, factory, papel e quem) e o bloco "O que entra e o que sai" (tokens por factory e tarefa) |
 | `camadas-tempo.ts` | gráfico no tempo do bloco "O que entra e o que sai": entrada, saída e chamadas por balde (dia de São Paulo; em Hoje, a hora) |
 | `tokenomics.ts` | números medidos da Tokenomics (horas de agente, horas da pessoa responsável, tarefas, custo) e estimativas |
@@ -174,6 +175,8 @@ Procure antes de criar outra. Todo arquivo de `src/server` e dos adapters está 
 | `agile/como.ts` | lê `como-trabalhamos.json`, fora do repo, e valida campo a campo |
 | `agile/pessoas.ts` | pessoas das histórias em `pessoas.json` (0600), reescrito inteiro a cada gravação |
 | `agile/subtarefas.ts` | subtarefas das histórias em `subtarefas.jsonl` (só cresce); os pontos delas não somam no épico |
+| `agile/indicadores.ts` | indicadores de Como Trabalhamos por factory e período: `casosDeIndicadores` lê uma vez, `recorta` tira o recorte; percentis de `lib/medidas.ts` |
+| `indicadores-worker.ts` | linha à parte de `GET /api/agile/como?indicadores=1`: nasce no primeiro pedido, lê os casos e grava a última conta ao lado do banco; a rota responde com ela enquanto a nova corre (releitura a cada 10 min) |
 | `painel-arquivo.ts` | ordem do quadro, tag Revisão, pontos e épicos guardados pelo painel em `painel.jsonl` |
 | `comentarios.ts` | comentário da pessoa responsável pelo projeto numa tarefa: guarda no painel e, se pedido e ligado, avisa o bot responsável pelo Orca (até 10 avisos por hora) |
 

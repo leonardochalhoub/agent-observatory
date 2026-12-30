@@ -26,6 +26,7 @@ const DIA = 86_400_000;
 export function noTempo(db: Db, q: { periodo: string; de: string; ate: string; runs?: number[] }): Balde[] {
   const porHora = ["dia", "24h", "ontem"].includes(q.periodo);
   const bucket: Bucket = porHora ? "hour" : "day";
+  /** Balde sem nada ainda, com todas as contas em zero. */
   const zerado = (chave: string) => ({ chave, entra: 0, sai: 0, chamadas: 0, nova: 0, gravada: 0, relida: 0 });
   const soma = new Map<string, ReturnType<typeof zerado>>();
   // sem execução pedida, nada a ler: o período sai zerado

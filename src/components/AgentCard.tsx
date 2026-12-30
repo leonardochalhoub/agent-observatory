@@ -37,10 +37,12 @@ export const withSubtree = (n: { hasChildren: boolean; role: string | null }) =>
 /** Aviso do equivalente em API: a mesma frase do FinOps, usada na Arquitetura e no cartão. */
 export const ESTIMATIVA: Chave = "Equivalente em API (estimativa): tokens × preço de tabela. É ≈, não é cobrança.";
 
+/** Cartão de um agente no grafo, com papel, modelo, esforço, temperatura e os números dele e da subárvore; número que falta aparece como sem dado, e texto que falta, como não registrado. */
 export function AgentCard({ node, subtreeRunning, inferida, antes }: Props) {
   useIdioma();
   const withChildren = withSubtree(node);
   // nó do ledger da fábrica sem chamada nem início: a sessão ainda não rodou (não é zero, nem falta de dado)
+  /** Verdadeiro para agente do registro da Factory que ainda não rodou: sem chamada nem início, o que não é zero nem falta de dado. */
   const naoRodou = (m: Metric) => node.source === "fabrica" && m.calls === 0 && m.startedAt === null;
   const titulado = !!node.titulo;
   const fatos = node.fatosAgente;

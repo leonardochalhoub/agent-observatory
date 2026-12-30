@@ -6,6 +6,7 @@ import { badRequest, now, reply, runId } from "@/server/runtime";
 
 const PERIODS: readonly string[] = CHAVES_DE_PERIODO;
 
+/** De onde vem um número da tela. Sem `field`, lista a procedência de uma execução; com ele, as fontes da chamada, passo, evento, decisão, execuções ou recorte do FinOps pedidos. Parâmetro inválido dá 400. */
 export function GET(request: Request) {
   const q = new URL(request.url).searchParams;
   const field = q.get("field");
@@ -31,8 +32,10 @@ export function GET(request: Request) {
     if (!/^\d{1,15}(,\d{1,15}){0,999}$/.test(runs)) return badRequest();
     query.runs = runs.split(",").map(Number);
   } else {
+    /** Parâmetro do endereço, com `undefined` quando ausente. */
     const get = (k: string) => q.get(k) ?? undefined;
     const [from, to] = [get("from"), get("to")];
+    /** Aceita dia ausente ou no formato AAAA-MM-DD que o relógio consiga ler. */
     const day = (d?: string) => d === undefined || (/^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d)));
     const factory = get("factory");
     if (!period || !PERIODS.includes(period) || !day(from) || !day(to) || (period === "intervalo" && !(from && to))) return badRequest();

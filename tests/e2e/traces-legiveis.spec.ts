@@ -128,7 +128,7 @@ test("TL-6: o caminho, o rótulo da aba e a data dizem o número da execução n
   const CASOS = [
     ["pt", "Execução 8751 das 16h42", "duração total"],
     ["es", "Ejecución 8751 de las 16:42", "duración total"],
-    ["en", "Run 8751 at 16:42", "total duration"],
+    ["en", "Run 8751 at 04:42 PM", "total duration"],
   ] as const;
   for (const [idioma, execucao, duracao] of CASOS) {
     await page.context().addCookies([{ name: "obs-idioma-escolhido", value: idioma, url: app.url("/") }]);

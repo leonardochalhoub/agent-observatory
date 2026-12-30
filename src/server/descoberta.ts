@@ -39,6 +39,7 @@ export interface Varredura {
   lista: Achado[];
 }
 
+/** Diz se o valor é um mapa (objeto que não é lista nem nulo). */
 const eMapa = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
 /** Um arquivo que existe e não é pasta. Sem permissão, conta como ausente. */

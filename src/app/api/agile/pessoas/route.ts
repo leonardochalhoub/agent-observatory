@@ -7,9 +7,13 @@ import { avisaGravacao } from "@/server/runtime";
 // Só GET e POST: o Next não aceita outra exportação nesta rota.
 export const dynamic = "force-dynamic";
 
+/** Resposta 400 de parâmetro inválido. */
 const invalido = (): Response => Response.json({ erro: "parâmetro inválido" }, { status: 400 });
+/** Resposta 404 de pessoa que não está no cadastro. */
 const desconhecida = (): Response => Response.json({ erro: "pessoa desconhecida", motivo: "pessoa-desconhecida" }, { status: 404 });
+/** Diz se o corpo só tem chaves da lista; chave que falta não reprova. */
 const soAs = (corpo: Record<string, unknown>, chaves: string[]): boolean => Object.keys(corpo).every((c) => chaves.includes(c));
+/** Resposta 409 de edição feita sobre dados que já mudaram. */
 const conflito = (): Response => Response.json({ erro: "edição desatualizada", motivo: "conflito-edicao" }, { status: 409 });
 /** Os campos que a tela viu ao abrir a edição; `null` se não servem (mesmo validador dos três campos). */
 const esperadoDe = (v: unknown): Omit<Pessoa, "id"> | null => (objeto(v) && soAs(v, ["nome", "papel", "contato"]) ? dadosDePessoa(v.nome, v.papel, v.contato) : null);
@@ -20,6 +24,7 @@ function falha(e: unknown): Response {
   return Response.json({ erro: "não foi possível ler ou gravar o registro das pessoas" }, { status: 500 });
 }
 
+/** Lista as pessoas cadastradas, sem cache; 500 se o registro não puder ser lido. */
 export function GET(_request: Request): Response {
   try {
     return Response.json({ pessoas: lePessoas().pessoas }, { headers: { "cache-control": "no-store" } });

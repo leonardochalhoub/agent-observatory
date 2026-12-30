@@ -9,7 +9,7 @@
 .caminho-corpo { display: flex; flex-direction: column; justify-content: center; flex: 1 1 auto; min-width: 0; line-height: 18px; }
 .caminho-quando { overflow: hidden; color: var(--color-muted); font-size: 12px; line-height: 16px; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .caminho-passos { display: flex; align-items: center; min-width: 0; margin: 0; padding: 0; list-style: none; }
-.caminho-passos li { display: flex; align-items: center; gap: 6px; flex: 0 1 auto; min-width: 0; white-space: nowrap; }
+.caminho-passos li { display: flex; align-items: center; gap: 6px; flex: 1 1 0; min-width: 40px; white-space: nowrap; }
 /* o "›" entre dois passos é do CSS, fora do texto */
 .caminho-passos li + li::before { content: "›"; flex: none; padding: 0 6px; color: var(--color-muted); }
 .caminho-tipo { flex: none; color: var(--color-muted); }

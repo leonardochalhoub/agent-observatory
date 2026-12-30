@@ -34,6 +34,7 @@ export function SeletorSupervisor({ itens, atual, todos, escolhe, verTodos, umPo
   const total = itens.length;
   const contagem = t("{n} de {total}", { n: atual.n, total });
   const rotuloTodos = t("Todos · {n}", { n: total });
+  /** Fecha a lista e devolve o foco ao botão. */
   const fecha = () => {
     lista.current?.hidePopover();
     botao.current?.focus();
@@ -46,6 +47,7 @@ export function SeletorSupervisor({ itens, atual, todos, escolhe, verTodos, umPo
     el.style.right = `${document.documentElement.clientWidth - botao.current!.closest(".shell")!.getBoundingClientRect().right}px`;
     el.style.maxHeight = `${Math.min(360, Math.max(120, window.innerHeight - r.bottom - 12))}px`;
   };
+  /** Setas, Home e End andam pela lista, sem dar a volta. */
   const setas = (e: KeyboardEvent<HTMLDivElement>) => {
     const botoes = [...e.currentTarget.querySelectorAll("button")];
     const i = botoes.indexOf(document.activeElement as HTMLButtonElement);

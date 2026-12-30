@@ -46,7 +46,9 @@ export function gravaArquivo(caminho: string, versao: string, guardadas: Guardad
   }
 }
 
+/** Diz se o valor é um objeto que não é lista. */
 const ehObjeto = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+/** Diz se o valor é uma lista. */
 const ehLista = (v: unknown): v is unknown[] => Array.isArray(v);
 
 /** Uma entrada só entra se for resposta 200 de corpo texto e hora de 0 a VALE_ARQUIVO_MS atrás; o resto é descartado. */

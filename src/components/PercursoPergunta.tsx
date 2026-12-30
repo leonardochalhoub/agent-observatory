@@ -9,6 +9,7 @@ import { Fluxo } from "./Fluxo";
 const NOME: Record<EtapaDoPercurso, Chave> = { pedido: "Pedido", plano: "Plano", implementa: "Implementa" };
 
 // o link leva o foco ao cartão da resposta na lista, sem mudar o endereço da página
+/** Rola até o cartão da resposta e leva o foco a ele, sem mudar o endereço da página. */
 function irParaResposta(event: MouseEvent<HTMLAnchorElement>, id: string) {
   event.preventDefault();
   const alvo = document.getElementById(`resposta-${id}`);

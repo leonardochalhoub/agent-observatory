@@ -4,13 +4,16 @@
 export type Leitura = { orcaForaDesde: string | null; arquivosComErro: number; arquivos?: string[] };
 
 // uma chave por aviso: trocar um arquivo ou um modelo muda a chave e o problema volta como novo
+/** Chave do aviso de Orca fora do ar; muda quando muda o instante da queda. */
 export const chaveOrca = (desde: string) => `orca:${desde}`;
 
+/** Chave do aviso de arquivos com erro, formada pelas marcas dos arquivos; sem erro, devolve null. */
 export function chaveArquivos(leitura: Leitura): string | null {
   const marcas = leitura.arquivos?.length ? [...leitura.arquivos].sort().join(",") : leitura.arquivosComErro > 0 ? "sem-marca" : "";
   return marcas ? `arquivo:${marcas}` : null;
 }
 
+/** Chave do aviso de chamadas sem preço, formada pelos modelos; sem chamada sem preço, devolve null. */
 export function chavePreco(modelos: string[], semPreco: number): string | null {
   if (semPreco <= 0) return null;
   return `preco:${modelos.length ? [...modelos].sort().join(",") : "sem-modelo"}`;

@@ -12,6 +12,7 @@ watch(db, config, (ids) => parentPort!.postMessage(ids));
 // o watch agenda o próximo ciclo com setTimeout().unref(); sem este intervalo a thread sai depois do primeiro ciclo
 setInterval(() => {}, 2 ** 30);
 // a contagem de linhas por dia roda aqui, na thread do vigia: a resposta da página só lê a meta
+/** Atualiza a contagem de linhas de código por dia; falha vai para o log só com o código do erro. */
 const codigo = () => {
   try {
     atualizaCodigo(db, new Date(), DE);

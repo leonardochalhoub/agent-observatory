@@ -19,8 +19,10 @@ export function linhasDaPartida(linhas: LinhaPartida[]): LinhaPartida[] {
     .sort((a, b) => b.partes - a.partes || (a.grupo < b.grupo ? -1 : 1));
 }
 
+/** Só o dia de uma data ISO. */
 const dia = (iso: string) => dataCurta(iso).split(" ")[0]!;
 
+/** Frase da receita do tipo (em teste, saiu ou ganho); em uso sem queda medida, nada. */
 function fraseDaReceita(r: NonNullable<LinhaPartida["receita"]>): string | null {
   const data = dia(r.desde);
   if (r.estado === "em-teste") return t("em teste desde {data}: {n} com ela, {m} sem", { data, n: int(r.com), m: int(r.sem) });
@@ -29,13 +31,16 @@ function fraseDaReceita(r: NonNullable<LinhaPartida["receita"]>): string | null 
   return r.quedaMin === null ? null : t("desde {data}, {tempo} a menos", { data, tempo: tempo(r.quedaMin) });
 }
 
+/** Linha de um tipo de trabalho: modelo inicial, aceite e tempos; o que falta aparece como não registrado. */
 function Linha({ l, maximo }: { l: LinhaPartida; maximo: number }) {
   const [aberta, setAberta] = useState(false);
   const [tipo = "", tamanho = ""] = l.grupo.split("-");
   const frase = l.receita && fraseDaReceita(l.receita);
   const licao = l.receita?.licao ?? null;
   const id = `partida-licao-${l.grupo}`;
+  /** Largura em % de um tempo sobre o maior. */
   const pct = (min: number) => `${maximo ? (min * 100) / maximo : 0}%`;
+  /** Minutos por extenso, ou "não registrado". */
   const minutos = (min: number | null) => (min === null ? t("não registrado") : tempo(min));
   return (
     <tr
@@ -106,6 +111,7 @@ function Linha({ l, maximo }: { l: LinhaPartida; maximo: number }) {
   );
 }
 
+/** Visão Ponto de partida: tabela por tipo de trabalho; sem 8 partes, avisa. */
 export function DesempenhoPartida({ partida }: { partida: Partida | undefined }) {
   const linhas = linhasDaPartida(partida?.linhas ?? []);
   const maximo = Math.max(0, ...linhas.map((l) => l.oitoMin ?? 0));

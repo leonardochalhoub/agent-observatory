@@ -29,6 +29,7 @@ export function useArrasto(alvo: (numero: number, y: number) => number | null, s
   const arrastado = useRef(false);
   useEffect(() => () => limpa.current?.(), []);
 
+  /** Começa a vigiar o ponteiro sobre um cartão; toque, outro botão ou tecla modificadora não arrastam. */
   const aperta = (e: PonteiroReact<HTMLElement>, numero: number) => {
     arrastado.current = false;
     if (e.button !== 0 || e.pointerType === "touch" || e.ctrlKey || e.metaKey || e.shiftKey) return;
@@ -39,6 +40,7 @@ export function useArrasto(alvo: (numero: number, y: number) => number | null, s
     const inicio = { x: e.clientX, y: e.clientY };
     let pego: NaMao | null = null;
 
+    /** Passada a folga, pega o cartão e acompanha o ponteiro, marcando o vizinho do vão. */
     const move = (ev: PointerEvent) => {
       if (ev.pointerId !== ponteiro) return;
       if (!pego) {
@@ -52,6 +54,7 @@ export function useArrasto(alvo: (numero: number, y: number) => number | null, s
       pego = { ...pego, dy: ev.clientY - inicio.y, abaixoDe: atual.current.alvo(numero, ev.clientY) };
       setMao(pego);
     };
+    /** Desliga os ouvintes e solta o cartão, sem mover. */
     const fim = () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", sobe);
@@ -64,16 +67,20 @@ export function useArrasto(alvo: (numero: number, y: number) => number | null, s
         atual.current.pega(null);
       }
     };
+    /** A janela perdeu o foco: desiste do arrasto. */
     const devolve = () => fim();
+    /** O ponteiro foi cancelado: desiste do arrasto. */
     const cancela = (ev: PointerEvent) => {
       if (ev.pointerId === ponteiro) fim();
     };
+    /** Soltou o ponteiro: entrega o cartão e o vizinho, se houve arrasto. */
     const sobe = (ev: PointerEvent) => {
       if (ev.pointerId !== ponteiro) return;
       const solto = pego && { numero, abaixoDe: atual.current.alvo(numero, ev.clientY) };
       fim();
       if (solto) atual.current.solta(solto.numero, solto.abaixoDe);
     };
+    /** Esc desiste do arrasto. */
     const tecla = (ev: globalThis.KeyboardEvent) => {
       if (ev.key !== "Escape" || !pego) return;
       ev.stopPropagation();
@@ -96,6 +103,7 @@ const ACOES: { acao: Acao; rotulo: Chave; parado: Chave }[] = [
   { acao: "descer", rotulo: "Descer uma posição", parado: "Já é o último" },
 ];
 
+/** Diz se o foco saiu do elemento. */
 const saiu = (e: FocusEvent<HTMLElement>): boolean => !e.currentTarget.contains(e.relatedTarget as Node | null);
 
 /** O botão de posição do cartão e o menu dele. `noTopo`, `primeiro` e `ultimo` (à vista) desligam o que não muda nada. */
@@ -106,10 +114,12 @@ export function BotaoPosicao({ titulo, noTopo, primeiro, ultimo, move }: { titul
   useEffect(() => {
     if (aberto) menu.current?.querySelector<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])')?.focus();
   }, [aberto]);
+  /** Fecha o menu e devolve o foco ao botão. */
   const fecha = () => {
     setAberto(null);
     botao.current?.focus();
   };
+  /** Teclado do menu: Esc fecha; setas, Home e End andam pelos itens. */
   const tecla = (e: KeyboardEvent) => {
     if (!aberto) return;
     if (e.key === "Escape") {
@@ -247,6 +257,7 @@ export function SeloOrdem({ automatica, retorno = false, volta, desfaz }: { auto
   );
 }
 
+/** Aviso de que a ordem não foi guardada, com o botão de tentar de novo. */
 export function FaixaFalha({ titulo, tentar }: { titulo: string; tentar: () => void }) {
   return (
     <div className="quadro-falha" data-testid="quadro-falha" role="alert">

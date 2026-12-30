@@ -34,14 +34,20 @@ interface Trabalho {
   custos: Record<string, number>;
 }
 
+/** Meia-noite de Brasília do dia do instante, em ms. */
 const meiaNoite = (ms: number) => Math.floor((ms - FUSO) / DIA) * DIA + FUSO;
 /** "dd/mm" de Brasília, de um instante. */
 const dia = (ms: number) => dataCurta(new Date(ms).toISOString()).slice(0, 5);
+/** Nome curto do dia da semana, em Brasília. */
 const semana = (ms: number) => new Date(ms).toLocaleDateString(localAtual(), { weekday: "short", timeZone: "America/Sao_Paulo" }).replace(".", "");
+/** Duração em ms escrita no idioma atual. */
 const duracao = (ms: number) => tempo(ms, int, (u) => t(u));
+/** Número no idioma atual com no máximo uma casa decimal. */
 const umaCasa = (x: number) => x.toLocaleString(localAtual(), { maximumFractionDigits: 1 });
+/** Aceita variáveis de CSS no estilo do React. */
 const estilo = (v: Record<string, string | number>) => v as CSSProperties;
 
+/** Moldura de um cartão de relatório, com explicação e, se couber, o botão que troca o gráfico pela tabela. */
 function Cartao({ id, titulo, explica, largo, tabela, alterna, children }: { id: string; titulo: Chave; explica?: string; largo?: boolean; tabela?: boolean; alterna?: () => void; children?: ReactNode }) {
   return (
     <section className={largo ? "rel-cartao rel-largo" : "rel-cartao"} aria-labelledby={`rel-${id}`}>
@@ -102,6 +108,7 @@ function Grade({ passo, topo }: { passo: number; topo: number }) {
   ));
 }
 
+/** Cartão "Histórias em cada situação": áreas empilhadas no tempo ou tabela; sem passagem, "sem dado". */
 function Situacoes({ historias, passagens, agora, largura }: { historias: Historia[]; passagens: Passagens; agora: number; largura: number }) {
   const [tabela, setTabela] = useState(false);
   const { inicio, amostras, dias } = porSituacao(historias, passagens, agora);
@@ -111,6 +118,7 @@ function Situacoes({ historias, passagens, agora, largura }: { historias: Histor
   } else if (inicio !== null) {
     const N = amostras.length - 1;
     const escala = grade(Math.max(...amostras.map((a) => PILHA.reduce((soma, s) => soma + a[s], 0))), 6);
+    /** Altura no gráfico, de 0 a 100, de um valor da escala. */
     const y = (v: number) => (100 - (v / escala.topo) * 100).toFixed(2);
     const base = amostras.map(() => 0);
     const hoje: { s: (typeof PILHA)[number]; meio: number; n: number }[] = [];
@@ -164,6 +172,7 @@ function Situacoes({ historias, passagens, agora, largura }: { historias: Histor
   );
 }
 
+/** Cartão "Entregas por dia": histórias e pontos por dia, com mediana e cauda; sem dia, "sem dado". */
 function Entregas({ historias, passagens, agora, largura }: { historias: Historia[]; passagens: Passagens; agora: number; largura: number }) {
   const [tabela, setTabela] = useState(false);
   const { dias, medidas } = porDia(historias, passagens, agora);
@@ -181,6 +190,7 @@ function Entregas({ historias, passagens, agora, largura }: { historias: Histori
     frase = `${medida} ${t("Os pontos dizem se foram grandes ou pequenas.")}`;
   }
 
+  /** Gráfico de colunas de uma medida, com o maior dia e o de hoje escritos. */
   const serie = (nome: Chave, campo: "historias" | "pontos", alt: number, cor: string, linhas: number, comDatas: boolean) => {
     const escala = grade(Math.max(...dias.map((d) => d[campo])), linhas);
     const pico = dias.reduce((m, d, j) => (d[campo] > dias[m]![campo] ? j : m), 0);
@@ -230,6 +240,7 @@ function Entregas({ historias, passagens, agora, largura }: { historias: Histori
   );
 }
 
+/** Cartão "Quanto custa cada tamanho": custo mediano e cauda por pontos; sem história pronta, avisa. */
 function Custo({ historias, custos }: { historias: Historia[]; custos: Record<string, number> }) {
   const tamanhos = porTamanho(historias, custos);
   const maximo = Math.max(...tamanhos.map((x) => x.mediana));
@@ -258,7 +269,9 @@ function Custo({ historias, custos }: { historias: Historia[]; custos: Record<st
   );
 }
 
+/** Cartão "Do pedido ao fim": tempo por factory, com as esperas; sem história pronta, avisa. */
 function DoPedido({ historias, passagens, factories, todas }: { historias: Historia[]; passagens: Passagens; factories: Dados["factories"]; todas: boolean }) {
+  /** Nome da factory sem o prefixo, ou "Sem factory". */
   const nomeDe = (f: Dados["factories"][number]) => (f.id === SEM_FACTORY ? t("Sem factory") : f.nome.replace(/^Factory /, ""));
   const porFactory = factories.flatMap((f) => {
     const r = doPedidoAoFim(historias.filter((h) => h.factory === f.id), passagens);
@@ -326,6 +339,7 @@ function DoPedido({ historias, passagens, factories, todas }: { historias: Histo
   );
 }
 
+/** Cartão "Há quanto tempo está aberto": faixas de idade e as cinco histórias mais antigas; sem aberta, avisa. */
 function Abertas({ historias, passagens, agora }: { historias: Historia[]; passagens: Passagens; agora: number }) {
   const r = abertas(historias, passagens, agora);
   const maximo = Math.max(1, ...r.faixas);
@@ -377,6 +391,7 @@ function Abertas({ historias, passagens, agora }: { historias: Historia[]; passa
   );
 }
 
+/** Cartão "Onde está o que falta": épicos com pontos abertos; sem nenhum, avisa. */
 function Falta({ historias, epicos }: { historias: Historia[]; epicos: Dados["epicos"] }) {
   const porChave = new Map(epicos.map((e) => [e.chave, e]));
   const linhas = oQueFalta(historias, epicos);
@@ -411,6 +426,7 @@ function Falta({ historias, epicos }: { historias: Historia[]; epicos: Dados["ep
   );
 }
 
+/** Visão Relatórios do Agile: seis cartões sobre as histórias; mostra lugares vazios, erro ou aviso quando falta dado. */
 export function Relatorios({ cab, dados, falhou, tentar, factory }: { cab: ReactNode; dados: Dados | null; falhou: boolean; tentar: () => void; factory: string | null }) {
   useIdioma();
   const aoVivo = useLiveCalmo(30_000);
@@ -419,6 +435,7 @@ export function Relatorios({ cab, dados, falhou, tentar, factory }: { cab: React
   // a largura decide de quantos em quantos dias o gráfico escreve a data
   const [largura, setLargura] = useState(1248);
   useEffect(() => {
+    /** Guarda a largura da janela, que decide o espaço entre as datas. */
     const mede = () => setLargura(document.documentElement.clientWidth);
     mede();
     window.addEventListener("resize", mede);

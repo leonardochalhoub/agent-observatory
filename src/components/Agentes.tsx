@@ -36,6 +36,7 @@ function useLargura(limiteCartao = CARTAO): Largura {
   useEffect(() => {
     const cartao = window.matchMedia(limiteCartao);
     const seis = window.matchMedia(SEIS);
+    /** Lê as duas consultas de largura e guarda a disposição que vale agora. */
     const ler = () => setLargura(cartao.matches ? "cartao" : seis.matches ? "seis" : "sete");
     ler();
     cartao.addEventListener("change", ler);
@@ -92,6 +93,7 @@ function totais(linhas: LinhaDoAgente[]) {
 
 // ---------- células (as mesmas na tabela e no cartão) ----------
 
+/** Célula de chamadas, com o número de tarefas embaixo. */
 function celChamadas(l: LinhaDoAgente) {
   return (
     <>
@@ -104,11 +106,13 @@ function celChamadas(l: LinhaDoAgente) {
 /** Formato da tela: idioma (para o separador decimal) e as unidades mil, mi, bi do idioma. */
 type Formato = { local: string; un: [string, string, string] };
 
+/** Célula de tokens: total e, embaixo, entrada, saída e cache; diz "nunca chamado" ou "sem dado" quando não há conta. */
 function celTokens(l: LinhaDoAgente, f: Formato) {
   const e = exibe(l, "tokens");
   if (e !== "valor") return <span>{e === "nunca" ? t("nunca chamado") : t("sem dado")}</span>;
   const tk = l.tokens!;
   const cache = valor(l, "cache");
+  /** Abrevia a contagem de tokens no formato do idioma; null vira "sem dado". */
   const ab = (x: number | null) => (x === null ? t("sem dado") : abreviaTokens(x, f.un, f.local));
   return (
     <>
@@ -120,6 +124,7 @@ function celTokens(l: LinhaDoAgente, f: Formato) {
   );
 }
 
+/** Célula do custo em dólar; diz "nunca chamado" ou "sem dado" quando não há custo. */
 function celCusto(l: LinhaDoAgente) {
   const e = exibe(l, "custo");
   if (e !== "valor") return <span>{e === "nunca" ? t("nunca chamado") : t("sem dado")}</span>;
@@ -130,6 +135,7 @@ function celCusto(l: LinhaDoAgente) {
   );
 }
 
+/** Célula dos dois primeiros modelos (mais a contagem dos outros) e dos esforços; falta aparece como "sem dado". */
 function celModelos(l: LinhaDoAgente) {
   const nunca = l.chamadas === 0;
   const semModelo = nunca || l.modelos.length === 0;
@@ -167,6 +173,7 @@ function celModelos(l: LinhaDoAgente) {
   );
 }
 
+/** Célula do tempo mediano, com p90 e p99 ou o maior caso; sem medida mostra "sem dado". */
 function celTempo(l: LinhaDoAgente) {
   if (l.chamadas === 0) return <span>{t("nunca chamado")}</span>;
   const m = l.tempo;
@@ -190,6 +197,7 @@ function celTempo(l: LinhaDoAgente) {
   );
 }
 
+/** Célula da data da última chamada, ou "nunca chamado". */
 function celUltima(l: LinhaDoAgente) {
   return <span>{l.chamadas === 0 ? t("nunca chamado") : dataCurta(l.ultimaVez)}</span>;
 }
@@ -206,6 +214,7 @@ function Nome({ l, abrir }: { l: LinhaDoAgente; abrir: AbrirAgente }) {
   );
 }
 
+/** Linha da tabela de agentes; com seis colunas, a última vez vai para baixo do custo. */
 function Linha({ l, largura, abrir, f }: { l: LinhaDoAgente; largura: "seis" | "sete"; abrir: AbrirAgente; f: Formato }) {
   return (
     <tr className={l.semEspecialidade ? "sem-especialidade" : undefined}>
@@ -229,6 +238,7 @@ function Linha({ l, largura, abrir, f }: { l: LinhaDoAgente; largura: "seis" | "
   );
 }
 
+/** Cartão do agente em tela estreita, com os mesmos números da tabela. */
 function Cartao({ l, abrir, f }: { l: LinhaDoAgente; abrir: AbrirAgente; f: Formato }) {
   return (
     <li className={l.semEspecialidade ? "cartao-agente sem-especialidade" : "cartao-agente"}>
@@ -282,8 +292,10 @@ function AgentesLegados({ mostra, falhou, tentar, certo, data }: { mostra: Conta
   const [retido, setRetido] = useState<{ dado: ContaLegada | null } | null>(null);
   // o detalhe guarda a linha e o botão do nome que o abriu (o foco volta a ele ao fechar)
   const [detalhe, setDetalhe] = useState<{ linha: LinhaDoAgente; origem: HTMLElement } | null>(null);
+  /** Abre o detalhe do agente e guarda o botão que o abriu. */
   const abre: AbrirAgente = (linha, origem) => setDetalhe({ linha, origem });
 
+  /** Segura a foto da lista enquanto há ponteiro ou foco nela, para a atualização não mexer sob a pessoa. */
   const segura = (on: boolean) => setRetido((r) => (on ? (r ?? { dado: data }) : null));
   mostra = retido ? retido.dado : mostra;
   const linhas = mostra?.rows ?? [];
@@ -311,10 +323,13 @@ function AgentesLegados({ mostra, falhou, tentar, certo, data }: { mostra: Conta
   const total = totais(mostradas);
 
   // clicar no mesmo campo inverte; um campo novo começa em "maior primeiro" (números) ou "A a Z" (textos)
+  /** Ordena pelo campo clicado: repetido inverte o sentido, novo começa no padrão dele. */
   const clicaCampo = (campo: Campo) =>
     setOrdem((o) => (o.campo === campo ? { campo, sentido: o.sentido === 1 ? -1 : 1 } : { campo, sentido: ehTexto(campo) ? 1 : -1 }));
+  /** Inverte o sentido da ordem atual. */
   const inverte = () => setOrdem((o) => ({ ...o, sentido: o.sentido === 1 ? -1 : 1 }));
 
+  /** Cabeçalho de coluna ordenável, com a seta na coluna ativa. */
   const cabecalho = (campo: Campo, rotulo: string, sub?: string) => {
     const ativo = ordem.campo === campo;
     return (
@@ -450,11 +465,13 @@ function AgentesLegados({ mostra, falhou, tentar, certo, data }: { mostra: Conta
 
 type ContaLegada = { rows: LinhaDoAgente[]; catalogoLido: boolean };
 
+/** Diz se a linha da rota é de uma sessão, e não de um agente somado. */
 function ehSessao(linha: LinhaDoAgente | SessaoAgentes): linha is SessaoAgentes {
   return "sessaoId" in linha;
 }
 
 const CAMPOS_SESSAO = ["Papel", "Especialidade", "Modelo", "Esforço"] as const;
+/** Texto "não registrado". */
 const ausente = () => t("não registrado");
 
 /** Agentes por página no celular. */
@@ -482,6 +499,7 @@ function Especialidade({ id }: { id: string }) {
   );
 }
 
+/** Valores de papel, especialidade, modelo e esforço da sessão, na ordem das colunas; o que falta sai como "não registrado". */
 function camposSessao(linha: SessaoAgentes) {
   return [
     papelDaSessao(linha),
@@ -491,6 +509,7 @@ function camposSessao(linha: SessaoAgentes) {
   ];
 }
 
+/** Nome da sessão (botão do detalhe) e as tarefas dela, com link; sem dado, "não registrado". */
 function IdentidadeSessao({ linha, abrir, rotulos = false }: { linha: SessaoAgentes; abrir: () => void; rotulos?: boolean }) {
   return <>
     {rotulos && <span className="sessao-rotulo">{t("Agente")}</span>}
@@ -501,6 +520,7 @@ function IdentidadeSessao({ linha, abrir, rotulos = false }: { linha: SessaoAgen
   </>;
 }
 
+/** Ficha em pares com os campos da sessão e, se pedido, o custo. */
 function FichaSessao({ linha, detalhe }: { linha: SessaoAgentes; detalhe?: boolean }) {
   const valores = camposSessao(linha);
   return <dl className="sessao-ficha">
@@ -509,6 +529,7 @@ function FichaSessao({ linha, detalhe }: { linha: SessaoAgentes; detalhe?: boole
   </dl>;
 }
 
+/** Lista de sessões com busca, filtro de dados ausentes, total de custo e detalhe em diálogo; no celular vem paginada. */
 function ListaSessoes({ linhas, certo, registrosFactoryExcluidos }: {
   linhas: SessaoAgentes[];
   certo: Parameters<typeof AoVivo>[0]["dados"];
@@ -527,7 +548,9 @@ function ListaSessoes({ linhas, certo, registrosFactoryExcluidos }: {
   useEffect(() => {
     if (detalhe && !dialogo.current?.open) dialogo.current?.showModal();
   }, [detalhe]);
+  /** Diz se falta à sessão algum dado: nome, papel, especialidade, modelo, esforço ou custo. */
   const incompleta = (l: SessaoAgentes) => !l.nome || !l.papel || !l.especialidade || !l.modelos.length || !l.esforcos.length || l.nanoUsd === null;
+  /** Tira acentos e caixa, para a busca comparar. */
   const normaliza = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase();
   const consulta = normaliza(busca.trim());
   const filtradas = linhas.filter((l) => (!soAusentes || incompleta(l)) && normaliza([
@@ -547,6 +570,7 @@ function ListaSessoes({ linhas, certo, registrosFactoryExcluidos }: {
     focoNaPagina.current = false;
     lista.current?.querySelector<HTMLButtonElement>(".agente-nome")?.focus({ preventScroll: true });
   }, [p]);
+  /** Vai para outra página dentro do intervalo, rola ao começo da lista e marca o foco para o primeiro nome. */
   const irPara = (nova: number) => {
     if (nova < 0 || nova > ultima) return;
     focoNaPagina.current = true;
@@ -606,6 +630,7 @@ function ListaSessoes({ linhas, certo, registrosFactoryExcluidos }: {
   </main>;
 }
 
+/** Página Agentes: lista por sessão quando a rota manda sessões; senão, a lista por agente. */
 export function Agentes() {
   const { mostraTitulo } = useCaminho();
   useLayoutEffect(() => {

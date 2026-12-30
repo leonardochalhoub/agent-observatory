@@ -2,9 +2,217 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
-## 0.7.122 — Revisão dos Mestres
+## 0.7.174 — Revisão dos Mestres
 
 - cada coluna do banco ganha comentário, unidade, origem e tags no catálogo, e o teste reprova o que faltar
+
+## 0.7.173 — Revisão dos Mestres
+
+- Página da tarefa: encerrada não repete pedidos e a mesma URL divide o pedido no ar
+
+## 0.7.172 — Revisão dos Mestres
+
+- telas estreitas e baixas deixam de cortar e sobrepor elementos
+
+## 0.7.171 — Revisão dos Mestres
+
+- a comparação mostra o maior com poucos casos e os três tempos do cabeçalho abrem a fonte
+
+## 0.7.170 — Revisão dos Mestres
+
+- mediana com cauda e número de casos na Tokenomics e na faixa da história
+
+## 0.7.169 — Revisão dos Mestres
+
+- preço do Fable 5.2 na tabela de preços
+
+## 0.7.168 — Revisão dos Mestres
+
+- indicadores de Como Trabalhamos: a última conta fica guardada ao lado do banco e responde na hora, também depois de reiniciar e durante a releitura; sem conta guardada, a rota avisa que está calculando
+
+## 0.7.167 — Revisão dos Mestres
+
+- em inglês, a data com hora cabe na coluna em Traces e nas últimas operações do FinOps
+
+## 0.7.166 — Revisão dos Mestres
+
+- testes atualizados para os formatos novos e funções documentadas
+
+## 0.7.165 — Revisão dos Mestres
+
+- fluxo em pé no celular e botão do tema dentro da barra
+
+## 0.7.164 — Revisão dos Mestres
+
+- Tokenomics com faixa e singular de uma hora no idioma escolhido
+
+## 0.7.163 — Revisão dos Mestres
+
+- agenda, gaveta do ritual e leitura da Tokenomics mostram a hora no idioma escolhido
+
+## 0.7.162 — Revisão dos Mestres
+
+- em inglês, datas com hora usam AM/PM; em espanhol, número de 4 dígitos sai sem ponto
+
+## 0.7.161 — Revisão dos Mestres
+
+- em espanhol, três textos que saíam iguais ao português ganham tradução
+
+## 0.7.160 — Revisão dos Mestres
+
+- Três comentários de função corrigidos para dizer o que o código faz; só comentários.
+
+## 0.7.159 — Revisão dos Mestres
+
+- Funções de src documentadas, parte 7 de 7: só comentários e a lista do verificador.
+
+## 0.7.158 — Revisão dos Mestres
+
+- Funções de src documentadas, parte 6 de 7: só comentários e a lista do verificador.
+
+## 0.7.157 — Revisão dos Mestres
+
+- Funções de src documentadas, parte 5 de 7: só comentários e a lista do verificador.
+
+## 0.7.156 — Revisão dos Mestres
+
+- Funções de src documentadas, parte 4 de 7: só comentários e a lista do verificador.
+
+## 0.7.155 — Revisão dos Mestres
+
+- Funções de src documentadas, parte 3 de 7: só comentários e a lista do verificador.
+
+## 0.7.154 — Revisão dos Mestres
+
+- Funções de src documentadas, parte 2 de 7: só comentários e a lista do verificador.
+
+## 0.7.153 — Revisão dos Mestres
+
+- Funções de src documentadas, parte 1 de 7: só comentários e a lista do verificador.
+
+## 0.7.152 — Revisão dos Mestres
+
+- linha do título do quadro não dobra sem medida da máquina, de 901 a 1199 px
+
+## 0.7.151 — Revisão dos Mestres
+
+- testes da página da tarefa conferem a nota depois do grafo (TP-1, TP-2); só testes
+
+## 0.7.150 — Revisão dos Mestres
+
+- testes do Vigia conferem a faixa com as medidas e a moeda em espanhol depois do número; só testes
+
+## 0.7.149 — Revisão dos Mestres
+
+- conta nova, ainda sem tela: os indicadores de Como Trabalhamos por factory e período (mediana, p90, p99 e casos, falhas e consertos), com `indicadores=1` na rota; a primeira chamada lê o banco inteiro e demora; só lê
+
+## 0.7.148 — Revisão dos Mestres
+
+- a spec ainda no ar não é abortada nem pedida de novo a cada atualização da tela
+
+## 0.7.147 — Revisão dos Mestres
+
+- na página da tarefa, a duração do início ao fim ganha o nome «Do início ao fim», nos três idiomas
+
+## 0.7.146 — Revisão dos Mestres
+
+- conta nova, ainda sem tela: por que uma tarefa levou o tempo que levou, com a linha do tempo por motivo, a causa maior e uma sugestão de melhoria; só lê o banco
+
+## 0.7.145 — Revisão dos Mestres
+
+- Funções de src/components documentadas, parte 8 de 8: só comentários e a lista do verificador.
+
+## 0.7.144 — Revisão dos Mestres
+
+- Funções de src/components documentadas, parte 7 de 8: só comentários e a lista do verificador.
+
+## 0.7.143 — Revisão dos Mestres
+
+- Funções de src/components documentadas, parte 6 de 8: só comentários e a lista do verificador.
+
+## 0.7.142 — Revisão dos Mestres
+
+- Funções de src/components documentadas, parte 5 de 8: só comentários e a lista do verificador.
+
+## 0.7.141 — Revisão dos Mestres
+
+- Funções de src/components documentadas, parte 4 de 8: só comentários e a lista do verificador.
+
+## 0.7.140 — Revisão dos Mestres
+
+- Funções de src/components documentadas, parte 3 de 8: só comentários e a lista do verificador.
+
+## 0.7.139 — Revisão dos Mestres
+
+- Funções de src/components documentadas, parte 2 de 8: só comentários e a lista do verificador.
+
+## 0.7.138 — Revisão dos Mestres
+
+- Funções de src/components documentadas, parte 1 de 8: só comentários e a lista do verificador.
+
+## 0.7.137 — Revisão dos Mestres
+
+- testes do quadro (cabeça e concluídas) trazidos da folha de testes; só testes, nenhum código de produto muda
+
+## 0.7.136 — Revisão dos Mestres
+
+- Funções de src/server e src/app/api documentadas, parte 9 de 9: só comentários e a lista do verificador.
+
+## 0.7.135 — Revisão dos Mestres
+
+- Funções de src/server e src/app/api documentadas, parte 8 de 9: só comentários e a lista do verificador.
+
+## 0.7.134 — Revisão dos Mestres
+
+- Funções de src/server e src/app/api documentadas, parte 7 de 9: só comentários e a lista do verificador.
+
+## 0.7.133 — Revisão dos Mestres
+
+- Funções de src/server e src/app/api documentadas, parte 6 de 9: só comentários e a lista do verificador.
+
+## 0.7.132 — Revisão dos Mestres
+
+- Funções de src/server e src/app/api documentadas, parte 5 de 9: só comentários e a lista do verificador.
+
+## 0.7.131 — Revisão dos Mestres
+
+- Funções de src/server e src/app/api documentadas, parte 4 de 9: só comentários e a lista do verificador.
+
+## 0.7.130 — Revisão dos Mestres
+
+- Funções de src/server e src/app/api documentadas, parte 3 de 9: só comentários e a lista do verificador.
+
+## 0.7.129 — Revisão dos Mestres
+
+- Funções de src/server e src/app/api documentadas, parte 2 de 9: só comentários e a lista do verificador.
+
+## 0.7.128 — Revisão dos Mestres
+
+- Funções de src/server e src/app/api documentadas, parte 1 de 9: só comentários e a lista do verificador.
+
+## 0.7.127 — Revisão dos Mestres
+
+- em espanhol, a moeda vem depois do número e números de quatro dígitos saem sem ponto
+
+## 0.7.126 — Revisão dos Mestres
+
+- em inglês, a hora do cabeçalho e do rodapé sai com AM ou PM
+
+## 0.7.125 — Revisão dos Mestres
+
+- teste que acusa o que ficou sem traduzir em português, inglês ou espanhol
+
+## 0.7.124 — Revisão dos Mestres
+
+- página da tarefa e quadro "Tempo e custo": o cálculo deixa de reler o banco por execuções sem pedido enquanto a fonte delas não muda. Causa: elas eram reconsultadas a cada cálculo, e a tabela de eventos era lida inteira
+
+## 0.7.123 — Revisão dos Mestres
+
+- abrir "Tempo e custo" deixa de segurar as outras telas: a conta passa a usar a fila da página da tarefa. Causa: o endereço do quadro caía na fila comum das telas pesadas
+
+## 0.7.122 — Revisão dos Mestres
+
+- quadro "Tempo e custo": a leitura de cada conversa com bot fica guardada enquanto a fonte dela não muda; reabrir o quadro não relê as conversas. Causa: cada abertura relia todas
 
 ## 0.7.121 — Revisão dos Mestres
 

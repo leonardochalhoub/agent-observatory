@@ -1,4 +1,5 @@
 // Percurso da pergunta do Teste Simples: os marcos que o registro prova, na ordem, e onde a pergunta está no mapa. Puro: serve na tela e no servidor.
+import { relogio } from "./idioma";
 import type { Etapa, GiroResumo } from "../server/giro";
 import type { RegistroTesteSimples } from "../server/teste-simples";
 
@@ -44,8 +45,8 @@ export interface LinhaDoMapa {
 
 const HORA = new Intl.DateTimeFormat("en-GB", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
 
-/** HH:MM:SS no horário de São Paulo. */
-export const horaDeSaoPaulo = (iso: string): string => HORA.format(new Date(iso));
+/** HH:MM:SS no horário de São Paulo; em inglês, 12 h com AM ou PM. */
+export const horaDeSaoPaulo = (iso: string): string => relogio(HORA.format(new Date(iso)));
 
 /** O pedido sempre é o primeiro passo; cada tempo numérico vira o marco da sua etapa. `null` não entra: zero entra. Em `em` ilegível não há onde pôr o percurso. */
 export function percursoDe(registro: Pick<RegistroTesteSimples, "em" | "tempos">): PassoDaPergunta<EtapaDoPercurso>[] {

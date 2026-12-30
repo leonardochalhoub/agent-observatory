@@ -28,6 +28,7 @@ function Cabecalho({ run }: { run: string }) {
   // execução inexistente não tem cabeçalho de dados: o painel abaixo já diz que não foi encontrada; a pílula segue
   if (lista.data && !known) return <AoVivo />;
   if (!known || !arvore.data) {
+    /** Refaz os pedidos da lista e da árvore. */
     const tentar = () => {
       lista.tentar();
       arvore.tentar();
@@ -50,6 +51,7 @@ function Cabecalho({ run }: { run: string }) {
   // o tempo do grupo: o resumo do servidor, ou os nós somados só sem resumo (a mesma conta da foto)
   const somados = nodes.filter((n) => totalRuns.includes(n.id));
   const { inicio, fim, ms } = janelaDoGrupo(tempo, somados);
+  /** Número do cabeçalho com o botão da fonte; sem valor, só o texto. */
   const num = (field: string, valor: unknown, text: string) => (valor === null ? text : <Num text={text} field={field} src={{ field, runs: totalRuns.join(",") }} />);
   return (
     <>
@@ -65,7 +67,7 @@ function Cabecalho({ run }: { run: string }) {
         <span data-testid="cab-tempo">
           {t("Início real")}: <time dateTime={inicio ?? undefined}>{num("inicio", inicio, dateTime(inicio))}</time> · {t("Fim")}: <time dateTime={fim ?? undefined}>{num("fim", fim, dateTime(fim))}</time> · {t("Decorrido")}: {num("duracao", ms, duration(ms))}
         </span>
-        {tempo && <ResumoDoTempo tempo={tempo} />}
+        {tempo && <ResumoDoTempo tempo={tempo} runs={totalRuns} />}
         <span data-testid="cab-contagem">{equipe}</span>
         {/* um nó só: o total já está no nó, não se repete aqui; a nota da estimativa vira dica e texto acessível */}
         {nodes.length > 1 && (
@@ -90,7 +92,7 @@ type Quem = "pausas" | "reinicios";
  * (em passar o mouse e em focar; o clique fixa; Esc fecha e devolve o foco). O cartão fica na árvore sempre: fechado, tem 0 px.
  * Tradeoff: um leitor de tela lê o conteúdo do cartão fechado; o teste E2E o confere depois de fechado.
  */
-export function ResumoDoTempo({ tempo }: { tempo: TempoDoGrupo }) {
+export function ResumoDoTempo({ tempo, runs }: { tempo: TempoDoGrupo; runs?: number[] }) {
   useIdioma();
   const sem = t("sem dado");
   const id = useId();
@@ -101,6 +103,7 @@ export function ResumoDoTempo({ tempo }: { tempo: TempoDoGrupo }) {
   const devolvendo = useRef(false);
   useEffect(() => {
     if (quem === null) return;
+    /** Esc fecha o cartão do tempo e devolve o foco ao "i" que o abriu. */
     const tecla = (e: globalThis.KeyboardEvent) => {
       if (e.key !== "Escape") return;
       const botao = botoes.current[quem];
@@ -113,22 +116,29 @@ export function ResumoDoTempo({ tempo }: { tempo: TempoDoGrupo }) {
     document.addEventListener("keydown", tecla);
     return () => document.removeEventListener("keydown", tecla);
   }, [quem]);
+  /** Propriedades do botão "i": mouse e foco abrem o cartão, o clique fixa. */
   const gatilho = (q: Quem) => ({
+    /** Guarda o botão, para devolver o foco a ele. */
     ref: (el: HTMLButtonElement | null) => {
       botoes.current[q] = el;
     },
+    /** Abre o cartão ao passar o mouse, se nenhum está fixado. */
     onMouseEnter: () => {
       if (!fixo) setQuem(q);
     },
+    /** Fecha ao tirar o mouse, se não está fixado nem com foco. */
     onMouseLeave: () => {
       if (!fixo && document.activeElement !== botoes.current[q]) setQuem(null);
     },
+    /** Abre o cartão ao focar, menos quando o foco só está sendo devolvido. */
     onFocus: () => {
       if (!devolvendo.current) setQuem(q);
     },
+    /** Fecha ao perder o foco, se não está fixado. */
     onBlur: () => {
       if (!fixo) setQuem(null);
     },
+    /** Fixa o cartão ou, se já fixado neste botão, fecha. */
     onClick: () => {
       if (fixo && quem === q) {
         setQuem(null);
@@ -143,11 +153,24 @@ export function ResumoDoTempo({ tempo }: { tempo: TempoDoGrupo }) {
   const reinicios = tempo.reinicios;
   const ordenados = reinicios === null ? null : [...reinicios].sort((a, b) => Date.parse(b) - Date.parse(a));
   const ultimo = reinicioMaisRecente(reinicios);
+  /** Um dos tempos do resumo, com o botão da fonte; sem valor ou sem as execuções, só o texto. */
+  const comFonte = (field: string, valor: number | null, chave: "Trabalho: {tempo}" | "Espera: {tempo}" | "Agente-horas: {tempo}") => {
+    if (valor === null || !runs) return t(chave, { tempo: valor === null ? sem : duration(valor) });
+    // o botão é só o valor (data-metric nunca leva o rótulo): a frase traduzida é partida no lugar dele
+    const [antes, depois] = t(chave, { tempo: "\u0000" }).split("\u0000");
+    return (
+      <>
+        {antes}
+        <Num text={duration(valor)} field={field} src={{ field, runs: runs.join(",") }} />
+        {depois}
+      </>
+    );
+  };
   return (
     <div className="cab-tempo-resumo" data-testid="cab-resumo-tempo">
-      <span data-testid="cab-trabalho">{t("Trabalho: {tempo}", { tempo: tempo.trabalhoMs === null ? sem : duration(tempo.trabalhoMs) })}</span>
-      <span data-testid="cab-espera">{t("Espera: {tempo}", { tempo: tempo.esperaMs === null ? sem : duration(tempo.esperaMs) })}</span>
-      <span data-testid="cab-agente-horas">{t("Agente-horas: {tempo}", { tempo: tempo.agenteHorasMs === null ? sem : duration(tempo.agenteHorasMs) })}</span>
+      <span data-testid="cab-trabalho">{comFonte("trabalho-resumo", tempo.trabalhoMs, "Trabalho: {tempo}")}</span>
+      <span data-testid="cab-espera">{comFonte("espera-resumo", tempo.esperaMs, "Espera: {tempo}")}</span>
+      <span data-testid="cab-agente-horas">{comFonte("agente-horas-resumo", tempo.agenteHorasMs, "Agente-horas: {tempo}")}</span>
       <span data-testid="cab-pausas">
         {pausas === null ? t("Pausas: {n}", { n: sem }) : contagem(pausas.length, "{n} pausa", "{n} pausas")}
         <button type="button" className="cab-tempo-ajuda" aria-label={t("Detalhes das pausas")} aria-expanded={quem === "pausas"} aria-controls={`${id}-cartao`} {...gatilho("pausas")}>
@@ -201,6 +224,7 @@ function TabelaDaExecucao({ run, abrir }: { run: string; abrir: Abrir }) {
   const lista = useBusca<{ runs: ListedRun[] }>(`/api/runs?id=${encodeURIComponent(run)}&limit=1`);
   const known = lista.data?.runs.some((r) => String(r.id) === run && abre(r));
   const arvore = useBusca<ReturnType<typeof runTree>>(known ? `/api/runs/${run}/tree` : null);
+  /** Refaz os pedidos da lista e da árvore. */
   const tentar = () => {
     lista.tentar();
     arvore.tentar();
@@ -222,13 +246,16 @@ export const TABS: { id: string; label: Chave; Panel: (props: { run: string; abr
   { id: "tabela", label: "Tabela", Panel: TabelaDaExecucao },
 ];
 
+/** Página de uma execução: lista, cabeçalho, abas (arquitetura, linha do tempo, tabela) e o painel de detalhe. */
 export function RunTabs({ run }: { run: string }) {
   useIdioma();
   const [active, setActive] = useState(0);
   // o painel detail: o agente aberto, o elemento que recebe o foco ao fechar (só desta execução) e a vez, que soma a cada abertura
   const [aberto, setAberto] = useState<{ run: string; agente: string; voltar: HTMLElement; vez: number } | null>(null);
+  /** Abre o detalhe de um agente e guarda para onde o foco volta. */
   const abrir: Abrir = (agente, voltar) => setAberto((prev) => ({ run, agente, voltar, vez: (prev?.vez ?? 0) + 1 }));
   const detalhe = aberto?.run === run ? aberto : null;
+  /** Setas, Home e End trocam de aba e levam o foco. */
   const key = (e: KeyboardEvent<HTMLDivElement>) => {
     const to: Record<string, number> = { ArrowLeft: active - 1, ArrowRight: active + 1, Home: 0, End: TABS.length - 1 };
     const next = to[e.key];

@@ -31,8 +31,10 @@ export type Resposta =
 
 const LIMITE = 512 * 1024;
 
+/** A pasta das versões registradas da spec da tarefa. */
 const pastaDoRegistro = (numero: number) => join(process.env.FACTORY_SPECS_DIR ?? join(homedir(), ".local/share/factory/specs"), String(numero));
 
+/** Diz se o erro é de arquivo ou pasta inexistente. */
 const falta = (erro: unknown): boolean => ["ENOENT", "ENOTDIR"].includes((erro as NodeJS.ErrnoException).code ?? "");
 
 /** O arquivo de verdade, só se ele fica dentro de `pasta` (atalho que sai dela não vale). `null` = não há. */
@@ -100,6 +102,7 @@ export function fichaDaSpec(numero: number): Ficha | null {
 
 /** A linha `- **Pontos:** n` do texto livre e das partes: é o nosso ponto (D8). A da ficha não sai antes da leitura. */
 const LINHA_PONTOS = /^- \*\*Pontos:\*\*.*\r?\n?/gm;
+/** O texto sem a linha de pontos. */
 const semPontos = (texto: string): string => texto.replace(LINHA_PONTOS, "");
 
 /**
@@ -127,6 +130,7 @@ function parteDe(etapa: Etapa, repos: string[], comPontos: boolean): (Parte & { 
     if (!arquivo) continue;
     const texto = textoDe(arquivo).replace(/\r\n?/g, "\n");
     const [, cabecalho = "", corpo = texto] = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(texto) ?? [];
+    /** O campo do cabeçalho; `null` se vazio ou `(none)`. */
     const campo = (nome: string): string | null => {
       const valor = new RegExp(`^${nome}:[ \\t]*(.*)$`, "m").exec(cabecalho)?.[1]?.trim().replace(/^"(.*)"$/, "$1");
       return valor && valor !== "(none)" ? valor : null;
@@ -144,11 +148,13 @@ function parteDe(etapa: Etapa, repos: string[], comPontos: boolean): (Parte & { 
   return null;
 }
 
+/** Diz se o Orca mostra uma tarefa com esse número. */
 function noOrca(db: Db, numero: number): boolean {
   const meta = db.raw.prepare("SELECT value FROM meta WHERE key = 'orca'").get() as { value: string } | undefined;
   return meta ? ((JSON.parse(meta.value) as OrcaState).items ?? []).some((item) => item.number === numero) : false;
 }
 
+/** A spec da tarefa na versão pedida ou na última; `inexistente` ou `ilegivel` quando não dá para mostrar. */
 export function specDaTarefa(db: Db, numero: number, { versao, repos }: { versao?: number; repos: string[] }): Resposta | "inexistente" | "ilegivel" {
   let registradas: ReturnType<typeof versoesDe>;
   try {

@@ -20,6 +20,7 @@ export interface Partes {
 
 const DIGITOS = /^\d{1,15}$/;
 const ID_DE_FACTORY = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+/** Diz se o valor não é `undefined` nem `null`. */
 const presente = (v: string | null | undefined): v is string => v !== undefined && v !== null;
 
 /**
@@ -112,6 +113,7 @@ export interface Caminho {
 export function caminho(db: Db, alvo: Alvo, agora: Date, trecho?: { from: Date; to: Date }): Caminho | undefined {
   const { peloProjeto: base, dona, declaradas, tarefas } = donasDe(db);
   const nomes = new Map<string, string>([[SEM_FACTORY, SEM_NOME], ...declaradas.map((d): [string, string] => [d.id, d.nome])]);
+  /** Nome da factory, ou o próprio id se não houver nome. */
   const nomeDe = (f: string): string => nomes.get(f) ?? f;
 
   let factory: string;

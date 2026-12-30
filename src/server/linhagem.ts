@@ -97,6 +97,7 @@ export function juntaEsquema(esquema: { nome: string; colunas: { nome: string; t
 export function confereMapa(mapa: Mapa, esquema: Esquema, raiz: string): string[] {
   const problemas: string[] = [];
   const fontes = new Set(mapa.fontes.map((f) => f.id));
+  /** Problemas de uma prova do mapa: arquivo que não existe ou não cita a coluna; vazio se está certa. */
   const provaDe = (rotulo: string, prova: string, coluna: string | null): string[] => {
     const caminho = join(raiz, prova);
     if (!existsSync(caminho)) return [`prova de ${rotulo} não existe: ${prova}`];

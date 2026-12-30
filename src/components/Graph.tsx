@@ -40,6 +40,7 @@ export const STATE = { done: "concluído", failed: "falhou", running: "em andame
 export const ICONE = { done: "✓", failed: "✕", running: "▶", idle: "○", unknown: "?" };
 // o motivo aparece embaixo da caixa só nestes estados (os que não afirmam sucesso nem andamento)
 const MOTIVO_NA_CAIXA = new Set(["falhou", "sem-resultado", "sem-sinal"]);
+/** O custo com a marca do que falta preço; sem custo, "equivalente não registrado". */
 const cost = (m: { nanoUsd: number | null; missing: number }) => (m.nanoUsd === null ? t("equivalente não registrado") : usd(m.nanoUsd, m.missing));
 // ponta em px fixos: não cresce com o traço grosso da aresta ativa
 const SETA = { type: MarkerType.ArrowClosed, width: 32, height: 32, color: "var(--muted)", markerUnits: "userSpaceOnUse" };
@@ -48,6 +49,7 @@ const RETORNOS = [40, -40, 64, -64, 88, -88, 104, -104];
 const NENHUM: ReadonlySet<number> = new Set();
 
 // delegação: ida cheia (com o rótulo) e retorno tracejado, do topo do filho à base do pai, ao lado da ida
+/** A ligação de delegação: ida cheia do criador ao criado e retorno tracejado ao lado. */
 function Criacao({ sourceX, sourceY, targetX, targetY, markerEnd, style, data }: EdgeProps) {
   const dx = data!.dx as number;
   const [ida] = getSmoothStepPath({ sourceX, sourceY, targetX, targetY, sourcePosition: Position.Bottom, targetPosition: Position.Top });
@@ -67,6 +69,7 @@ const EDGE_TYPES = { criacao: Criacao };
 
 const AVISO = { w: 232, h: 24 };
 // filho do <ReactFlow>: o seletor devolve texto ("10|alto-dir"), então só desenha de novo quando a conta ou o canto mudam
+/** Avisa quantos cartões estão fora da área visível, no canto livre; sem cartão fora ou sem medida, nada aparece. */
 function ForaDaVista({ cartoes }: { cartoes: { x: number; y: number; w: number; h: number }[] }) {
   useIdioma();
   const [n, canto] = useViewportStore((s) => {
@@ -86,13 +89,16 @@ function ForaDaVista({ cartoes }: { cartoes: { x: number; y: number; w: number; 
 
 type Posicoes = Map<number, { x: number; y: number }>;
 type Linha = { id: number; externalId: string; titulo: string; estado: string; nivel: number; trabalho: Trabalho };
+/** Diz se todos os nós já têm altura medida. */
 const medido = (nodes: { id: number }[], heights: Map<number, number>) => nodes.every((n) => heights.get(n.id));
 // depois da primeira medição completa, o mesmo conjunto de nós fica onde está, salvo se passar a se sobrepor
+/** Mantém as posições anteriores quando os nós são os mesmos e nada passa a se sobrepor. */
 function manter<N extends { id: number; x: number; y: number }>(nodes: N[], fixas: Posicoes | null, heights: Map<number, number>): N[] {
   if (!fixas || fixas.size !== nodes.length || !nodes.every((n) => fixas.has(n.id))) return nodes;
   const mantidos = nodes.map((n) => ({ ...n, ...fixas.get(n.id)! }));
   return sobrepoe(mantidos, heights) ? nodes : mantidos;
 }
+/** Diz se as alturas medidas não mudaram. */
 const mesmasAlturas = (a: Map<number, number>, b: Map<number, number>) => a.size === b.size && [...b].every(([id, h]) => a.get(id) === h);
 
 export type Arv = ReturnType<typeof runTree>;
@@ -101,6 +107,7 @@ type Item<N extends No> = N & { grupo: N[] | null; chave: string; fila?: PassoDa
 
 // mais de 4 irmãos do mesmo papel (workers: mesmo criador; juízes: a fileira deles) viram um nó só, que nunca expande no grafo:
 // o clique abre a lista dele no painel de detalhe. O id do grupo é negativo, para não colidir com o de um agente.
+/** Junta num nó só os grupos de mais de 4 irmãos do mesmo papel (com `recolhidos`, só os de juízes e os recolhidos) e esconde o que eles delegaram; devolve também os contêineres recolhíveis. */
 export function agrupar<N extends No>(tree: { root: number; nodes: N[]; edges: Arv["edges"] }, recolhidos?: ReadonlySet<string>) {
   const spawns = tree.edges.filter((e) => e.kind === "spawn");
   const criador = new Map<number, number>();
@@ -135,6 +142,7 @@ export function agrupar<N extends No>(tree: { root: number; nodes: N[]; edges: A
   return { items, edges: [...edges.values()], contêineres };
 }
 
+/** Título e custo de um grupo; juízes levam os vereditos, e membro sem preço conta como sem dado, nunca zero. */
 function resumo(membros: No[]) {
   const comPreco = membros.filter((n) => n.own.nanoUsd !== null);
   // membro sem preço conta como "sem dado", nunca como zero
@@ -164,6 +172,7 @@ function resumo(membros: No[]) {
 // F62: um nó sintético por passo na fila, só com a raiz rodando. Id negativo e fora de `trabalhos`: não entra em conta nenhuma.
 // O id de grupo é o negativo de um agente; FILA_BASE fica bem abaixo deles
 const FILA_BASE = -1_000_000_000;
+/** Um nó sintético por passo na fila, só com a raiz rodando; não entra em conta nenhuma. */
 function noDaFila(tree: Juntada) {
   const raiz = tree.nodes.find((n) => n.id === tree.root);
   const passos = raiz?.status === "running" ? (tree.agora ?? []).filter((p) => p.etapa === "fila") : [];
@@ -186,6 +195,7 @@ function noDaFila(tree: Juntada) {
 }
 
 // fora do componente e memorizado por árvore e alturas medidas: nó recriado é remedido pelo React Flow, que o esconde por um instante e dispara mouseleave
+/** Monta, da árvore e das alturas medidas, os nós, as ligações, a legenda e a lista em árvore do grafo. */
 function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, estreito: boolean, recolhidos: ReadonlySet<string>, vao: number, porFileira: number, abertos: ReadonlySet<number>) {
   // um cartão por trabalho (ou por tentativa, no desaninhado): o desenho parte de `juntada`; a lista em árvore, sempre de `base`
   const base = juntaTentativas(tree);
@@ -207,15 +217,21 @@ function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, 
   // juiz sem papel legível: o rótulo cru vira português, com o modelo; nomes repetidos na árvore ganham a hora de início
   const titulos = comHora(base.nodes.map((n) => ({ id: n.id, texto: tituloDoNo({ name: n.name, model: n.model, juiz: n.role === "judge" }), inicio: n.own.startedAt })));
   // trabalho com várias tentativas sai sem a hora: ela está na lista
+  /** O nome do cartão; trabalho sem tentativas leva o título com a hora quando o nome se repete. */
   const fullName = (n: Trabalho) => (n.tentativa === null && n.ordem === undefined ? titulos.get(n.id)! : n.name);
   // quantas tentativas tem cada trabalho desaninhado: a última é a "atual"
   const totais = new Map<number, number>();
   for (const n of juntada.nodes) if (n.pilha !== undefined) totais.set(n.pilha, Math.max(totais.get(n.pilha) ?? 0, n.ordem!));
+  /** Diz se o cartão desaninhado é a última tentativa. */
   const atual = (n: Trabalho) => n.pilha !== undefined && n.ordem === totais.get(n.pilha);
+  /** O número da tentativa do cartão; `null` se não há. */
   const vez = (n: Trabalho) => n.ordem ?? n.tentativa;
+  /** Diz se o trabalho, ou uma tentativa anterior dele, delegou a alguém. */
   const comFilhos = (n: Trabalho) => withSubtree(n) || n.antes.some((a) => withSubtree(a.no));
+  /** O estado em texto, com a tentativa quando há. */
   const situacao = (n: Trabalho, estado: { texto: string }) =>
     `${traduz(estado.texto)}${vez(n) === null ? "" : ` · ${t("{n}ª tentativa", { n: vez(n)! })}`}`;
+  /** O nome lido pelo leitor de tela: nome, situação e custo. */
   const nomeAcessivel = (n: Trabalho) => {
     const conta = comFilhos(n) ? n.subtree : n.own;
     const custo = usd(conta.nanoUsd, conta.missing);
@@ -224,12 +240,14 @@ function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, 
   };
   // quem trabalhou sem equipe: só a raiz que não delegou a ninguém
   const delegou = tree.edges.some((e) => e.kind === "spawn" && e.from === tree.root);
+  /** Aviso da raiz que não delegou: sem WORKER, ou sem SUPERVISOR registrado; nos demais, `null`. */
   const equipe = (n: Trabalho) => {
     if (n.id !== tree.root || delegou) return null;
     if (n.papel === "supervisor") return ["andamento", "esperando", "ocioso", "criado"].includes(estadoDaCaixa(n).codigo) ? t("ainda sem WORKER") : t("fez tudo sozinho, sem WORKER");
     return /cvg-wt-/.test(n.cwd ?? "") ? t("sem SUPERVISOR registrado") : null;
   };
   // o valor próprio é métrica com fonte no cartão
+  /** O custo próprio do cartão, com a fonte de onde veio. */
   const own = (n: (typeof nodes)[number], label = "", noTotal = false) => (
     <div data-testid="node-own-usd">
       {label}
@@ -240,6 +258,7 @@ function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, 
       {noTotal && ` ${t("no total")}`}
     </div>
   );
+  /** O conteúdo de um cartão: papel, nome, especialista, modelo, tentativa, estado e custo; modelo ausente aparece como "não registrado". */
   const card = (n: (typeof nodes)[number], estado = estados.get(n.id)!) => (
     <>
       <div>
@@ -298,6 +317,7 @@ function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, 
     </>
   );
   // grupo recolhido: contagem, vereditos e custo somado; clique, Enter ou toque abrem a lista dele no painel de detalhe
+  /** O que o nó desenha: passo na fila, cartão de agente (com anel se anda) ou grupo recolhido. */
   const face = (n: (typeof nodes)[number]) => {
     if (n.fila)
       return (
@@ -357,6 +377,7 @@ function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, 
   const running = new Set(nodes.filter((n) => n.status === "running").map((n) => n.id));
   const atuais = new Set(nodes.filter((n) => !n.fila && atual(n)).map((n) => n.id));
   const retornos = new Map<number, number>();
+  /** O afastamento do próximo retorno que chega ao mesmo criador. */
   const retorno = (pai: number) => {
     const i = retornos.get(pai) ?? 0;
     retornos.set(pai, i + 1);
@@ -386,6 +407,7 @@ function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, 
   const todos = layoutGraph(tree.root, base.nodes, base.edges);
   const porId = new Map(todos.nodes.map((n) => [n.id, n]));
   const vistos = new Set<number>();
+  /** Uma linha da lista em árvore. */
   const linha = (n: (typeof todos.nodes)[number], nivel: number): Linha => ({ id: n.id, externalId: n.externalId, titulo: firstLine(fullName(n)), estado: [situacao(n, estadoDaCaixa(n)), equipe(n)].filter(Boolean).join(" · "), nivel, trabalho: n });
   // juiz não leva os filhos: o que ele criou (se criou) cai nos workers
   const juizes: Linha[] = [];
@@ -394,6 +416,7 @@ function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, 
   const raiz = porId.get(tree.root);
   if (raiz) { vistos.add(raiz.id); supervisor.push(linha(raiz, 0)); }
   const trabalhadores: Linha[] = [];
+  /** Percorre as delegações em pré-ordem, sem repetir ninguém. */
   const visitar = (id: number, nivel: number) => {
     const n = porId.get(id);
     if (!n || vistos.has(id)) return;
@@ -407,11 +430,13 @@ function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, 
 }
 
 const VISIVEIS = 30;
+/** O grafo em lista: supervisor, juízes, workers e fila, 30 à vista e o resto em "Mais"; sem delegação, diz isso. */
 function Arvore({ arvore, abrir, comFilhos, estreito }: { arvore: ReturnType<typeof build>["arvore"]; abrir: Abrir; comFilhos: (n: Trabalho) => boolean; estreito: boolean }) {
   const { supervisor, juizes, trabalhadores, fila, agoraMs } = arvore;
   const todas = [...supervisor, ...juizes, ...trabalhadores];
   // os 30 primeiros da ordem da lista (supervisor incluído) ficam visíveis; o resto vai para "Mais N itens"
   const visiveis = new Set(todas.slice(0, VISIVEIS).map((l) => l.id));
+  /** Um agente na lista, que abre o painel dele. */
   const item = (l: Linha) => (
     <li key={l.id} data-testid="tree-item" data-tree-id={l.externalId}>
       <div data-testid="tree-nome" style={{ marginLeft: l.nivel * 16 }}>
@@ -423,8 +448,10 @@ function Arvore({ arvore, abrir, comFilhos, estreito }: { arvore: ReturnType<typ
       </div>
     </li>
   );
+  /** A lista das linhas que estão entre as visíveis. */
   const lista = (parte: Linha[]) => <ul>{parte.filter((l) => visiveis.has(l.id)).map(item)}</ul>;
   // grupo recolhível, aberto por padrão; sem integrantes não aparece
+  /** Grupo recolhível, aberto por padrão; vazio não aparece. */
   const grupo = (rotulo: string, parte: Linha[]) =>
     parte.length > 0 && (
       <details open>
@@ -474,11 +501,16 @@ function larguraDaLegenda(legenda: HTMLElement | null | undefined): number {
   return itens.reduce((s, li) => s + li.getBoundingClientRect().width, 0) + gap * (itens.length - 1) + padding;
 }
 
-export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = false, compararTempo = false }: { run: string; abrir: Abrir; agente?: string | null; passos?: boolean; foto?: Foto; cabe?: boolean; compararTempo?: boolean }) {
+/**
+ * O grafo de uma execução, com legenda, lista, balão e imagem para baixar; enquanto carrega, falha ou não acha, mostra o estado.
+ * `parado` diz que a tarefa está encerrada: a lista da execução não é pedida de novo a cada aviso.
+ */
+export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = false, compararTempo = false, parado = false }: { run: string; abrir: Abrir; agente?: string | null; passos?: boolean; foto?: Foto; cabe?: boolean; compararTempo?: boolean; parado?: boolean }) {
   // lista de grupo (grupo:...) e nada aberto: sem agente escolhido
   const escolhido = agente !== null && /^\d+$/.test(agente) ? Number(agente) : null;
   const box = useRef<HTMLDivElement>(null);
   // o enquadramento usa a área do React Flow (a caixa menos a legenda), não a caixa inteira
+  /** A área do desenho, sem a barra e a legenda. */
   const area = () => box.current!.querySelector<HTMLElement>(".grafo-area")!;
   const flow = useRef<ReactFlowInstance | null>(null);
   // instância do React Flow em estado: o onInit chega depois da montagem, então o enquadramento espera por ela
@@ -491,7 +523,8 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
   const larguraLegendaMedida = useRef(0);
   const [heights, setHeights] = useState<Map<number, number>>(() => new Map());
   // a lista decide se o id pode ser aberto: assim um id inexistente não vira "dados desatualizados"
-  const lista = useBusca<{ runs: ListedRun[] }>(`/api/runs?id=${encodeURIComponent(run)}&limit=1`);
+  // com `parado` (tarefa encerrada) a lista é pedida uma vez: aviso ao vivo não a repete
+  const lista = useBusca<{ runs: ListedRun[] }>(`/api/runs?id=${encodeURIComponent(run)}&limit=1`, 0, { parado });
   const list = lista.data;
   const known = list?.runs.find((r) => String(r.id) === run && abre(r));
   // o caminho (Factory e tarefa) e se ele falhou: o cabeçalho da imagem
@@ -509,6 +542,7 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
   const [porFileira, setPorFileira] = useState(() => (typeof window !== "undefined" ? porFileiraDaJanela(window.innerWidth) : 6));
   const ultimoPorFileira = useRef(porFileira);
   useEffect(() => {
+    /** Quando a largura muda o arranjo, solta as posições fixas e refaz. */
     const ajustaEstreito = () => {
       const agora = window.innerWidth < LARGURA_ESTREITA;
       const novoVao = window.innerWidth < 1200 ? 40 : 60;
@@ -541,6 +575,7 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
     setAviso("");
     focar.current = null;
   }, [run]);
+  /** Abre ou empilha as tentativas de um cartão, mede tudo de novo e avisa o leitor de tela. */
   const alternar = (cartao: number, total: number) => {
     const next = new Set(abertos);
     const abrindo = !next.delete(cartao);
@@ -581,6 +616,7 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
   // altura da caixa = a janela menos o que está acima dela, mínimo de 440 px, a partir de 900 px de largura; abaixo disso a altura é do CSS (sem valor medido)
   useLayoutEffect(() => {
     if (!box.current) return;
+    /** Calcula a altura da caixa (e o lugar da legenda) pelo espaço que sobra na janela; abaixo de 900 px deixa o CSS mandar. */
     const ajusta = () => {
       if (window.innerWidth < 900) return setHeight(null);
       const topo = box.current!.getBoundingClientRect().top + window.scrollY;
@@ -632,6 +668,7 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
   }, [graph, aberto, cabe]);
   // altura natural de cada cartão (offsetHeight não sofre o zoom): o conteúdo mais a moldura do invólucro. A altura mínima
   // da fileira fica no invólucro, então medir o invólucro faria a fileira só crescer. O layout depende disso e só muda quando isso muda
+  /** Mede a altura natural de cada cartão desenhado. */
   const medir = () => {
     const next = new Map<number, number>();
     box.current?.querySelectorAll<HTMLElement>(".react-flow__node").forEach((el) => {
@@ -712,7 +749,9 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
     if (!instancia || !box.current) return;
     const alvo = area();
     let ate = 0;
+    /** Deixa o reenquadramento ligado por 500 ms. */
     const arma = () => { ate = Date.now() + 500; };
+    /** Reenquadra o desenho com os dados de agora. */
     const refaz = () => {
       const { graph: g, heights: hs, escolhido: e, estreito: es } = ultimo.current;
       if (g && enquadradaEm.current === instancia) void instancia.setViewport(reenquadra(g.nodes, alvo.clientWidth, alvo.clientHeight, hs, e, es, g.sobra));
@@ -723,6 +762,7 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
       arma();
     });
     observa.observe(alvo);
+    /** Janela mudou: arma e reenquadra. */
     const onResize = () => { arma(); refaz(); };
     window.addEventListener("resize", onResize);
     // só arma e reenquadra quando o agente aberto muda depois da abertura enquadrada, nunca na montagem
@@ -744,6 +784,7 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
     let frame = 0;
     let quadros = 0;
     // o React Flow mostra o nó novo alguns quadros depois: antes disso o botão não recebe foco
+    /** Tenta, quadro a quadro, devolver o foco ao controle que abriu as tentativas. */
     const tenta = () => {
       const botao = box.current?.querySelector<HTMLElement>(`.react-flow__node[data-id="${alvo?.id}"] .tent-desaninhar`);
       botao?.focus({ preventScroll: true });
@@ -758,6 +799,7 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
   }, [graph, heights]);
   if (list && !known) return <Estado tipo="vazio" texto={t("Execução não encontrada.")} acao={{ rotulo: t("Voltar às execuções"), href: "/execucoes" }} />;
   if (!tree || !graph || !known) {
+    /** Pede de novo a lista e a árvore. */
     const tentar = () => {
       lista.tentar();
       arvore.tentar();
@@ -776,6 +818,7 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
     juizes: equipeNos.filter((n) => n.role === "judge" || n.papel === "juiz").length,
   };
   // a foto da execução: a barra dela; a da tarefa vem por `foto`
+  /** A foto da execução: título, situação, projeto, tempo, custo e tokens; o que não há vai vazio. */
   const fotoDaExecucao = (): Foto => {
     const passosDoCaminho = caminho?.passos;
     const tarefa = passosDoCaminho?.find((p) => p.tipo === "tarefa" && p.href);
@@ -800,16 +843,19 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
       pronta: caminho !== null || falhou,
     };
   };
+  /** A foto que o botão baixa: a da tarefa, se veio; senão, a da execução. */
   const fotoDaTela = foto ? () => foto : fotoDaExecucao;
   // balão só para agente (id positivo) que existe na árvore e está desenhado; o de grupo não tem
   const sobreNo = sobre && Number(sobre) > 0 ? trabalhos.find((n) => String(n.id) === sobre) : undefined;
   const aberta = trabalhos.find((n) => n.id === anteriores.aberta);
   const sobreDe = sobreNo ? box.current?.querySelector<HTMLElement>(`.react-flow__node[data-id="${sobre}"]`) : null;
+  /** Volta ao enquadramento de abertura. */
   const open = () => {
     const a = area();
     void flow.current?.setViewport(openView(nodes, a.clientWidth, a.clientHeight, heights, estreito, graph.sobra));
   };
   // agente abre o painel dele; grupo abre a lista do grupo (chave), sem mexer no grafo
+  /** Abre o painel do agente ou a lista do grupo; passo na fila não abre. */
   const abrirNo = (id: string, voltar: HTMLElement) => {
     const no = nodes.find((n) => String(n.id) === id);
     if (no?.fila) return;

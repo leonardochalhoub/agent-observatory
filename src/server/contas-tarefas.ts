@@ -16,6 +16,7 @@ const POUCAS = 10;
 /** Pausa de até este tanto entre dois registros seguidos ainda é trabalho. */
 const PAUSA_MS = 600_000;
 
+/** Mediana, p90, média e quantidade dos valores; com poucos casos p90 e média são `null`, e sem casos a mediana também. */
 export function resumoDaMedida(valores: number[]): Medida {
   const v = [...valores].sort((a, b) => a - b);
   const n = v.length;
@@ -74,6 +75,8 @@ export interface ParDeTempo {
 export interface Comparacao {
   casos: number;
   mediana: ParDeTempo;
+  /** Opcional: comparações serializadas antes dele não o têm. */
+  maior?: ParDeTempo;
   p90: ParDeTempo | null;
   p99: ParDeTempo | null;
   href: string;
@@ -99,6 +102,7 @@ export interface TempoDoGrupo {
 const SEM_TEMPO: TempoDoGrupo = { inicio: null, fim: null, decorridoMs: null, trabalhoMs: null, esperaMs: null, agenteHorasMs: null, pausas: null, reinicios: null };
 /** Motivo de uma pausa em que o dono foi perguntado (a ferramenta `AskUserQuestion` cobre o hiato). */
 export const PERGUNTA_DO_DONO = "pergunta aberta do dono";
+/** Converte milissegundos desde 1970 em texto ISO. */
 const iso = (ms: number) => new Date(ms).toISOString();
 
 /** Junta trechos que se sobrepõem ou têm hiato de até PAUSA_MS entre eles: o mesmo critério de `trechosDe`, entre execuções. */
@@ -135,6 +139,7 @@ export function tempoDoGrupo(trechos: Trecho[], janela: { inicio: number | null;
   const fim = completa ? janela.fim! : Math.max(janela.fim ?? -Infinity, ultimo!);
   const decorridoMs = fim - inicio;
   if (!cobertos.length) return { ...SEM_TEMPO, inicio: iso(inicio), fim: iso(fim), decorridoMs };
+  /** Monta uma pausa de `a` a `b` (ms), com o motivo: pergunta aberta ou sem registro. */
   const pausa = (a: number, b: number): Pausa => ({
     inicio: iso(a),
     fim: iso(b),
@@ -184,6 +189,7 @@ export function papeisDasArvores(
   const ids = [...sessoes.keys()].sort((a, b) => a - b);
   const papeis = new Map<number, Papel>();
   let faltam = querem.size;
+  /** Diz se a sessão é de um juiz. */
   const juiz = (id: number) => sessoes.get(id)?.role === "judge";
   for (const raiz of [...supervisores, ...ids.filter((id) => !chamadas.has(id)), ...ids]) {
     if (!faltam) break;

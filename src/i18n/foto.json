@@ -21,7 +21,7 @@
   "{n} agentes": ["{n} agentes", "{n} agents"],
   "Trabalho": ["Trabajo", "Work"],
   "Espera": ["Espera", "Waiting"],
-  "Agente-horas": ["Agente-horas", "Agent-hours"],
+  "Agente-horas": ["Horas-agente", "Agent-hours"],
   "Pausas": ["Pausas", "Pauses"],
   "Último reinício": ["Último reinicio", "Last restart"]
 }

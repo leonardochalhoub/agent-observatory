@@ -19,6 +19,7 @@ export interface Ciclo {
 /** Com menos tarefas que isto num lado, não há base para dizer que ajudou. */
 const BASE_MINIMA = 15;
 
+/** Lê a forma de uma lição; valor desconhecido vira "texto". */
 export const formaDe = (v: unknown): Forma => FORMAS.find((f) => f === v) ?? "texto";
 
 /** Fisher unilateral: P(X <= depoisCom) na hipergeométrica, quatro casas. */
@@ -27,12 +28,14 @@ export function fisherMenos(depoisCom: number, depoisDe: number, antesCom: numbe
   const comErro = depoisCom + antesCom;
   const logFat = [0];
   for (let i = 1; i <= total; i++) logFat.push(logFat[i - 1]! + Math.log(i));
+  /** Logaritmo natural das combinações de n, k a k. */
   const logComb = (n: number, k: number) => logFat[n]! - logFat[k]! - logFat[n - k]!;
   let p = 0;
   for (let x = Math.max(0, comErro - antesDe); x <= depoisCom; x++) p += Math.exp(logComb(comErro, x) + logComb(total - comErro, depoisDe - x) - logComb(total, depoisDe));
   return Math.round(p * 10_000) / 10_000;
 }
 
+/** Leitura de uma lição pelo erro antes e depois (`com` casos em `de`): ajudou, voltou, não voltou ou cedo demais para dizer. */
 export function leituraDe(antes: Lado, depois: Lado): Leitura {
   const temBase = antes.de >= BASE_MINIMA && depois.de >= BASE_MINIMA && antes.com >= 3;
   if (temBase && fisherMenos(depois.com, depois.de, antes.com, antes.de) < 0.1) return "ajudou";
@@ -42,15 +45,19 @@ export function leituraDe(antes: Lado, depois: Lado): Leitura {
 
 /** Posição na ordem das leituras; menor é pior. */
 export const ordemDaLeitura = (l: Leitura): number => LEITURAS.indexOf(l);
+/** A pior leitura presente na lista, ou `null` se a lista é vazia. */
 export const piorLeitura = (leituras: Leitura[]): Leitura | null => LEITURAS.find((l) => leituras.includes(l)) ?? null;
 
+/** Quantos resultados passaram da estimativa ("passou" ou "muito-acima"). */
 export const passaram = (resultados: (Resultado | null)[]): number => resultados.filter((r) => r === "passou" || r === "muito-acima").length;
 
+/** Quantos passaram entre os resultados conhecidos; `null` com menos de 5. */
 export function erroPassada(resultados: (Resultado | null)[]): { passaram: number; de: number } | null {
   const de = resultados.filter((r) => r !== null).length;
   return de < 5 ? null : { passaram: passaram(resultados), de };
 }
 
+/** Mediana em minutos, arredondada; `null` sem valores. */
 export function medianaMin(minutos: number[]): number | null {
   if (!minutos.length) return null;
   const ordem = [...minutos].sort((a, b) => a - b);
@@ -69,6 +76,7 @@ export function usadasDe(linhas: Linha[]): { base: "antes" | "depois"; usadas: L
 export function cicloDe({ tarefas, licoes, passada, agora }: { tarefas: Linha[]; licoes: LinhaLicao[]; passada: (Resultado | null)[] | null; agora: number }): Ciclo {
   const { usadas } = usadasDe(tarefas);
   const semana = periodRange("semana", new Date(agora));
+  /** Quantas lições têm a leitura pedida. */
   const quantas = (leitura: Leitura) => licoes.filter((l) => l.leitura === leitura).length;
   return {
     erro: {

@@ -138,6 +138,7 @@ const daFactory = (pedido: Pedido, id: string): boolean => pedido.factory === nu
 const porTempo = (a: string, b: string, chaveA: string | number, chaveB: string | number): number =>
   a === b ? (chaveA < chaveB ? -1 : chaveA > chaveB ? 1 : 0) : a < b ? -1 : 1;
 
+/** Linhas por sessão no período, de agentes ou de custo, com o total igual ao do cartão. */
 function sessoes(db: Db, pedido: Pedido, atual: Trecho, dona: Map<number, string>, declaradas: DeclaradaFactory[], projetos: Map<number, string>): Resposta {
   // o total e o de cada factory saem de resumoPorFactory, a conta do cartão Agentes e do Equivalente em API
   const conta = resumoPorFactory(db, atual, dona, declaradas);
@@ -158,6 +159,7 @@ function custoDaSessao(chamadas: Call[]): number | null {
   return m.missing === 0 ? m.nanoUsd : null;
 }
 
+/** Linhas de custo por sessão, da mais antiga para a mais nova. */
 function linhasCusto(db: Db, porSessao: [number, Call[]][], dona: Map<number, string>, projetos: Map<number, string>): LinhaSessao[] {
   const ids = porSessao.map(([id]) => id);
   const agentes = new Map((db.raw.prepare("SELECT id, external_id FROM run WHERE id IN (SELECT value FROM json_each(?))").all(JSON.stringify(ids)) as { id: number; external_id: string }[]).map((r) => [r.id, r.external_id]));
@@ -249,6 +251,7 @@ function subagentesDe(db: Db, ids: number[]): Set<number> {
   return new Set(filhas.map((r) => r.to_id));
 }
 
+/** Tarefas concluídas do período no quadro, sem as que estão em Revisão. */
 function tarefas(db: Db, pedido: Pedido, agora: Date): Resposta {
   // a coluna Concluída do quadro: as mesmas tarefas, uma vez cada, sem as que estão em Revisão
   const concluidas = quadro(db, pedido.periodo, agora, pedido.custom ?? undefined).colunas.flatMap((c) => (c.id === "concluida" ? c.cartoes : []));
@@ -259,7 +262,9 @@ function tarefas(db: Db, pedido: Pedido, agora: Date): Resposta {
   return { linhas, total: { n: linhas.length } };
 }
 
+/** Primeira tentativa de cada folha no período, com quantas foram aceitas. */
 function aceites(db: Db, pedido: Pedido, atual: Trecho, dona: Map<number, string>): Resposta {
+  /** Factory da folha, ou "sem factory". */
   const factoryDe = (f: Folha): string => dona.get(f.runId) ?? SEM_FACTORY;
   // o cartão Aceitas na 1ª tentativa: a primeira tentativa de cada folha, contada no período
   const folhas = primeiraTentativa(db).filter((f) => daFactory(pedido, factoryDe(f)));
@@ -271,6 +276,7 @@ function aceites(db: Db, pedido: Pedido, atual: Trecho, dona: Map<number, string
   return { linhas, total: { aceitas: total.aceitas, n: total.total } };
 }
 
+/** Horas de agente (ms) e custo (centavos) por factory, conforme a parte pedida; custo `null` sem preço. */
 function horas(db: Db, pedido: Pedido, atual: Trecho, dona: Map<number, string>, declaradas: DeclaradaFactory[], agora: Date): Resposta {
   // as horas de agente de cada factory: o mesmo mapa que o cartão Tempo dos agentes soma
   const trabalho = trabalhoDeAgente(db, atual, dona);
@@ -281,6 +287,7 @@ function horas(db: Db, pedido: Pedido, atual: Trecho, dona: Map<number, string>,
   const origens = recorte?.origens;
   if (!origens) return { linhas: [], total: { ms: null, centavos: null } } as Resposta;
   const escolhidas = pedido.parte === "semVinculo" ? [SEM_FACTORY] : ids.filter((id) => daFactory(pedido, id));
+  /** Soma duas origens em ms e centavos; centavos `null` se uma delas não tiver. */
   const soma = (a: { horas: number; custoCentavos: number | null }, b: { horas: number; custoCentavos: number | null }) => ({
     ms: (a.horas + b.horas) * 3_600_000,
     centavos: a.custoCentavos === null || b.custoCentavos === null ? null : a.custoCentavos + b.custoCentavos,

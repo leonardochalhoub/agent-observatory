@@ -10,6 +10,7 @@ function Trechos({ l }: { l: Pedaco[] }) {
   );
 }
 
+/** Um bloco do texto: lista, título ou parágrafo. */
 function BlocoDeTexto({ b }: { b: Bloco }) {
   if ("itens" in b) {
     const itens = b.itens.map((it, i) => <li key={i}><Trechos l={it} /></li>);
@@ -43,6 +44,7 @@ export function TextoDoItem({ texto, aberto = false }: { texto: string; aberto?:
   useLayoutEffect(() => {
     const el = caixa.current;
     if (!el) return;
+    /** Com o texto fechado, vê se ele passa da caixa. */
     const mede = () => {
       if (!expandido) setCortado(el.scrollHeight > el.clientHeight + 1);
     };

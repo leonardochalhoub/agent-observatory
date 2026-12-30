@@ -34,6 +34,8 @@ async function sendToTop(page: Page, n: number) {
 // A-1: Dashboard e Agile usam a ordenação automática das datas reais do mesmo endpoint.
 test("T376-A-1: cinco concluídas seguem a cronologia no Dashboard e no quadro Agile", async ({ page, start }) => {
   const app = await start({ prepare: estoque, env: { OBS_NOW: AGORA } });
+  // o Agile filtra a Concluída pelo período no relógio do navegador: o mesmo instante do servidor
+  await page.clock.setFixedTime(new Date(AGORA));
   const api = await app.json("/api/quadro?periodo=semana");
   expect(api.colunas.find((c: any) => c.id === "concluida").cartoes.map((c: any) => c.numero)).toEqual(cronologica);
   await page.setViewportSize({ width: 1248, height: 900 });
@@ -58,6 +60,7 @@ test("T376-A-1: cinco concluídas seguem a cronologia no Dashboard e no quadro A
 // A-3: guardar ordem em Planejada não altera Concluída; guardar e restaurar nela recupera a cronologia.
 test("T376-A-3: ordem manual fica isolada por coluna e restaurar Concluída recupera a cronologia", async ({ page, start }) => {
   const app = await start({ prepare: estoque, env: { OBS_NOW: AGORA } });
+  await page.clock.setFixedTime(new Date(AGORA));
   await page.setViewportSize({ width: 1272, height: 1600 });
   const pedidos: unknown[] = [];
   await page.route("**/api/quadro/ordem", async (route) => { pedidos.push(route.request().postDataJSON()); await route.continue(); });
@@ -85,7 +88,9 @@ test("T376-A-3: ordem manual fica isolada por coluna e restaurar Concluída recu
   await seloDone.click();
   await expect.poll(() => pedidos.length).toBe(3);
   expect(pedidos[2]).toEqual({ automatica: [601], coluna: "concluida" });
-  await expect(seloDone).toHaveAccessibleName(/Ordem dos bots/);
+  // na ordem automática o selo deixa de ser botão: é o robô, uma imagem com nome
+  await expect(seloDone).toHaveCount(0);
+  await expect(page.getByTestId("coluna-concluida").getByTestId("coluna-ordem").getByRole("img", { name: "Ordem dos bots" })).toBeVisible();
   await expect.poll(() => ids(concluida)).toEqual(cronologica);
   await expect(seloPlan).toHaveAccessibleName("Ordem sua. Voltar à ordem automática");
   expect(await ids(planejada)).toEqual([611, 612]);

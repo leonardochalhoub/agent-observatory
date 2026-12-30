@@ -29,6 +29,7 @@ const soma = (valores: (number | null)[]): number | null => {
   const com = valores.filter((v) => v !== null);
   return com.length ? com.reduce((a, b) => a + b, 0) : null;
 };
+/** Verdadeiro quando o bot não tem sessão nem chamada de modelo. */
 const semSessao = (g: LinhaDoBot["proprio"]) => g.sessoes === 0 && g.chamadasModelo === 0;
 
 /** Lista de uma célula; sem nada, "sem dado". */
@@ -45,6 +46,7 @@ const custo = (nano: number | null, semPreco: number) => (
   </>
 );
 
+/** Células de uma linha da tabela de bots: projetos, ferramentas, modelos e gasto; lista vazia mostra que falta o dado e parte sem preço vem marcada. */
 function Celulas({ linha }: { linha: LinhaDoBot }) {
   const { proprio, onde, ferramentas, modelos } = linha;
   const projetos = onde.slice(0, 2).map((o) => (o.inferidos > 0 ? `${o.projeto} (${contagem(o.inferidos, "{n} deduzido", "{n} deduzidos")})` : o.projeto));

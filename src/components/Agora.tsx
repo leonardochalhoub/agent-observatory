@@ -12,6 +12,7 @@ import "./agora.css";
 function useRelogio(dado: unknown, inicial?: number): number {
   const [agora, setAgora] = useState(() => inicial ?? Date.now());
   useEffect(() => {
+    /** Atualiza o relógio, menos quando a atualização da tela está pausada. */
     const anda = () => {
       if (!leituraDaPilula().pausada) setAgora(Date.now());
     };
@@ -32,6 +33,7 @@ const CAMINHO: Record<PassoDaTela["etapa"], string> = {
   entregando: "M4 12l8-8M6 4h6v6",
 };
 
+/** Ícone do passo, com um desenho diferente para cada etapa; é decorativo para o leitor de tela. */
 export function PassoIcone({ etapa, tamanho }: { etapa: PassoDaTela["etapa"]; tamanho: number }) {
   return (
     <svg className="passo-icone" data-passo={etapa} width={tamanho} height={tamanho} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -77,6 +79,7 @@ export function LinhaDaFila({ passo, agoraMs }: { passo: PassoDaTela; agoraMs: n
   return [t("Na fila"), passo.worker && `${t("WORKER")} ${passo.worker}`, linhaDaFila(passo, agora, t)].filter(Boolean).join(" · ");
 }
 
+/** Conteúdo do nó que espera na fila: WORKER e especialista, quando há, a linha da fila e o aviso de que ainda não há custo. */
 export function ConteudoFila({ passo, agoraMs }: { passo: PassoDaTela; agoraMs: number }) {
   useIdioma();
   const agora = useRelogio(passo, agoraMs);

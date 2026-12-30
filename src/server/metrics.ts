@@ -961,6 +961,7 @@ export function comparacaoTempo(db: Db, numero: number, filtro: FiltroComparacao
   return membros.has(numero) ? comparacao : null;
 }
 
+/** Trabalho e espera das tarefas do grupo, com mediana, maior, p90 e p99; `null` com menos de 8 casos. */
 function medeComparacao(db: Db, linhas: Tarefa[], filtro: FiltroComparacaoTempo, factoryFiltro: string | null): Comparacao | null {
   const pares = linhas.flatMap((tarefa) => {
     const runsDaTarefa = tarefa.execucoes;
@@ -978,7 +979,7 @@ function medeComparacao(db: Db, linhas: Tarefa[], filtro: FiltroComparacaoTempo,
   const url = new URLSearchParams({ periodo: filtro.periodo });
   if (filtro.periodo === "intervalo" && filtro.intervalo) { url.set("from", filtro.intervalo.from); url.set("to", filtro.intervalo.to); }
   if (factoryFiltro) url.set("factory", factoryFiltro);
-  return { casos: pares.length, mediana: { trabalhoMs: trabalho.mediana, esperaMs: espera.mediana }, p90: trabalho.p90 === null || espera.p90 === null ? null : { trabalhoMs: trabalho.p90, esperaMs: espera.p90 }, p99: trabalho.p99 === null || espera.p99 === null ? null : { trabalhoMs: trabalho.p99, esperaMs: espera.p99 }, href: `/desempenho?${url.toString()}` };
+  return { casos: pares.length, mediana: { trabalhoMs: trabalho.mediana, esperaMs: espera.mediana }, maior: { trabalhoMs: trabalho.maior, esperaMs: espera.maior }, p90: trabalho.p90 === null || espera.p90 === null ? null : { trabalhoMs: trabalho.p90, esperaMs: espera.p90 }, p99: trabalho.p99 === null || espera.p99 === null ? null : { trabalhoMs: trabalho.p99, esperaMs: espera.p99 }, href: `/desempenho?${url.toString()}` };
 }
 
 /**
@@ -1767,6 +1768,9 @@ export const FIELD_RULES: Record<string, string> = {
   duracao: "Fim − início (tempo de parede, inclui esperas)",
   trabalho: "Horas de agente: o trabalho de cada agente. Pausa de até 10 min conta; pergunta e espera de você ficam de fora.",
   instante: "Timestamp do registro",
+  "trabalho-resumo": "União dos trechos de trabalho das execuções da árvore",
+  "espera-resumo": "Tempo decorrido menos trabalho",
+  "agente-horas-resumo": "Soma das vidas dos agentes da árvore, sem unir sobreposições",
   tarefas: "Cartões da coluna Concluída com término no período",
   aceite: "Primeira tentativa de cada folha no período, aceita ou não",
 };

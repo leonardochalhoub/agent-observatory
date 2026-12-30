@@ -111,16 +111,13 @@ test("T341-8 (B-12): ícone de ordem sem caixa, anel no foco, alvo de 44 px no c
   expect(repouso.cor, "ícone na cor de tinta").toBe(tinta);
   await ordem.hover();
   expect((await estilo()).fundo, "fundo de 8% ao apontar").not.toBe("rgba(0, 0, 0, 0)");
-  const anel = await page.evaluate(() =>
-    [...document.styleSheets].some((f) => {
-      try {
-        return [...f.cssRules].some((r) => r instanceof CSSStyleRule && r.selectorText?.includes(".quadro-ordem:focus-visible") && r.cssText.includes("outline: 2px solid"));
-      } catch {
-        return false;
-      }
-    }),
-  );
-  expect(anel, "anel de 2 px no foco por teclado").toBe(true);
+  // foco por teclado de verdade (sai e volta com Tab): o anel é o do botão, na tinta, e não o anel geral do painel
+  await ordem.focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await expect(ordem).toBeFocused();
+  const anel = await ordem.evaluate((e) => { const s = getComputedStyle(e); return [s.outlineStyle, s.outlineWidth, s.outlineColor]; });
+  expect(anel, "anel de 2 px no foco por teclado").toEqual(["solid", "2px", tinta]);
   expect(await coluna(page, "planejada").getByTestId("coluna-filtro").evaluate((e) => getComputedStyle(e).fontSize), "lupa com 12 px em repouso").toBe("12px");
 
   await page.setViewportSize({ width: 390, height: 844 });

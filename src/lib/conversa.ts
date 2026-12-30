@@ -170,8 +170,8 @@ export function textoDosPontos(p: Pontos | null): string {
   }
   if (!p.etapas) return "";
   const n = p.etapas.xs + p.etapas.s;
-  /** Número com separador de milhar no idioma atual. */
-  const num = (x: number) => x.toLocaleString(localAtual(), { useGrouping: "always" });
+  /** Número com o milhar do idioma atual. */
+  const num = (x: number) => x.toLocaleString(localAtual(), { useGrouping: "auto" });
   return t(n === 1 ? "medido: 1 parte, {m} min" : "medido: {n} partes, {m} min cada, em média", { n: num(n), m: num(Math.round(p.etapas.minutos)) });
 }
 
@@ -179,7 +179,7 @@ export function textoDosPontos(p: Pontos | null): string {
 export const visiveis = <T>(itens: T[], limite = LINHAS): T[] => itens.slice(0, limite);
 /** Rótulo "Mostrar mais {n} de {total}", com `n` de no máximo 20; espera total maior que o limite. */
 export const rotuloMais = (total: number, limite = LINHAS): string =>
-  t("Mostrar mais {n} de {total}", { n: Math.min(LINHAS, total - limite).toLocaleString(localAtual(), { useGrouping: "always" }), total: total.toLocaleString(localAtual(), { useGrouping: "always" }) });
+  t("Mostrar mais {n} de {total}", { n: Math.min(LINHAS, total - limite).toLocaleString(localAtual(), { useGrouping: "auto" }), total: total.toLocaleString(localAtual(), { useGrouping: "auto" }) });
 /** Sobe o limite pelo número de itens novos; número negativo não o diminui. */
 export const limiteAoVivo = (limite: number, novos: number): number => limite + Math.max(0, novos);
 /** O corte é de 10 linhas: o botão só vale com mais de duas escondidas. */

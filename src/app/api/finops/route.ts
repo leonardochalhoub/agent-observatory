@@ -24,10 +24,12 @@ function numaLeitura<T>(db: Db, fn: () => T): T {
   }
 }
 
+/** Custo estimado do período: sem `more`, a página inicial com o bloco das tarefas; com `more`, o resto de uma das listas longas. Parâmetro inválido dá 400. */
 export function GET(request: Request) {
   const q = new URL(request.url).searchParams;
   const period = q.get("period") || "semana";
   const [from, to] = [q.get("from") || undefined, q.get("to") || undefined];
+  /** Aceita dia ausente ou no formato AAAA-MM-DD que o relógio consiga ler. */
   const day = (d?: string) => d === undefined || (/^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d)));
   if (!PERIODS.includes(period) || !day(from) || !day(to) || (period === "intervalo" && !(from && to))) return badRequest();
   const more = q.get("more");
@@ -41,6 +43,7 @@ export function GET(request: Request) {
     const params = { period: period as PeriodKey, from, to, project: q.get("project") || undefined, factory, now: now() };
     // a declaração do factories.yaml: a factory de cada execução e o nome que a tela mostra (sem o prefixo "Factory ")
     const declaradas = lerDeclaracao().declaradas;
+    /** Factory dona de cada execução; só é calculada se a conta pedir. */
     const porFactory = () => donasDe(db).dona;
     const nomes = new Map(declaradas.map((d): [string, string] => [d.id, d.nome.replace(/^Factory /, "")]));
     // com a foto na memória, a lista sai dela; sem ela (ou se já saiu), a conta é refeita

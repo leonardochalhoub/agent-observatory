@@ -20,6 +20,7 @@ const LOTE = 30;
 // raiz com mais filhos diretos que isso vira grupo recolhido
 const RAIZ_MAX = 10;
 // sem valor, texto simples: não há fonte a abrir
+/** Contagem de tokens com o botão da fonte; sem valor, diz que não foram registrados. */
 const tokens = (n: number | null, src: Source) =>
   n === null ? (
     t("tokens não registrados")
@@ -55,6 +56,7 @@ export function timeBars(spans: Span[]) {
     max = Math.max(max, s.startMs + s.durationMs);
   }
   const total = max - min;
+  /** Converte ms em % da janela total. */
   const pct = (ms: number) => (total > 0 ? (ms / total) * 100 : 0);
   return (s: Span) => (s.startMs === null || s.durationMs === null ? null : { left: pct(s.startMs - min), width: pct(s.durationMs) });
 }
@@ -69,6 +71,7 @@ export function maiorPorNivel(spans: Span[]): Map<number, number> {
   return out;
 }
 
+/** Entrada e saída de um passo; sem resposta ainda, nada, e parte ausente aparece como não registrada. */
 function Detail({ run, passo }: { run: string; passo: string }) {
   useIdioma();
   const data = useJson<SpanDetail>(`/api/runs/${run}/spans/${passo}`);
@@ -135,6 +138,7 @@ export function visiveis(spans: Span[], grupo: Map<string, Grupo>, abertos: Set<
   return out;
 }
 
+/** Linha de um passo (ou grupo) na tabela, com o detalhe quando aberta; sem dado, "não registrado". */
 function Linha({
   run,
   s,
@@ -165,10 +169,12 @@ function Linha({
   const pct = s.durationMs === null || maior === 0 ? 0 : (s.durationMs / maior) * 100;
   // sem preço, o passo diz "equivalente não registrado" mesmo quando é a única chamada do agente (o cartão não tem o número)
   const nano = s.nanoUsd ?? null;
+  /** Abre o detalhe no clique, menos quando ele foi num botão ou link. */
   const onClick = (e: MouseEvent<HTMLTableRowElement>) => {
     // botões de procedência (números) dentro da linha abrem a fonte, não o detalhe
     if (!(e.target as HTMLElement).closest("button, a, input")) alterna(s.id);
   };
+  /** Enter e Espaço abrem o detalhe da linha em foco. */
   const onKeyDown = (e: KeyboardEvent<HTMLTableRowElement>) => {
     if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
     e.preventDefault();
@@ -262,6 +268,7 @@ function Linha({
   );
 }
 
+/** Tabela dos passos da execução. */
 function Tabela({
   run,
   spans,
@@ -332,6 +339,7 @@ export function filterSpans(spans: Span[], kind: Span["kind"] | "", errorsOnly: 
   return spans.filter((s) => keep.has(s));
 }
 
+/** Passos de uma execução, com filtro por tipo e erro; sem resposta, não mostra nada. */
 export function Spans({ run }: { run: string }) {
   useIdioma();
   const data = useJson<{ spans: Span[]; total: Metric; runs: number[]; handoff: { runs: number[]; total: Metric } | null }>(`/api/runs/${run}/spans`);
@@ -349,7 +357,9 @@ export function Spans({ run }: { run: string }) {
   const sobra = rows.length - vistas.length;
   const contador = t("mostrando {n} de {total}", { n: int(Math.min(limite, rows.length)), total: int(rows.length) });
   const maior = maiorPorNivel(data.spans);
+  /** Abre ou fecha o detalhe de um passo, um por vez. */
   const alterna = (id: string) => setAberto((atual) => (atual === id ? null : id));
+  /** Abre ou recolhe um grupo. */
   const alternaGrupo = (id: string) =>
     setAbertos((atual) => {
       const prox = new Set(atual);

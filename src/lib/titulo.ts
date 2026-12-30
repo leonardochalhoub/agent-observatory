@@ -1,5 +1,5 @@
 // Título de um agente: a única regra, usada pelo nó do grafo e pela coluna Nome da aba Tabela. Sem I/O; as frases saem no idioma da tela.
-import { t } from "./idioma";
+import { relogio, t } from "./idioma";
 
 /** Juiz com o nome cru "judge" (qualquer caixa) vira "avaliador <modelo>"; o resto vale o próprio nome. */
 export function tituloDoNo({ name, model, juiz }: { name: string | null | undefined; model: string | null | undefined; juiz: boolean }): string {
@@ -13,7 +13,7 @@ export function cortaNome(texto: string, max: number): string {
   return chars.length > max ? `${chars.slice(0, max - 1).join("")}…` : texto;
 }
 
-// en-GB com h23: sempre HH:MM:SS, meia-noite é 00:00:00
+// en-GB com h23: sempre HH:MM:SS, meia-noite é 00:00:00; `relogio` passa a 12 h em inglês
 const HORA = new Intl.DateTimeFormat("en-GB", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
 
 /**
@@ -28,7 +28,7 @@ export function comHora(itens: { id: number; texto: string; inicio: string | nul
     itens.map(({ id, texto, inicio }) => {
       if ((vezes.get(texto) ?? 0) < 2) return [id, texto];
       const quando = inicio ? Date.parse(inicio) : NaN;
-      return [id, `${texto} · ${Number.isNaN(quando) ? t("hora não registrada") : HORA.format(quando)}`];
+      return [id, `${texto} · ${Number.isNaN(quando) ? t("hora não registrada") : relogio(HORA.format(quando))}`];
     }),
   );
   const grupos = new Map<string, number[]>();

@@ -12,7 +12,9 @@ export function useImpressao(): { imprimindo: boolean; quando: string } {
   const [estado, setEstado] = useState({ imprimindo: false, quando: "" });
   useEffect(() => {
     // o navegador fotografa a página logo depois do evento: o estado tem que entrar na hora
+    /** Marca que a impressão começou e guarda a hora do pedido, atualizando a tela na hora. */
     const liga = () => flushSync(() => setEstado({ imprimindo: true, quando: dateTime(new Date().toISOString()) }));
+    /** Volta a tela ao estado normal depois da impressão. */
     const desliga = () => setEstado({ imprimindo: false, quando: "" });
     window.addEventListener("beforeprint", liga);
     // o botão avisa antes: os gráficos se redesenham mais baixos enquanto ainda há tempo
@@ -46,6 +48,7 @@ async function prepara(folha: "portrait" | "landscape") {
   await new Promise<void>((pronto) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(pronto, 100))));
 }
 
+/** Barra do relatório com o botão de PDF; sem filtro, avisa que o relatório leva os nomes de todos os projetos e factories. */
 export function RelatorioBarra({ semFiltro }: { semFiltro: boolean }) {
   return (
     <div className="rel-barra">

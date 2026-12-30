@@ -7,6 +7,7 @@ import { montaContas } from "@/server/tokenomics";
 
 const CAMADA = /^(tudo|f[a-z0-9]+(?:-[a-z0-9]+)*(?:\.fora)?|t\d+|a\d+)$/;
 const FACTORY = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+/** Diz se o texto é um dia AAAA-MM-DD que existe no calendário. */
 const diaValido = (dia: string) => /^\d{4}-\d{2}-\d{2}$/.test(dia)
   && Number.isFinite(Date.parse(dia)) && new Date(dia).toISOString().slice(0, 10) === dia;
 

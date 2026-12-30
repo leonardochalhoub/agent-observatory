@@ -37,6 +37,7 @@ const PILULA: Record<string, { simbolo: string; rotulo: Chave; cor: string }> = 
   canceled: { simbolo: "–", rotulo: "Cancelada", cor: "sem-resultado" },
 };
 const DESCONHECIDO = { simbolo: "?", rotulo: "Estado desconhecido" as Chave, cor: "sem-sinal" };
+/** Símbolo, rótulo e cor do estado; fora da lista, "Estado desconhecido". */
 const pilula = (estado: string | null) => (estado !== null && Object.hasOwn(PILULA, estado) ? PILULA[estado]! : DESCONHECIDO);
 
 /** Custo só quando houve chamadas: sem preço, diz por quê. Sem chamada, nada (nunca "US$ 0,00"). */
@@ -53,6 +54,7 @@ const escreve = (n: number) => contagem(n, "{n} tarefa", "{n} tarefas");
 
 /** Os filtros de estado, bot, período e revisão (o da factory fica de fora). */
 type Filtro = { estado: string; bot: string; soRevisao: boolean; alcance: ReturnType<typeof periodoDaFaixa>; agora: number };
+/** Diz se a tarefa passa nos filtros de estado, bot, revisão e período. */
 function passaFiltros(t: Linha, f: Filtro): boolean {
   return (!f.soRevisao || Boolean(t.revisao)) && (!f.estado || t.estado === f.estado) && (!f.bot || t.bot === f.bot) && cruza(intervalos(t, f.agora), f.alcance.from.getTime(), f.alcance.to.getTime());
 }
@@ -69,6 +71,7 @@ function DiaEHora({ texto }: { texto: string }) {
   );
 }
 
+/** Cartão de uma tarefa: estado, tempo, custo e datas; sem medida, diz isso. */
 function Cartao({ tarefa, agora, chave }: { tarefa: TarefaComTotais; agora: number; chave: string | undefined }) {
   const p = pilula(tarefa.estado);
   const n = tarefa.execucoes.length;
@@ -180,6 +183,7 @@ export function Tarefas() {
   }, [factory]);
   const nomeDaFactory = factory === null ? "" : (fabricas?.find((f) => f.id === factory)?.nome ?? factory).replace(/^Factory /, "");
   // Limpar volta a Semana (sai do endereço) e tira os filtros de estado, bot e revisão
+  /** Volta a Semana e tira os filtros de estado, bot e revisão. */
   const limpar = () => {
     setEstado("");
     setBot("");
@@ -202,7 +206,7 @@ export function Tarefas() {
       <Estado
         tipo="vazio"
         texto={t("A factory «{nome}» ainda não tem tarefas.", { nome: nomeDaFactory })}
-        acao={{ rotulo: t("Todas as factories"), onClick: () => window.history.pushState(null, "", `/tarefas${enderecoDaFactory(window.location.search, null)}`) }}
+        acao={{ rotulo: t("Todas as factories"), onClick: /** Volta a faixa para todas as factories. */ () => window.history.pushState(null, "", `/tarefas${enderecoDaFactory(window.location.search, null)}`) }}
       />
     ) : (
       <Estado tipo="vazio" texto={t("Nenhuma tarefa neste filtro")} acao={{ rotulo: t("Limpar filtros"), onClick: limpar }} />

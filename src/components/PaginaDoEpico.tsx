@@ -26,20 +26,24 @@ const GRUPOS: (Situacao | "voce")[] = ["andamento", "voce", "esperando", "erro",
 /** Concluída e Cancelada mostram só estas até o "Ver mais". */
 const LIMITE = 5;
 
+/** Grupo da história: cancelada, esperando você ou a coluna. */
 const grupoDe = (h: Historia): Situacao | "voce" => (h.coluna === null ? "cancelada" : h.esperaVoce ? "voce" : h.coluna);
 
 // "Comentários" mora em fontes.json, fora da tabela geral (como em Conversa.tsx, que não exporta a função)
+/** A palavra "Comentários" no idioma atual. */
 function palavraComentarios(): string {
   const lingua = localAtual().slice(0, 2);
   return lingua === "pt" ? "Comentários" : FONTES["Comentários"][lingua === "es" ? 0 : 1]!;
 }
 
+/** Histórias de uma situação, com contagem e pontos; sem pontos mostra traço. */
 function Grupo({ id, historias }: { id: Situacao | "voce"; historias: Historia[] }) {
   const [todas, setTodas] = useState(false);
   const s: Situacao = id === "voce" ? "esperando" : id;
   const corta = !todas && (id === "concluida" || id === "cancelada") && historias.length > LIMITE;
   const pontos = historias.reduce((soma, h) => soma + (h.pontos?.valor ?? 0), 0);
   const semPontos = historias.every((h) => !h.pontos);
+  /** Mostra todas as histórias do grupo e leva o foco à primeira nova. */
   const mostraTodas = (ev: MouseEvent<HTMLButtonElement>) => {
     const secao = ev.currentTarget.closest("section")!;
     flushSync(() => setTodas(true));
@@ -69,6 +73,7 @@ function Grupo({ id, historias }: { id: Situacao | "voce"; historias: Historia[]
   );
 }
 
+/** Barras de histórias e pontos concluídos; sem total, traço. */
 function Andamento({ historias }: { historias: Historia[] }) {
   const r = conta(historias);
   const linhas: [Chave, "quantidade" | "pontos", number, number][] = [
@@ -107,6 +112,7 @@ function Andamento({ historias }: { historias: Historia[] }) {
   );
 }
 
+/** Custo do épico; diz "sem dado", "nenhum gasto" ou "custo não calculado" conforme o caso. */
 function Custo({ conta: c }: { conta: Trabalho["epicos"][string] | undefined }) {
   if (!c) return t("sem dado");
   if (c.agentes === 0) return t("nenhum gasto");
@@ -120,6 +126,7 @@ function Custo({ conta: c }: { conta: Trabalho["epicos"][string] | undefined }) 
   );
 }
 
+/** Página de um épico: andamento, custo e histórias; mostra carregando, erro ou que não achou. */
 export function PaginaDoEpico({ chave }: { chave: string }) {
   useIdioma();
   const versao = useLiveCalmo(30_000) + useBatida(30_000);

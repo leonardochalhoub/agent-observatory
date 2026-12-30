@@ -11,6 +11,7 @@ type Props = { base: "finops-operacoes" | "traces"; linhas: number; gera: () => 
 export function BaixarCsv({ base, linhas, gera, desligado }: Props) {
   const [ocupado, setOcupado] = useState(false);
   const [falhou, setFalhou] = useState(false);
+  /** Gera o texto e o baixa como arquivo CSV; se falhar, marca o erro na tela. Ignora o clique quando ocupado ou desligado. */
   const baixa = async () => {
     if (ocupado || desligado) return;
     setFalhou(false);

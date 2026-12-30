@@ -199,6 +199,7 @@
   "Esta factory não está no arquivo factories.yaml.": ["Esta factory no está en el archivo factories.yaml.", "This factory is not in the factories.yaml file."],
   "Nenhuma tarefa dela neste período.": ["Ninguna tarea suya en este período.", "No tasks of it in this period."],
   "Parada {tempo}": ["Parada {tempo}", "Stopped {tempo}"],
+  "Do início ao fim: {tempo}": ["Del inicio al fin: {tempo}", "From start to end: {tempo}"],
   "Trabalhando agora": ["Trabajando ahora", "Working now"],
   "Ainda sem registro": ["Aún sin registro", "No record yet"],
   "Estado desconhecido": ["Estado desconocido", "Unknown state"],
@@ -466,5 +467,7 @@
   "Tempo e custo da tarefa {n}": ["Tiempo y costo de la tarea {n}", "Time and cost of task {n}"],
   "Categoria": ["Categoría", "Category"],
   "Conversas que citam várias tarefas (não repartidas)": ["Conversaciones que citan varias tareas (sin repartir)", "Conversations that mention several tasks (not split)"],
-  "Trabalho depois da conclusão, fora do relógio: {tempo}. O tempo dos agentes especialistas é o mesmo da arquitetura e conta o que passou do fim.": ["Trabajo después de finalizar, fuera del reloj: {tempo}. El tiempo de los agentes especialistas es el mismo de la arquitectura y cuenta lo que pasó del final.", "Work after completion, outside the clock: {tempo}. The specialist agents time is the same as in the architecture and counts what ran past the end."]
+  "Trabalho depois da conclusão, fora do relógio: {tempo}. O tempo dos agentes especialistas é o mesmo da arquitetura e conta o que passou do fim.": ["Trabajo después de finalizar, fuera del reloj: {tempo}. El tiempo de los agentes especialistas es el mismo de la arquitectura y cuenta lo que pasó del final.", "Work after completion, outside the clock: {tempo}. The specialist agents time is the same as in the architecture and counts what ran past the end."],
+  "maior {p}": ["máximo {p}", "maximum {p}"],
+  "Duas estimativas foram feitas em separado. No total provável de {n} tarefas, a primeira deu {a} e a segunda {b}. A diferença entre elas, por tarefa: {resumo}.": ["Se hicieron dos estimaciones por separado. En el total probable de {n} tareas, la primera dio {a} y la segunda {b}. La diferencia entre ellas, por tarea: {resumo}.", "Two estimates were made separately. For the likely total of {n} tasks, the first was {a} and the second {b}. The difference between them, per task: {resumo}."]
 }

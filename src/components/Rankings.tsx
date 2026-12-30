@@ -24,6 +24,7 @@ const MEDIDAS: { medida: Medida; rotulo: Chave }[] = [
   { medida: "tokens", rotulo: "Tokens" },
   { medida: "custo", rotulo: "Custo" },
 ];
+/** Valor do item na medida escolhida; sem dado vai para o fim (-1). */
 const valorDe = (i: Item, m: Medida): number => (m === "chamadas" ? i.chamadas : m === "tokens" ? (i.tokens ?? -1) : (i.nanoUsd ?? -1));
 
 /** Uma linha: posição, nome (uma linha), barra do zero atrás do valor da medida escolhida. Três colunas, sem tokens e custo fixos. */
@@ -74,8 +75,10 @@ function Linha({ item, grupo, abrir, medida, maximo, posicao, un, local }: { ite
 /** A 390 px um ranking por vez e de 601 px para cima as três tabelas; a linha sem especialidade fica no fim, sem posição. */
 const ESTREITO = "(max-width: 600px)";
 
+/** Ranking de um grupo, com barra pela medida; quem não tem o dado fica sem posição. */
 function Tabela({ titulo, grupo, itens, semEspecialidade, abrir, topo, estreito, ativo, expandido, aoExpandir, medida, un, local }: { titulo: Chave; grupo: Grupo; itens: Item[]; semEspecialidade: number; abrir: AbrirAgente; topo: number; estreito: boolean; ativo: boolean; expandido: boolean; aoExpandir: () => void; medida: Medida; un: [string, string, string]; local: string }) {
   // sem posição: a linha sem especialidade e a que não tem o dado da medida escolhida (tokens ou custo nulos); vão para o fim e não contam no topo
+  /** Diz se o item tem o dado para ganhar posição. */
   const temPosicao = (i: Item) => i.chave !== null && (medida === "tokens" ? i.tokens !== null : medida === "custo" ? i.nanoUsd !== null : true);
   const ordenados = itens.filter(temPosicao).sort((a, b) => valorDe(b, medida) - valorDe(a, medida));
   const posicionados = ordenados.map((i, n) => ({ ...i, posicao: n + 1 }));
@@ -142,6 +145,7 @@ export function Rankings({ linhas, abrir }: { linhas: LinhaDoAgente[]; abrir: Ab
   const [expandidos, setExpandidos] = useState<Record<Grupo, boolean>>({ papel: false, supervisor: false, worker: false });
   useEffect(() => {
     const m = window.matchMedia(ESTREITO);
+    /** Acompanha se a tela está estreita. */
     const ler = () => setEstreito(m.matches);
     ler();
     m.addEventListener("change", ler);
