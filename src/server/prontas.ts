@@ -54,6 +54,7 @@ export function criaProntas(
   const fila: Conta[] = [];
   let emCurso: Conta | null = null;
 
+  /** Cria a conta pendente do endereço, com a promessa e os seus gatilhos. */
   const nova = (url: string): Conta => {
     let resolve!: (p: Pronta) => void;
     let reject!: (e: unknown) => void;
@@ -66,6 +67,7 @@ export function criaProntas(
     return { url, versao: 0, em: 0, pronta, resolve, reject };
   };
 
+  /** Guarda a resposta como a mais recente e descarta a mais antiga quando passa do limite. */
   const guarda = (url: string, p: Pronta) => {
     guardadas.delete(url);
     guardadas.set(url, p);
@@ -75,6 +77,7 @@ export function criaProntas(
     }
   };
 
+  /** Começa a primeira conta da fila, se nenhuma está em curso. */
   const proxima = (): void => {
     const primeira = fila[0];
     if (emCurso !== null || primeira === undefined) return;
@@ -82,6 +85,7 @@ export function criaProntas(
     roda(primeira);
   };
 
+  /** Fecha a conta: guarda a resposta 200, entrega a quem espera, avisa as telas quando cabe e segue a fila. */
   const acaba = (conta: Conta, c: Corpo): void => {
     emCurso = null;
     const p: Pronta = { ...c, em: conta.em, versao: conta.versao };
@@ -97,6 +101,7 @@ export function criaProntas(
     if (c.status === 200) aoGuardar();
   };
 
+  /** Executa a conta anotando versão e hora do começo; falha rejeita quem espera e segue a fila. */
   const roda = (conta: Conta): void => {
     emCurso = conta;
     conta.versao = versao;
@@ -109,6 +114,7 @@ export function criaProntas(
     });
   };
 
+  /** Reaproveita a conta em curso ou na fila do mesmo endereço, ou põe uma nova na fila. */
   const junta = (url: string, tem: boolean): Conta => {
     // a conta em curso serve se começou com o banco como está agora; com `naHora` e nada guardado, serve a de qualquer versão
     if (emCurso !== null && emCurso.url === url && (emCurso.versao === versao || (naHora && !tem))) return emCurso;
@@ -138,6 +144,7 @@ export function criaProntas(
       );
     });
 
+  /** Devolve a resposta do endereço: a guardada quando ainda serve, ou a da conta nova. */
   const pede = (url: string): Promise<Pronta> => {
     const g = guardadas.get(url);
     if (g !== undefined) {
@@ -174,6 +181,7 @@ export function criaProntas(
   };
 
   return {
+    /** Registra que o banco mudou, envelhecendo as respostas guardadas. */
     mudou: (): void => {
       versao++;
     },
@@ -192,6 +200,7 @@ export interface Aba {
   url: string;
 }
 
+/** Espera os ms pedidos (nunca negativos) sem segurar o processo aberto. */
 const dorme = (ms: number): Promise<void> =>
   new Promise<void>((ok) => {
     setTimeout(ok, Math.max(0, ms)).unref();
@@ -203,6 +212,7 @@ const dorme = (ms: number): Promise<void> =>
  */
 export function aquece(itens: Aba[]): void {
   type Volta = { aba: Aba; vez: number };
+  /** Refaz a resposta de uma aba e marca quando voltar a ela; falha remarca para daqui a 1 min. */
   const refaz = async (volta: Volta): Promise<void> => {
     try {
       const p = await volta.aba.fila.atualiza(volta.aba.url);
@@ -212,6 +222,7 @@ export function aquece(itens: Aba[]): void {
       volta.vez = Date.now() + TENTA_DE_NOVO_MS;
     }
   };
+  /** Aquece as abas uma por vez e depois refaz sempre a que vence primeiro; sem abas, não faz nada. */
   const roda = async (): Promise<void> => {
     if (itens.length === 0) return;
     await dorme(AQUECE_MS);

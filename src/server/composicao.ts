@@ -87,6 +87,7 @@ export function abreTurno(corpo: string): Abertura | null {
   if (/^\s*(\[Image|\[Request interrupted|This session is being continued|Base directory for this skill|Caveat:|<(?!command-))/.test(corpo)) return null;
   const { avisos, resto } = semBlocos(corpo);
   const item = avisos.map((a) => /^\[Orca: Item #(\d+)/.exec(a)?.[1]).find(Boolean);
+  /** Abertura da conversa de origem dada, com o número do item avisado ou `null`. */
   const abre = (de: Conversa): Abertura => ({ de, texto: resto, aviso: item ? Number(item) : null });
   if (resto.startsWith("──── From:")) return abre(resto.startsWith("──── From: ORCA:ITEMS") ? "avisos" : "entreBots");
   if (/^(You are working inside Orca|Please carry out this task from my Orca coordinator)/.test(resto)) return abre("entreBots");
@@ -101,6 +102,7 @@ const LE = /\bbot item show\s+["']?#?(\d+)/g;
 const CITA = /\bItem #(\d+)|\(item:(\d+)\)/g;
 const DESPACHO = /ctx_[0-9a-f]+/gi;
 
+/** Os números que o padrão captura no texto. */
 const numeros = (texto: string, forma: RegExp): number[] => [...texto.matchAll(forma)].map((m) => Number(m[1] ?? m[2]));
 
 interface Turno {
@@ -116,6 +118,7 @@ interface Turno {
  */
 function turnosDaTarefa(db: Db, numero: number, despachos: Map<string, number>, fora: Set<number>): Turno[] {
   const meus = [...despachos].filter(([, n]) => n === numero).map(([id]) => `%${id}%`);
+  /** Condição SQL com um `LIKE` por forma, ligados por `OR`. */
   const ou = (formas: string[]) => formas.map(() => "e.body LIKE ?").join(" OR ");
   const comando = [`%bot item%${numero}%`, `%--item%${numero}%`, ...meus];
   const mensagem = [`%Item #${numero}%`, `%item:${numero})%`, ...meus];
@@ -162,9 +165,11 @@ function turnosDaTarefa(db: Db, numero: number, despachos: Map<string, number>, 
   return turnos;
 }
 
+/** Corta os trechos (ms) no intervalo e descarta os que ficam fora. */
 const recorta = (trechos: Trecho[], de: number, ate: number): Trecho[] =>
   trechos.flatMap(([a, b]): Trecho[] => (Math.max(a, de) <= Math.min(b, ate) ? [[Math.max(a, de), Math.min(b, ate)]] : []));
 
+/** Os itens do Orca guardados no banco; sem registro, lista vazia. */
 function itensDoOrca(db: Db): OrcaItem[] {
   const meta = db.raw.prepare("SELECT value FROM meta WHERE key = 'orca'").get() as { value: string } | undefined;
   return meta ? ((JSON.parse(meta.value) as OrcaState).items ?? []) : [];
@@ -193,7 +198,9 @@ function custo(chamadas: Call[]): { nanoUsd: number | null; chamadas: number; se
   return { nanoUsd: m.nanoUsd, chamadas: m.calls, semPreco: m.missing };
 }
 
+/** Os `?` de uma lista SQL, um por id. */
 const marcas = (ids: number[]) => ids.map(() => "?").join(",");
+/** As chamadas das execuções; sem id, lista vazia. */
 const chamadasDe = (db: Db, ids: number[]): Call[] => (ids.length ? calls(db, `run_id IN (${marcas(ids)})`, ...ids) : []);
 
 /** A composição de uma tarefa; número desconhecido, `null`. */
@@ -225,10 +232,12 @@ export function composicaoDaTarefa(db: Db, numero: number, agora: number): Compo
   const ultimoTrabalho = tudo.length ? tudo.reduce((m, [, b]) => Math.max(m, b), -Infinity) : null;
   const fim = aberta ? agora : Number.isFinite(concluiu) ? concluiu : ultimoTrabalho;
   const relogio = inicio !== null && fim !== null && fim >= inicio ? { de: inicio, ate: fim } : null;
+  /** Recorta os trechos ao relógio da tarefa; sem relógio, ficam como estão. */
   const noRelogio = (trechos: Trecho[]) => (relogio ? recorta(trechos, relogio.de, relogio.ate) : trechos);
 
   const intervalos: Record<Categoria, Trecho[]> = { agentes: noRelogio(trechosDosAgentes), comBots: [], entreBots: [], avisos: [], ambiguos: [] };
 
+  /** Parte sem tempo nem custo (`null`), com o motivo. */
   const semParte = (motivo: Parte["motivo"]): Parte => ({ ms: null, noRelogioMs: null, somaMs: null, sessoes: 0, turnos: null, nanoUsd: null, chamadas: 0, semPreco: 0, motivo });
   const partes = {} as Record<Categoria, Parte>;
   const trabalho = doGrupo.trabalhoMs;

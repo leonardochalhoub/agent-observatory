@@ -38,12 +38,16 @@ export interface RespostaDoFluxo extends RespostaFluxo {
   cartoes: CartaoDaTarefa[];
 }
 
+/** Etapa sem contagem (`null`) e sem itens. */
 const semDado = (): Etapa => ({ n: null, parcial: false, itens: [] });
+/** Etapa com a contagem dos itens lidos. */
 const contada = (itens: ItemDoFluxo[]): Etapa => ({ n: itens.length, parcial: false, itens });
 /** Com registro ilegível, os itens lidos contam como parcial; sem nenhum, não há prova de que é zero. */
 const comFalha = (itens: ItemDoFluxo[], falha: boolean): Etapa => (!falha ? contada(itens) : itens.length ? { n: itens.length, parcial: true, itens } : semDado());
 
+/** Endereço da página da tarefa. */
 const link = (tarefa: number): string => `/tarefas/${tarefa}`;
+/** Item do fluxo de uma tarefa, sem worker nem especialista. */
 const itemDaTarefa = (numero: number, titulo: string, desde: string | null): ItemDoFluxo => ({ texto: titulo, href: link(numero), worker: null, especialista: null, desde });
 
 /** O mais antigo dos `desde` de uma lista de passos (que não pode ser vazia). */
@@ -51,6 +55,7 @@ const maisAntigo = (passos: Agora[]): string => passos.map((p) => p.desde).reduc
 
 /** Os passos de uma etapa de uma tarefa num item: o título do primeiro e os nomes sem repetir, juntos por ", " (B-2); o `desde` é o da etapa. */
 function itemDoPasso(numero: number, passos: Agora[], desde: string): ItemDoFluxo {
+  /** Os nomes distintos do campo nos passos, separados por vírgula; `null` sem nenhum. */
   const nomes = (campo: "worker" | "especialista"): string | null => {
     const unicos = [...new Set(passos.map((p) => p[campo]).filter((n): n is string => n !== null))];
     return unicos.length ? unicos.join(", ") : null;
@@ -168,6 +173,7 @@ function cartoesDasVivas(db: Db, vivas: TarefaViva[], tarefas: Map<number, Taref
   const modelos = modelosDas(db, execucoes);
   // o nome das sessões que dão SUPERVISOR a estes cartões: uma consulta só
   const nomes = nomesDasSessoes(db, [...new Set(escolhidas.flatMap(({ t }) => (grupos.get(t.numero) ?? []).flatMap((p) => (p.supervisor === null ? [] : [p.supervisor]))))]);
+  /** O nome do worker da sessão; `null` se não há. */
   const nomeDaSessao = (sessao: string): string | null => nomes.get(sessao) ?? null;
 
   return escolhidas.flatMap(({ v, t }): CartaoDaTarefa[] => {
@@ -204,9 +210,11 @@ function cartoesDasVivas(db: Db, vivas: TarefaViva[], tarefas: Map<number, Taref
   });
 }
 
+/** O que há em cada etapa do fluxo da Factory no período e os cartões das tarefas vivas. */
 export function fluxo(db: Db, periodo: Periodo | "intervalo", agora: Date, opcoes: { factory: string | null; custom?: { from: string; to: string } }): RespostaDoFluxo {
   const { factory, custom } = opcoes;
   const { from, to, label } = periodRange(periodo, agora, custom);
+  /** Diz se a data cai no período; sem data, não. */
   const noPeriodo = (iso: string | null): boolean => {
     const ms = iso === null ? NaN : Date.parse(iso);
     return ms >= from.getTime() && ms < to.getTime();
@@ -223,12 +231,14 @@ export function fluxo(db: Db, periodo: Periodo | "intervalo", agora: Date, opcoe
 
   const contas = itensOrca !== undefined ? donasDe(db) : null;
   const factoryDe = new Map((contas?.tarefas ?? []).map((t): [number, string] => [t.numero, factoryDaTarefa(t, contas!.peloProjeto)]));
+  /** Diz se o id é da factory pedida; sem filtro, sempre. */
   const daFactory = (id: string | undefined): boolean => factory === null || id === factory;
 
   if (contas) {
     const tarefas = new Map(contas.tarefas.map((t): [number, Tarefa] => [t.numero, t]));
     // em andamento é a situação crua do Orca: o painel mostra como planejada a parada há mais de 10 min, e o fluxo a conta como seta (P4)
     const brutos = new Map((itensOrca ?? []).map((i): [number, string | null] => [i.number, i.status]));
+    /** Diz se a tarefa está em andamento, pelo painel ou pela situação crua do Orca. */
     const andando = (t: Tarefa): boolean => t.estado === "in_progress" || brutos.get(t.numero) === "in_progress";
     // Pedido: as planejadas, na ordem do quadro e cada uma uma vez (`colunaDe` e `ordenaColunas`, sem o quadro inteiro); a em andamento não entra
     const planejadas = ordenaColunas(
@@ -245,6 +255,7 @@ export function fluxo(db: Db, periodo: Periodo | "intervalo", agora: Date, opcoe
     const recorte = contas.tarefas.filter((t) => daFactory(factoryDe.get(t.numero)) && cruza(intervalos(t, agora.getTime()), from.getTime(), to.getTime()));
     const passosDas = agoraDasTarefas(db, lerPassos().passos);
     const sessoes = sessoesSemTarefa(passagens.passagens);
+    /** A tarefa da sessão naquele instante; sem sessões, sempre `null`. */
     const dono: (sessao: string, inicio: number) => number | null = sessoes.length ? donoDasSessoes(db, sessoes) : () => null;
     // o PR de cada tarefa é o mais recente do item (`prMaisRecente`); tarefa sem PR não tem entrada aqui
     const prDasTarefas = new Map<number, PrDoOrca>();
