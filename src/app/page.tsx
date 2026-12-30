@@ -4,6 +4,7 @@ import { RunTabs } from "@/components/RunTabs";
 import { doEndereco } from "@/components/tokenomics/filtro";
 
 // a raiz abre o Dashboard; ?run= segue abrindo a execução e ?tarefa= (endereço antigo) leva à lista de Execuções filtrada
+/** Raiz: o Dashboard do período do endereço (entrada ruim cai em Semana, com aviso). `?tarefa=` redireciona para Execuções e, sem ele, `?run=` abre a execução. */
 export default async function Page({ searchParams }: { searchParams: Promise<{ run?: string; tarefa?: string; periodo?: string; de?: string; ate?: string }> }) {
   const { run, tarefa, periodo, de, ate } = await searchParams;
   if (tarefa !== undefined) redirect(`/execucoes?tarefa=${encodeURIComponent(String(tarefa))}`);
