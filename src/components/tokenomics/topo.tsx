@@ -55,7 +55,7 @@ function Cartao({ id, rotulo, celula }: { id: string; rotulo: string; celula: Ce
   );
 }
 
-export function Topo({ f, c, r, tokensDoRecorte, diasCivis24h, tempos, indice }: {
+export function Topo({ f, c, r, tokensDoRecorte, diasCivis24h, tempos, indice, carregando = false }: {
   tempos: Tempos;
   /** o índice da página, logo depois dos quatro indicadores */
   indice: ReactNode;
@@ -64,16 +64,19 @@ export function Topo({ f, c, r, tokensDoRecorte, diasCivis24h, tempos, indice }:
   r: Resposta | null;
   tokensDoRecorte: Camadas | null;
   diasCivis24h: boolean;
+  /** o recorte novo ainda não chegou: os três números do servidor dizem Carregando e as origens não aparecem */
+  carregando?: boolean;
 }) {
   const [medida, setMedida] = useState<Medida>("usd");
-  // o recorte da factory escolhida; sem ela, o total. Factory sem trabalho no período não tem recorte (`null`).
-  const alvo: Alvo | null = r === null ? null : f ? (r.porFactory[f] ?? null) : r;
+  // o recorte da factory escolhida; sem ela, o total. Factory sem trabalho no período não tem recorte (`null`). Enquanto carrega, não há recorte: o anterior não aparece sob o nome novo.
+  const alvo: Alvo | null = carregando || r === null ? null : f ? (r.porFactory[f] ?? null) : r;
   const semTrabalho = tk("sem dado: a factory não tem trabalho neste período");
   const semConta = tk("sem dado: a conta de custo não chegou");
   const motivoCusto = (a: Alvo) => (a.custo.modelosSemPreco.length > 0 ? tk("custo não calculado: falta o preço deste modelo") : semConta);
 
   let equivalente: Celula = { valor: tk("sem dado") };
-  if (r && !alvo) equivalente = { valor: tk("sem dado"), motivo: semTrabalho };
+  if (carregando) equivalente = { valor: tk("Carregando") };
+  else if (r && !alvo) equivalente = { valor: tk("sem dado"), motivo: semTrabalho };
   else if (alvo) {
     equivalente = alvo.custo.nanoUsd === null
       ? { valor: tk("sem dado"), motivo: motivoCusto(alvo) }
@@ -81,7 +84,8 @@ export function Topo({ f, c, r, tokensDoRecorte, diasCivis24h, tempos, indice }:
   }
 
   let tokens: Celula = { valor: tk("sem dado") };
-  if (!tokensDoRecorte) tokens = { valor: tk("sem dado"), motivo: tk("sem dado: a conta de tokens não chegou") };
+  if (carregando) tokens = { valor: tk("Carregando") };
+  else if (!tokensDoRecorte) tokens = { valor: tk("sem dado"), motivo: tk("sem dado: a conta de tokens não chegou") };
   else {
     const total = tokensDe(tokensDoRecorte.total);
     tokens = total === null
@@ -95,7 +99,8 @@ export function Topo({ f, c, r, tokensDoRecorte, diasCivis24h, tempos, indice }:
   const tarefas = c.unid.filter((x) => x.usd !== null).length;
   const semVinculo = r ? r.origens.semVinculo.custoCentavos : null;
   let porTarefa: Celula = { valor: tk("sem dado") };
-  if (r && !alvo) porTarefa = { valor: tk("sem dado"), motivo: semTrabalho };
+  if (carregando) porTarefa = { valor: tk("Carregando") };
+  else if (r && !alvo) porTarefa = { valor: tk("sem dado"), motivo: semTrabalho };
   else if (alvo) {
     const numerador = alvo.custo.nanoUsd === null ? null : f ? alvo.custo.nanoUsd : semVinculo === null ? null : alvo.custo.nanoUsd - semVinculo * 1e7;
     if (numerador === null) porTarefa = { valor: tk("sem dado"), motivo: motivoCusto(alvo) };
@@ -159,6 +164,7 @@ export function Topo({ f, c, r, tokensDoRecorte, diasCivis24h, tempos, indice }:
       <p className="topo-nota">{tk("As barras começam em zero")}</p>
 
       <h3>{tk("Tempo e custo por origem")}</h3>
+      {carregando ? <p className="topo-nota">{tk("Carregando")}</p> : null}
       <ul className="topo-origens">
         {origens.map(([nome, b]) => {
           const custo = b.custoCentavos === null ? tk("sem dado") : dolar(b.custoCentavos / 100);
@@ -177,7 +183,7 @@ export function Topo({ f, c, r, tokensDoRecorte, diasCivis24h, tempos, indice }:
           );
         })}
       </ul>
-      {f && r ? (
+      {f && r && !carregando ? (
         <p className="topo-sem-factory" data-testid="tokenomics-topo-sem-factory">
           {r.origens.semVinculo.custoCentavos === null
             ? tk("sem vínculo · fora desta factory · custo não calculado")

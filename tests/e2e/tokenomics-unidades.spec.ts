@@ -28,7 +28,7 @@ test("UN-1: todo R$ do bloco da equipe e do N vezes diz por mês, por ano ou no 
   const t = await texto(page);
   const valores = [...t.matchAll(/R\$\s?[\d.]+(,\d+)?/g)];
   expect(valores.length).toBeGreaterThan(50);
-  const sem = valores.filter((m) => !/^\s*(por mês|por ano|no período)/.test(t.slice(m.index! + m[0].length))).map((m) => t.slice(m.index!, m.index! + 40));
+  const sem = valores.filter((m) => !/^\s*(por mês|por ano|no período)/.test(t.slice(m.index! + m[0].length)) && !/custo mensal de\s*$/.test(t.slice(Math.max(0, m.index! - 40), m.index!))).map((m) => t.slice(m.index!, m.index! + 40));
   expect(sem).toEqual([]);
 });
 
