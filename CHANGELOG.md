@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.190 — Revisão dos Mestres
+
+- o eixo de hora do FinOps segue o idioma e Tipos de Tarefas em inglês mostra o mês antes do dia
+
 ## 0.7.189 — Revisão dos Mestres
 
 - em inglês, a lista, o cabeçalho e a foto da execução mostram o nome com data e hora com AM ou PM

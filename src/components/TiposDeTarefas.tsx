@@ -6,7 +6,7 @@ import { useCaminho } from "./Caminho";
 import { useBusca, useLiveCalmo } from "./data";
 import { Estado } from "./Estado";
 import { useFactory, usePeriodo } from "./FactoryNoTopo";
-import { contagem, duration, int, usd } from "./format";
+import { contagem, diaCurto, duration, int, usd } from "./format";
 import { useIdioma } from "./Idioma";
 import { t, type Chave } from "@/lib/idioma";
 import type { Medida } from "@/lib/medidas";
@@ -29,9 +29,6 @@ const PASSO_LINHA = 54;
 const numero = (n: number): string => String(Math.round(n * 100) / 100);
 /** O número arredondado para o atributo de dado; sem número, o atributo não sai. */
 const numeroOuNada = (n: number | null | undefined): string | undefined => (typeof n === "number" ? numero(n) : undefined);
-/** Um dia AAAA-MM-DD em dd/mm, como o período aparece na tela. */
-const diaMes = (dia: string): string => `${dia.slice(8, 10)}/${dia.slice(5, 7)}`;
-
 /**
  * Uma medida do tipo (tempo, tokens, custo ou testes). Mediana, maior e casos sempre que houver dado; p90 e p99 só quando não são nulos (dez casos ou mais).
  * Sem dado, diz por quê: nunca zero no lugar.
@@ -251,7 +248,7 @@ export function TiposDeTarefas() {
         <div className="tipos-periodo">
           {dado?.intervalo && (
             <p className="tipos-intervalo" data-testid="intervalo">
-              {t("{de} a {ate}", { de: diaMes(dado.intervalo.de), ate: diaMes(dado.intervalo.ate) })}
+              {t("{de} a {ate}", { de: diaCurto(dado.intervalo.de), ate: diaCurto(dado.intervalo.ate) })}
             </p>
           )}
         </div>

@@ -5,7 +5,7 @@ import { DiaADia } from "./DiaADia";
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { BlocoTarefas, CostStateDiff, FinopsPagina, Metric } from "@/server/metrics";
 import type { PeriodKey } from "@/lib/period";
-import { dateTime, dolar, int, LABELS, modeloCurto, signed, usd, value } from "./format";
+import { dateTime, dolar, horaDoDia, int, LABELS, modeloCurto, signed, usd, value } from "./format";
 import { useIdioma } from "./Idioma";
 import { useCaminho, type Numeros } from "./Caminho";
 import { enderecoDaFactory, enderecoDoPeriodo, useFactory, usePeriodo } from "./FactoryNoTopo";
@@ -62,8 +62,8 @@ function conferida(de: string, ate: string) {
 /** Valor da faixa quando a factory não tem custo calculado (nenhum número real é negativo). */
 const SEM_CUSTO = -1;
 
-/** Rótulo do balde de tempo: a hora quando a chave tem hora, senão dia e mês, com o ano se pedido. */
-const bucketLabel = (key: string, year: boolean) => (key.includes("T") ? `${key.slice(11)}h` : datas(`${key.slice(8, 10)}/${key.slice(5, 7)}${year ? `/${key.slice(0, 4)}` : ""}`));
+/** Rótulo do balde de tempo: a hora (no idioma; em português, "14h") quando a chave tem hora, senão dia e mês, com o ano se pedido. */
+const bucketLabel = (key: string, year: boolean) => (key.includes("T") ? (localAtual() === IDIOMAS.pt.lang ? `${key.slice(11)}h` : horaDoDia(Number(key.slice(11, 13)) * 60)) : datas(`${key.slice(8, 10)}/${key.slice(5, 7)}${year ? `/${key.slice(0, 4)}` : ""}`));
 /** Rótulo de cada projeto como o HTML o mostra: nunca "Todos" (a opção sem filtro) nem igual ao de outro. */
 function projectLabels(projects: string[]) {
   const used = new Set(["Todos", t("Todos")]);
