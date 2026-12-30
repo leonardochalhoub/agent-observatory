@@ -15,6 +15,7 @@ import { Num } from "./Provenance";
 import { abre } from "./openable";
 
 const LANE_FIELDS = ["duracao", "usd", "total"];
+/** Instante em milissegundos escrito como data e hora na tela; sem instante, o texto de falta de dado. */
 const at = (ms: number | null) => dateTime(ms === null ? null : new Date(ms).toISOString());
 
 /**
@@ -32,6 +33,7 @@ const negrito = (l: Faixa) => (l.judge ? t("JUIZ") : firstLine(l.name));
 /** O que vem depois do negrito: nome e tipo do juiz. Agente que não é juiz não tem nada aqui. */
 const depois = (l: Faixa) => (l.judge ? `${nomeDoJuiz(l.name) ? ` ${nomeDoJuiz(l.name)}` : ""} · ${t("tipo: {tipo}", { tipo: tipoNaTela(l.tipo) })}` : "");
 
+/** Linha do tempo de uma execução: uma faixa por agente sobre o mesmo eixo. Mostra carregando ou erro com "Tentar de novo"; execução fora da lista aparece como não encontrada. */
 export function Timeline({ run }: { run: string }) {
   useIdioma();
   // mesma regra do grafo: só busca a árvore de um id que a lista mostra
@@ -56,6 +58,7 @@ export function Timeline({ run }: { run: string }) {
   const line = useMemo(() => (tree ? { now, ...lanesOf(tree.nodes, now) } : null), [tree, now]);
   if (list && !known) return <Estado tipo="vazio" texto={t("Execução não encontrada.")} acao={{ rotulo: t("Voltar às execuções"), href: "/execucoes" }} />;
   if (!tree || !line) {
+    /** Pede de novo a lista de execuções e a árvore. */
     const tentar = () => {
       lista.tentar();
       arvore.tentar();
@@ -68,6 +71,7 @@ export function Timeline({ run }: { run: string }) {
   const rotulos = comHora(line.lanes.map((l) => ({ id: l.id, texto: negrito(l) + depois(l), inicio: l.startMs === null ? null : new Date(l.startMs).toISOString() })));
   // a fonte do eixo são só as execuções cujo horário gravado é o mostrado
   const sane = line.lanes.filter((l) => !l.reversed);
+  /** Fonte de um horário do eixo: o campo e os ids, separados por vírgula, das execuções que gravaram exatamente aquele instante; horários invertidos não contam. */
   const source = (field: "inicio" | "fim", instante: number) => ({
     field,
     runs: sane.filter((l) => (field === "inicio" ? l.startMs : l.endMs) === instante).map((l) => l.id).join(","),

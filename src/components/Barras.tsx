@@ -84,10 +84,12 @@ export function Barras({ id, titulo, plural, linhas, total, nome, dica, source, 
     rolar.current = false;
     cabeca.current?.scrollIntoView({ block: "start", behavior: "instant" });
   }, [temFaixa]);
+  /** Fecha a faixa aberta e devolve o foco ao botão que a abriu. */
   const fecha = () => {
     muda(false);
     botao.current?.focus();
   };
+  /** Fecha a faixa com a tecla Escape, se ela estiver à mostra. */
   const esc = (e: KeyboardEvent) => {
     if (e.key === "Escape" && temFaixa) fecha();
   };

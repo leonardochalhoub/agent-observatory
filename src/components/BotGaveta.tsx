@@ -19,6 +19,7 @@ const FAIXA = new Map<string, number>([
   ["done", 3],
   ["canceled", 4],
 ]);
+/** Posição de uma situação na ordem das tarefas do bot; situação desconhecida ou ausente vai para o fim. */
 const ordemDaSituacao = (estado: string | null | undefined): number => FAIXA.get(estado ?? "") ?? 5;
 
 /** Soma das cinco categorias; sem nenhuma, `null`, nunca 0. */
@@ -27,6 +28,7 @@ const totalDeTokens = (tokens: LinhaDoBot["proprio"]["tokens"]) => {
   return com.length ? com.reduce((a, b) => a + b, 0) : null;
 };
 
+/** Barra proporcional decorativa; recebe a parte de 0 a 1. */
 const Barra = ({ parte }: { parte: number }) => (
   <span className="bots-barra" aria-hidden="true">
     <i style={{ width: `${parte * 100}%` }} />
@@ -51,6 +53,7 @@ function Bloco({ nome, titulo, escala, vazio, children }: { nome: string; titulo
   );
 }
 
+/** Gaveta modal de um bot com o gasto, os modelos, onde trabalhou, as ferramentas e as tarefas; bloco sem nada mostra que falta o dado. */
 export function BotGaveta({ linha, aoFechar }: { linha: LinhaDoBot; aoFechar: () => void }) {
   const dialogo = useRef<HTMLDialogElement>(null);
   const id = useId();

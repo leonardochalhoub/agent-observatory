@@ -157,6 +157,16 @@ const FECHADOS: string[] = [
   "src/components/Tarefas.tsx",
   "src/components/Tentativas.tsx",
   "src/components/Rankings.tsx",
+  "src/components/Timeline.tsx",
+  "src/components/openable.ts",
+  "src/components/AgenteDetalhe.tsx",
+  "src/components/Agora.tsx",
+  "src/components/BotGaveta.tsx",
+  "src/components/RelatorioFinops.tsx",
+  "src/components/RitualGaveta.tsx",
+  "src/components/avisos.ts",
+  "src/components/AgentCard.tsx",
+  "src/components/Barras.tsx",
 ];
 /** Arquivos de FECHADOS que ainda não precisam; sai daqui quando fica todo documentado. */
 const EXCECOES: string[] = ["src/lib/tokenomics.ts"];
