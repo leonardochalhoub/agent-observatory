@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.161 — Revisão dos Mestres
+
+- em espanhol, três textos que saíam iguais ao português ganham tradução
+
 ## 0.7.160 — Revisão dos Mestres
 
 - Três comentários de função corrigidos para dizer o que o código faz; só comentários.

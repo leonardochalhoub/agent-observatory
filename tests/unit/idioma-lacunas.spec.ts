@@ -6,7 +6,7 @@ import ts from "typescript";
 import { describe, expect, test } from "vitest";
 
 const RAIZ = join(__dirname, "..", "..");
-const TETO = { es: 313, en: 15, pendencias: 4 };
+const TETO = { es: 310, en: 15, pendencias: 4 };
 
 type Tabela = Record<string, string[]>;
 type Pendencia = { arquivo: string; texto: string; tela: string; motivo: string };
