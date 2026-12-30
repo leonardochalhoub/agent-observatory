@@ -18,6 +18,7 @@ interface Props {
   c: Conta;
 }
 
+/** "Como os tokens viraram trabalho": tokens de entrada, saída e cache, horas de execução e entregas. Sem chamada no período os tokens dizem "sem dado", nunca zero; falha na leitura mostra o botão de tentar de novo. */
 export function Beaba({ periodo, de, ate, factory, tarefa, c }: Props) {
   const camada = tarefa && c.um ? `t${c.um.n}` : factory ? `f${factory}` : "tudo";
   const params = new URLSearchParams({ periodo, camada });
@@ -30,6 +31,7 @@ export function Beaba({ periodo, de, ate, factory, tarefa, c }: Props) {
   const total = busca.falhou ? null : (busca.data?.total ?? null);
   const carregando = !busca.data && !busca.falhou;
   // sem chamada no período não há número: nunca zero
+  /** A contagem de tokens, ou "Carregando"; sem chamada, "sem dado". */
   const tokens = (v: number | null | undefined) => (carregando ? tk("Carregando") : int(total && total.chamadas > 0 ? (v ?? null) : null));
   // com tarefa escolhida, as horas são as dela: `c.dias` é o período inteiro
   const agente = tarefa ? (c.um?.horasAgente ?? null) : soma(c.dias, (x) => x.horasAgente).v;

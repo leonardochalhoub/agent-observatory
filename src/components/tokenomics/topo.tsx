@@ -45,6 +45,7 @@ function tokensDe(s: Soma): number | null {
   return partes.some((v) => v === null) ? null : partes.reduce<number>((soma, v) => soma + (v ?? 0), 0);
 }
 
+/** Um indicador, com o motivo quando há. */
 function Cartao({ id, rotulo, celula }: { id: string; rotulo: string; celula: Celula }) {
   return (
     <div className="topo-cartao" data-testid={`tokenomics-topo-${id}`}>
@@ -55,6 +56,7 @@ function Cartao({ id, rotulo, celula }: { id: string; rotulo: string; celula: Ce
   );
 }
 
+/** Os indicadores do recorte, o gráfico por dia e o tempo e custo por origem. O que falta aparece como "sem dado" ou "Carregando". */
 export function Topo({ f, c, r, tokensDoRecorte, diasCivis24h, tempos, indice, carregando = false }: {
   tempos: Tempos;
   /** o índice da página, logo depois dos quatro indicadores */
@@ -72,6 +74,7 @@ export function Topo({ f, c, r, tokensDoRecorte, diasCivis24h, tempos, indice, c
   const alvo: Alvo | null = carregando || r === null ? null : f ? (r.porFactory[f] ?? null) : r;
   const semTrabalho = tk("sem dado: a factory não tem trabalho neste período");
   const semConta = tk("sem dado: a conta de custo não chegou");
+  /** Por que o custo falta: modelo sem preço, ou a conta não chegou. */
   const motivoCusto = (a: Alvo) => (a.custo.modelosSemPreco.length > 0 ? tk("custo não calculado: falta o preço deste modelo") : semConta);
 
   let equivalente: Celula = { valor: tk("sem dado") };
@@ -108,6 +111,7 @@ export function Topo({ f, c, r, tokensDoRecorte, diasCivis24h, tempos, indice, c
     else porTarefa = { valor: dolar(numerador / 1e9 / tarefas), motivo: tk("Resumo FinOps por {n} tarefas concluídas de produto com custo", { n: numero(tarefas) }) };
   }
 
+  /** O valor do dia na medida escolhida; sem dado, `null`. */
   const valorDia = (d: DiaFactory): number | null => (medida === "usd" ? d.usd : d.horasAgente);
   const maximo = Math.max(0, ...c.dias.map((d) => valorDia(d) ?? 0));
   // as origens de cada recorte: agentes, conversas vinculadas e sem vínculo (uma vez cada, na mesma ordem da conta)
