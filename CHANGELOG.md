@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.92 — Revisão dos Mestres
+
+- Tokenomics: o custo é arredondado uma única vez
+
 ## 0.7.91 — Revisão dos Mestres
 
 - Tokenomics: ao trocar o recorte, o número anterior não aparece sob o nome novo; o topo diz Carregando até a resposta chegar
