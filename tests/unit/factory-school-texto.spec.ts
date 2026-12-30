@@ -33,8 +33,13 @@ describe("aula Factory School", () => {
   test("a tabela de métricas é a do documento", () => {
     const n = (v: number) => v.toLocaleString("pt-BR");
     const d = (v: number) => v.toLocaleString("pt-BR", { minimumFractionDigits: 2 });
-    for (const m of METRICAS.linhas)
-      expect(DOC).toContain(`| ${m.factory} | ${n(m.ciclos)} | ${n(m.folhas)} | ${n(m.aceitos)} / ${d(m.mediana)} / ${d(m.p90)} / ${d(m.p99)} |`);
+    // as linhas do documento na ordem em que aparecem: os números conferem uma a uma
+    const linhas = [...DOC.matchAll(/^\| ([^|*]+?) \| ([\d.]+ \| [\d.]+ \| [\d.]+ \/ [^|]+?) \|$/gm)];
+    expect(linhas.length).toBe(METRICAS.linhas.length);
+    METRICAS.linhas.forEach((m, i) => expect(linhas[i]![2]).toBe(`${n(m.ciclos)} | ${n(m.folhas)} | ${n(m.aceitos)} / ${d(m.mediana)} / ${d(m.p90)} / ${d(m.p99)}`));
+    // só três projetos aparecem descritos em vez de nomeados; os outros levam o nome do documento
+    const descritas = METRICAS.linhas.filter((m, i) => m.factory !== linhas[i]![1]).map((m) => m.factory);
+    expect(descritas).toEqual(["um app de finanças pessoais", "um projeto de educação", "um buscador de vagas"]);
     const t = METRICAS.total;
     expect(DOC).toContain(`| **Total** | **${n(t.ciclos)}** | **${n(t.folhas)}** | **${n(t.aceitos)} / ${d(t.mediana)} / ${d(t.p90)} / ${d(t.p99)}** |`);
   });

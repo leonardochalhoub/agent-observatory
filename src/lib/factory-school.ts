@@ -401,6 +401,7 @@ export function textosDaAula(): string[] {
     ...Object.values(ROTULOS),
     ...CASOS.flatMap((c) => [c.titulo, c.problema, c.decisao, c.resultado]),
     METRICAS.periodo, METRICAS.amostra, METRICAS.limites,
+    ...METRICAS.linhas.map((l) => l.factory),
     ...IMAGENS.flatMap((i) => [i.legenda, i.alt]),
     CREDITOS.texto,
   ])].filter((s): s is string => s !== undefined);

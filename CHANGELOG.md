@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.232 — Revisão dos Mestres
+
+- Factory School: a tabela de métricas descreve os três projetos sem nomeá-los; em espanhol e inglês, os rótulos e os termos de domínio (JUEZ/JUDGE, barrera/guard, gate) seguem o glossário.
+
 ## 0.7.231 — Revisão dos Mestres
 
 - Factory School: o teste do percurso confere cada rótulo e estado no seu elemento.

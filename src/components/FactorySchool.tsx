@@ -12,7 +12,7 @@ import traceEs from "../../docs/img/trace-es.png";
 import tracePt from "../../docs/img/trace-pt.png";
 import { useIdioma } from "./Idioma";
 import { CASOS, CREDITOS, DATA_AULA, IMAGENS, METRICAS, PARTES, PERCURSO, PERGUNTA, ROTULOS, VERSAO_AULA, type Parte } from "@/lib/factory-school";
-import { localAtual, t, type Chave } from "@/lib/idioma";
+import { localAtual, t, TEXTOS, type Chave } from "@/lib/idioma";
 
 /** Texto da aula na língua de agora: o português dos dados é a chave do catálogo. */
 const tx = (texto: string, valores?: Record<string, string>) => t(texto as Chave, valores);
@@ -139,7 +139,8 @@ function Metricas() {
           <tbody>
             {METRICAS.linhas.map((l) => (
               <tr key={l.factory}>
-                <th scope="row">{l.factory}</th>
+                {/* nome próprio fica como está: fora do catálogo `t` quebra, e "Principal" o da casca traduziria */}
+                <th scope="row">{l.factory !== "Principal" && Object.hasOwn(TEXTOS, l.factory) ? tx(l.factory) : l.factory}</th>
                 {COLUNAS.map((c) => <td key={c}>{numero(l[c])}</td>)}
               </tr>
             ))}
