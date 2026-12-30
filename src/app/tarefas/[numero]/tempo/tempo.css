@@ -1,0 +1,42 @@
+/* tarefa 415: por que a tarefa levou aquele tempo. Cores só por token. */
+.pt { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.pt h1 { margin: 0; font-size: 20px; line-height: 28px; }
+.pt h2 { margin: 0 0 4px; font-size: 14px; line-height: 20px; }
+.pt h3 { margin: 4px 0 0; font-size: 12px; line-height: 16px; color: var(--color-muted); }
+.pt p { margin: 0; }
+.pt ul { margin: 0; padding: 0; list-style: none; }
+.pt-total { font-size: 13px; line-height: 18px; color: var(--color-muted); }
+.pt-resposta { font-size: 18px; line-height: 26px; font-weight: 600; color: var(--color-ink); }
+.pt-numero { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+
+.pt-faixa { position: relative; height: 32px; overflow: clip; border-radius: 4px; background: var(--color-subtle); }
+.pt-pontas, .pt-zoom-cab { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; line-height: 16px; color: var(--color-muted); }
+.pt .pt-pedaco { position: absolute; top: 0; bottom: 0; min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; }
+.pt .pt-pedaco[data-apagado] { opacity: .2; }
+.pt .pt-pedaco:focus-visible { outline: 2px solid var(--color-ink); outline-offset: -2px; }
+.pt [data-motivo="agente"], .pt [data-motivo="conversa-com-bot"] { --cor: var(--run-t); }
+.pt [data-motivo="pessoa"], .pt [data-motivo="outra-tarefa"], .pt [data-motivo="vaga"] { --cor: var(--espera); }
+.pt [data-motivo="pausa"] { --cor: var(--criado); }
+.pt-pedaco { background: var(--cor); }
+.pt .pt-pedaco[data-motivo="sem-motivo"] { background: repeating-linear-gradient(135deg, var(--semres) 0 2px, transparent 2px 6px); }
+.pt .pt-pedaco[data-motivo="misto"] { background: repeating-linear-gradient(90deg, var(--color-muted) 0 3px, var(--color-subtle) 3px 6px); cursor: zoom-in; }
+/* área de toque maior que o pedaço, sem alargar o desenho */
+.pt button.pt-pedaco::after { content: ""; position: absolute; inset: 0 -4px; }
+
+.pt-baixo { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px; align-items: start; }
+.pt .pt-motivo { display: grid; grid-template-columns: minmax(0, 11em) minmax(24px, 1fr) 7em 3.5em; gap: 8px; align-items: center; width: 100%; min-height: 28px; padding: 2px 4px; text-align: left; font-size: 13px; line-height: 18px; border: 0; background: none; box-shadow: none; }
+.pt .pt-motivo[aria-pressed="true"] { background: var(--color-subtle); outline: 1px solid var(--color-control-border); }
+.pt-barra { height: 8px; }
+.pt-barra i { display: block; height: 100%; background: var(--cor); }
+.pt .pt-motivo[data-motivo="sem-motivo"] .pt-barra i { background: repeating-linear-gradient(135deg, var(--semres) 0 2px, transparent 2px 6px); }
+.pt-rolo { max-height: 260px; overflow: auto; }
+.pt-rolo table { width: 100%; border-collapse: collapse; font-size: 12px; line-height: 16px; }
+.pt-rolo :is(th, td) { padding: 2px 6px; text-align: left; border-bottom: 1px solid var(--color-border); }
+.pt-rodape { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+
+@media (max-width: 899px) {
+  .pt { padding-inline: 16px; }
+  .pt-baixo { grid-template-columns: minmax(0, 1fr); }
+  .pt .pt-motivo { grid-template-columns: minmax(0, 1fr) 48px auto 3em; min-height: 44px; }
+  .pt-rolo { max-height: none; }
+}

@@ -80,6 +80,9 @@ export function QuadroDaComposicao({ dados }: { dados: Composicao }) {
           <tr data-parte="parado">
             <th scope="row">
               {t("Tempo parado")}
+              <a className="composicao-i" data-testid="composicao-tempo" href={`/tarefas/${dados.tarefa}/tempo`} aria-label={t("Entender o tempo da tarefa")} title={t("Entender o tempo da tarefa")}>
+                <span aria-hidden="true">i</span>
+              </a>
               <span className="composicao-nota">{parado.motivo ? t(MOTIVOS[parado.motivo]!) : parado.motivoEspera && t(MOTIVOS[parado.motivoEspera]!)}</span>
             </th>
             <td />

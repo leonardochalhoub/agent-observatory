@@ -82,7 +82,7 @@ Se o navegador dos testes reclamar de `libasound.so.2`, aponte `LD_LIBRARY_PATH`
 | `factory-school` | Factory School | a aula de como um pedido vira entrega e lição, com texto em `lib/factory-school.ts`; abre pelo endereço |
 | `finops` | FinOps | custo estimado, dia a dia, modelo e projeto |
 | `ingestao` | Ingestão | menu de três pontos |
-| `tarefas` | Tarefas | `tarefas/[numero]` é a página de uma tarefa (abas Arquitetura, Spec, Conversa) |
+| `tarefas` | Tarefas | `tarefas/[numero]` é a página de uma tarefa (abas Arquitetura, Spec, Conversa); `tarefas/[numero]/tempo` diz por que ela levou aquele tempo (só o que `/api/tarefas/<n>/esperas` devolve; `lib/esperas.ts`) |
 | `tokenomics` | Tokenomics | horas de agente, horas da pessoa responsável e custo |
 | `traces` | Traces | `traces/[id]` é a página de um trace (pedido, resposta, passos, JSON) |
 | `vigia` | Vigia | o que o Vigia fez, analisou e propôs; abre pelo link do cartão do olho, sem aba |
