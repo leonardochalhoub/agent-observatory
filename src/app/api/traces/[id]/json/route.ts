@@ -2,11 +2,13 @@ import { runtime, runId } from "@/server/runtime";
 import { passosCompletos } from "@/server/trace-passos";
 import { traceDetail } from "@/server/traces";
 
+/** Resposta 404 `nao_encontrado`. */
 const naoEncontrado = () => Response.json({ error: "nao_encontrado" }, { status: 404 });
 
 /** No arquivo, o marcador do painel vira texto para quem lê fora dele. */
 const json = (valor: unknown) => JSON.stringify(valor, (_, v) => (typeof v === "string" ? v.replace(/\[REDIGIDO:[a-z]+\]/g, "[segredo removido]") : v));
 
+/** Baixa o trace em JSON (inteiro, ou só o `?passo=`), em partes; 404 se o trace ou o passo não existe, 500 em falha. */
 export async function GET(pedido: Request, { params }: { params: Promise<{ id: string }> }) {
   const id = runId((await params).id);
   if (id === null || id < 1) return naoEncontrado();
@@ -32,6 +34,7 @@ export async function GET(pedido: Request, { params }: { params: Promise<{ id: s
     // o download integral leva o pedido e a entrega, como a tela; o de um passo sai como antes
     const cabeca = passo === null ? `"recebeu":${json(completos!.recebeu)},"entregou":${json(completos!.entregou)},` : "";
 
+    /** Gera os pedaços de texto que, juntos, formam o JSON do download. */
     function* partes() {
       yield `{"trace":${json(trace)},"contexto":${json(completos!.contexto)},${cabeca}"passos":[`;
       let virgula = "";
@@ -44,6 +47,7 @@ export async function GET(pedido: Request, { params }: { params: Promise<{ id: s
     const resto = partes();
     const texto = new TextEncoder();
     const corpo = new ReadableStream<Uint8Array>({
+      /** Põe o próximo pedaço no corpo, ou o fecha quando acabam. */
       pull(envio) {
         const { value, done } = resto.next();
         if (done) envio.close();

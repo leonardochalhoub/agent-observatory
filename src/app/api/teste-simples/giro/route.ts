@@ -9,6 +9,7 @@ import { agenteClaude, htmlDoGiro, palavraValida, resumeGiros, rodaGiro, type Gi
 // id do giro rodando neste processo; nulo quando nenhum roda
 let emUso: string | null = null;
 
+/** Caminho do histórico dos giros (`OBS_GIRO_REGISTRO` ou o padrão); lança erro se cair dentro do repositório. */
 function caminhoDoGiro(): string {
   const dado = process.env.OBS_GIRO_REGISTRO;
   const caminho = resolve(dado || join(homedir(), ".local", "state", "agent-observatory", "giro.jsonl"));
@@ -17,6 +18,7 @@ function caminhoDoGiro(): string {
   return caminho;
 }
 
+/** Lê os registros de etapa do histórico. Sem arquivo, lista vazia; linha quebrada é ignorada; outro erro de leitura lança. */
 function ler(): RegistroDaEtapa[] {
   let texto: string;
   try {
@@ -48,6 +50,7 @@ function giros(): GiroResumo[] {
     g.estado === "em andamento" && g.id !== emUso && agora - Date.parse(g.em) > PRAZO_SEM_PROCESSO_MS ? { ...g, estado: "falhou" } : g);
 }
 
+/** Lista os giros ou, com `?html=<id>`, devolve o HTML de um; 404 se não existe, 500 se o histórico não puder ser lido. */
 export function GET(request: Request): Response {
   let lista: GiroResumo[];
   try {
@@ -68,6 +71,7 @@ export function GET(request: Request): Response {
   });
 }
 
+/** Roda um giro com a `palavra` (1 a 40 caracteres) e devolve o resumo; 400 palavra inválida, 403 ou 413 pedido recusado, 409 se já há um rodando, 500 se falha. */
 export async function POST(request: Request): Promise<Response> {
   const lido = await lePedido(request, 1024);
   if ("recusa" in lido) return lido.recusa;
@@ -87,6 +91,7 @@ export async function POST(request: Request): Promise<Response> {
       palavra,
       agente: agenteClaude(),
       // cada etapa vai para o arquivo quando termina: o que já rodou não se perde
+      /** Guarda o registro da etapa na lista e acrescenta a linha no histórico. */
       grava: (r) => {
         registros.push(r);
         appendFileSync(caminho, `${JSON.stringify(r)}\n`, { encoding: "utf8", mode: 0o600 });

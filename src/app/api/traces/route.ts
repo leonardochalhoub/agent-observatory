@@ -8,6 +8,7 @@ import { filtraLinhas, listTraces, paginaDeTraces, porFactoryDas, SORT_KEYS, tab
 // a última tabela lida: o JSON dela é lido uma vez, pela hora em que a conta começou
 let lida: { em: number; tabela: TabelaDeTraces } | undefined;
 
+/** Tabela de traces da resposta pronta; só relê o JSON quando a hora da conta muda. */
 function tabelaDe({ em, corpo }: Pronta): TabelaDeTraces {
   if (lida?.em !== em) lida = { em, tabela: JSON.parse(corpo) as TabelaDeTraces };
   return lida.tabela;
@@ -21,6 +22,7 @@ function escolha<T extends string>(raw: string | null, valores: readonly T[]): T
   return valores.find((v) => v === raw) ?? null;
 }
 
+/** Página da lista de traces com filtros, ordem, `limit` (1 a 200, padrão 30) e `offset`; 400 para parâmetro inválido. Usa a tabela pronta se houver. */
 export function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const sort = escolha(params.get("sort"), SORT_KEYS);
@@ -54,12 +56,14 @@ export function GET(request: Request) {
   };
   // sem factory escolhida, a resposta leva quantas sessões filtradas cada uma tem
   const contaFactories = params.get("factory") === null;
+  /** Corta a página da tabela; sem `factory` no endereço, junta `porFactory`, a contagem das sessões filtradas. */
   const pagina = (tabela: TabelaDeTraces, f: FiltroDaPagina) => {
     const agora = now();
     const resposta = paginaDeTraces(tabela, f, agora);
     return contaFactories ? { ...resposta, porFactory: porFactoryDas(filtraLinhas(tabela, f, agora), lerDeclaracao().declaradas) } : resposta;
   };
   // sem tabela pronta: a conta inteira; para contar por factory, a tabela vem com a factory de cada sessão
+  /** Caminho sem tabela pronta: faz a conta lendo o banco. */
   const deAntes = () =>
     reply((db) => {
       const dentro = recorte === undefined ? undefined : sessoesDe(db, recorte);

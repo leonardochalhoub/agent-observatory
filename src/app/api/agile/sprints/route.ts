@@ -15,7 +15,9 @@ const RECUSA: Record<Motivo, { status: number; erro: string }> = {
   "historia-desconhecida": { status: 404, erro: "história fora das vivas desta factory" },
 };
 
+/** Resposta de recusa da sprint, com o status e o texto do motivo. */
 const recusaDe = (motivo: Motivo): Response => Response.json({ erro: RECUSA[motivo].erro, motivo }, { status: RECUSA[motivo].status });
+/** Resposta 400 de parâmetro inválido. */
 const invalido = (): Response => Response.json({ erro: "parâmetro inválido" }, { status: 400 });
 const AGILE = `${BASE}/api/agile`;
 
@@ -34,6 +36,7 @@ async function arvoreGuardada(): Promise<Agile | null> {
  * Entrar e sair: as vivas da factory da resposta guardada. Se ela não tem a história, ou não há guardada, a árvore sai aqui, uma vez.
  */
 async function vivasDe(factory: string, historia: number): Promise<number[]> {
+  /** Números das histórias com coluna (não canceladas) da factory nessa árvore. */
   const vivas = (agile: Agile): number[] => agile.historias.filter((h) => h.factory === factory && h.coluna !== null).map((h) => h.numero);
   const guardada = await arvoreGuardada();
   if (guardada !== null && vivas(guardada).includes(historia)) return vivas(guardada);
