@@ -363,7 +363,7 @@ The Kanban board says how many queue slots are taken and, for each free one, sin
 - 👀 **Read only.** The source files are opened to read, never to change.
 - 🏠 **Only on your computer.** The server listens on `127.0.0.1`.
 - 🙅 **No account and no telemetry.** The commands also turn off Next.js telemetry.
-- 💾 **What is stored:** the `data/obs.db` database (change it with `OBS_DB`), readable only by your user. It keeps excerpts of conversations and tool calls, plus folder paths. `npm run reconcile` writes `data/reconcile.json`. `esperas.jsonl`, in the `OBS_AGILE` folder, keeps why each closed task took as long as it did (only numbers, times and fixed lists); `OBS_GRAVAR_ESPERAS=0` turns it off.
+- 💾 **What is stored:** the `data/obs.db` database (change it with `OBS_DB`), readable only by your user. It keeps excerpts of conversations and tool calls, plus folder paths. `npm run reconcile` writes `data/reconcile.json`. `esperas.jsonl`, in the `OBS_AGILE` folder, keeps why each closed task took as long as it did (only numbers, times and fixed lists); `OBS_GRAVAR_ESPERAS=0` turns it off. `OBS_ESPERAS_CARGA` sets the machine load from which older tasks wait to be analysed (default `8`).
 - 🧽 **Cleanup before saving:** known keys and tokens, passwords in URLs or in `password` fields, private keys, CPF (Brazilian tax ID) and card numbers are replaced with `[REDIGIDO:...]`.
 
 The cleanup follows patterns and **is not a guarantee**. A secret in another format, a name or an email address can get through. Treat the `data/` folder as sensitive: do not send it or commit it.
@@ -539,7 +539,7 @@ The factory follows this flow:
 
 _Based on material by Luan Moreno._
 
-**<!-- horas -->1,440.89<!-- /horas --> hours** of agent work, up to version <!-- versao -->0.7.183<!-- /versao --> (<!-- data -->2026-12-30<!-- /data -->).
+**<!-- horas -->1,441.28<!-- /horas --> hours** of agent work, up to version <!-- versao -->0.7.184<!-- /versao --> (<!-- data -->2026-12-30<!-- /data -->).
 
 How it is counted: the work of each agent of this factory, that is, the stretches with a usage signal, all added up; a wait of more than 10 min with no signal is left out. Agents that ran together each count, so the total is higher than the hours on the clock. The rule that decides whether an agent belongs to this factory is the same as in the Factories tab (the caller's factory comes first; without it, the repository's). These are not people's hours. It updates on its own with each new version (`npm run horas`).
 
