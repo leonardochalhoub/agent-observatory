@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.102 — Revisão dos Mestres
+
+- aviso de custo no celular entra no fluxo abaixo de 900 px
+
 ## 0.7.101 — Revisão dos Mestres
 
 - página da tarefa: a tarefa sem despacho também tem o botão "Tempo e custo", na faixa de números
