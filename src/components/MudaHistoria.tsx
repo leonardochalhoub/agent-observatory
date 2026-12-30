@@ -186,6 +186,7 @@ export interface Comum {
 const estatisticas = (tamanho: number, m: Medida): string =>
   [
     t("{casos} prontas do tamanho {n}: mediana {mediana}", { casos: int(m.casos), n: int(tamanho), mediana: tempoDe(m.mediana) }),
+    m.casos < 10 && t("maior {p}", { p: tempoDe(m.maior) }),
     m.p90 !== null && t("p90 {p}", { p: tempoDe(m.p90) }),
     m.p99 !== null && t("p99 {p}", { p: tempoDe(m.p99) }),
   ]
