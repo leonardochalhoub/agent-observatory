@@ -114,7 +114,7 @@ describe("despacho lembrado", () => {
     } finally { vi.restoreAllMocks(); }
   });
 
-  test("B-3 pedido válido sem despacho é lembrado; execução sem pedido volta a ser consultada", async () => {
+  test("B-3 pedido válido sem despacho é lembrado; execução sem pedido não é consultada outra vez até a fonte mudar", async () => {
     const { db } = await cena([
       { name: "sem-despacho", hasPedido: true, dispatch: false },
       { name: "sem-pedido", hasPedido: false },
@@ -125,7 +125,7 @@ describe("despacho lembrado", () => {
       expect(association(db)).toEqual([]); // a chamada medida confirma que não inventa uma sessão
       tarefasDoOrca(db);
       expect(spy.singular).toHaveLength(0);
-      expect(spy.lotesPrimeiros.map(([, consultados]) => consultados)).toEqual([ids, [ids[1]]]);
+      expect(spy.lotesPrimeiros.map(([, consultados]) => consultados)).toEqual([ids, []]);
     } finally { vi.restoreAllMocks(); }
   });
 
@@ -154,5 +154,26 @@ describe("despacho lembrado", () => {
     const tarefa = tarefasDoOrca(db)[0];
     expect(tarefa?.despachos.find((d) => d.ref === "ctx_a10")?.execucoes).toEqual([]);
     expect(tarefa?.despachos.find((d) => d.ref === "ctx_b20")?.execucoes).toEqual(ids);
+  });
+
+  test("B-6 execução sem pedido é consultada de novo quando a fonte muda, e liga o despacho do pedido que aparece", async () => {
+    const { db, dir, configPath, dbPath } = await cena([{ name: "sem-pedido", hasPedido: false }]);
+    const ids = runIds(db);
+    const spy = espiaLaço();
+    try {
+      tarefasDoOrca(db); // a 1ª chamada consulta a execução sem pedido
+      tarefasDoOrca(db); // a fonte não mudou: a segunda não consulta
+      writeLines(`${dir}/claude/p/sem-pedido.jsonl`, [
+        asstRow("sem-pedido", when(2), "a1", "claude-sonnet-5-5", 1, 1),
+        asstRow("sem-pedido", when(3), "a2", "claude-sonnet-5-5", 1, 1),
+        userRow("sem-pedido", when(4), pedido(true, "ctx_b20")),
+      ]);
+      await ingest(configPath, dbPath);
+      const tarefa = tarefasDoOrca(db)[0]; // a fonte mudou: consulta de novo, uma vez, e liga o despacho do pedido novo
+      expect(tarefa?.despachos.find((d) => d.ref === "ctx_b20")?.execucoes).toEqual(ids);
+      tarefasDoOrca(db); // e lembra de novo
+      const lotes = spy.lotesPrimeiros.filter(([d]) => d === db).map(([, consultados]) => consultados);
+      expect(lotes).toEqual([ids, [], ids, []]);
+    } finally { vi.restoreAllMocks(); }
   });
 });

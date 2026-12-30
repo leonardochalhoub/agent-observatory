@@ -15,7 +15,7 @@ interface Runtime {
   prontas?: Prontas;
   /** as da aba Desempenho e a tabela da lista de Traces, com fila e linha próprias */
   naHora?: Prontas;
-  /** a página de cada tarefa (`/api/tarefas/<n>`), com fila e linha próprias: não espera as contas das outras telas */
+  /** a página de cada tarefa (`/api/tarefas/<n>`) e a Tempo e custo dela (`/composicao`), com fila e linha próprias: não espera as contas das outras telas */
   tarefas?: Prontas;
   /** a Tokenomics com recorte e as factories com período, com fila e linha próprias: uma conta presa na fila comum não as segura */
   tokenomics?: Prontas;
@@ -61,8 +61,8 @@ export function urlsDeCamadas(ids: string[]): string[] {
   return [...new Set(urls)];
 }
 
-/** Só o detalhe de uma tarefa: a lista (`/api/tarefas`) e as subrotas ficam de fora. */
-const ehDeTarefa = (alvo: string): boolean => /^\/api\/tarefas\/\d+(\?|$)/.test(alvo);
+/** O detalhe de uma tarefa e a Tempo e custo dela (`/composicao`): a lista e as outras subrotas ficam de fora. */
+const ehDeTarefa = (alvo: string): boolean => /^\/api\/tarefas\/\d+(\/composicao)?(\?|$)/.test(alvo);
 
 /** A fila que `aquece` usa para um endereço: a da hora (Traces e as de DA_HORA), a das tarefas, a da Tokenomics ou a normal. */
 const ehDaHora = (alvo: string): boolean => alvo === TRACES || DA_HORA.some((p) => alvo.startsWith(p));

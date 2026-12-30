@@ -191,7 +191,7 @@ function situacao(item: OrcaItem, agora: number, despachos: Despacho[], voltouEm
 }
 
 /**
- * O que cada conexão já leu do pedido de cada execução: o `--dispatch-id` (ou `null`, pedido válido sem despacho), a fonte
+ * O que cada conexão já leu do pedido de cada execução: o `--dispatch-id` (ou `null`: sem pedido, ou pedido sem despacho), a fonte
  * (`run.src_path`) e a assinatura do cursor dela na leitura. Uma execução só volta a ser consultada quando a fonte dela muda.
  */
 interface Lembrado { fonte: string; sig: string; despacho: string | null }
@@ -221,9 +221,8 @@ function supervisorDeOrca(db: Db): Map<string, number> {
   for (const r of novos) {
     const pedido = pedidos.get(r.id);
     lembrado.delete(r.id);
-    // pedido ausente ou vazio não vira resultado: a próxima consulta tenta de novo
-    if (!pedido || pedido.trim() === "") continue;
-    const despacho = idDoDespacho(pedido) ?? null;
+    // sem pedido (ausente ou vazio) não há despacho, mas a execução também é lembrada: a fonte dela diz quando isso muda
+    const despacho = !pedido || pedido.trim() === "" ? null : (idDoDespacho(pedido) ?? null);
     resolvido.set(r.id, despacho);
     // execução sem fonte não é lembrada: nada diz quando o pedido dela muda
     if (r.src_path !== null) lembrado.set(r.id, { fonte: r.src_path, sig: sigDe(r.src_path), despacho });
