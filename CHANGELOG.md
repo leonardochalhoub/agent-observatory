@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.187 — Revisão dos Mestres
+
+- em inglês e espanhol, Traces mostra o nome sem tarefa e o papel Agente no idioma escolhido
+
 ## 0.7.186 — Revisão dos Mestres
 
 - em inglês e espanhol, as frases de sugestão e de custo da Tokenomics escrevem número com os separadores do idioma
