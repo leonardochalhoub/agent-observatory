@@ -64,34 +64,20 @@ Dentro de Em andamento, o texto pode ser "Entre uma etapa e outra" (`src/server/
 
 ## 5. Respostas pelo que o sistema faz hoje
 
-Regra da pessoa responsável pelo projeto: o que o sistema faz hoje, nesta máquina, é a regra boa. Por isso cada resposta diz o fato de hoje, com `arquivo:linha`. Quando a pergunta pede uma escolha que o código não decide, a última linha da resposta começa com `Escolha em aberto:` e traz a recomendação.
+Regra da pessoa responsável pelo projeto: o que o sistema faz hoje, nesta máquina, é a regra boa. Cada resposta diz o fato de hoje, com `arquivo:linha`.
 
-1. **Quem escreve o `factory.jsonl`?** Nenhum código deste repositório escreve nele. O painel só lê o registro (`src/server/agile/registro.ts:1`); a função que lê não escreve nada (`src/server/agile/registro.ts:211`). Nas pastas `bin`, `ferramentas`, `skills` e `agentes` da Factory só há leitura (`factory_engineering:bin/junta.py:121`); só um teste escreve (`factory_engineering:bin/test_junta.py:184`).
+1. **Quem escreve o `factory.jsonl`?** Nenhum código deste repositório escreve nele. O painel só lê o registro (`src/server/agile/registro.ts:1`); a função que lê não escreve nada (`src/server/agile/registro.ts:211`). Nas pastas `bin`, `ferramentas`, `skills` e `agentes` da Factory só há leitura (`factory_engineering:bin/junta.py:121`); só um teste escreve (`factory_engineering:bin/test_junta.py:184`). Nesta máquina o arquivo existe e recebe linhas; o programa que escreve não está em nenhum dos dois códigos.
 
-   Escolha em aberto: Recomendo que a Factory grave a linha no fim de cada tarefa, e que o painel continue só lendo.
-
-2. **De onde vem o épico da história?** Primeiro, o épico que a pessoa escolheu no painel, desde que seja da mesma factory da história (`src/server/agile/arvore.ts:379-380`, `src/server/agile/arvore.ts:392`). Essa escolha é gravada no `painel.jsonl` (`src/server/painel-arquivo.ts:288`, `src/server/painel-arquivo.ts:216`). Se não houver, vale o épico do registro, desde que ele exista (`src/server/agile/arvore.ts:374-376`). A tela diz que o épico vem da spec (`src/components/Agile.tsx:279`), mas a ficha da spec não tem campo de épico (`src/lib/spec.ts:5-15`). A árvore não lê épico da spec, então a frase da tela está errada.
+2. **De onde vem o épico da história?** Primeiro, o épico que a pessoa escolheu no painel, desde que seja da mesma factory da história (`src/server/agile/arvore.ts:379-380`, `src/server/agile/arvore.ts:392`). Essa escolha é gravada no `painel.jsonl` (`src/server/painel-arquivo.ts:288`, `src/server/painel-arquivo.ts:216`). Se não houver, vale o épico do registro, desde que ele exista (`src/server/agile/arvore.ts:374-376`). A tela diz que o épico vem da spec (`src/components/Agile.tsx:279`), mas a ficha da spec não tem campo de épico (`src/lib/spec.ts:5-15`). A árvore não lê épico da spec: a regra é a do código, e a frase da tela é um defeito a corrigir.
 
 3. **Aceitar um plano deve também aplicá-lo ao quadro, ou só guardar o arquivo?** Hoje só guarda. Aceitar confere a proposta de novo e grava o plano inteiro num arquivo, na pasta `planos` dentro de `OBS_AGILE` (`src/server/agile/planos.ts:143-158`, `src/server/agile/planos.ts:123-140`). Não mexe no registro da Factory nem no `painel.jsonl` (`src/server/agile/planos.ts:1-2`). Por isso o quadro e os épicos ficam como estavam.
 
-   Escolha em aberto: Recomendo só guardar por enquanto. Aplicar ao quadro muda a ordem e os épicos sem a pessoa ver antes. Se um dia aplicar, que seja um gesto separado, mostrando o que muda.
-
 4. **"Bloqueado" existe na Factory, mas não no quadro. Deve ser coluna, motivo, ou nada?** O quadro conhece seis situações do Orca (`src/server/quadro.ts:118`), e "bloqueado" não está entre elas. Uma situação fora da lista cai em Planejada, com o motivo "O Orca não informou a situação" (`src/server/quadro.ts:166`, `src/server/quadro.ts:177`; o texto está em `src/server/quadro.ts:119`). Se alguém está trabalhando nela, ela fica em Em andamento com o mesmo motivo (`src/server/quadro.ts:169`). Na Factory, o estado aparece em `factory_engineering:bin/ciclo_preflight.py:26` e `factory_engineering:bin/vigia.py:2352`.
-
-   Escolha em aberto: Recomendo um motivo no cartão, dentro de Esperando, sem coluna nova. A coluna Esperando já mostra o motivo escrito (`src/server/quadro.ts:175`), e o quadro já tem cinco colunas (`src/server/quadro.ts:97-103`).
 
 5. **A Revisão continua fora das colunas, ou vira coluna?** Continua fora. A pessoa põe a tarefa na Revisão pelo painel (`src/app/api/quadro/revisao/route.ts:4-11`), e a marca vai para o `painel.jsonl` (`src/server/painel-arquivo.ts:263-265`). O quadro não põe essa tarefa em coluna (`src/server/quadro.ts:246`). Ele só conta quantas são, por factory (`src/server/quadro.ts:437-443`).
 
-   Escolha em aberto: Recomendo manter fora. A Revisão é decisão da pessoa, não um passo do Orca. Como coluna, ela misturaria as duas coisas.
-
 6. **Ao fechar a sprint, quem não terminou vai para a próxima por padrão. Esse padrão está certo, ou deve ser o backlog?** Hoje o padrão é a próxima sprint (`src/server/agile/sprints.ts:232`). Quem fecha a sprint pode mandar o destino de cada história, e o backlog é um destino válido (`src/app/api/agile/sprints/route.ts:114-121`, `src/server/agile/sprints.ts:60`).
-
-   Escolha em aberto: Recomendo manter a próxima sprint como padrão, e deixar o backlog como escolha de cada história, como hoje. Assim o que sobrou continua na sprint seguinte, e quem fecha decide caso a caso.
 
 7. **Os prazos estão certos?** Hoje são estes. Uma tarefa em andamento sem sinal há mais de 10 minutos vai para Planejada (`src/server/tarefas.ts:162`, `src/server/tarefas.ts:190`). Na volta do supervisor: 2 minutos de carência, 10 minutos de janela, ou 30 se o turno está aberto (`src/server/volta.ts:13-16`). Na espera do teste do GitHub: até 60 minutos (`src/server/espera-github.ts:6`).
 
-   Escolha em aberto: Recomendo manter estes valores e medir. Se uma tarefa aparecer parada quando ainda trabalha, ou em andamento quando já parou, ajuste só o prazo daquela parte.
-
 8. **Pontos de história aberta: vale o maior entre estimado e medido, ou só o estimado?** Hoje, numa história aberta com os dois valores, vale o maior. No empate, vale o estimado (`src/server/agile/arvore.ts:157`, `src/server/agile/arvore.ts:168`). Numa história fechada, vale o medido, e o estimado só entra se não houver medido (`src/server/agile/arvore.ts:167`).
-
-   Escolha em aberto: Recomendo manter o maior. Se o medido já passou do estimado, mostrar só o estimado esconderia trabalho já feito.
