@@ -1,7 +1,7 @@
 // T-20261230-factory-school-rota: a aula abre pelo endereço, o índice leva à parte e a abre, e a página não rola para o lado.
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { CAMADAS, CASOS, CREDITOS, DATA_AULA, PARTES, PERCURSO, VERSAO_AULA } from "../../src/lib/factory-school";
+import { CAMADAS, CASOS, CREDITOS, DATA_AULA, PARTES, PERCURSO, ROTULOS, VERSAO_AULA } from "../../src/lib/factory-school";
 import { expect, test } from "./app";
 
 /** As tabelas de src/i18n somadas, lidas do disco: o Playwright não importa o JSON de `lib/idioma`. */
@@ -64,6 +64,8 @@ test("FS-3 em 1272 e em 390, com tudo aberto, a página não rola para o lado", 
 
 test("FS-4 pelo menu de três pontos, nos três idiomas, a aula sai inteira, com os créditos, e cabe em 1272 e em 390", async ({ page, start }) => {
   const app = await start();
+  // o estado em `small` de cada etapa; as etapas sem estado não têm texto
+  const estado: Record<string, string> = { spec: ROTULOS.decisao, entrega: ROTULOS.validada };
   for (const [i, idioma] of (["pt", "es", "en"] as const).entries()) {
     await page.context().addCookies([{ name: "obs-idioma-escolhido", value: idioma, url: app.origin }]);
     const em = (texto: string) => (i === 0 ? texto : TEXTOS[texto]![i - 1]!);
@@ -81,7 +83,14 @@ test("FS-4 pelo menu de três pontos, nos três idiomas, a aula sai inteira, com
       const aula = page.locator(".aula");
       await expect(aula.getByRole("heading", { level: 1, name: "Factory School" }), onde).toBeVisible();
       await expect(page.locator("header.top button.mais"), onde).toHaveAttribute("aria-label", /^Factory School\. /);
-      await expect(aula.locator("ol li"), onde).toHaveText(PERCURSO.map((p) => em(p.rotulo)));
+      // cada texto no seu elemento e com igualdade exata: o rótulo é o texto direto do `span`; o estado é o `small` dentro dele
+      await expect(aula.locator("ol li"), onde).toHaveCount(PERCURSO.length);
+      const rotulos = await aula.locator("ol li > span").evaluateAll((spans) => spans.map((s) => Array.from(s.childNodes).filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent ?? "").join("")));
+      expect(rotulos, onde).toEqual(PERCURSO.map((p) => em(p.rotulo)));
+      const estados = await aula.locator("ol li").evaluateAll((itens) => itens.map((li) => li.querySelector(":scope > span > small")?.textContent ?? ""));
+      expect(estados, onde).toEqual(PERCURSO.map((p) => (p.id in estado ? em(estado[p.id]!) : "")));
+      await expect(aula.locator('ol li[data-etapa="prova"] .aula-volta'), onde).toHaveText(em(ROTULOS.corrigir));
+      await expect(aula.locator('ol li[data-etapa="licao"] .aula-proximo'), onde).toHaveText(em(ROTULOS.proximo));
       await aula.locator("details").evaluateAll((d) => d.forEach((x) => x.setAttribute("open", "")));
       for (const p of PARTES) await expect(aula.locator(`section#${p.id} h2`), `${onde} ${p.id}`).toContainText(em(p.titulo));
       for (const c of CASOS) await expect(aula.locator(`article#${c.id} h3`), `${onde} ${c.id}`).toHaveText(em(c.titulo));
