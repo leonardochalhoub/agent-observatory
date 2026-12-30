@@ -30,6 +30,16 @@ const FECHADOS: string[] = [
   "src/server/agile/proposta.ts",
   "src/server/agile/rituais.ts",
   "src/server/composicao.ts",
+  "src/server/fontes.ts",
+  "src/server/aprendeu.ts",
+  "src/server/config.ts",
+  "src/server/papel.ts",
+  "src/server/registro-passagens.ts",
+  "src/server/adapters/claude-code.ts",
+  "src/server/adapters/orca-worker-show.ts",
+  "src/server/adapters/types.ts",
+  "src/server/dashboard.ts",
+  "src/server/lista.ts",
 ];
 /** Arquivos de FECHADOS que ainda não precisam; sai daqui quando fica todo documentado. */
 const EXCECOES: string[] = ["src/lib/tokenomics.ts"];

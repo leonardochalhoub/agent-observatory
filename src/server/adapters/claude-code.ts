@@ -16,6 +16,7 @@ export const KNOWN = new Set(
 
 const RECORD = "calls.jsonl.record";
 
+/** Arquivos das sessões: principais, depois subagentes, depois registros de chamadas ao modelo, cada grupo ordenado. */
 function files(config: Config): string[] {
   const root = config.claude_projects;
   const main: string[] = [];
@@ -34,6 +35,7 @@ function files(config: Config): string[] {
   return [...main.sort(), ...sub.sort(), ...record.sort()];
 }
 
+/** Id da sessão, pasta do projeto e, em subagente, o id da sessão pai, tirados do caminho. */
 function where(path: string) {
   const isSub = basename(dirname(path)) === "subagents";
   const session = isSub ? dirname(dirname(path)) : path;
@@ -54,6 +56,7 @@ function textOf(content: unknown): string {
     .join("\n");
 }
 
+/** Contagens de tokens do bloco `usage`; a escrita de cache vem separada em 5 minutos e 1 hora e o que falta fica `null`. */
 function tokens(u: Record<string, any>) {
   const detail = u.cache_creation;
   let short: number | null;
@@ -124,6 +127,7 @@ function parseRecord(line: string, ctx: ParseCtx): Row[] {
   ];
 }
 
+/** Converte uma linha completa em linhas do banco; tipo desconhecido vira aviso e JSON inválido lança. */
 function parseLine(line: string, ctx: ParseCtx): Row[] {
   if (basename(ctx.path) === RECORD) return parseRecord(line, ctx);
   const parsed: unknown = JSON.parse(line);
@@ -148,6 +152,7 @@ function parseLine(line: string, ctx: ParseCtx): Row[] {
 
   const uid = text(r.uuid) ?? sha(line);
   // `vazio`: pensamento sem texto (o provedor omite ou protege) ainda vira passo; o corpo fica vazio, nada é inventado
+  /** Acrescenta um passo à saída; corpo vazio só entra se `vazio`. */
   const event = (i: number | string, type: string, name: string | null, body: string, extra: { ref?: string; error?: boolean; vazio?: boolean } = {}) => {
     const { vazio, ...rest } = extra;
     if (body || vazio) out.push({ kind: "event", runExternalId: externalId, type, name, body, at, key: `claude-code:${uid}:${i}`, ...rest });
@@ -263,6 +268,7 @@ function parseLine(line: string, ctx: ParseCtx): Row[] {
   return out;
 }
 
+/** Lê o `.meta.json` do subagente (chamada, especialista e título); lista vazia se não houver ou não abrir. */
 function sidecar(path: string, config: Config): Row[] {
   const { externalId, parent } = where(path);
   const meta = path.replace(/\.jsonl$/, ".meta.json");
@@ -275,6 +281,7 @@ function sidecar(path: string, config: Config): Row[] {
   }
 }
 
+/** Caminho do `.meta.json` de um subagente, ou `null` se o arquivo é de sessão principal. */
 function sidecarPath(path: string): string | null {
   return where(path).parent ? path.replace(/\.jsonl$/, ".meta.json") : null;
 }

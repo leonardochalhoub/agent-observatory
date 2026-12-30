@@ -34,6 +34,7 @@ interface Candidato {
   parentTaskId: string;
 }
 
+/** Resultado do worker-show com despacho e worker, ou `null` se o texto não for essa resposta. */
 function objeto(texto: string): any | null {
   try {
     const valor = JSON.parse(texto);
@@ -43,6 +44,7 @@ function objeto(texto: string): any | null {
   }
 }
 
+/** Diz se o worker criou o terminal daquela sessão. */
 function efeitoTerminal(result: any, sessionId: string): boolean {
   return Array.isArray(result?.worker?.effects) && result.worker.effects.some((e: any) =>
     e?.kind === "terminal" && e?.action === "created" && typeof e?.id === "string" && e.id.length > 0 && e?.sessionId === sessionId,
@@ -66,10 +68,12 @@ export function validarWorkerShow(childOutput: string, parentOutput: string, chi
   return { parentSessionId: parent.sessionId, parentDispatchId: parent.dispatchId, runId: cd.runId as string };
 }
 
+/** Roda o worker-show de um despacho pela CLI, com limite de 1,5 s; rejeita em falha. */
 const consultarWorkerShow = (bin: string, dispatchId: string) => new Promise<string>((resolve, reject) => {
   execFile(bin, ["orchestration", "worker-show", "--dispatch", dispatchId, "--json", "--full"], { timeout: 1_500, maxBuffer: 1_000_000 }, (error, stdout) => error ? reject(error) : resolve(stdout));
 });
 
+/** Ids de despacho, sessão, coordenador e tarefa do preâmbulo do Orca, ou `null` se não for um. */
 function preamble(body: string) {
   const prefix = body.split("=== TASK ===")[0] ?? "";
   if (!/^(You are working inside Orca|Please carry out this task from my Orca coordinator)/.test(prefix)) return null;
@@ -80,6 +84,7 @@ function preamble(body: string) {
   return dispatchId && ownSessionId && taskId ? { dispatchId, ownSessionId, coordinatorSessionId, taskId } : null;
 }
 
+/** Pares de sessões Codex pai e worker provados pelos preâmbulos, sem ambiguidade; juiz como pai fica fora. */
 function candidatos(db: Db): Candidato[] {
   const rows = db.raw.prepare(`SELECT e.run_id, e.body FROM run r JOIN event e ON e.id =
       (SELECT e0.id FROM event e0 WHERE e0.run_id = r.id AND e0.type = 'message' AND e0.name = 'user'
@@ -111,6 +116,7 @@ function candidatos(db: Db): Candidato[] {
   });
 }
 
+/** Provas gravadas na tabela meta; lista vazia se não houver ou não lerem. */
 function cached(db: Db): ProvaWorkerShow[] {
   const raw = db.raw.prepare("SELECT value FROM meta WHERE key = ?").get(META_KEY) as { value: string } | undefined;
   try { return raw ? JSON.parse(raw.value) as ProvaWorkerShow[] : []; } catch { return []; }
@@ -163,4 +169,5 @@ export async function sincronizarWorkerShow(db: Db, bin: string | null | undefin
   return true;
 }
 
+/** Provas de worker-show já gravadas no banco. */
 export function provasWorkerShow(db: Db): ProvaWorkerShow[] { return cached(db); }
