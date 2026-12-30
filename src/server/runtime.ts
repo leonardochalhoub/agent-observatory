@@ -19,7 +19,7 @@ interface Runtime {
   tarefas?: Prontas;
   /** a Tokenomics com recorte e as factories com período, com fila e linha próprias: uma conta presa na fila comum não as segura */
   tokenomics?: Prontas;
-  /** os pedidos leves da página (spec e árvore), com fila e linha próprias: não esperam conta pesada nem travam a linha principal */
+  /** os pedidos leves da página (spec, árvore e caminho), com fila e linha próprias: não esperam conta pesada nem travam a linha principal */
   leves?: Prontas;
 }
 
@@ -34,10 +34,13 @@ export const PAGINA_DA_TAREFA = `${AGILE}?tarefa=0`;
 const CAMADAS = "/api/tokenomics/camadas";
 const DA_HORA = [DESEMPENHO, AGILE, AGILE_TRABALHO, CAMADAS];
 const TRACES = "/interno/traces";
+/** Quem trabalha agora, no topo de toda página. */
+const FAIXA = "/api/faixa";
 /** O que a página da Tokenomics pede: o recorte e as factories de cada período. Vêm primeiro no aquecimento e na volta. */
 const DA_PAGINA = ["semana", "dia", "mes"].flatMap((periodo) => [`/api/tokenomics?periodo=${periodo}&recorte=1`, `/api/factories?periodo=${periodo}`]);
 const OITO = [
   ...DA_PAGINA,
+  FAIXA,
   "/api/dashboard?periodo=semana",
   TRACES,
   "/api/quadro?periodo=semana",
@@ -68,14 +71,14 @@ const ehDeTarefa = (alvo: string): boolean => /^\/api\/tarefas\/\d+(\/composicao
 
 /** A fila que `aquece` usa para um endereço: a da hora (Traces e as de DA_HORA), a das tarefas, a da Tokenomics ou a normal. */
 const ehDaHora = (alvo: string): boolean => alvo === TRACES || DA_HORA.some((p) => alvo.startsWith(p));
-/** A Tokenomics com `recorte` (a rota só vê se o parâmetro existe) e as factories com `periodo`: fila própria, para não esperar as outras telas. */
+/** A Tokenomics com `recorte` (a rota só vê se o parâmetro existe), as factories com `periodo` e a faixa: fila própria que responde a guardada na hora. */
 const ehDaTokenomics = (alvo: string): boolean => {
   const { pathname, searchParams } = new URL(alvo, BASE);
-  return (pathname === "/api/tokenomics" && searchParams.has("recorte")) || (pathname === "/api/factories" && searchParams.has("periodo"));
+  return pathname === FAIXA || (pathname === "/api/tokenomics" && searchParams.has("recorte")) || (pathname === "/api/factories" && searchParams.has("periodo"));
 };
 
-/** Os pedidos leves da página de uma tarefa ou de uma execução: a spec e a árvore. */
-const ehDaPagina = (alvo: string): boolean => /^\/api\/(tarefas\/\d+\/spec|runs\/\d+\/tree)(\?|$)/.test(alvo);
+/** Os pedidos leves da página de uma tarefa ou de uma execução: spec, árvore e caminho. A comparação de tempo é conta pesada e fica fora. */
+const ehDaPagina = (alvo: string): boolean => /^\/api\/(tarefas\/\d+\/spec|runs\/\d+\/tree|caminho)(\?|$)/.test(alvo);
 
 /**
  * As cinco filas. Cada resposta 200 guardada regrava o arquivo ao lado do banco com as respostas das cinco;

@@ -1,6 +1,6 @@
 {
   "name": "agent-observatory",
-  "version": "0.7.196",
+  "version": "0.7.197",
   "private": true,
   "type": "module",
   "scripts": {

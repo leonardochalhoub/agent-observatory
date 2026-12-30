@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.197 — Revisão dos Mestres
+
+- Caminho na fila das leves; faixa guardada sai na hora (folha 2)
+
 ## 0.7.196 — Revisão dos Mestres
 
 - Spec e árvore correm na linha das leves da página (folha 1)
