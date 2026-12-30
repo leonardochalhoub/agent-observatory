@@ -96,11 +96,16 @@ export type Conta = {
 export type Sugestao = { t: string; pq: string; l: Tarefa[]; pede: string; jogo: string };
 
 const SEM = "sem dado";
+/** Diz se o valor é um número finito. */
 const ok = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+/** Número em pt-BR com as casas pedidas; sem número, "sem dado". */
 const nf = (v: unknown, d = 0): string =>
   ok(v) ? v.toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d }) : SEM;
+/** Valor em dólar com duas casas; sem número, "sem dado". */
 const usd = (v: unknown): string => (ok(v) ? "US$ " + nf(v, 2) : SEM);
+/** Valor em reais, sem centavos; sem número, "sem dado". */
 const brl = (v: unknown): string => (ok(v) ? "R$ " + nf(v, 0) : SEM);
+/** Duração em minutos escrita em minutos, horas ou dias; zero vira "nenhum" e sem número, "sem dado". */
 const tempo = (m: number | null): string => {
   if (!ok(m)) return SEM;
   if (m === 0) return "nenhum";
@@ -110,7 +115,9 @@ const tempo = (m: number | null): string => {
   const t = Math.round(m);
   return nf(Math.floor(t / 60)) + " h" + (t % 60 ? " " + String(t % 60).padStart(2, "0") : "");
 };
+/** A mesma escrita de `tempo`, a partir de horas. */
 const th = (h: number | null): string => tempo(ok(h) ? h * 60 : null);
+/** Aviso "(parcial: n de total)" quando só parte dos itens tem valor; senão, vazio. */
 const parcial = (s: Soma): string => (s.n && s.n < s.de ? ` (parcial: ${nf(s.n)} de ${nf(s.de)})` : "");
 
 /** Data civil de São Paulo (aaaa-mm-dd) de um dia ou de um instante. */
@@ -121,6 +128,7 @@ export function dia(s: string | null | undefined): string | null {
   return Number.isNaN(d.getTime()) ? null : bucketKey(d, "day");
 }
 
+/** Diz se a data (em UTC) cai de segunda a sexta. */
 const eDiaUtil = (data: Date) => data.getUTCDay() % 6 !== 0;
 
 /** Dias de segunda a sexta entre as duas datas, as duas incluídas. */
@@ -142,6 +150,7 @@ export function dataEmDiasUteis(inicio: string, total: number): string {
   return data.toISOString().slice(0, 10);
 }
 
+/** Soma os valores conhecidos e diz quantos itens entraram, de quantos; sem nenhum, a soma é `null`. */
 export function soma<T>(a: readonly T[], f: (x: T) => number | null | undefined): Soma {
   let v = 0;
   let n = 0;
@@ -155,12 +164,14 @@ export function soma<T>(a: readonly T[], f: (x: T) => number | null | undefined)
   return { v: n ? v : null, n, de: a.length };
 }
 
+/** Mediana dos valores conhecidos; sem nenhum, `null`. */
 export function mediana(a: readonly (number | null | undefined)[]): number | null {
   const s = a.filter(ok).sort((x, y) => x - y);
   const m = s.length >> 1;
   return s.length ? (s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2) : null;
 }
 
+/** Menor e maior valor; lista vazia ou com algum valor faltando dá `null`. */
 export function faixa(valores: readonly (number | null)[]): { min: number; max: number } | null {
   return valores.length && valores.every(ok) ? { min: Math.min(...valores), max: Math.max(...valores) } : null;
 }
@@ -173,8 +184,10 @@ export function foraDe(t: Tarefa, factories: readonly Factory[]): Fora | null {
   return t.produto === false || factories.find((f) => f.id === t.factory)?.produto === false ? "manutencao" : null;
 }
 
+/** Diz se a tarefa conta como produto, isto é, sem motivo para ficar fora. */
 export const produto = (t: Tarefa, factories: readonly Factory[]): boolean => !foraDe(t, factories);
 
+/** Nível da tarefa: o gravado; sem ele, pelas paradas (nenhuma 5, até duas 4, mais 3); sem as duas, `null`. */
 export function nivel(t: Tarefa): number | null {
   if (ok(t.nivel)) return t.nivel;
   if (!ok(t.paradas)) return null;
@@ -194,7 +207,9 @@ const RECORTE = new WeakMap<Conta, number>();
 export function calc(dados: ContasJson, _cfg: Partial<TokenomicsConfig>, filtro: Filtro): Conta {
   const { de, ate, f, t } = filtro;
   const { factories } = dados;
+  /** Diz se o dia está dentro do período do filtro. */
   const no = (d: string) => d >= de && d <= ate;
+  /** Diz se a tarefa entra no período (pelo fim, se concluída, ou pelo início); sem data, entra. */
   const passa = (x: Tarefa) => {
     const d = dia(x.situacao === "concluida" ? x.fim || x.inicio : x.inicio);
     return !d || no(d);
@@ -214,6 +229,7 @@ export function calc(dados: ContasJson, _cfg: Partial<TokenomicsConfig>, filtro:
   const dono = chaves.map((k) => soma(dd, (x) => x[k]).v);
   const est = base.filter((x) => x.pessoa && ok(x.pessoa.provavel));
   const H = chaves.map((k) => soma(est, (x) => x.pessoa?.[k]).v);
+  /** Os dias de início ou de fim das tarefas da base, em ordem, sem os que faltam. */
   const datas = (k: "inicio" | "fim") => base.map((x) => dia(x[k])).filter((d): d is string => !!d).sort();
   const ini = datas("inicio")[0];
   const fim = datas("fim").pop();
@@ -222,6 +238,7 @@ export function calc(dados: ContasJson, _cfg: Partial<TokenomicsConfig>, filtro:
   const vale = !f && t == null;
   const [h0, h1, h2] = H;
   const [d0, d1, d2] = dono;
+  /** Diz se há horas, e mais que zero. */
   const temHoras = (v: number | null | undefined): v is number => ok(v) && v > 0;
   const N = vale && ok(h0) && ok(h1) && ok(h2) && temHoras(d0) && temHoras(d1) && temHoras(d2) ? [h0 / d2, h1 / d1, h2 / d0] : null;
   const um = t != null ? (lista[0] ?? null) : null;
@@ -283,23 +300,30 @@ const UMA: Record<string, string> = {
   "Combine antes o que precisa de aprovação": "Esta tarefa parou 1 ou 2 vezes. Uma regra pronta pode evitar parte dessas paradas.",
 };
 
+/** Até cinco sugestões de melhoria tiradas das tarefas do recorte, cada uma com o tempo que pede e o que está em jogo. */
 export function sugestoes(c: Conta, dados: ContasJson): Sugestao[] {
   const L = c.lista;
   const { porDia, mensagens } = dados.dono;
   // minutos por mensagem, sobre o período inteiro
+  /** Minutos por mensagem da pessoa, pela estimativa pedida; sem mensagens, `null`. */
   const por = (k: "baixo" | "alto") =>
     ok(mensagens) && mensagens > 0 ? ((porDia || []).reduce((s, x) => s + (x[k] || 0), 0) * 60) / mensagens : null;
   const [menor, maior] = [por("baixo"), por("alto")];
+  /** Frase com o tempo estimado para `n` mensagens; sem as duas estimativas, "sem dado". */
   const pede = (n: number) =>
     ok(menor) && menor > 0 && ok(maior) && maior > 0 ? `cerca de ${tempo(menor * n)} a ${tempo(maior * n)} (estimativa)` : SEM;
+  /** Frase com a mediana, em horas, da medida dada entre as tarefas; sem dado, "sem dado". */
   const tipica = (l: Tarefa[], f: (x: Tarefa) => number | null, fim: string) => {
     const v = mediana(l.map(f));
     return ok(v) ? `${l.length === 1 ? "" : "numa tarefa típica destas, "}${th(v)} ${fim}` : SEM;
   };
+  /** Frase com o tempo típico que as tarefas ficaram paradas esperando. */
   const espera = (l: Tarefa[]) =>
     tipica(l, (x) => (ok(x.esperaMin) ? x.esperaMin / 60 : null), l.length === 1 ? "parada esperando você" : "paradas esperando você");
+  /** Cópia da lista, da maior espera para a menor. */
   const ord = (l: Tarefa[]) => [...l].sort((a, b) => (b.esperaMin || 0) - (a.esperaMin || 0));
   const r: Sugestao[] = [];
+  /** Acrescenta a sugestão se houver tarefa; com uma só, usa a frase no singular. */
   const add = (t: string, pq: string, l: Tarefa[], jogo?: string, q?: number) => {
     if (l.length) r.push({ t, pq: l.length === 1 ? (UMA[t] ?? pq) : pq, l: ord(l), pede: pede(q ?? l.length), jogo: jogo ?? espera(l) });
   };
@@ -322,6 +346,7 @@ export function custoFactory(c: Conta, cambio: Cambio | undefined): { tot: Soma;
   const rate = cambio?.brlPorUsd;
   const tot: Soma = um ? { v: ok(um.usd) ? um.usd : null, n: 0, de: 0 } : soma(c.dias, (x) => x.usd);
   const lig = soma(c.base, (x) => x.usd);
+  /** Converte dólar em reais; sem valor ou sem câmbio, `null`. */
   const conv = (v: number | null) => (ok(v) && ok(rate) && rate > 0 ? v * rate : null);
   if (!um && ok(lig.v) && (!ok(tot.v) || lig.v > tot.v))
     return {
@@ -351,10 +376,12 @@ export function concentracao10(c: Conta): number | null {
  * Com factory escolhida, o dono é de todas as factories: o N fica vazio (sem dono, `contaEquipe` não divide).
  */
 export function contaDaEquipe(c: Conta, cfg: { equipe: EquipeCfg }, eq: Equipe): ContaEquipe {
+  /** As três estimativas, só se todas existem; senão `null`. */
   const trio = (v: readonly (number | null)[]): [number, number, number] | null => (v.every(ok) ? [v[0]!, v[1]!, v[2]!] : null);
   return contaEquipe(cfg.equipe, eq, { H: trio(c.H), dono: c.vale ? trio(c.dono) : null });
 }
 
+/** Datas do atalho: tudo, ou os últimos 7 ou 3 dias da janela, sem passar do começo dela. */
 export function periodo(v: "tudo" | "7" | "3", janela: Janela): { de: string; ate: string } {
   const ate = janela.ate;
   if (v === "tudo") return { de: janela.de, ate };

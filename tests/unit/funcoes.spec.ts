@@ -199,9 +199,17 @@ const FECHADOS: string[] = [
   "src/app/layout.tsx",
   "src/app/linhagem/page.tsx",
   "src/app/page.tsx",
+  "src/app/tarefas/[numero]/page.tsx",
+  "src/app/tarefas/page.tsx",
+  "src/app/teste-simples/page.tsx",
+  "src/app/tipos-de-tarefas/page.tsx",
+  "src/app/traces/[id]/page.tsx",
+  "src/app/traces/page.tsx",
+  "src/app/vigia/page.tsx",
+  "src/server/descoberta.ts",
 ];
 /** Arquivos de FECHADOS que ainda não precisam; sai daqui quando fica todo documentado. */
-const EXCECOES: string[] = ["src/lib/tokenomics.ts"];
+const EXCECOES: string[] = [];
 
 type Funcao = { arquivo: string; linha: number; nome: string; chave: string; documentada: boolean; texto: string };
 
