@@ -4,6 +4,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync, type Dirent } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join, resolve, sep } from "node:path";
+import { isMainThread, Worker } from "node:worker_threads";
 import { parse } from "yaml";
 import { principalDe } from "./ingest";
 
@@ -26,6 +27,8 @@ export interface Achado {
   yaml: Record<string, unknown> | null;
   /** commits raiz do git, juntos e ordenados (`git rev-list --max-parents=0 HEAD`); vazio sem git ou sem commit */
   raiz: string;
+  /** commits do git (`rev-list --count HEAD`), só na cópia sem `factory.yaml` que tem commit: o desempate lê daqui na linha principal */
+  commits?: number;
 }
 
 /** O resultado de uma varredura. `assinatura` muda quando o que foi achado muda. */
@@ -87,8 +90,8 @@ function raizDoGit(pasta: string): string {
   }
 }
 
-/** Quantos commits a pasta tem (`git rev-list --count HEAD`); 0 se não se sabe. Só desempata cópias sem `factory.yaml`. */
-export function commitsDo(pasta: string): number {
+/** Quantos commits a pasta tem (`git rev-list --count HEAD`); 0 se não se sabe. */
+function commitsGit(pasta: string): number {
   if (!existsSync(join(pasta, ".git"))) return 0;
   try {
     const n = Number.parseInt(git(pasta, ["rev-list", "--count", "HEAD"]), 10);
@@ -96,6 +99,15 @@ export function commitsDo(pasta: string): number {
   } catch {
     return 0;
   }
+}
+
+/** Quantos commits a pasta tem: a contagem que a última varredura guardou para ela, se houver; senão, o git. Só desempata cópias sem `factory.yaml`. */
+export function commitsDo(pasta: string): number {
+  for (const g of guardas().values()) {
+    const achado = g.resultado?.lista.find((a) => a.caminho === pasta);
+    if (achado?.commits !== undefined) return achado.commits;
+  }
+  return commitsGit(pasta);
 }
 
 /** As pastas de projeto dentro de `dir`, até `nivel` níveis abaixo da raiz. Ignora `.oculta` e `node_modules`, não segue link e não desce dentro de um projeto. */
@@ -125,8 +137,8 @@ function caminhoReal(caminho: string): string | null {
   }
 }
 
-/** Os projetos achados nas raízes, sem repetir um mesmo projeto (pelo caminho real) e sem worktree: quem vale é o principal. */
-function varre(raizes: string[]): Achado[] {
+/** Os projetos achados nas raízes, sem repetir um mesmo projeto (pelo caminho real) e sem worktree: quem vale é o principal. Roda na linha à parte. */
+export function varre(raizes: string[]): Achado[] {
   const vistos = new Set<string>();
   const achados: Achado[] = [];
   for (const raiz of new Set(raizes.map((r) => resolve(r)))) {
@@ -137,23 +149,102 @@ function varre(raizes: string[]): Achado[] {
       const principal = principalDe(caminho);
       if (principal !== null && principal !== caminho) continue; // worktree: não é factory, vale pelo repositório principal
       const temYaml = eArquivo(join(caminho, "factory", "factory.yaml"));
-      achados.push({ pasta: basename(caminho), caminho, temYaml, yaml: temYaml ? lerYaml(caminho) : null, raiz: raizDoGit(caminho) });
+      const achado: Achado = { pasta: basename(caminho), caminho, temYaml, yaml: temYaml ? lerYaml(caminho) : null, raiz: raizDoGit(caminho) };
+      // a cópia sem `factory.yaml` que tem commit leva a contagem: o desempate não roda o git na linha principal
+      if (!temYaml && achado.raiz !== "") achado.commits = commitsGit(caminho);
+      achados.push(achado);
     }
   }
   return achados;
 }
 
-let guardada: { chave: string; em: number; resultado: Varredura } | null = null;
+/** A guarda de um valor de raízes: a última varredura boa, a hora em que a última tentativa acabou, e a varredura em curso. */
+interface Guarda {
+  resultado: Varredura | null;
+  em: number;
+  curso: Promise<void> | null;
+}
 
-/** A varredura de `raizes`, guardada por 30 s para o mesmo valor de raízes: dentro desse tempo, não relê o disco. */
-export function varredura(raizes: string[]): Varredura {
+// Em globalThis: o instrumentation e cada rota são empacotados à parte, cada um com a sua cópia deste módulo.
+const store = globalThis as typeof globalThis & { descobertas?: Map<string, Guarda> };
+/** Uma guarda por valor de raízes (`JSON.stringify(raizes)`). */
+const guardas = (): Map<string, Guarda> => (store.descobertas ??= new Map<string, Guarda>());
+
+/** A guarda deste valor de raízes; sem uma ainda, cria a vazia (sem resultado). */
+function guardaDe(raizes: string[]): Guarda {
+  const tabela = guardas();
   const chave = JSON.stringify(raizes);
+  let g = tabela.get(chave);
+  if (g === undefined) {
+    g = { resultado: null, em: 0, curso: null };
+    tabela.set(chave, g);
+  }
+  return g;
+}
+
+/** Fecha uma tentativa: com lista, ela vira a guardada; sem lista (falhou), a guardada fica e a próxima só depois de VALE_MS. */
+function termina(g: Guarda, lista?: Achado[]): void {
+  if (lista !== undefined) g.resultado = { assinatura: JSON.stringify(lista), lista };
+  else console.error("varredura das factories falhou; segue a última boa, se houver"); // sem a mensagem do erro: pode citar caminho
+  g.em = Date.now();
+  g.curso = null;
+}
+
+/** Roda a varredura na linha à parte. Nunca rejeita. Em segundo plano, o Worker não segura o processo. */
+function lanca(raizes: string[], g: Guarda, emSegundoPlano: boolean): Promise<void> {
+  let linha: Worker;
+  try {
+    linha = new Worker(new URL("./descoberta-worker.ts", import.meta.url), { workerData: { raizes } });
+  } catch {
+    termina(g);
+    return Promise.resolve();
+  }
+  if (emSegundoPlano) linha.unref();
+  const curso = new Promise<void>((resolve) => {
+    let feita = false;
+    /** A lista na mensagem vale; sem lista (erro ou saída sem mensagem), é falha. Só a primeira chamada conta. */
+    const acaba = (lista?: Achado[]) => {
+      if (feita) return;
+      feita = true;
+      termina(g, lista);
+      resolve();
+    };
+    linha.on("message", (lista: Achado[]) => acaba(lista));
+    linha.on("error", () => acaba());
+    linha.on("exit", () => acaba());
+  });
+  g.curso = curso;
+  return curso;
+}
+
+/**
+ * A varredura de `raizes`, guardada por 30 s para o mesmo valor de raízes: dentro desse tempo, não relê o disco. Vencida, na linha
+ * principal, devolve a guardada na hora e refaz numa linha à parte (uma só por vez). Sem guarda boa, ou fora da linha principal, varre ali mesmo.
+ */
+export function varredura(raizes: string[]): Varredura {
+  const g = guardaDe(raizes);
   const agora = Date.now();
-  if (guardada !== null && guardada.chave === chave && agora - guardada.em < VALE_MS) return guardada.resultado;
+  if (g.resultado !== null && agora - g.em < VALE_MS) return g.resultado;
+  if (g.resultado !== null && isMainThread) {
+    if (g.curso === null) void lanca(raizes, g, true);
+    return g.resultado;
+  }
   const lista = varre(raizes);
   const resultado: Varredura = { assinatura: JSON.stringify(lista), lista };
-  guardada = { chave, em: agora, resultado };
+  g.resultado = resultado;
+  g.em = agora;
   return resultado;
+}
+
+/**
+ * A primeira varredura, na subida: sem guarda, roda na linha à parte e espera; chamadas juntas dividem a mesma. Nunca rejeita. Se
+ * falha, a leitura seguinte varre ali mesmo, e a nova tentativa só depois de VALE_MS.
+ */
+export function prepara(raizes: string[] = raizesDeFactory()): Promise<void> {
+  const g = guardaDe(raizes);
+  if (g.curso !== null) return g.curso;
+  if (g.resultado !== null || Date.now() - g.em < VALE_MS) return Promise.resolve();
+  return lanca(raizes, g, false);
 }
 
 /** As raízes da varredura: `OBS_FACTORY_ROOTS` separado por `:` (vazio, nenhuma; ausente, a pasta pessoal). */

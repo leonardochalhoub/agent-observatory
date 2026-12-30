@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.117 — Revisão dos Mestres
+
+- o site não para mais enquanto procura as factories no disco: responde com a última busca e refaz por fora
+
 ## 0.7.116 — Revisão dos Mestres
 
 - na impressão da Tokenomics, os textos pequenos saem com 10 pt ou mais
