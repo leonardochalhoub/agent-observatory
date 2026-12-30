@@ -11,7 +11,26 @@
   --colunas-tempo: minmax(0, 1fr) minmax(0, 1.6fr) 80px;
 }
 .tno-barra-passos {
+  box-sizing: border-box;
   height: 36px;
+}
+/* barra e régua presas ao rolar. O fundo da barra é `background-image` porque a cor de fundo dela segue transparente (TBF-1) */
+.tno .tno-barra-passos, .tno .tno-eixo {
+  position: sticky;
+  z-index: 4;
+}
+.tno .tno-barra-passos {
+  top: 0;
+  border-radius: 10px 10px 0 0;
+  background-image: linear-gradient(var(--color-subtle), var(--color-subtle));
+}
+.tno .tno-eixo {
+  top: 36px;
+  background: var(--color-subtle);
+}
+/* o passo trazido à vista para abaixo da faixa (até 76 px) */
+.tno .tno-passo {
+  scroll-margin-top: 80px;
 }
 .tno .tno-eixo, .tno .tno-passo {
   display: grid;
@@ -78,9 +97,18 @@
 }
 .tno .tno-seta {
   flex: none;
-  width: 32px;
+  width: 46px; /* 44 px de alvo com 1 px de folga de cada lado: o arredondamento de pixel não tira a borda */
   height: 100%;
   margin: 0;
+}
+/* a coluna da seta fica reservada também no passo sem seta */
+.tno-ordem + .tno-identidade {
+  margin-left: 46px;
+}
+.tno .tno-ir {
+  width: 44px;
+  min-width: 44px;
+  height: 100%;
 }
 .tno-identificacao, .tno-identidade {
   display: flex;
@@ -108,8 +136,8 @@
   content: "";
   position: absolute;
   top: 50%;
-  right: 0;
-  left: 0;
+  right: -1px; /* a borda do botão: o alvo fecha 44 px também nos cantos */
+  left: -1px;
   height: 44px;
   transform: translateY(-50%);
 }
@@ -285,20 +313,29 @@
     padding-block: 4px;
   }
   .tno .tno-passo:first-child { grid-template-rows: 47px 9px; }
+  /* a seta (ou "Abrir o trace") tem coluna própria, na altura do nome e dos botões: o alvo de um não cobre o do outro */
   .tno-rotulo-passo {
+    display: grid;
     grid-area: 1 / 1;
-    flex-direction: column;
-    align-items: stretch;
-    justify-content: center;
+    grid-template-columns: minmax(22px, max-content) 46px minmax(0, 1fr);
+    grid-template-rows: 26px 20px;
+    align-content: center;
   }
   .tno-identificacao {
-    flex: none;
-    height: 26px;
+    display: contents;
   }
+  .tno-ordem { grid-area: 1 / 1 / 3; align-self: center; }
+  .tno .tno-seta { grid-area: 1 / 2 / 3; }
+  .tno-identidade { grid-area: 1 / 3; }
+  .tno-ordem + .tno-identidade { margin-left: 0; }
+  /* "Abrir o trace" usa a coluna da seta: só ferramenta abre trace, e ferramenta não tem passos dentro.
+     Numa coluna à direita, os botões com "Ocultar entrada" e "Tudo" o cobriam */
+  .tno .tno-ir { grid-area: 1 / 2 / 3; width: 46px; }
   .tno-identificacao .tno-nomes {
     line-height: 13px;
   }
   .tno-rotulo-passo .tno-passo-botoes {
+    grid-area: 2 / 3;
     flex-wrap: nowrap;
     justify-content: flex-start;
     max-width: none;
@@ -311,7 +348,6 @@
   }
   .tno-duracao { grid-area: 1 / 2; }
   .tno-pista { grid-area: 2 / 1 / 3 / -1; margin-inline: 10px; }
-  .tno .tno-seta { width: 44px; }
   .tno .tno-barra-passos { height: auto; gap: 4px; padding: 2px 8px; }
   .tno .tno-barra-passos .tno-trilho { flex: 0 0 auto; order: 0; }
   .tno .tno-barra-passos .tno-busca { flex: 1 1 0; }
@@ -339,5 +375,10 @@
   .tno .tno-detalhes .trace-par :is(dt, dd) { text-align: start; overflow-wrap: anywhere; }
 }
 @media (min-width: 370px) and (max-width: 899px) {
-  .tno .tno-barra-passos { flex-wrap: nowrap; }
+  .tno .tno-barra-passos { flex-wrap: nowrap; height: 49px; padding-block: 0; }
+  .tno .tno-eixo { top: 49px; }
+}
+/* abaixo disso a barra quebra em duas linhas e a altura varia: só ela fica presa */
+@media (max-width: 369px) {
+  .tno .tno-eixo { position: static; }
 }

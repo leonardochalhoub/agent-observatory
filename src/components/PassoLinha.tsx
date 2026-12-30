@@ -93,10 +93,9 @@ function iconeDoPasso(p: PassoDoTrace): NomeDoIcone {
 const TIPO_DA_FRASE: Partial<Record<Frase["tipo"], Chave>> = { leu: "Leitura", editou: "Edição", criou: "Arquivo novo", rodou: "Comando", rodouComando: "Comando", buscou: "Busca", procurou: "Busca", chamou: "Agente" };
 const tipoDoPasso = (p: PassoDoTrace): Chave => (p.kind === "modelo" ? "Resposta" : p.kind === "julgamento" ? "Avaliação" : (TIPO_DA_FRASE[p.frase.tipo] ?? "Ferramenta"));
 
-/** A duração conserva todos os milissegundos registrados. */
-export function tempoExato(ms: number) {
-  if (ms < 1000) return `${ms.toLocaleString(localAtual(), { maximumFractionDigits: 3 })} ms`;
-  return `${(ms / 1000).toLocaleString(localAtual(), { maximumFractionDigits: 3 })} s`;
+/** Sempre em segundos, sem perder milissegundo. A coluna pede casas fixas, para alinhar; a régua usa só as necessárias. */
+export function tempoExato(ms: number, casas = 0) {
+  return `${(ms / 1000).toLocaleString(localAtual(), { minimumFractionDigits: casas, maximumFractionDigits: 3 })} s`;
 }
 
 const ROTULO: Record<Parte, [abrir: Chave, ocultar: Chave]> = {
@@ -217,7 +216,7 @@ export function PassoLinha({ run, p, dados, ordem, nivel, abertas, escolhido, in
           </span>
         )}
       </span>
-      <span className="tno-duracao" data-testid="passo-duracao">{p.duracaoMs === null ? t("sem dado") : p.inicioMs === null ? "–" : tempoExato(p.duracaoMs)}</span>
+      <span className="tno-duracao" data-testid="passo-duracao">{p.duracaoMs === null ? t("sem dado") : p.inicioMs === null ? "–" : tempoExato(p.duracaoMs, 3)}</span>
       {abertas.length > 0 && <PassoPainel run={run} passo={p} dados={dados} abertas={abertas} />}
       {escolhido && (
         <section className="tno-span-detalhe" aria-label={t("Relações do passo")}>
