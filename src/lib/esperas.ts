@@ -2,8 +2,8 @@
 // nenhuma refaz a conta de `server/esperas.ts`.
 import type { Motivo } from "@/server/esperas";
 
-/** Os motivos que são trabalho; o resto é espera. */
-export const TRABALHO: Motivo[] = ["agente", "conversa-com-bot"];
+/** Os motivos que são trabalho. */
+const TRABALHO: Motivo[] = ["agente", "conversa-com-bot"];
 
 /** As mesmas frases e a mesma ordem de desempate de `server/esperas.ts` (o teste confere uma contra a outra). */
 const FRASES = [
@@ -22,6 +22,20 @@ export function sugestao(porMotivo: Record<Motivo, number>, melhoriaMs: number |
 /** Os motivos com tempo, do maior para o menor; motivo sem trecho fica fora. */
 export function porTamanho(porMotivo: Record<Motivo, number>): [Motivo, number][] {
   return (Object.entries(porMotivo) as [Motivo, number][]).filter(([, ms]) => ms > 0).sort((a, b) => b[1] - a[1]);
+}
+
+/**
+ * Os motivos com tempo em Espera e Trabalho. O tempo sem motivo não é nenhum dos dois (ninguém sabe se foi espera):
+ * fica num grupo sem nome, antes dos outros se é o maior de todos e depois deles se não é.
+ */
+export function grupos(porMotivo: Record<Motivo, number>): { grupo: "Espera" | "Trabalho" | null; linhas: [Motivo, number][] }[] {
+  const todos = porTamanho(porMotivo);
+  const semMotivo = { grupo: null, linhas: todos.filter(([m]) => m === "sem-motivo") };
+  const outros = [
+    { grupo: "Espera" as const, linhas: todos.filter(([m]) => m !== "sem-motivo" && !TRABALHO.includes(m)) },
+    { grupo: "Trabalho" as const, linhas: todos.filter(([m]) => TRABALHO.includes(m)) },
+  ];
+  return (todos[0]?.[0] === "sem-motivo" ? [semMotivo, ...outros] : [...outros, semMotivo]).filter((g) => g.linhas.length > 0);
 }
 
 /** A parte do total em percentual inteiro; fração abaixo de 1% é "<1%". */

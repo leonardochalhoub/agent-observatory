@@ -23,12 +23,13 @@
   "Análise ainda indisponível": ["Análisis aún no disponible", "Analysis not available yet"],
   "Falta a hora do pedido ou da conclusão.": ["Falta la hora del pedido o de la conclusión.", "The request or completion time is missing."],
   "Intervalo misto": ["Intervalo mixto", "Mixed interval"],
-  "Trecho ampliado": ["Tramo ampliado", "Zoomed stretch"],
+  "Trecho ampliado": ["Tramo ampliado", "Zoomed interval"],
   "Fechar ampliação": ["Cerrar ampliación", "Close zoom"],
   "Ver todos": ["Ver todos", "Show all"],
-  "Trechos": ["Tramos", "Stretches"],
+  "Trechos": ["Tramos", "Intervals"],
   "Quem era esperado": ["A quién se esperaba", "Who was awaited"],
   "Ver também": ["Ver también", "See also"],
   "Desempenho desta tarefa, com parecidas e lição ›": ["Desempeño de esta tarea, con parecidas y lección ›", "Performance of this task, with similar ones and lesson ›"],
-  "Lições ›": ["Lecciones ›", "Lessons ›"]
+  "Lições ›": ["Lecciones ›", "Lessons ›"],
+  "Entender o tempo da tarefa": ["Entender el tiempo de la tarea", "Understand the task’s time"]
 }

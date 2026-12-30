@@ -1,7 +1,9 @@
 // Tarefa 415: a página "por que levou esse tempo". A resposta da rota é inventada (Loja Aurora).
 import type { Page } from "@playwright/test";
-import { respostas, TAREFA, TAREFA_CITADA, type RespostaDeEsperas } from "../fixtures/pagina-tempo";
-import { expect, test, type App } from "./app";
+import type { Composicao, Parte } from "../../src/server/composicao";
+import { longa, respostas, TAREFA, TAREFA_CITADA, type RespostaDeEsperas } from "../fixtures/pagina-tempo";
+import { expect, node, test, type App } from "./app";
+import { abreTarefa, arvore, ESTADOS, grupo } from "./imagem";
 
 const FOTOS = process.env.OBS415_FOTOS;
 
@@ -25,9 +27,13 @@ test("análise pronta no computador: resposta antes do gráfico, motivos à vist
 
   // do maior para o menor dentro de cada grupo, sem motivo zerado, trabalho separado de espera
   const nomes = (id: string) => page.getByTestId(id).locator(".pt-motivo").evaluateAll((e) => e.map((x) => x.getAttribute("data-motivo")));
-  expect(await nomes("pt-espera")).toEqual(["sem-motivo", "pessoa", "outra-tarefa"]);
+  expect(await nomes("pt-sem-motivo")).toEqual(["sem-motivo"]);
+  expect(await nomes("pt-espera")).toEqual(["pessoa", "outra-tarefa"]);
   expect(await nomes("pt-trabalho")).toEqual(["conversa-com-bot", "agente"]);
   await expect(page.locator('.pt-motivo[data-motivo="pessoa"]')).toContainText("<1%");
+  // sem motivo é o maior: vem antes dos grupos, fora de Espera, com a barra hachurada
+  await expect(page.locator(".pt-motivo").first()).toHaveAttribute("data-motivo", "sem-motivo");
+  await expect(page.locator(".pt-motivo[data-motivo=sem-motivo] .pt-barra i")).toHaveCSS("background-image", /gradient/);
 
   for (const m of await page.locator(".pt-motivo").all()) {
     const c = (await m.boundingBox())!;
@@ -91,8 +97,24 @@ test("no celular: uma coluna, e resumo, sugestão, linha e maior motivo antes da
 test("o que falta é dito, sem zeros nem gráfico, em até 1 s", async ({ page, start }) => {
   const app = await start();
   const r = respostas();
-  // a primeira visita compila e aquece; o relógio vale das seguintes
-  await abre(page, app, r.semAnalise);
+  // `page.route` desliga o cache do navegador (cada visita baixava a página inteira de novo): aqui a resposta
+  // inventada entra pelo `fetch` da própria página, e o relógio vai do início da navegação até a frase aparecer
+  await page.addInitScript((padrao) => {
+    const real = window.fetch;
+    window.fetch = (alvo, opcoes) => {
+      const corpo = sessionStorage.getItem("obs415") ?? padrao;
+      return corpo !== "rede" && /\/api\/tarefas\/\d+\/esperas/.test(String(alvo)) ? Promise.resolve(Response.json(JSON.parse(corpo))) : real(alvo, opcoes);
+    };
+    new MutationObserver((_, observador) => {
+      if (!document.querySelector("[data-testid=pt-indisponivel]")) return;
+      (window as { apareceu?: number }).apareceu = performance.now();
+      observador.disconnect();
+    }).observe(document, { childList: true, subtree: true });
+  }, JSON.stringify(r.semAnalise));
+  await page.setViewportSize({ width: 1272, height: 649 });
+  const url = app.url(`/tarefas/${TAREFA}/tempo`);
+  // a primeira visita compila no servidor e enche o cache; o relógio vale das seguintes
+  await page.goto(url);
   await expect(page.getByTestId("pt-indisponivel")).toBeVisible();
   const casos: [RespostaDeEsperas, string][] = [
     [r.semAnalise, "A análise desta tarefa está sendo preparada."],
@@ -101,13 +123,16 @@ test("o que falta é dito, sem zeros nem gráfico, em até 1 s", async ({ page, 
     [r.semRelogio, "Falta a hora do pedido ou da conclusão."],
   ];
   for (const [resposta, frase] of casos) {
-    const antes = Date.now();
-    await abre(page, app, resposta);
-    await expect(page.getByTestId("pt-indisponivel")).toContainText("Análise ainda indisponível");
-    expect(Date.now() - antes, frase).toBeLessThan(1_000);
+    await page.evaluate((corpo) => sessionStorage.setItem("obs415", corpo), JSON.stringify(resposta));
+    await page.goto(url);
     await expect(page.getByTestId("pt-indisponivel")).toContainText(frase);
+    const ms = await page.evaluate(() => (window as { apareceu?: number }).apareceu!);
+    test.info().annotations.push({ type: "ms", description: `${Math.round(ms)} ${frase}` });
+    expect(ms, frase).toBeLessThan(1_000);
+    await expect(page.getByTestId("pt-indisponivel")).toContainText("Análise ainda indisponível");
     await expect(page.locator(".pt-faixa, [data-testid=pt-trechos], [data-testid=pt-total]")).toHaveCount(0);
   }
+  await page.evaluate(() => sessionStorage.setItem("obs415", "rede"));
   await abre(page, app, 404);
   await expect(page.getByText("Tarefa não encontrada")).toBeVisible();
   await abre(page, app, 500);
@@ -126,3 +151,49 @@ test("sem causa conhecida não há sugestão; em inglês todo texto sai em ingl�
   await expect(page.getByTestId("pt-sugestao")).toContainText("Answer sooner");
   await expect(page.locator(".pt-motivo[data-motivo=pessoa]")).toContainText("Waiting for you");
 });
+
+/** O quadro "Tempo e custo" inventado, com o mesmo relógio da análise. */
+function quadroDaTarefa(totalMs: number): Composicao {
+  const sem: Parte = { ms: null, noRelogioMs: null, somaMs: null, sessoes: 0, turnos: null, nanoUsd: null, chamadas: 0, semPreco: 0, motivo: "sem-conversa" };
+  return {
+    tarefa: 77,
+    relogio: { inicio: longa().inicio, fim: longa().fim, aberta: false, totalMs, motivo: null },
+    agentes: sem, comBots: sem, entreBots: sem, avisos: sem, ambiguos: sem,
+    parado: { ms: totalMs, esperandoVoceMs: 0, esperandoOutroMs: 0, semRegistroMs: totalMs, motivo: null, motivoEspera: null },
+    sobreposicoes: [], turnosAmbiguos: 0, depoisDoFimMs: 0,
+  };
+}
+
+for (const [largura, altura, alvo] of [[1272, 649, 32], [390, 844, 44]] as const)
+  test(`o i do Tempo parado abre a análise pelo mouse e pelo teclado, com o total da rota (${largura} × ${altura})`, async ({ page, start }) => {
+    await page.setViewportSize({ width: largura, height: altura });
+    const analise = longa();
+    await page.route("**/api/tarefas/77/composicao", (r) => r.fulfill({ json: quadroDaTarefa(analise.totalMs!) }));
+    await page.route("**/api/tarefas/77/esperas", (r) => r.fulfill({ json: { situacao: "pronta", analise } }));
+    await arvore(page, 5);
+    const app = await start();
+    const tempo = { inicio: analise.inicio!, fim: analise.fim!, decorridoMs: analise.totalMs!, trabalhoMs: 0, esperaMs: 0, agenteMs: 0, pausas: [], reinicios: [] };
+    await abreTarefa(page, app, [grupo(1, app.runId("tree-main"), { titulo: "Loja Aurora: carrinho novo", estado: "working", estadoAgente: ESTADOS[7], tempo })], {});
+    await expect(node(page, "tree-main")).toBeVisible();
+    const daTarefa = page.url();
+    for (const modo of ["mouse", "teclado"] as const) {
+      await page.getByTestId("composicao-abrir").click();
+      await expect(page.getByTestId("composicao-relogio")).toContainText("36 h");
+      const i = page.getByTestId("composicao").getByRole("link", { name: "Entender o tempo da tarefa" });
+      const c = (await i.boundingBox())!;
+      expect([c.width, c.height], "alvo do i").toEqual([alvo, alvo]);
+      if (FOTOS && modo === "mouse")
+        for (const tema of ["light", "dark"] as const) {
+          await page.emulateMedia({ colorScheme: tema });
+          await page.screenshot({ path: `${FOTOS}/quadro-i-${tema}-${largura}.png` });
+        }
+      if (modo === "mouse") await i.click();
+      else {
+        await i.focus();
+        await page.keyboard.press("Enter");
+      }
+      await expect(page).toHaveURL(/\/tarefas\/77\/tempo$/);
+      await expect(page.getByTestId("pt-total")).toHaveText(/Relógio do pedido ao fim: 36\s+h 00\s+min/);
+      await page.goto(daTarefa);
+    }
+  });

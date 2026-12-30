@@ -14,3 +14,12 @@ dialog.composicao table tr > :first-child { text-align: left; }
 .composicao-nota { display: block; font-weight: 400; color: var(--color-muted); }
 .composicao-dentro > th { padding-left: 16px !important; font-weight: 400; }
 .composicao tfoot :is(th, td) { font-weight: 700; }
+/* o "i" do tempo parado (415): 16 px no canto superior direito da célula, com o alvo de toque em volta */
+dialog.composicao table tr[data-parte="parado"] > th { position: relative; height: 32px; padding-right: 36px; }
+.composicao-i { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 32px; height: 32px; color: var(--color-ink); text-decoration: none; }
+.composicao-i span { display: grid; place-items: center; width: 16px; height: 16px; box-sizing: border-box; border: 1px solid currentColor; border-radius: 50%; font: italic 700 11px/1 serif; }
+.composicao-i:focus-visible { outline: 2px solid var(--color-ink); outline-offset: -2px; border-radius: 8px; }
+@media (max-width: 899px) {
+  dialog.composicao table tr[data-parte="parado"] > th { height: 44px; padding-right: 48px; }
+  .composicao-i { width: 44px; height: 44px; }
+}

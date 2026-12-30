@@ -7,24 +7,12 @@ import { useBatida, useBusca } from "@/components/data";
 import { Estado } from "@/components/Estado";
 import { dateTime, duration } from "@/components/format";
 import { useIdioma } from "@/components/Idioma";
-import { faixa, parte, porTamanho, sugestao, TRABALHO, type Pedaco } from "@/lib/esperas";
-import TEXTOS_DAQUI from "@/i18n/esperas.json";
-import { localAtual, t as geral, type Chave as ChaveGeral } from "@/lib/idioma";
+import { faixa, grupos, parte, porTamanho, sugestao, type Pedaco } from "@/lib/esperas";
+import { t, type Chave } from "@/lib/idioma";
 import type { Intervalo, Motivo } from "@/server/esperas";
 import type { LinhaDeEsperas } from "@/server/esperas-guardadas";
 
 type Resposta = { situacao: "desligada" | "aberta" | "sem-analise" } | { situacao: "pronta"; analise: LinhaDeEsperas };
-
-// A tabela desta página é lida aqui porque `src/lib/idioma.ts` ficou fora do contrato; somá-la lá tira este `t` local.
-type Chave = ChaveGeral | keyof typeof TEXTOS_DAQUI;
-/** Traduz pelos textos desta página; o que não está neles vem da tabela geral. */
-function t(chave: Chave, valores: Record<string, string | number> = {}): string {
-  if (!Object.hasOwn(TEXTOS_DAQUI, chave)) return geral(chave as ChaveGeral, valores);
-  const [es, en] = TEXTOS_DAQUI[chave as keyof typeof TEXTOS_DAQUI];
-  const lingua = localAtual().slice(0, 2);
-  const texto = lingua === "es" ? es! : lingua === "en" ? en! : chave;
-  return texto.replace(/\{(\w+)\}/g, (lugar, nome: string) => String(valores[nome] ?? lugar));
-}
 
 const NOMES: Record<Motivo, Chave> = {
   agente: "Agente trabalhando",
@@ -104,11 +92,11 @@ function Analise({ analise }: { analise: LinhaDeEsperas & { totalMs: number; ini
   const de = Date.parse(analise.inicio);
   const ate = Date.parse(analise.fim);
   const melhoria = sugestao(porMotivo, analise.melhoriaMs);
-  const motivos = porTamanho(porMotivo);
-  const maior = motivos[0]?.[1] ?? 0;
+  const maior = porTamanho(porMotivo)[0]?.[1] ?? 0;
   const lista = intervalos.filter((i) => (motivo === null || i.motivo === motivo) && (zoom === null || (Date.parse(i.fim) > zoom.de && Date.parse(i.inicio) < zoom.ate)));
   /** Amplia o trecho de um pedaço misto; o que não dá para ampliar mais fica na lista. */
   const amplia = (p: Pedaco) => setZoom({ de: p.de, ate: p.ate });
+  /** Os três valores que as frases da resposta preenchem. */
   const valores = (ms: number) => ({ total: dur(totalMs), tempo: dur(ms), parte: parte(ms, totalMs) });
   return (
     <>
@@ -159,32 +147,28 @@ function Analise({ analise }: { analise: LinhaDeEsperas & { totalMs: number; ini
               {t("Ver todos")}
             </button>
           )}
-          {([["Espera", false], ["Trabalho", true]] as const).map(([grupo, trabalho]) => {
-            const linhas = motivos.filter(([m]) => TRABALHO.includes(m) === trabalho);
-            if (!linhas.length) return null;
-            return (
-              <div key={grupo}>
-                <h3>{t(grupo)}</h3>
-                <ul data-testid={trabalho ? "pt-trabalho" : "pt-espera"}>
-                  {linhas.map(([m, ms]) => (
-                    <li key={m}>
-                      <button type="button" className="pt-motivo" data-motivo={m} aria-pressed={motivo === m} onClick={() => setMotivo(motivo === m ? null : m)}>
-                        <span>
-                          <span aria-hidden="true">{ICONES[m]} </span>
-                          {t(NOMES[m])}
-                        </span>
-                        <span className="pt-barra" aria-hidden="true">
-                          <i style={{ width: `${(ms * 100) / maior}%` }} />
-                        </span>
-                        <span className="pt-numero">{dur(ms)}</span>
-                        <span className="pt-numero">{parte(ms, totalMs)}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            );
-          })}
+          {grupos(porMotivo).map(({ grupo, linhas }) => (
+            <div key={grupo ?? "sem-motivo"}>
+              {grupo && <h3>{t(grupo)}</h3>}
+              <ul data-testid={grupo === null ? "pt-sem-motivo" : grupo === "Trabalho" ? "pt-trabalho" : "pt-espera"}>
+                {linhas.map(([m, ms]) => (
+                  <li key={m}>
+                    <button type="button" className="pt-motivo" data-motivo={m} aria-pressed={motivo === m} onClick={() => setMotivo(motivo === m ? null : m)}>
+                      <span>
+                        <span aria-hidden="true">{ICONES[m]} </span>
+                        {t(NOMES[m])}
+                      </span>
+                      <span className="pt-barra" aria-hidden="true">
+                        <i style={{ width: `${(ms * 100) / maior}%` }} />
+                      </span>
+                      <span className="pt-numero">{dur(ms)}</span>
+                      <span className="pt-numero">{parte(ms, totalMs)}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </section>
         <section aria-labelledby="pt-h-trechos">
           <h2 id="pt-h-trechos">{t("Trechos")}</h2>

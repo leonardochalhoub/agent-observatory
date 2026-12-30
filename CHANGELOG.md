@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.235 — Revisão dos Mestres
+
+- o “i” do Tempo parado abre `/tarefas/<n>/tempo`; o tempo sem motivo registrado aparece fora de Trabalho e Espera; o teste de 1 s mede só a página, com o cache do navegador.
+
 ## 0.7.234 — Revisão dos Mestres
 
 - página `/tarefas/<n>/tempo`: por que a tarefa levou aquele tempo, com linha do tempo, motivos, maior causa e sugestão, em três idiomas

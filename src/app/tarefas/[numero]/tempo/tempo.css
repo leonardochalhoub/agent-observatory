@@ -27,7 +27,8 @@
 .pt .pt-motivo { display: grid; grid-template-columns: minmax(0, 11em) minmax(24px, 1fr) 7em 3.5em; gap: 8px; align-items: center; width: 100%; min-height: 28px; padding: 2px 4px; text-align: left; font-size: 13px; line-height: 18px; border: 0; background: none; box-shadow: none; }
 .pt .pt-motivo[aria-pressed="true"] { background: var(--color-subtle); outline: 1px solid var(--color-control-border); }
 .pt-barra { height: 8px; }
-.pt-barra i { display: block; height: 100%; background: var(--cor, var(--semres)); }
+.pt-barra i { display: block; height: 100%; background: var(--cor); }
+.pt .pt-motivo[data-motivo="sem-motivo"] .pt-barra i { background: repeating-linear-gradient(135deg, var(--semres) 0 2px, transparent 2px 6px); }
 .pt-rolo { max-height: 260px; overflow: auto; }
 .pt-rolo table { width: 100%; border-collapse: collapse; font-size: 12px; line-height: 16px; }
 .pt-rolo :is(th, td) { padding: 2px 6px; text-align: left; border-bottom: 1px solid var(--color-border); }

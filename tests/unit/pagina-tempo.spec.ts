@@ -1,6 +1,6 @@
 // Tarefa 415: a apresentação da análise de esperas. Dados inventados.
 import { describe, expect, test } from "vitest";
-import { faixa, parte, porTamanho, sugestao } from "../../src/lib/esperas";
+import { faixa, grupos, parte, porTamanho, sugestao } from "../../src/lib/esperas";
 import { esperasDe, type EntradaDasEsperas, type Motivo } from "../../src/server/esperas";
 
 const MIN = 60_000;
@@ -36,6 +36,13 @@ describe("motivos e percentual", () => {
     const linhas = porTamanho(e.porMotivo);
     expect(linhas.map(([m]) => m)).toEqual(["sem-motivo", "pessoa", "agente"]);
     expect(linhas.reduce((soma, [, ms]) => soma + ms, 0)).toBe(e.totalMs);
+  });
+  test("o tempo sem motivo não é Espera nem Trabalho, e vem na posição do tamanho dele", () => {
+    const nomes = (agente: number, semMotivo: number) =>
+      grupos({ agente, "conversa-com-bot": 0, pessoa: 1, pausa: 0, "outra-tarefa": 0, vaga: 0, "sem-motivo": semMotivo }).map((g) => [g.grupo, g.linhas.map(([m]) => m)]);
+    expect(nomes(5, 9)).toEqual([[null, ["sem-motivo"]], ["Espera", ["pessoa"]], ["Trabalho", ["agente"]]]);
+    expect(nomes(9, 5)).toEqual([["Espera", ["pessoa"]], ["Trabalho", ["agente"]], [null, ["sem-motivo"]]]);
+    expect(nomes(9, 0)).toEqual([["Espera", ["pessoa"]], ["Trabalho", ["agente"]]]);
   });
   test("fração pequena é <1%", () => {
     expect([parte(1, 1000), parte(250, 1000), parte(0, 1000), parte(1000, 1000)]).toEqual(["<1%", "25%", "0%", "100%"]);
