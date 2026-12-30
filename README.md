@@ -185,7 +185,7 @@ Answer `s` (yes). The command writes, reads it back and says `Pronto` (ready).
 
 The command ends with `Pronto`.
 
-If you already have `data/obs.db`, or you set the `OBS_DB` variable, the command goes on without the question. Nothing is deleted, moved or overwritten. `OBS_DB` changes where the file is kept.
+If you already have `data/obs.db`, the command goes on without the question. If you set the `OBS_DB` variable, `ingest`, `start` and `dev` do not ask for this step. Nothing is deleted, moved or overwritten. `OBS_DB` changes where the file is kept.
 
 **🛠️ If you don't see it**
 
@@ -539,7 +539,7 @@ The factory follows this flow:
 
 _Based on material by Luan Moreno._
 
-**<!-- horas -->1,436.46<!-- /horas --> hours** of agent work, up to version <!-- versao -->0.7.180<!-- /versao --> (<!-- data -->2026-12-30<!-- /data -->).
+**<!-- horas -->1,436.68<!-- /horas --> hours** of agent work, up to version <!-- versao -->0.7.181<!-- /versao --> (<!-- data -->2026-12-30<!-- /data -->).
 
 How it is counted: the work of each agent of this factory, that is, the stretches with a usage signal, all added up; a wait of more than 10 min with no signal is left out. Agents that ran together each count, so the total is higher than the hours on the clock. The rule that decides whether an agent belongs to this factory is the same as in the Factories tab (the caller's factory comes first; without it, the repository's). These are not people's hours. It updates on its own with each new version (`npm run horas`).
 

@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.181 — Revisão dos Mestres
+
+- README: a frase sobre OBS_DB separa o comando da trava
+
 ## 0.7.180 — Revisão dos Mestres
 
 - README: onde os registros ficam e o passo npm run onboarding

@@ -185,7 +185,7 @@ Responda `s` (sim). O comando grava, lê de volta e diz `Pronto`.
 
 O comando termina com `Pronto`.
 
-Se você já tem `data/obs.db`, ou usa a variável `OBS_DB`, o comando segue sem perguntar. Nada é apagado, movido ou sobrescrito. `OBS_DB` troca o lugar onde o arquivo fica.
+Se você já tem `data/obs.db`, o comando segue sem perguntar. Se você usa a variável `OBS_DB`, `ingest`, `start` e `dev` seguem sem pedir este passo. Nada é apagado, movido ou sobrescrito. `OBS_DB` troca o lugar onde o arquivo fica.
 
 **🛠️ Se não aparecer**
 
@@ -539,7 +539,7 @@ A factory segue este fluxo:
 
 _Baseado no material de Luan Moreno._
 
-**<!-- horas -->1.436,46<!-- /horas --> horas** de trabalho dos agentes, até a versão <!-- versao -->0.7.180<!-- /versao --> (<!-- data -->30/12/2026<!-- /data -->).
+**<!-- horas -->1.436,68<!-- /horas --> horas** de trabalho dos agentes, até a versão <!-- versao -->0.7.181<!-- /versao --> (<!-- data -->30/12/2026<!-- /data -->).
 
 A conta: soma o trabalho de cada agente desta factory, que é o tempo dos trechos com sinal de uso; uma espera de mais de 10 min sem sinal fica de fora. Agentes que rodaram juntos contam cada um, por isso o total passa das horas do relógio. Quem decide se o agente é desta factory é a mesma regra da aba Factories (a de quem chamou vale primeiro; sem ela, a do repositório). Não são horas de pessoas. Atualiza sozinho a cada versão nova (`npm run horas`).
 
