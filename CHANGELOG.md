@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.122 — Revisão dos Mestres
+
+- cada coluna do banco ganha comentário, unidade, origem e tags no catálogo, e o teste reprova o que faltar
+
 ## 0.7.121 — Revisão dos Mestres
 
 - se a busca de factories no disco não responder em 60 segundos, ela é encerrada, o site segue com a última busca boa e tenta de novo na leitura seguinte
