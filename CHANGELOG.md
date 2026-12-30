@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.104 — Revisão dos Mestres
+
+- Tokenomics: quando a contagem de tokens não veio, "O que entra e o que sai" mostra sem dado, e não 0
+
 ## 0.7.103 — Revisão dos Mestres
 
 - Tokenomics: o total do mapa de 24 horas ganha o rótulo "horas cheias no mapa: hora com algum trabalho conta inteira", nos três idiomas

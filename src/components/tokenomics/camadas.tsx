@@ -31,10 +31,14 @@ interface Props {
   irPara: (ini: string, fim: string) => void;
 }
 
-/** Tokens que entraram: novos, gravados no cache e relidos. */
-const entrou = (l: Pick<Soma, "nova" | "gravada" | "relida">) => (l.nova ?? 0) + (l.gravada ?? 0) + (l.relida ?? 0);
-/** Tokens do total: entrou mais o que saiu. */
-const total = (l: Pick<Soma, "nova" | "gravada" | "relida" | "sai">) => entrou(l) + (l.sai ?? 0);
+/** Tokens que entraram: novos, gravados no cache e relidos; `null` se falta alguma contagem. */
+const entrou = (l: Pick<Soma, "nova" | "gravada" | "relida">) =>
+  l.nova === null || l.gravada === null || l.relida === null ? null : l.nova + l.gravada + l.relida;
+/** Tokens do total: entrou mais o que saiu; `null` se falta alguma parcela. */
+const total = (l: Pick<Soma, "nova" | "gravada" | "relida" | "sai">) => {
+  const e = entrou(l);
+  return e === null || l.sai === null ? null : e + l.sai;
+};
 const pct = (v: number, m: number) => `${(v / m) * 100}%`;
 
 /** O endereço (`camada`) de um item do caminho; "Fora de tarefa" leva a factory que está antes dele. */
@@ -171,7 +175,7 @@ function Corpo({ periodo, dados, todas, setTodas, desce, sobe, mudaCamada, abert
   const agente = nivel === "agente";
   const visiveis = agente || todas ? linhas : linhas.slice(0, LIMITE);
   // o eixo comum começa no zero e vai até a maior linha que entrou; o que saiu tem a própria faixa
-  const eixo = Math.max(1, ...visiveis.map((l) => entrou(l)));
+  const eixo = Math.max(1, ...visiveis.map((l) => entrou(l) ?? 0));
 
   return (
     <div className="camadas-corpo">
@@ -288,7 +292,7 @@ function Trilhas({ l, eixo }: { l: Soma; eixo: number }) {
   return (
     <>
       <span className="camadas-trilha">
-        <span data-barra="entrou" className="camadas-barra" style={{ width: pct(entrou(l), eixo) }}>
+        <span data-barra="entrou" className="camadas-barra" style={{ width: pct(entrou(l) ?? 0, eixo) }}>
           <span className="camadas-seg camadas-seg-novo" style={{ flexGrow: l.nova ?? 0 }} />
           <span className="camadas-seg camadas-seg-gravado" style={{ flexGrow: l.gravada ?? 0 }} />
           <span className="camadas-seg camadas-seg-relido" style={{ flexGrow: l.relida ?? 0 }} />
