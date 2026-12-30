@@ -10,6 +10,47 @@ const VIGIA_MS = 35_000;
 /** Tudo de uma busca montada. `version` é o último aviso ao vivo recebido; `waiting`, pedido ou nova tentativa pendente; `revision` sobe quando a resposta muda. `certo` é a hora dos números (null = ainda não chegou nenhum); `semResposta` é quando saiu o primeiro pedido que falha em seguida (null = o último deu certo). `ultima` é quando saiu o último pedido (0 = nenhum), e a janela mínima de uma busca conta dele; `nao` é 404 (resposta final, sem nova tentativa). */
 type Search = { url: string; data: unknown; revision: number; failed: boolean; waiting: boolean; version: number; run: () => void; certo: number | null; semResposta: number | null; falhas: number; saiu: number | null; proxima: number | null; ultima: number; nao: boolean };
 
+/** Sobe a cada aviso ao vivo, volta e pedido manual: pedido que saiu antes disso não serve a quem chega depois. */
+let onda = 0;
+type Resposta = { status: number; ok: boolean; data: unknown; dadosDe: string | null };
+type Voo = { marca: string; donos: number; controle: AbortController; resposta: Promise<Resposta> };
+// pedidos no ar, por URL: só enquanto correm, sem guardar resposta
+const noAr = new Map<string, Voo>();
+
+/** Pede a URL, ou entra no pedido dela que está no ar desde a mesma onda. `larga` é de quem não quer mais a resposta: sem ninguém esperando, o pedido é abortado. `estourou` diz se o prazo o cortou. */
+function pede(url: string) {
+  const marca = `${onda}.${geracao}`;
+  let voo = noAr.get(url);
+  if (voo?.marca !== marca) {
+    const controle = new AbortController();
+    const prazo = setTimeout(() => controle.abort("prazo"), TIMEOUT_MS);
+    const resposta = fetch(url, { signal: controle.signal })
+      .then(async (r): Promise<Resposta> => ({ status: r.status, ok: r.ok, data: r.ok ? await r.json() : null, dadosDe: r.headers.get("x-dados-de") }))
+      .finally(() => {
+        clearTimeout(prazo);
+        if (noAr.get(url)?.controle === controle) noAr.delete(url);
+      });
+    voo = { marca, donos: 0, controle, resposta };
+    noAr.set(url, voo);
+  }
+  voo.donos++;
+  const meu = voo;
+  let largado = false;
+  return {
+    resposta: meu.resposta,
+    /** Diz se o pedido foi cortado pelo prazo. */
+    estourou: () => meu.controle.signal.reason === "prazo",
+    /** Deixa de esperar este pedido; o último a sair o aborta. */
+    larga: () => {
+      if (largado) return;
+      largado = true;
+      if (--meu.donos > 0) return;
+      meu.controle.abort();
+      if (noAr.get(url) === meu) noAr.delete(url);
+    },
+  };
+}
+
 // o único store: a tela lê o seu registro e o aviso global sai dos mesmos registros
 const records = new Map<string, Search>();
 const listeners = new Set<() => void>();
@@ -156,6 +197,7 @@ export function ouveAPausa(l: () => void): () => void {
 /** Reconecta e refaz agora as buscas sem pedido no ar; pausado, não faz nada. */
 export function tentaAgora(): void {
   if (pausada) return;
+  onda++;
   reconecta();
   records.forEach((r) => {
     if (r.saiu === null) r.run();
@@ -230,6 +272,7 @@ const paradaDe = (dados: string | undefined): number | null => {
 /** Aviso do servidor. Sem lista de `runIds` (o servidor não disse o quê), avisa todos. */
 function avisa(runIds: unknown) {
   mudaEstado({ ultimoMs: Date.now() });
+  onda++;
   if (document.visibilityState === "hidden") return;
   assinantes.forEach((a) => {
     if (!Array.isArray(runIds) || atinge(runIds, a.run)) a.sobe();
@@ -239,6 +282,7 @@ function avisa(runIds: unknown) {
 /** Sobe todos os contadores: ao reconectar (avisos perdidos na queda) e ao voltar para a aba. */
 function avisaTodos(jaJa?: boolean) {
   if (document.visibilityState === "hidden") return;
+  onda++;
   assinantes.forEach((a) => a.sobe(jaJa));
 }
 
@@ -428,14 +472,16 @@ export function useJson<T>(url: string | null, version = 0): T | null {
  * Busca de uma rota local: `falhou` vale para erro de rede ou de status; prazo estourado sem dado é espera, e a tela volta a carregar sem falha; `tentar` pede de novo agora, sem esperar a nova tentativa automática.
  * `opcoes.minimo` (ms, 0 = nenhum) é a janela entre duas buscas desta URL, de qualquer causa (aviso, relógio ou volta); com pílula montada, vale o tempo escolhido quando for maior.
  * `nao` é 404: a resposta é final, sem nova tentativa nem nova busca pelo relógio.
+ * `opcoes.parado`: a busca não assina o ao vivo (dado que não muda mais, como o de tarefa encerrada).
+ * Buscas da mesma URL dividem o pedido que está no ar.
  * `opcoes.trocando`: o último dado segue na tela enquanto a URL nova responde (`trocando` diz isso).
  */
-export function useBusca<T>(url: string | null, version = 0, opcoes: { minimo?: number; trocando?: boolean } = {}): { data: T | null; falhou: boolean; nao: boolean; tentar: () => void; certo: number | null; trocando: boolean } {
+export function useBusca<T>(url: string | null, version = 0, opcoes: { minimo?: number; trocando?: boolean; parado?: boolean } = {}): { data: T | null; falhou: boolean; nao: boolean; tentar: () => void; certo: number | null; trocando: boolean } {
   const minimo = opcoes.minimo ?? 0;
   const key = useId();
   const record = useSyncExternalStore(subscribe, () => records.get(key), () => undefined);
   // avisos ao vivo que atingem esta URL somam à versão; as outras URLs não assinam
-  const alvo = alvoDaUrl(url);
+  const alvo = opcoes.parado ? undefined : alvoDaUrl(url);
   const [avisos, setAvisos] = useState(0);
   useEffect(() => {
     if (alvo === undefined) return;
@@ -454,7 +500,7 @@ export function useBusca<T>(url: string | null, version = 0, opcoes: { minimo?: 
   useEffect(() => {
     if (!url) return;
     let dropped = false;
-    let request: AbortController;
+    let pedido: ReturnType<typeof pede> | undefined;
     let retry: ReturnType<typeof setTimeout>;
     /** Faz o pedido e guarda a resposta; 404 é final, e falha marca nova tentativa. */
     const run = async () => {
@@ -472,14 +518,11 @@ export function useBusca<T>(url: string | null, version = 0, opcoes: { minimo?: 
         if (!pausada) run();
         return true;
       };
-      request = new AbortController();
-      let estourou = false;
-      const limit = setTimeout(() => {
-        estourou = true;
-        request.abort();
-      }, TIMEOUT_MS);
+      pedido?.larga();
+      const meu = pede(url);
+      pedido = meu;
       try {
-        const r = await fetch(url, { signal: request.signal });
+        const r = await meu.resposta;
         if (r.status === 404) {
           if (dropped || descarta()) return;
           // não existe: resposta final, sem nova tentativa (a tela diz "não encontrada")
@@ -487,19 +530,19 @@ export function useBusca<T>(url: string | null, version = 0, opcoes: { minimo?: 
           return;
         }
         if (!r.ok) throw new Error(String(r.status));
-        const data: unknown = await r.json();
+        const { data } = r;
         if (dropped || descarta()) return;
         const { data: before, revision } = records.get(key)!;
         const changed = before !== null && JSON.stringify(before) !== JSON.stringify(data);
         // a hora dos números é a que o servidor diz; sem ela (ou estragada), a da chegada
-        const certo = Date.parse(r.headers.get("x-dados-de") ?? "") || Date.now();
+        const certo = Date.parse(r.dadosDe ?? "") || Date.now();
         patch(key, { data, revision: changed ? revision + 1 : revision, failed: false, waiting: false, certo, semResposta: null, falhas: 0, saiu: null, nao: false });
         // houve aviso no meio do pedido: busca mais uma vez, se a janela já passou
         if (records.get(key)!.version !== served && pode(records.get(key)!)) run();
       } catch {
         if (dropped || descarta()) return;
         const { data, semResposta, falhas } = records.get(key)!;
-        if (estourou && data === null) {
+        if (meu.estourou() && data === null) {
           // prazo estourado sem dado é espera, não falha: a tela segue carregando e pede de novo
           patch(key, { failed: false, semResposta: null, falhas: 0, saiu: null, proxima: pausada ? null : Date.now() + RETRY_MS });
         } else {
@@ -510,8 +553,6 @@ export function useBusca<T>(url: string | null, version = 0, opcoes: { minimo?: 
         retry = setTimeout(() => {
           if (!pausada) run();
         }, RETRY_MS);
-      } finally {
-        clearTimeout(limit);
       }
     };
     records.set(key, { url, data: null, revision: 0, failed: false, waiting: false, version: efetiva, run, certo: null, semResposta: null, falhas: 0, saiu: null, proxima: null, ultima: 0, nao: false });
@@ -519,7 +560,7 @@ export function useBusca<T>(url: string | null, version = 0, opcoes: { minimo?: 
     // outra URL descarta tudo de uma vez (resposta, falha e espera)
     return () => {
       dropped = true;
-      request.abort();
+      pedido?.larga();
       clearTimeout(retry);
       records.delete(key);
       emit();
@@ -542,5 +583,8 @@ export function useBusca<T>(url: string | null, version = 0, opcoes: { minimo?: 
   if (dado !== null) ultimo.current = dado;
   const falhou = !!atual?.failed;
   const antigo = opcoes.trocando && dado === null && !falhou && url !== null ? ultimo.current : null;
-  return { data: dado ?? antigo, falhou, nao: !!atual?.nao, tentar: /** Pede a busca de novo agora. */ () => records.get(key)?.run(), certo: atual?.certo ?? null, trocando: antigo !== null };
+  return { data: dado ?? antigo, falhou, nao: !!atual?.nao, tentar: /** Pede a busca de novo agora, sem aproveitar pedido que já estava no ar. */ () => {
+    onda++;
+    records.get(key)?.run();
+  }, certo: atual?.certo ?? null, trocando: antigo !== null };
 }

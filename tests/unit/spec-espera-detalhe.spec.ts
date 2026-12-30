@@ -8,11 +8,11 @@ const pagina = readFileSync(join(REPO, "src/app/tarefas/[numero]/page.tsx"), "ut
 
 describe("T-20261222-spec-espera-detalhe", () => {
   test("B-1: o call site habilita Spec somente quando o detalhe está ok", () => {
-    expect(pagina).toMatch(/useSpec\(numero,\s*carga\.estado\s*===\s*["']ok["']\s*\)/);
+    expect(pagina).toMatch(/useSpec\(numero,\s*carga\.estado\s*===\s*["']ok["']\s*,\s*encerrada\s*\)/);
   });
 
   test("B-2: useSpec exige a habilitação sem valor padrão", () => {
-    expect(spec).toMatch(/export function useSpec\(numero:\s*string,\s*habilitada:\s*boolean\)/);
+    expect(spec).toMatch(/export function useSpec\(numero:\s*string,\s*habilitada:\s*boolean,\s*parado\s*=\s*false\)/);
     expect(spec).not.toMatch(/useSpec\([^)]*habilitada\s*=\s*/);
   });
 
@@ -33,7 +33,7 @@ describe("T-20261222-spec-espera-detalhe", () => {
   });
 
   test("B-6: a integração fica no hook e no call site previstos", () => {
-    expect(pagina).toContain("useSpec(numero, carga.estado === \"ok\")");
-    expect(spec).toContain("export function useSpec(numero: string, habilitada: boolean)");
+    expect(pagina).toContain("useSpec(numero, carga.estado === \"ok\", encerrada)");
+    expect(spec).toContain("export function useSpec(numero: string, habilitada: boolean, parado = false)");
   });
 });

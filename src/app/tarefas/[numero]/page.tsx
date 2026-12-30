@@ -149,12 +149,13 @@ type DespachoProps = {
   abrir: (run: string) => Abrir;
   detalhe: Detalhe | null;
   foto: Foto;
+  encerrada: boolean;
 };
 
 /**
  * Um despacho: sozinho (sem cabeçalho) ou dentro de um grupo `details` com cabeçalho. O grafo é o da execução do supervisor, sem a tabela de passos.
  */
-function Despacho({ d, sozinho, n, total, agora, tarefa, aberto, alterna, abrir, detalhe, foto }: DespachoProps) {
+function Despacho({ d, sozinho, n, total, agora, tarefa, aberto, alterna, abrir, detalhe, foto, encerrada }: DespachoProps) {
   const secao = useRef<HTMLElement>(null);
   const run = d.supervisor === null ? null : String(d.supervisor);
   const estado = estadoDo(d);
@@ -185,7 +186,7 @@ function Despacho({ d, sozinho, n, total, agora, tarefa, aberto, alterna, abrir,
       {run === null ? (
         <p className="muted">{traducao("Sem registro da conversa deste SUPERVISOR")}</p>
       ) : (
-        <Graph run={run} abrir={abrir(run)} agente={detalhe?.run === run ? detalhe.agente : null} passos={false} foto={foto} cabe />
+        <Graph run={run} abrir={abrir(run)} agente={detalhe?.run === run ? detalhe.agente : null} passos={false} foto={foto} cabe parado={encerrada} />
       )}
     </>
   );
@@ -257,13 +258,16 @@ export default function Page() {
     return pedida === "spec" || pedida === "arquitetura" || pedida === "conversa" ? pedida : null;
   });
   const [alvo, setAlvo] = useState(() => consulta.get("spec"));
-  const spec = useSpec(numero, carga.estado === "ok");
   const tarefa = carga.estado === "ok" ? carga.dados.tarefa : null;
+  // concluída ou cancelada: o grafo, a conversa e a spec não são pedidos de novo a cada aviso; reaberta, voltam ao vivo
+  const encerrada = tarefa?.estado === "done" || tarefa?.estado === "canceled";
+  const spec = useSpec(numero, carga.estado === "ok", encerrada);
   // planejada sem SUPERVISOR: não há arquitetura para abrir
   const desligada = tarefa?.estado === "planned" && carga.estado === "ok" && carga.dados.despachos.length === 0;
   const aba: Aba = desligada ? (escolha === "conversa" ? "conversa" : "spec") : (escolha ?? (tarefa?.estado === "planned" ? "spec" : "arquitetura"));
   // só pede depois de a tarefa carregar: antes disso um 404 pediria de novo sem fim
-  const conversa = useBusca<HistoriaDaConversa>(carga.estado === "ok" ? `/api/agile/historias/${encodeURIComponent(numero)}` : null, useLiveCalmo(10_000) + useBatida(10_000));
+  const aoVivo = useLiveCalmo(10_000) + useBatida(10_000);
+  const conversa = useBusca<HistoriaDaConversa>(carga.estado === "ok" ? `/api/agile/historias/${encodeURIComponent(numero)}` : null, encerrada ? 0 : aoVivo);
   // aberta uma vez, a aba fica montada (escondida): o que se abriu continua aberto e nada é pedido de novo
   const [abriuConversa, setAbriuConversa] = useState(false);
   if (aba === "conversa" && carga.estado === "ok" && !abriuConversa) setAbriuConversa(true);
@@ -501,6 +505,7 @@ export default function Page() {
                     <Despacho
                       key={d.ref}
                       d={d}
+                      encerrada={encerrada}
                       sozinho={despachos.length === 1 || (varios && !todos)}
                       n={n}
                       total={despachos.length}
