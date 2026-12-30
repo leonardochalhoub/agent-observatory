@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Confere se o clone está pronto: versões, skills, ganchos, serviços, programas de fora e a ordem de leitura.
+# Confere se o clone está pronto: versões, skills, catálogo de skills por papel, ganchos, serviços, programas de fora e a ordem de leitura.
 # Só lê (o demo roda em pasta temporária); --grava-leitura grava só o manifesto.
 # Uso, de qualquer pasta (mesmas variáveis do instala.sh: FACTORY_DIR, FABRICA_PY, FACTORY_SEM_TRAVAS):
 #   bash factory-toolkit/confere.sh                  confere tudo; sai 0 com PRONTO, ou 1 com uma linha por falta
@@ -200,6 +200,94 @@ for skill in "$DESTINO"/skills/*/; do
 done
 [ "$vistas" -gt 0 ] || falta "skills em $DESTINO/skills"
 feito "skills ligadas"
+
+# Catálogo de skills por papel (config/ ao lado deste script): toda skill tem papel e todo papel cita skill do catálogo;
+# skill do kit precisa estar no clone e no destino (no destino, um clone Git só avisa); skill de outra origem sem
+# SKILL.md em ~/.claude/skills e pasta de lá fora do catálogo viram aviso. Só o que começa com falta: reprova.
+item
+catalogo_saida="$("$PY" -I -c '
+import json, os, sys
+
+arquivo, raiz, destino, casa = sys.argv[1:5]
+PREFIXO = "factory-toolkit/"
+
+
+def lista(xs):
+    return ", ".join(sorted(xs))
+
+
+try:
+    with open(arquivo, encoding="utf-8") as a:
+        cat = json.load(a)
+except FileNotFoundError:
+    print("falta: o catálogo de skills por papel (factory-toolkit/config/skills-por-papel.json) não existe")
+    sys.exit(0)
+except (OSError, ValueError):
+    print("falta: o catálogo de skills por papel não é um JSON legível")
+    sys.exit(0)
+papeis = cat.get("papeis") if isinstance(cat, dict) else None
+skills = cat.get("skills") if isinstance(cat, dict) else None
+forma_ok = (
+    isinstance(papeis, list)
+    and isinstance(skills, list)
+    and all(isinstance(s, dict) and isinstance(s.get("nome"), str) for s in skills)
+    and all(isinstance(p, dict) and isinstance(p.get("skills"), list) and all(isinstance(n, str) for n in p["skills"]) for p in papeis)
+)
+if not forma_ok:
+    print("falta: o catálogo de skills por papel não tem a forma esperada (papeis e skills em lista; nome em cada skill; skills em lista em cada papel)")
+    sys.exit(0)
+
+nomes = {s["nome"] for s in skills}
+citadas = {n for p in papeis for n in p["skills"]}
+for p in papeis:
+    fora = {n for n in p["skills"] if n not in nomes}
+    if fora:
+        papel = p.get("papel")
+        print(f"falta: o papel {papel} cita skill fora do catálogo: {lista(fora)}")
+if nomes - citadas:
+    print(f"falta: skill sem papel: {lista(nomes - citadas)}")
+
+kit = [s for s in skills if s.get("origem") == "kit"]
+sem_arquivo = {s["nome"] for s in kit if not os.path.isfile(os.path.join(raiz, str(s.get("como", ""))))}
+if sem_arquivo:
+    print(f"falta: skills do kit sem arquivo no clone: {lista(sem_arquivo)}")
+sem_destino = set()
+for s in kit:
+    como = str(s.get("como", ""))
+    relativo = como[len(PREFIXO):] if como.startswith(PREFIXO) else como
+    if not os.path.isfile(os.path.join(destino, relativo)):
+        sem_destino.add(s["nome"])
+if sem_destino:
+    if os.path.exists(os.path.join(destino, ".git")):
+        print(f"aviso: skills do kit que não estão em {destino}, que é um clone Git (rode o instala.sh): {lista(sem_destino)}")
+    else:
+        print(f"falta: skills do kit que não estão em {destino} (rode o instala.sh): {lista(sem_destino)}")
+
+por_como = {}
+for s in skills:
+    if s.get("origem") != "kit" and not os.path.isfile(os.path.join(casa, ".claude", "skills", s["nome"], "SKILL.md")):
+        por_como.setdefault(str(s.get("como", "")), set()).add(s["nome"])
+for como, grupo in por_como.items():
+    print(f"aviso: sem SKILL.md em ~/.claude/skills (instalar com {como}): {lista(grupo)}")
+
+pasta = os.path.join(casa, ".claude", "skills")
+# o atalho-X aparece em ~/.claude/skills como X: é a mesma ligação que a checagem de skills ligadas já aceita
+conhecidas = nomes | {n[len("atalho-"):] for n in nomes if n.startswith("atalho-")}
+try:
+    achadas = sorted(os.listdir(pasta))
+except OSError:
+    achadas = []
+for nome in achadas:
+    if nome not in conhecidas and os.path.isfile(os.path.join(pasta, nome, "SKILL.md")):
+        print(f"aviso: a pasta {nome} em ~/.claude/skills tem SKILL.md e não está no catálogo")
+' "$AQUI/config/skills-por-papel.json" "$RAIZ" "$DESTINO" "$HOME")" || falta "o catálogo de skills por papel: $PY não rodou a conferência"
+while IFS= read -r linha; do
+  case "$linha" in
+    falta:*) falta "${linha#falta: }" ;;
+    aviso:*) aviso "${linha#aviso: }" ;;
+  esac
+done <<<"$catalogo_saida"
+feito "catálogo de skills por papel"
 
 item
 if [ "${FACTORY_SEM_TRAVAS:-}" = 1 ]; then

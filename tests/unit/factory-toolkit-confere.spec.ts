@@ -14,6 +14,19 @@ const ORDEM = [
   "factory-toolkit/skills/factory-licoes/SKILL.md",
   "docs/hierarquia-e-cartoes.md",
 ];
+/** Skill privada inventada: o catálogo mínimo a usa, e a pasta dela em ~/.claude/skills existe no cenário. */
+const SKILL_FACTORY = {
+  nome: "factory",
+  descricao: "Supervisor inventado.",
+  origem: "privada",
+  como: "o kit traz só a versão pública; a completa vem do repositório privado da Factory",
+};
+/** Catálogo inventado mínimo: os casos verdes do confere precisam de um, com só uma skill que existe no cenário. */
+const CATALOGO_MINIMO = {
+  versao: 1,
+  papeis: [{ papel: "coordenador", descricao: "Abre a tarefa.", skills: ["factory"] }],
+  skills: [SKILL_FACTORY],
+};
 const temporarios: string[] = [];
 
 afterEach(() => {
@@ -43,6 +56,7 @@ function cena() {
   const confere = join(clone, "factory-toolkit", "confere.sh");
   copyFileSync(join(REPO, "factory-toolkit", "confere.sh"), confere);
   escreve(join(clone, "factory-toolkit", "VERSION"), "2.10.0\n");
+  escreve(join(clone, "factory-toolkit", "config", "skills-por-papel.json"), JSON.stringify(CATALOGO_MINIMO));
   escreve(join(clone, "node_modules", ".package-lock.json"), "{}\n");
   escreve(join(clone, "config", "observatory.json"), "{}\n");
   const ganchoDoClone = { hooks: { SessionStart: [{ hooks: [{ type: "command", command: "bash factory-toolkit/confere.sh --leitura" }] }] } };
@@ -330,6 +344,75 @@ describe("factory-toolkit/confere.sh", () => {
     const c = cena();
     const r = c.roda([], { FACTORY_ORIGEM: faz(c.base) });
     expect(r.tudo).not.toMatch(/falta:/);
+    expect(r.codigo).toBe(0);
+  });
+});
+
+describe("factory-toolkit/confere.sh: catálogo de skills por papel (B-4 a B-6)", () => {
+  const catalogo = (c: Cena, obj: unknown) => escreve(join(c.clone, "factory-toolkit", "config", "skills-por-papel.json"), JSON.stringify(obj));
+  const kitX = { nome: "kit-x", descricao: "Skill do kit inventada.", origem: "kit", como: "factory-toolkit/skills/kit-x/SKILL.md" };
+  const comKitX = (c: Cena) => {
+    catalogo(c, { versao: 1, papeis: [{ papel: "worker", descricao: "Executa.", skills: ["kit-x"] }], skills: [kitX] });
+    escreve(join(c.clone, "factory-toolkit", "skills", "kit-x", "SKILL.md"), "kit-x inventado\n");
+  };
+
+  test("B-4 skill do kit fora do destino, que não é clone Git: falta com o nome e saída 1", () => {
+    const c = cena();
+    comKitX(c);
+    const r = c.roda();
+    reprova(r);
+    expect(r.tudo).toMatch(/^falta: skills do kit que não estão em .* \(rode o instala\.sh\): kit-x$/m);
+  });
+
+  test("B-4 com o destino sendo clone Git: aviso com o nome e saída 0", () => {
+    const c = cena();
+    comKitX(c);
+    mkdirSync(join(c.factory, ".git"));
+    const r = c.roda();
+    expect(r.tudo).toMatch(/^aviso: skills do kit que não estão em .*, que é um clone Git \(rode o instala\.sh\): kit-x$/m);
+    expect(r.tudo).not.toMatch(/^falta: /m);
+    expect(r.codigo).toBe(0);
+  });
+
+  test("B-5 skills de outra origem sem SKILL.md: um aviso por instrução, com os nomes, saída 0", () => {
+    const c = cena();
+    catalogo(c, {
+      versao: 1,
+      papeis: [{ papel: "coordenador", descricao: "Abre a tarefa.", skills: ["factory", "sa", "sb", "sc"] }],
+      skills: [
+        SKILL_FACTORY,
+        { nome: "sa", descricao: "Skill inventada.", origem: "terceiro", como: "instale X" },
+        { nome: "sb", descricao: "Skill inventada.", origem: "terceiro", como: "instale X" },
+        { nome: "sc", descricao: "Skill inventada.", origem: "terceiro", como: "instale Y" },
+      ],
+    });
+    const r = c.roda();
+    expect(r.tudo).toMatch(/^aviso: sem SKILL\.md em ~\/\.claude\/skills \(instalar com instale X\): sa, sb$/m);
+    expect(r.tudo).toMatch(/^aviso: sem SKILL\.md em ~\/\.claude\/skills \(instalar com instale Y\): sc$/m);
+    expect(r.tudo.match(/instalar com instale X/g)).toHaveLength(1);
+    expect(r.codigo).toBe(0);
+  });
+
+  test("B-6 pasta com SKILL.md fora do catálogo: aviso com o nome, saída 0", () => {
+    const c = cena();
+    escreve(join(c.casa, ".claude", "skills", "esquecida", "SKILL.md"), "inventado\n");
+    const r = c.roda();
+    expect(r.tudo).toMatch(/^aviso: a pasta esquecida em ~\/\.claude\/skills tem SKILL\.md e não está no catálogo$/m);
+    expect(r.codigo).toBe(0);
+  });
+
+  test("B-6 a pasta do atalho (fabrica) conta como a skill atalho-fabrica do kit", () => {
+    const c = cena();
+    catalogo(c, {
+      versao: 1,
+      papeis: [{ papel: "coordenador", descricao: "Abre a tarefa.", skills: ["atalho-fabrica", "factory"] }],
+      skills: [{ nome: "atalho-fabrica", descricao: "Atalho inventado.", origem: "kit", como: "factory-toolkit/skills/atalho-fabrica/SKILL.md" }, SKILL_FACTORY],
+    });
+    escreve(join(c.clone, "factory-toolkit", "skills", "atalho-fabrica", "SKILL.md"), "atalho inventado\n");
+    escreve(join(c.factory, "skills", "atalho-fabrica", "SKILL.md"), "atalho inventado\n");
+    symlinkSync(join(c.factory, "skills", "atalho-fabrica"), join(c.casa, ".claude", "skills", "fabrica"));
+    const r = c.roda();
+    expect(r.tudo).not.toMatch(/a pasta fabrica/);
     expect(r.codigo).toBe(0);
   });
 });
