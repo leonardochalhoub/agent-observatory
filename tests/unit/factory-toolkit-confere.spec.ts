@@ -1,0 +1,206 @@
+import { execFileSync, spawnSync } from "node:child_process";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { afterEach, describe, expect, test } from "vitest";
+import { REPO } from "./helpers";
+
+const ORDEM = [
+  "AGENTS.md",
+  ".claude/rules/limites.md",
+  "CLAUDE.md",
+  "factory-toolkit/skills/factory/SKILL.md",
+  "factory-toolkit/skills/factory/references/fluxo-completo.md",
+  "factory-toolkit/skills/factory-licoes/SKILL.md",
+  "docs/hierarquia-e-cartoes.md",
+];
+const temporarios: string[] = [];
+
+afterEach(() => {
+  for (const pasta of temporarios.splice(0)) rmSync(pasta, { recursive: true, force: true });
+});
+
+const achar = (programa: string) => execFileSync("bash", ["-c", `command -v ${programa}`], { encoding: "utf8" }).trim();
+const pythonReal = execFileSync("python3", ["-c", "import sys; print(sys.executable)"], { encoding: "utf8" }).trim();
+
+function escreve(arquivo: string, texto: string, executavel = false) {
+  mkdirSync(dirname(arquivo), { recursive: true });
+  writeFileSync(arquivo, texto);
+  if (executavel) chmodSync(arquivo, 0o755);
+}
+const falso = (arquivo: string, corpo: string) => escreve(arquivo, `#!/usr/bin/env bash\n${corpo}\n`, true);
+
+/** Clone, Factory e HOME inventados, com tudo no lugar. */
+function cena() {
+  const base = mkdtempSync(join(tmpdir(), "confere-"));
+  temporarios.push(base);
+  const clone = join(base, "clone");
+  const factory = join(base, "factory");
+  const casa = join(base, "casa");
+  const bin = join(base, "bin");
+
+  for (const arquivo of ORDEM) escreve(join(clone, arquivo), `${arquivo} inventado\n`);
+  const confere = join(clone, "factory-toolkit", "confere.sh");
+  copyFileSync(join(REPO, "factory-toolkit", "confere.sh"), confere);
+  escreve(join(clone, "factory-toolkit", "VERSION"), "2.10.0\n");
+  escreve(join(clone, "node_modules", ".package-lock.json"), "{}\n");
+  escreve(join(clone, "config", "observatory.json"), "{}\n");
+  const ganchoDoClone = { hooks: { SessionStart: [{ hooks: [{ type: "command", command: "bash factory-toolkit/confere.sh --leitura" }] }] } };
+  escreve(join(clone, ".claude", "settings.json"), JSON.stringify(ganchoDoClone));
+
+  escreve(join(factory, "VERSION"), "2.10.0\n");
+  escreve(join(factory, "skills", "factory", "SKILL.md"), "skill\n");
+  escreve(join(factory, "bin", "so_especialista.py"), "\n");
+  escreve(join(factory, "bin", "trava_worker_comando.py"), "\n");
+  escreve(join(factory, "bin", "servicos.py"), 'import os, sys\nsys.exit(int(os.environ.get("SERVICOS_SAIDA", "0")))\n');
+
+  mkdirSync(join(casa, ".claude", "skills"), { recursive: true });
+  symlinkSync(join(factory, "skills", "factory"), join(casa, ".claude", "skills", "factory"));
+  falso(join(casa, ".local", "bin", "cvg"), 'exit "${CVG_SAIDA:-0}"');
+  falso(join(casa, ".local", "bin", "taskspec"), 'if [ "$1" = demo ]; then exit "${DEMO_SAIDA:-0}"; fi\nexit "${TASKSPEC_SAIDA:-0}"');
+
+  mkdirSync(bin);
+  for (const programa of ["bash", "env", "git", "sha256sum", "sort", "head", "tail", "mktemp", "mkdir", "rm", "dirname"]) {
+    symlinkSync(achar(programa), join(bin, programa));
+  }
+  falso(join(bin, "node"), 'echo "${NODE_VERSAO:-v22.13.0}"');
+  falso(join(bin, "claude"), "exit 0");
+  falso(join(bin, "orca"), "exit 0");
+  falso(join(bin, "gh"), 'exit "${GH_SAIDA:-0}"');
+  falso(join(bin, "python"), `if [[ "$*" == *"import yaml"* ]]; then exit "\${YAML_SAIDA:-0}"; fi\nexec "${pythonReal}" "$@"`);
+
+  const ganchos = (dirBin = join(factory, "bin"), matchers = ["Agent|Task", "Bash"]) => {
+    const PreToolUse = ["so_especialista.py", "trava_worker_comando.py"].map((script, i) => ({
+      matcher: matchers[i],
+      hooks: [{ type: "command", command: `python3 -I '${join(dirBin, script)}' 2>/dev/null || true` }],
+    }));
+    escreve(join(casa, ".claude", "settings.json"), JSON.stringify({ hooks: { PreToolUse } }));
+  };
+  ganchos();
+
+  const roda = (args: string[] = [], env: Record<string, string> = {}, script = confere) => {
+    const r = spawnSync(join(bin, "bash"), [script, ...args], {
+      cwd: base,
+      encoding: "utf8",
+      env: { HOME: casa, PATH: bin, FACTORY_DIR: factory, FABRICA_PY: join(bin, "python"), ...env } as unknown as NodeJS.ProcessEnv,
+    });
+    return { codigo: r.status, saida: r.stdout, tudo: r.stdout + r.stderr };
+  };
+  expect(roda(["--grava-leitura"]).codigo).toBe(0);
+  return { base, clone, factory, casa, bin, confere, ganchos, roda, manifesto: join(clone, "factory-toolkit", "leitura.manifesto") };
+}
+
+type Cena = ReturnType<typeof cena>;
+
+function reprova(r: ReturnType<Cena["roda"]>) {
+  expect(r.tudo).toMatch(/^falta: /m);
+  expect(r.tudo).not.toMatch(/^PRONTO$/m);
+  expect(r.codigo).toBe(1);
+}
+
+describe("factory-toolkit/confere.sh", () => {
+  test("B-1 tudo no lugar: linhas ok, PRONTO e saída 0", () => {
+    const r = cena().roda();
+    expect(r.tudo).not.toMatch(/falta:/);
+    expect(r.saida.match(/^ok: /gm)?.length).toBeGreaterThanOrEqual(10);
+    expect(r.saida.trimEnd().endsWith("\nPRONTO")).toBe(true);
+    expect(r.codigo).toBe(0);
+  });
+
+  test("B-2 versão instalada mais nova que a pedida passa", () => {
+    const c = cena();
+    escreve(join(c.factory, "VERSION"), "2.11.0\n");
+    expect(c.roda([], { NODE_VERSAO: "v24.0.0" }).codigo).toBe(0);
+  });
+
+  const tiradas: [string, (c: Cena) => void][] = [
+    ["sem node_modules", (c) => rmSync(join(c.clone, "node_modules"), { recursive: true })],
+    ["Factory sem VERSION", (c) => rmSync(join(c.factory, "VERSION"))],
+    ["Factory velha", (c) => escreve(join(c.factory, "VERSION"), "2.9.9\n")],
+    ["clone sem VERSION", (c) => rmSync(join(c.clone, "factory-toolkit", "VERSION"))],
+    ["skill não ligada", (c) => rmSync(join(c.casa, ".claude", "skills", "factory"))],
+    ["sem settings.json", (c) => rmSync(join(c.casa, ".claude", "settings.json"))],
+    ["gancho de mesmo nome em outro caminho", (c) => c.ganchos(join(c.base, "antiga", "bin"))],
+    ["matcher sem Agent", (c) => c.ganchos(undefined, ["Task", "Bash"])],
+    ["matcher sem Bash", (c) => c.ganchos(undefined, ["Agent", "Read"])],
+    ["script do gancho não existe", (c) => rmSync(join(c.factory, "bin", "so_especialista.py"))],
+    ["clone sem gancho de sessão", (c) => escreve(join(c.clone, ".claude", "settings.json"), "{}")],
+    ["sem claude", (c) => rmSync(join(c.bin, "claude"))],
+    ["sem gh", (c) => rmSync(join(c.bin, "gh"))],
+    ["sem orca", (c) => rmSync(join(c.bin, "orca"))],
+    ["sem node", (c) => rmSync(join(c.bin, "node"))],
+    ["sem config", (c) => rmSync(join(c.clone, "config", "observatory.json"))],
+    ["config que não é JSON", (c) => escreve(join(c.clone, "config", "observatory.json"), "{")],
+  ];
+  test.each(tiradas)("B-2 a B-5 reprova: %s", (_nome, tira) => {
+    const c = cena();
+    tira(c);
+    reprova(c.roda());
+  });
+
+  test.each<Record<string, string>>([
+    { NODE_VERSAO: "v22.12.0" },
+    { CVG_SAIDA: "1" },
+    { TASKSPEC_SAIDA: "1" },
+    { DEMO_SAIDA: "1" },
+    { FACTORY_SEM_TRAVAS: "1" },
+    { SERVICOS_SAIDA: "1" },
+    { SERVICOS_SAIDA: "3" },
+    { GH_SAIDA: "1" },
+    { YAML_SAIDA: "1" },
+  ])("B-2 a B-5 reprova com %o", (env) => {
+    reprova(cena().roda([], env));
+  });
+
+  test("cópia fora do clone manda rodar de dentro dele", () => {
+    const c = cena();
+    const copia = join(c.factory, "confere.sh");
+    copyFileSync(c.confere, copia);
+    const r = c.roda([], {}, copia);
+    expect(r.tudo).toMatch(/de dentro do clone/);
+    expect(r.codigo).toBe(1);
+  });
+
+  test("B-6 grava as somas na ordem fixa; arquivo ausente não grava", () => {
+    const c = cena();
+    const linhas = readFileSync(c.manifesto, "utf8").trimEnd().split("\n");
+    expect(linhas.map((l) => l.replace(/^[0-9a-f]{64} {2}/, ""))).toEqual(ORDEM);
+    rmSync(c.manifesto);
+    rmSync(join(c.clone, ORDEM[6]));
+    expect(c.roda(["--grava-leitura"]).codigo).toBe(1);
+    expect(existsSync(c.manifesto)).toBe(false);
+  });
+
+  const linhasDe = (c: Cena) => readFileSync(c.manifesto, "utf8").trimEnd().split("\n");
+  test.each<[string, (c: Cena) => void, RegExp]>([
+    ["arquivo mudou", (c) => escreve(join(c.clone, "CLAUDE.md"), "outro\n"), /CLAUDE\.md mudou/],
+    ["arquivo sumiu", (c) => rmSync(join(c.clone, ORDEM[6])), /hierarquia-e-cartoes\.md sumiu/],
+    ["sem manifesto", (c) => rmSync(c.manifesto), /manifesto/],
+    ["outra ordem", (c) => writeFileSync(c.manifesto, `${linhasDe(c).reverse().join("\n")}\n`), /outra ordem ou outra lista/],
+    ["outra lista", (c) => writeFileSync(c.manifesto, `${linhasDe(c).slice(1).join("\n")}\n`), /outra ordem ou outra lista/],
+  ])("B-7 reprova e diz qual: %s", (_nome, muda, diz) => {
+    const c = cena();
+    muda(c);
+    const r = c.roda();
+    reprova(r);
+    expect(r.tudo).toMatch(diz);
+  });
+
+  test("B-8 --leitura lista a ordem e sempre sai 0", () => {
+    const c = cena();
+    const bom = c.roda(["--leitura"]);
+    ORDEM.forEach((arquivo, i) => expect(bom.saida).toContain(`${i + 1}. ${arquivo} [ok]`));
+    expect(bom.saida).toContain("8. a spec da tarefa");
+    expect(bom.saida).toMatch(/só as da tarefa/);
+    expect(bom.saida).not.toContain("ATENÇÃO");
+    expect(bom.codigo).toBe(0);
+
+    escreve(join(c.clone, "CLAUDE.md"), "outro\n");
+    rmSync(join(c.clone, "AGENTS.md"));
+    const ruim = c.roda(["--leitura"]);
+    expect(ruim.saida).toContain("AGENTS.md [FALTA]");
+    expect(ruim.saida).toContain("CLAUDE.md [MUDOU]");
+    expect(ruim.saida).toContain("ATENÇÃO");
+    expect(ruim.codigo).toBe(0);
+  });
+});
