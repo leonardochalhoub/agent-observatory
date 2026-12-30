@@ -113,6 +113,13 @@ test("B-2: a comparação guardada em arquivo vale um dia; as outras respostas s
   expect(leArquivo(arquivo, "forma-2", Date.now(), 24 * HORA)).toHaveLength(0);
 });
 
+test("B-1: sem conta geral guardada, a rota responde a conta só da tarefa, sem esperar a geral", async () => {
+  cena.presas = ["/interno"];
+  const r = await logo(pedeComparacao(205));
+  expect(r).not.toBe("demorou");
+  expect(await (r as Response).text()).toBe("http://painel/api/comparacao-tempo?tarefa=205");
+});
+
 test("falha: a linha da comparação cai sem nada guardado e a rota responde 500", async () => {
   cena.quebra = true;
   vi.spyOn(console, "error").mockImplementation(() => {});

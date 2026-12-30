@@ -359,16 +359,14 @@ export function replyDaPagina(request: Request, fazer: () => Response): Response
 }
 
 /**
- * Resposta tirada da conta geral da comparação, com a hora dela em `x-dados-de`; a conta nova corre na fila dela. Sem a fila
- * (dentro da linha à parte, ou em teste), `fazer` roda aqui. Se a conta falha, responde a falha: ela não se refaz na linha principal.
+ * Resposta tirada da conta geral da comparação guardada, com a hora dela em `x-dados-de`; a conta nova corre na fila dela.
+ * Sem conta guardada, ou sem a fila (dentro da linha à parte, ou em teste), responde `fazer`: a geral leva minutos e a
+ * página não espera por ela; quem faz a primeira é o aquecimento.
  */
 export function replyDaComparacao(tirar: (corpo: string) => unknown, fazer: () => Response | Promise<Response>): Response | Promise<Response> {
   const { comparacao } = runtime();
-  if (!comparacao) return fazer();
-  return comparacao.pede(BASE + COMPARACAO_GERAL).then(
-    (p) => (p.status === 200 ? pronta(p, comHora(JSON.stringify(tirar(p.corpo)), p.em)) : pronta(p)),
-    () => Response.json({ erro: "falha interna" }, { status: 500 }),
-  );
+  if (!comparacao?.guardadas().length) return fazer();
+  return comparacao.pede(BASE + COMPARACAO_GERAL).then((p) => pronta(p, comHora(JSON.stringify(tirar(p.corpo)), p.em)));
 }
 
 export const badRequest = () => Response.json({ erro: "parâmetro inválido" }, { status: 400 });
