@@ -41,7 +41,8 @@ test("CM-1: a faixa mostra cada passo com o seu link, e o atual sem link, em 36 
   await expect(atual).toHaveCount(1);
   await expect(atual).toHaveText(TRACE.nome);
   expect(await atual.evaluate((e) => e.closest("a"))).toBeNull();
-  expect(pedidos[0]).toBe("trace=3");
+  // o pedido leva o trace 3; o período da tela (Semana, sem `periodo` no endereço) pode vir junto
+  expect(pedidos[0]).toMatch(/^trace=3(&periodo=semana)?$/);
   const m = await page.evaluate(() => {
     // a faixa inteira (data-testid="faixa"): o caminho mora dentro dela desde a tarefa 243
     const [f, t] = [document.querySelector('[data-testid="faixa"]')!.getBoundingClientRect(), document.querySelector("header.top")!.getBoundingClientRect()];
@@ -139,7 +140,8 @@ test("CM-6: com o servidor de verdade, a execução aberta mostra o caminho dela
   const numero = async (aba: any) => Number((await aba.locator(".aba-n").textContent()).replace(/\D/g, ""));
   const q = async (aba: any) => (await aba.getAttribute("href")).split("?")[1];
   expect(await numero(tarefas)).toBe((await app.json(`/api/tarefas?${await q(tarefas)}`)).tarefas.length);
-  expect(await numero(execucoes)).toBe((await app.json(`/api/runs?limit=1&${await q(execucoes)}`)).count);
+  // a tela abre em Semana (sem `periodo` no endereço): a conta da lista é a desse período, não a histórica
+  expect(await numero(execucoes)).toBe((await app.json(`/api/runs?limit=1&periodo=semana&${await q(execucoes)}`)).count);
   expect(await numero(traces)).toBe((await app.json(`/api/traces?limit=1&${await q(traces)}`)).count);
   expect(await q(traces)).toBe(`run=${id}`);
 });

@@ -2,6 +2,22 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.77 — Revisão dos Mestres
+
+- os testes do cartão e do papel seguem a tela atual; a tela não muda
+
+## 0.7.76 — Revisão dos Mestres
+
+- os testes de tipografia e de marca seguem a tela atual; a tela não muda
+
+## 0.7.75 — Revisão dos Mestres
+
+- os testes de caminho e de alvos a 390 px seguem a tela atual; a tela não muda
+
+## 0.7.74 — Revisão dos Mestres
+
+- os testes do quadro e dos relatórios seguem a tela atual; a tela não muda
+
 ## 0.7.73 — Revisão dos Mestres
 
 - Tokenomics: os quatro indicadores cabem na primeira tela, no computador e no celular; a grade de factories começa recolhida e há um índice das seções
