@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.115 — Revisão dos Mestres
+
+- os testes da apresentação da Tokenomics usam dados com a forma da resposta real
+
 ## 0.7.114 — Revisão dos Mestres
 
 - página do trace: a caixa Duração mostra o mesmo tempo da linha, e o link do chamador diz só o nome do passo
