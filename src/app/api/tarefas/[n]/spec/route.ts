@@ -4,6 +4,7 @@ import { specDaTarefa } from "@/server/spec";
 
 /** Só dígitos, até nove: o número vira nome de pasta e de arquivo. */
 const NUMERO = /^\d{1,9}$/;
+/** Resposta `{erro}` com o motivo e o status HTTP dados. */
 const erro = (motivo: string, status: number) => Response.json({ erro: motivo }, { status });
 
 /** A spec da tarefa, as partes assinadas ou `nenhuma`; 400 para parâmetro inválido, 404 para o que não existe, 503 para arquivo ilegível. */
