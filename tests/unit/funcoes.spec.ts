@@ -208,6 +208,16 @@ const FECHADOS: string[] = [
   "src/app/vigia/page.tsx",
   "src/server/descoberta.ts",
   "src/server/tokenomics.ts",
+  "src/components/Agile.tsx",
+  "src/components/AoVivo.tsx",
+  "src/components/ComparacaoDoGrupo.tsx",
+  "src/components/Composicao.tsx",
+  "src/components/Conversa.tsx",
+  "src/components/FiltroColuna.tsx",
+  "src/components/Graph.tsx",
+  "src/components/MoverCartao.tsx",
+  "src/components/QuadroAgile.tsx",
+  "src/components/Runs.tsx",
 ];
 /** Arquivos de FECHADOS que ainda não precisam; sai daqui quando fica todo documentado. */
 const EXCECOES: string[] = [];

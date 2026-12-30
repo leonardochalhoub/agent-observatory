@@ -5,6 +5,7 @@ import type { Comparacao } from "@/server/contas-tarefas";
 import { contagem, duration, numero } from "./format";
 import { useIdioma } from "./Idioma";
 
+/** Compara o trabalho do grupo com o das tarefas do mesmo grupo. Enquanto busca, avisa que calcula; com menos de 8 casos ou falha, diz que está sem dado e, com grafo junto, desce para depois dele. */
 export function ComparacaoDoGrupo({ tarefa, trabalhoMs, desenhado = true, children }: { tarefa: number | null; trabalhoMs: number | null; desenhado?: boolean; children?: ReactNode }) {
   useIdioma();
   const [resultado, setResultado] = useState<{ tarefa: number; comparacao: Comparacao | null } | null>(null);
@@ -56,6 +57,7 @@ export function ComparacaoDoGrupo({ tarefa, trabalhoMs, desenhado = true, childr
   );
 }
 
+/** Casos, razão do grupo sobre a mediana (se há trabalho medido), medianas de trabalho e espera e, a partir de 20 casos, p90 e p99. */
 function Medidas({ c, trabalhoMs }: { c: Comparacao; trabalhoMs: number | null }) {
   const razao = trabalhoMs !== null && c.mediana.trabalhoMs > 0 ? trabalhoMs / c.mediana.trabalhoMs : null;
   return (
