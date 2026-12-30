@@ -94,6 +94,16 @@ const FECHADOS: string[] = [
   "src/app/api/agile/rituais/route.ts",
   "src/app/api/agile/sprints/route.ts",
   "src/app/api/agentes/route.ts",
+  "src/app/api/bots/route.ts",
+  "src/app/api/traces/[id]/passos/route.ts",
+  "src/app/api/traces/[id]/route.ts",
+  "src/app/api/agile/historias/[n]/route.ts",
+  "src/app/api/agile/proposta/route.ts",
+  "src/app/api/faixa/route.ts",
+  "src/app/api/ingest/route.ts",
+  "src/app/api/runs/[id]/agentes/[agente]/route.ts",
+  "src/app/api/runs/[id]/route.ts",
+  "src/app/api/runs/[id]/spans/[passo]/io/route.ts",
 ];
 /** Arquivos de FECHADOS que ainda não precisam; sai daqui quando fica todo documentado. */
 const EXCECOES: string[] = ["src/lib/tokenomics.ts"];

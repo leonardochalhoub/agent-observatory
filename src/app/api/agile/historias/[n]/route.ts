@@ -14,6 +14,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ n: string 
   return reply((db) => historia(db, numero) ?? undefined);
 }
 
+/** Diz se a chave de épico existe no registro da Factory ou no arquivo do painel. */
 const epicoExiste = (chave: string): boolean => lerRegistro().epicos.has(chave) || lePainel().epicos.has(chave);
 /** Exatamente estas chaves, nem a mais nem a menos. */
 const mesmasChaves = (corpo: Record<string, unknown>, chaves: string[]): boolean => Object.keys(corpo).length === chaves.length && chaves.every((c) => c in corpo);
