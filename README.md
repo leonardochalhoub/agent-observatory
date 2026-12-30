@@ -153,7 +153,10 @@ When it ends, the terminal goes back to normal and there is an `agent-observator
 ```bash
 cd agent-observatory
 npm ci
+npm run preparar
 ```
+
+After `npm ci`, `npm run preparar` checks the environment and tells you what is missing (translation not validated by a person).
 
 **✅ What you should see**
 

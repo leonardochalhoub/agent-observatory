@@ -153,7 +153,10 @@ Al final, la terminal vuelve a la normalidad y existe la carpeta `agent-observat
 ```bash
 cd agent-observatory
 npm ci
+npm run preparar
 ```
+
+Después de `npm ci`, ejecuta `npm run preparar`: revisa el entorno y dice qué falta (traducción no validada por una persona).
 
 **✅ Qué debe aparecer**
 

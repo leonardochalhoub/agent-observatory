@@ -153,7 +153,10 @@ No fim, o terminal volta ao normal e existe a pasta `agent-observatory`.
 ```bash
 cd agent-observatory
 npm ci
+npm run preparar
 ```
+
+Depois do `npm ci`, rode `npm run preparar`: ele confere o ambiente e diz o que falta.
 
 **✅ O que deve aparecer**
 

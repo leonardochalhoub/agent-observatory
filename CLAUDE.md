@@ -5,6 +5,23 @@ Next.js 16, React 19 e TypeScript. Trate o repositório como público.
 
 Antes de agir, leia `.claude/rules/limites.md`: escopo, o que exige a autorização da pessoa responsável pelo projeto e o que nunca pode vazar.
 
+## Antes de tudo
+
+Num clone novo, rode `npm run preparar` (ou `bash factory-toolkit/preparar.sh`), e de novo sempre que `bash factory-toolkit/confere.sh` acusar algo.
+
+Ordem de leitura antes de agir:
+
+1. `AGENTS.md`
+2. `.claude/rules/limites.md`
+3. `CLAUDE.md` (este arquivo)
+4. `factory-toolkit/skills/factory/SKILL.md`
+5. `factory-toolkit/skills/factory/references/fluxo-completo.md`
+6. `factory-toolkit/skills/factory-licoes/SKILL.md` (só as lições da tarefa)
+7. `docs/hierarquia-e-cartoes.md`
+8. a spec da tarefa
+
+`bash factory-toolkit/confere.sh` diz PRONTO ou mostra o que falta. Quando um desses arquivos mudar, rode `bash factory-toolkit/confere.sh --grava-leitura` para regravar o manifesto.
+
 ## Regras de trabalho
 
 - Código de produto só pela Factory, com o contrato (Task-Spec) assinado antes de escrever.
@@ -21,6 +38,8 @@ Requer Node 22.13 ou mais novo (`node:sqlite`) e `python3` para a conferência.
 | Para | Comando |
 |---|---|
 | instalar | `npm ci` |
+| preparar um clone novo (instala e confere) | `npm run preparar` (ou `bash factory-toolkit/preparar.sh`) |
+| conferir a leitura e o ambiente | `bash factory-toolkit/confere.sh` (com `--grava-leitura` regrava o manifesto) |
 | escolher onde gravar (uma vez, antes de ler as fontes) | `npm run onboarding` |
 | ler as fontes e gravar o banco | `npm run ingest` |
 | conferir o banco com um segundo leitor (depois do `ingest`) | `npm run reconcile` |

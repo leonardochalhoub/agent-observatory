@@ -2,6 +2,12 @@
 
 Entrada para agentes que não leem `CLAUDE.md` (Codex e afins). As regras completas estão em `CLAUDE.md`; os limites de escopo, em `.claude/rules/limites.md`. Leia os dois antes de agir.
 
+## Antes de tudo
+
+- Num clone novo, rode `npm run preparar` (ou `bash factory-toolkit/preparar.sh`), e de novo sempre que `bash factory-toolkit/confere.sh` acusar algo.
+- Ordem de leitura: `AGENTS.md`, `.claude/rules/limites.md`, `CLAUDE.md`, `factory-toolkit/skills/factory/SKILL.md`, `factory-toolkit/skills/factory/references/fluxo-completo.md`, `factory-toolkit/skills/factory-licoes/SKILL.md` (só as lições da tarefa), `docs/hierarquia-e-cartoes.md` e a spec da tarefa.
+- `bash factory-toolkit/confere.sh` diz PRONTO ou mostra o que falta. Quando um desses arquivos mudar, rode `bash factory-toolkit/confere.sh --grava-leitura` para regravar o manifesto.
+
 ## Resumo das regras
 
 - Código de produto só pela Factory, com o contrato (Task-Spec) assinado antes de escrever. `main` só recebe pelo PR do fim, depois do julgamento final do painel.
