@@ -56,6 +56,14 @@ export interface Composicao {
   depoisDoFimMs: number | null;
 }
 
+/** O que a conta já repartiu, em trechos `[início, fim]` em ms. */
+export interface Trechos {
+  /** o que cada categoria cobre, recortado no relógio (sem relógio, como lido) */
+  intervalos: Record<Categoria, Trecho[]>;
+  /** as perguntas de `parado.esperandoVoceMs` (agentes e turnos de bot não ambíguos), sem o recorte do relógio */
+  perguntas: Trecho[];
+}
+
 interface Abertura {
   de: Conversa;
   /** o que sobra sem os avisos entre colchetes: é onde se procura a tarefa citada */
@@ -276,8 +284,8 @@ const marcas = (ids: number[]) => ids.map(() => "?").join(",");
 /** As chamadas das execuções; sem id, lista vazia. */
 const chamadasDe = (db: Db, ids: number[]): Call[] => (ids.length ? calls(db, `run_id IN (${marcas(ids)})`, ...ids) : []);
 
-/** A composição de uma tarefa; número desconhecido, `null`. */
-export function composicaoDaTarefa(db: Db, numero: number, agora: number): Composicao | null {
+/** A composição de uma tarefa; número desconhecido, `null`. `aoRepartir` recebe uma vez os trechos que a conta repartiu. */
+export function composicaoDaTarefa(db: Db, numero: number, agora: number, aoRepartir?: (t: Trechos) => void): Composicao | null {
   const tarefa = tarefasDoOrca(db, agora).find((t) => t.numero === numero);
   if (!tarefa) return null;
   const itens = itensDoOrca(db);
@@ -361,6 +369,15 @@ export function composicaoDaTarefa(db: Db, numero: number, agora: number): Compo
     }),
   );
 
+  let lidas: Trecho[] | undefined;
+  /** As perguntas dos agentes e dos turnos de bot, montadas só se o parado ou `aoRepartir` pedirem, e uma vez. */
+  const perguntasDaTarefa = (): Trecho[] => {
+    if (lidas) return lidas;
+    const dosBots = new Map([...trechosDoRun.keys()].map((run): [number, Trecho[]] => [run, perguntasDaSessao(db, sessoes.get(run)!, run)]));
+    // pergunta em turno ambíguo não prova que a espera era desta tarefa
+    return (lidas = [...perguntasDosAgentes, ...turnos.flatMap((t) => (t.de === "ambiguos" ? [] : recorta(dosBots.get(t.run)!, t.inicio, t.fim)))]);
+  };
+
   const parado: Composicao["parado"] = { ms: null, esperandoVoceMs: null, esperandoOutroMs: null, semRegistroMs: null, motivo: null, motivoEspera: null };
   if (!relogio) parado.motivo = inicio === null ? "sem-data-do-pedido" : "sem-trabalho";
   else if (!tudo.length) parado.motivo = "sem-trabalho";
@@ -369,16 +386,15 @@ export function composicaoDaTarefa(db: Db, numero: number, agora: number): Compo
     parado.ms = total - duracaoUnida(coberto);
     if (!historico) parado.motivoEspera = "sem-historico";
     else {
-      const dosBots = new Map([...trechosDoRun.keys()].map((run): [number, Trecho[]] => [run, perguntasDaSessao(db, sessoes.get(run)!, run)]));
-      // pergunta em turno ambíguo não prova que a espera era desta tarefa
-      const perguntas = [...perguntasDosAgentes, ...turnos.flatMap((t) => (t.de === "ambiguos" ? [] : recorta(dosBots.get(t.run)!, t.inicio, t.fim)))];
-      const comVoce = [...coberto, ...noRelogio([...noEstado(historico, "needs_you", relogio.ate), ...perguntas])];
+      const comVoce = [...coberto, ...noRelogio([...noEstado(historico, "needs_you", relogio.ate), ...perguntasDaTarefa()])];
       const comOutro = [...comVoce, ...noRelogio(noEstado(historico, "waiting", relogio.ate))];
       parado.esperandoVoceMs = duracaoUnida(comVoce) - duracaoUnida(coberto);
       parado.esperandoOutroMs = duracaoUnida(comOutro) - duracaoUnida(comVoce);
       parado.semRegistroMs = total - duracaoUnida(comOutro);
     }
   }
+
+  aoRepartir?.({ intervalos, perguntas: perguntasDaTarefa() });
 
   return {
     tarefa: numero,
