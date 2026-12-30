@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.123 — Revisão dos Mestres
+
+- abrir "Tempo e custo" deixa de segurar as outras telas: a conta passa a usar a fila da página da tarefa. Causa: o endereço do quadro caía na fila comum das telas pesadas
+
 ## 0.7.122 — Revisão dos Mestres
 
 - quadro "Tempo e custo": a leitura de cada conversa com bot fica guardada enquanto a fonte dela não muda; reabrir o quadro não relê as conversas. Causa: cada abertura relia todas
