@@ -9,6 +9,14 @@
   </picture>
 </p>
 
+<p align="center">
+  <a href="README.md"><img src="docs/img/bandeira-en.svg" alt="Bandera de Estados Unidos" width="28" height="20"></a> <a href="README.md">English</a>
+  &nbsp;&nbsp;
+  <a href="README.pt-BR.md"><img src="docs/img/bandeira-pt.svg" alt="Bandera de Brasil" width="28" height="20"></a> <a href="README.pt-BR.md">Português</a>
+  &nbsp;&nbsp;
+  <img src="docs/img/bandeira-es.svg" alt="Bandera de España" width="28" height="20"> <strong>Español</strong>
+</p>
+
 ## Palabras del primer autor
 
 ¡Hola, comunidad! Soy Léo, primer autor de este proyecto.
@@ -73,14 +81,6 @@ Uno de los libros detrás de esta conversación es *21 Lessons for the 21st Cent
 > "En un mundo inundado de información irrelevante, la claridad es poder." (Harari, 2018, p. ix)
 
 **Referencia:** Harari, Yuval Noah. *21 Lessons for the 21st Century*. Londres: Jonathan Cape, 2018. E-book: Vintage, ISBN 978-1-4735-5471-9. Las páginas son las de la edición impresa en inglés, marcadas en el e-book. Citas en traducción nuestra. En español, el libro se publicó como *21 lecciones para el siglo XXI*.
-
-<p align="center">
-  <a href="README.md"><img src="docs/img/bandeira-en.svg" alt="Bandera de Estados Unidos" width="28" height="20"></a> <a href="README.md">English</a>
-  &nbsp;&nbsp;
-  <a href="README.pt-BR.md"><img src="docs/img/bandeira-pt.svg" alt="Bandera de Brasil" width="28" height="20"></a> <a href="README.pt-BR.md">Português</a>
-  &nbsp;&nbsp;
-  <img src="docs/img/bandeira-es.svg" alt="Bandera de España" width="28" height="20"> <strong>Español</strong>
-</p>
 
 <p align="center">
   <a href="#cómo-ejecutarlo">🚀 Ejecutar en tu ordenador</a><br>
@@ -511,7 +511,7 @@ La factory sigue este flujo:
 
 _Basado en el material de Luan Moreno._
 
-**<!-- horas -->1.413,99<!-- /horas --> horas** de trabajo de los agentes, hasta la versión <!-- versao -->0.7.177<!-- /versao --> (<!-- data -->30/12/2026<!-- /data -->).
+**<!-- horas -->1.426,83<!-- /horas --> horas** de trabajo de los agentes, hasta la versión <!-- versao -->0.7.178<!-- /versao --> (<!-- data -->30/12/2026<!-- /data -->).
 
 La cuenta: suma el trabajo de cada agente de esta factory, que es el tiempo de los tramos con señal de uso; una espera de más de 10 min sin señal queda fuera. Los agentes que trabajaron a la vez cuentan cada uno, por eso el total supera las horas del reloj. Quien decide si un agente es de esta factory es la misma regla de la pestaña Factories (primero vale la de quien lo llamó; si no la hay, la del repositorio). No son horas de personas. Se actualiza solo con cada versión nueva (`npm run horas`).
 
