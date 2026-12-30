@@ -16,6 +16,7 @@ export function papeisDoGrafo(db: Db, runs: RunDoGrafo[]): Map<number, Papel> {
   return calculaPapeis(runs, arestas);
 }
 
+/** O papel de cada execução pela posição no grafo: juiz, supervisor, worker, sub-worker ou agente. */
 function calculaPapeis(runs: RunDoGrafo[], arestas: ArestaDoGrafo[]): Map<number, Papel> {
   const juizes = new Set(runs.filter((r) => r.role === "judge").map((r) => r.id));
   for (const e of arestas) if (e.kind === "evaluation" || e.kind === "participated") juizes.add(e.to_id);
@@ -28,6 +29,7 @@ function calculaPapeis(runs: RunDoGrafo[], arestas: ArestaDoGrafo[]): Map<number
   }
   const supervisores = new Set(runs.filter((r) => r.papel === "supervisor").map((r) => r.id));
   for (const id of comFilhos) if (!delegantes.has(id)) supervisores.add(id);
+  /** O papel da execução dada. */
   const papel = (id: number): Papel => {
     if (juizes.has(id)) return "juiz";
     if (supervisores.has(id)) return "supervisor";

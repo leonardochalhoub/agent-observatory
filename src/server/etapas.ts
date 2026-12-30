@@ -84,6 +84,7 @@ interface Cache {
 }
 const caches = new WeakMap<Db, Cache>();
 
+/** O cache das etapas do banco, criado na primeira vez. */
 function cacheDo(db: Db): Cache {
   const existente = caches.get(db);
   if (existente) return existente;
@@ -191,6 +192,7 @@ function unica(candidatas: Despacho[]): number | null {
   if (!primeira) return null;
   if (candidatas.every((d) => d.numero === primeira.numero)) return primeira.numero;
   if (candidatas.some((d) => d.ref !== primeira.ref)) return null;
+  /** Início do despacho em ms; sem hora, vale o mais antigo. */
   const hora = (d: Despacho) => (Number.isNaN(d.inicio) ? -Infinity : d.inicio);
   return candidatas.reduce((a, b) => (hora(b) > hora(a) || (hora(b) === hora(a) && b.numero > a.numero) ? b : a)).numero;
 }
@@ -212,6 +214,7 @@ export function donoDasEtapas(db: Db, porId: Map<string, Despacho[]>, externas: 
     const despacho = idDoDespacho(pedido);
     if (despacho !== undefined) supervisoras.set(id, porId.get(despacho) ?? []);
   }
+  /** Os despachos das supervisoras alcançadas subindo pelas arestas a partir da execução. */
   const candidatas = (id: number): Despacho[] => {
     const vistos = new Set([id]);
     const achadas: Despacho[] = [];
