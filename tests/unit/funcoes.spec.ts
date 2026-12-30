@@ -9,7 +9,7 @@ import { describe, expect, test } from "vitest";
 import { REPO, walk } from "./helpers";
 
 /** Arquivos, ou pastas terminadas em `/`, em que toda função tem de estar documentada. */
-const FECHADOS: string[] = ["src/lib/"];
+const FECHADOS: string[] = ["src/lib/", "src/server/metrics.ts", "src/server/derive.ts", "src/server/teste-simples.ts", "src/server/agentes.ts", "src/server/giro.ts", "src/server/factories.ts", "src/server/tipos.ts", "src/server/desempenho.ts", "src/server/traces.ts", "src/server/painel-arquivo.ts"];
 /** Arquivos de FECHADOS que ainda não precisam; sai daqui quando fica todo documentado. */
 const EXCECOES: string[] = ["src/lib/tokenomics.ts"];
 

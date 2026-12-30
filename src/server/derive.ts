@@ -151,6 +151,7 @@ function deriveDispatch(db: Db, byId: Map<number, Run>, edge: Link, orca: OrcaSt
   // comandos de cada sessão, lidos uma vez por leitura: vários workers do mesmo bot não repetem a consulta
   const bash = db.raw.prepare(BASH_CALLS);
   const lidos = new Map<number, Comando[]>();
+  /** Os comandos Bash da execução `id`, com chamada e resultado em ms; consulta uma vez e guarda para a leitura. Sem comando, lista vazia. */
   const comandosDe = (id: number): Comando[] => {
     const cache = lidos.get(id) ?? (bash.all(id) as { called: string | null; returned: string | null }[])
       .map((c): Comando => ({ called: Date.parse(c.called ?? ""), returned: Date.parse(c.returned ?? "") }));
@@ -199,7 +200,9 @@ interface Aberto {
   id: string;
   via: unknown;
 }
+/** Diz se o item é um `aberto_por` utilizável: objeto com `id` em texto. */
 const isAberto = (a: unknown): a is Aberto => typeof a === "object" && a !== null && typeof (a as { id?: unknown }).id === "string";
+/** Lê o JSON de `aberto_por` e fica só com os itens válidos; texto que não é JSON ou não é lista dá lista vazia. */
 function abertosPor(texto: string): Aberto[] {
   try {
     const lista: unknown = JSON.parse(texto);
@@ -218,6 +221,7 @@ function deriveAbertas(db: Db, byId: Map<number, Run>, byExt: Map<string, Run>, 
   const temPai = db.raw.prepare("SELECT 1 FROM edge WHERE kind = 'spawn' AND to_id = ? LIMIT 1");
   const filhos = db.raw.prepare("SELECT to_id FROM edge WHERE kind = 'spawn' AND from_id = ?");
   // a aresta origem→sessão fecha um ciclo quando a sessão já chega à origem pelas arestas de criação
+  /** Diz se a execução `de` chega à execução `ate` seguindo arestas de criação, em qualquer profundidade. */
   const chega = (de: number, ate: number): boolean => {
     const vistos = new Set<number>([de]);
     for (const id of vistos)
@@ -227,6 +231,7 @@ function deriveAbertas(db: Db, byId: Map<number, Run>, byExt: Map<string, Run>, 
       }
     return false;
   };
+  /** Diz se a execução é juiz, pela pasta ou pedido (`isJudge`) ou pelo papel já gravado. */
   const juiz = (r: Run) => isJudge(r) || r.role === "judge";
   for (const { id: sessaoId, aberto_por } of db.raw.prepare("SELECT id, aberto_por FROM run WHERE aberto_por IS NOT NULL").all() as { id: number; aberto_por: string }[]) {
     const sessao = byId.get(sessaoId);
@@ -361,6 +366,7 @@ function proveByCorte(run: Run, why: string, verdict: string, results: Result[])
 // `-` pode vir antes: linha removida de um diff
 const START = String.raw`(?<![\p{L}\p{N}_])`;
 const END = String.raw`(?![\p{L}\p{N}_-])`;
+/** Escapa o texto para entrar literal numa expressão regular. */
 const literal = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /** Linha em que o `cvg loop` fala da pasta: `isolation: worktree`, `KEPT for inspection` ou o `git worktree remove` do fim. */
 const loopLineOf = (path: string) => new RegExp(String.raw`^(?:isolation: worktree |worktree KEPT for inspection: |  git -C .+ worktree remove --force )${literal(path)}(?=[ \t\r]|$)`, "mu");
@@ -370,6 +376,7 @@ const loopLineOf = (path: string) => new RegExp(String.raw`^(?:isolation: worktr
  * sobrepõem contam todas (a pasta `cvg-wt-T-…` cita também a folha `T-…`).
  */
 const CITA = /(?=(cvg-wt-[\p{L}\p{N}_-]*|T-\d{8}-[\p{L}\p{N}_-]*))/gu;
+/** O conjunto de nomes `cvg-wt-*` e `T-AAAAMMDD-*` que o texto cita; sem nenhum, conjunto vazio. */
 const nomesCitados = (texto: string): Set<string> => new Set([...texto.matchAll(CITA)].map((m) => m[1]!));
 /** Chave do índice para uma pasta `cvg-wt-*`: o trecho do começo (ponto e o que vier depois ficam de fora). */
 const chaveDaPasta = (dir: string) => dir.match(/^cvg-wt-[\p{L}\p{N}_-]*/u)?.[0];
@@ -381,6 +388,7 @@ interface Indice {
   todos: Result[];
   porNome: Map<string, Result[]>;
 }
+/** Indexa os resultados de ferramenta pelos nomes que cada um cita, para cada prova ler só os seus. */
 function indiceDe(todos: Result[]): Indice {
   const porNome = new Map<string, Result[]>();
   for (const r of todos)
@@ -404,7 +412,9 @@ function proveByLoop(judge: Run, verdict: string, indice: Indice, byId: Map<numb
   const { started_at: from, ended_at: to } = judge;
   if (!path || !dir || !from || !to) return;
   const name = literal(dir);
+  /** Fica com os resultados de sessões cuja pasta está fora da pasta do juiz. */
   const outside = (rs: Result[]) => rs.filter((r) => !`${byId.get(Number(r.run_id))!.cwd ?? ""}/`.startsWith(`${path}/`));
+  /** Diz se a chamada começou até o início do juiz e o resultado voltou depois do fim dele; sem hora da chamada, não. */
   const covers = (r: Result) => !!r.called && r.called <= from && r.returned > to;
   const names = new RegExp(START + name + END, "u");
   const loopLine = loopLineOf(path);
@@ -414,9 +424,9 @@ function proveByLoop(judge: Run, verdict: string, indice: Indice, byId: Map<numb
   // cada prova só lê os resultados que citam o nome que ela procura (a pasta, ou a folha do juiz)
   const daPasta = citando(indice, chaveDaPasta(dir));
   const proofs: { candidatos: Result[]; match: (r: Result) => boolean; evidence: string; inferred: boolean }[] = [
-    { candidatos: daPasta, match: (r) => covers(r) && names.test(r.body), evidence: "pasta do worktree do juiz no resultado da ferramenta que cobriu a execução dele", inferred: false },
-    { candidatos: daPasta, match: (r) => r.returned > from && loopLine.test(r.body), evidence: "linha do `cvg loop` sobre a pasta do juiz num resultado de ferramenta; chamada não provada", inferred: true },
-    { candidatos: task ? citando(indice, chaveDaFolha(task)) : [], match: (r) => covers(r) && !!taskName?.test(r.body) && mark.test(r.body), evidence: "id da folha e desfecho do loop no resultado da ferramenta que cobriu o juiz; chamada não provada", inferred: true },
+    { candidatos: daPasta, match: /** Aceita o resultado que cobriu o juiz inteiro e cita a pasta dele. */ (r) => covers(r) && names.test(r.body), evidence: "pasta do worktree do juiz no resultado da ferramenta que cobriu a execução dele", inferred: false },
+    { candidatos: daPasta, match: /** Aceita o resultado posterior ao início do juiz com a linha do `cvg loop` sobre a pasta. */ (r) => r.returned > from && loopLine.test(r.body), evidence: "linha do `cvg loop` sobre a pasta do juiz num resultado de ferramenta; chamada não provada", inferred: true },
+    { candidatos: task ? citando(indice, chaveDaFolha(task)) : [], match: /** Aceita o resultado que cobriu o juiz e traz o id da folha com o desfecho do loop. */ (r) => covers(r) && !!taskName?.test(r.body) && mark.test(r.body), evidence: "id da folha e desfecho do loop no resultado da ferramenta que cobriu o juiz; chamada não provada", inferred: true },
   ];
   for (const { candidatos, match, evidence, inferred } of proofs) {
     // o teste da prova vem antes do filtro de pasta: é o que restringe, e os dois filtros são puros
@@ -445,6 +455,7 @@ function ligaExecutor(db: Db, edge: Link, sup: Run, exec: Run, evidence: string,
  * Executor que o registro de nascimento já decidiu não passa por aqui.
  */
 function deriveRegistro(db: Db, byId: Map<number, Run>, byExt: Map<string, Run>, edge: Link, nascidos: Set<number>): Set<number> {
+  /** A execução Claude de id externo `ext`, sem subagente; `undefined` se o valor não é texto ou não há essa sessão. */
   const claude = (ext: unknown): Run | undefined => {
     const r = typeof ext === "string" ? byExt.get(ext) : undefined;
     return r && r.source === "claude-code" && r.kind !== "subagent" ? r : undefined;
@@ -556,6 +567,7 @@ function lerExecutores(repos: string[]): ExecutorDeclarado[] {
 
 /** Linhas de nascimento aplicáveis a uma sessão Codex: id explícito vence; pasta só vale se há sessão única nela. */
 function linhasCodexAplicaveis(byId: Map<number, Run>, linhas: Nascimento[]): Map<number, Nascimento[]> {
+  /** A pasta `cvg-wt-*` do caminho da execução (a última, se aninhada); `undefined` fora dela. */
   const pastaDe = (run: Run) => run.cwd?.match(/^(.*\/cvg-wt-[^/]+)/)?.[1];
   const porPasta = new Map<string, Run[]>();
   const porSessao = new Map<string, Nascimento[]>();
@@ -594,8 +606,10 @@ function linhasCodexAplicaveis(byId: Map<number, Run>, linhas: Nascimento[]): Ma
  */
 function especialistasRegistrados(byId: Map<number, Run>, nascimentos: Nascimento[], executores: ExecutorDeclarado[]): Map<number, string> {
   const execucoes = [...byId.values()].filter(isLoopExecutor);
+  /** A pasta `cvg-wt-*` do caminho (a última, se aninhada); `undefined` sem caminho ou fora dela. */
   const pastaDe = (cwd: string | null | undefined) => cwd?.match(/^(.*\/cvg-wt-[^/]+)/)?.[1];
   const valores = new Map<number, Set<string>>();
+  /** Junta o especialista aos já declarados para a execução. */
   const declara = (run: Run, especialista: string) => valores.set(run.id, (valores.get(run.id) ?? new Set<string>()).add(especialista));
   const nascidos = new Map<string, Set<string>>();
   for (const l of nascimentos) {
@@ -665,6 +679,7 @@ function deriveNascimentos(db: Db, byId: Map<number, Run>, byExt: Map<string, Ru
   const { supervisores } = supervisoresDoRegistro(byExt, linhas);
   const codexPais = new Set([...supervisores].map((id) => byId.get(id)?.external_id).filter((id): id is string => typeof id === "string"));
   const codexLinhas = linhasCodexAplicaveis(byId, linhas);
+  /** A única execução supervisora que o `pai` do nascimento nomeia, por id de sessão ou, no Codex, pelo id do Orca; nenhuma ou várias dão `undefined`. */
   const paiRegistrado = (pai: string): Run | undefined => {
     const candidatos = new Map<number, Run>();
     const direto = byExt.get(pai);
@@ -766,6 +781,7 @@ interface Chamada {
   returned: number;
   command: string | undefined;
 }
+/** Converte as linhas do banco em chamadas do `cvg loop`, com instantes em ms; o fim vale no mínimo 30 min após a chamada e, sem resultado, fica em aberto. */
 function chamadasDe(calls: LoopCall[]): Chamada[] {
   return calls.map((c) => {
     // NaN (sem instante) não passa nas comparações: a chamada sem `ts` não liga
@@ -890,11 +906,14 @@ function deriveCodexExecutors(db: Db, byId: Map<number, Run>, edge: Link, claime
   }
 }
 
+/** Acha pelos resultados de ferramenta a sessão que rodou o executor, tentando as provas em ordem; duas sessões na primeira prova que casa, ou nenhuma prova, dão `undefined`. */
 function proveExecutor(run: Run, path: string, dir: string, indice: Indice, fim: Result[], byId: Map<number, Run>): { from: number; evidence: string; inferred: boolean } | undefined {
   const { started_at: from, ended_at: to } = run;
   if (!from || !to) return;
+  /** Fica com os resultados de sessões cuja pasta está fora da pasta do executor. */
   const outside = (rs: Result[]) => rs.filter((r) => !`${byId.get(Number(r.run_id))!.cwd ?? ""}/`.startsWith(`${path}/`));
   // a chamada estava em curso quando o executor começou
+  /** Diz se a ferramenta estava em execução quando o executor começou; sem hora da chamada, não. */
   const running = (r: Result) => !!r.called && r.called <= from && from <= r.returned;
   const names = new RegExp(START + literal(dir) + END, "u");
   const loop = loopLineOf(path);
@@ -904,10 +923,10 @@ function proveExecutor(run: Run, path: string, dir: string, indice: Indice, fim:
   const daPasta = citando(indice, chaveDaPasta(dir));
   const daFolha = leaf && run.task_id ? citando(indice, chaveDaFolha(run.task_id.replace(/-\d+$/, ""))) : [];
   const proofs: { candidatos: Result[]; match: (r: Result) => boolean; evidence: string; inferred: boolean }[] = [
-    { candidatos: daPasta, match: (r) => running(r) && names.test(r.body), evidence: "pasta do worktree do executor no resultado da ferramenta que estava em execução quando ele começou", inferred: false },
-    { candidatos: daPasta, match: (r) => r.returned > from && loop.test(r.body), evidence: "linha do `cvg loop` sobre a pasta do executor num resultado de ferramenta; chamada não provada", inferred: true },
-    { candidatos: daFolha, match: (r) => running(r) && !!leaf?.test(r.body), evidence: "id da folha no resultado da ferramenta que estava em execução quando o executor começou; chamada não provada", inferred: true },
-    { candidatos: fim, match: (r) => !!r.called && r.called <= from && r.returned >= to, evidence: "fim do loop no resultado da ferramenta que cobriu a execução do executor; chamada não provada", inferred: true },
+    { candidatos: daPasta, match: /** Aceita o resultado em execução no início do executor que cita a pasta dele. */ (r) => running(r) && names.test(r.body), evidence: "pasta do worktree do executor no resultado da ferramenta que estava em execução quando ele começou", inferred: false },
+    { candidatos: daPasta, match: /** Aceita o resultado posterior ao início do executor com a linha do `cvg loop` sobre a pasta. */ (r) => r.returned > from && loop.test(r.body), evidence: "linha do `cvg loop` sobre a pasta do executor num resultado de ferramenta; chamada não provada", inferred: true },
+    { candidatos: daFolha, match: /** Aceita o resultado em execução no início do executor que cita o id da folha. */ (r) => running(r) && !!leaf?.test(r.body), evidence: "id da folha no resultado da ferramenta que estava em execução quando o executor começou; chamada não provada", inferred: true },
+    { candidatos: fim, match: /** Aceita o resultado que cobriu a execução inteira do executor (lista de fins de loop). */ (r) => !!r.called && r.called <= from && r.returned >= to, evidence: "fim do loop no resultado da ferramenta que cobriu a execução do executor; chamada não provada", inferred: true },
   ];
   for (const { candidatos, match, evidence, inferred } of proofs) {
     // o teste da prova vem antes do filtro de pasta: é o que restringe, e os dois filtros são puros
@@ -955,7 +974,9 @@ interface Run {
   verifier?: boolean;
 }
 
+/** Refaz as arestas entre execuções e os atributos que dependem de mais de um arquivo (papel, juízo, projeto, cobrança) e grava no banco; `orca` nulo pula as provas do Orca. */
 export function derive(db: Db, config: Config, orca: OrcaState | null) {
+  /** Roda a consulta no banco e devolve todas as linhas. */
   const q = (sql: string, ...args: (string | number)[]) => db.raw.prepare(sql).all(...args) as any[];
   const runs = q("SELECT * FROM run") as Run[];
   const byId = new Map(runs.map((r) => [r.id, r]));
@@ -972,6 +993,7 @@ export function derive(db: Db, config: Config, orca: OrcaState | null) {
   const insert = db.raw.prepare("INSERT OR IGNORE INTO edge (from_id, to_id, kind, evidence, inferred, origin, origin_removed) VALUES (?, ?, ?, ?, ?, ?, ?)");
   // criação comprovada, mesmo sem um pai único para ligar (parent_thread_id, parentWorktreeId)
   const spawned = new Set(runs.filter((r) => r.parent_ext).map((r) => r.id));
+  /** Grava a aresta entre duas execuções com a origem e a prova; ignora a de uma execução para ela mesma e a repetida. */
   const edge = (from: Run, to: Run, kind: "spawn" | "handoff" | "participated", origin: string, evidence: string, inferred = false, gone = false) => {
     if (from.id === to.id) return;
     insert.run(from.id, to.id, kind, gone ? `${evidence} (já removido do Orca)` : evidence, inferred ? 1 : 0, origin, gone ? 1 : 0);
@@ -1082,6 +1104,7 @@ export function declaraNaHora(db: Db, config: Config, depois: number): Set<numbe
 
 type Link = (from: Run, to: Run, kind: "spawn" | "handoff" | "participated", origin: string, evidence: string, inferred?: boolean, gone?: boolean) => void;
 
+/** Liga execuções pelas pastas e mensagens do Orca (bot, worktree filha e handoff); devolve as execuções que o Orca prova como criadas, com a marca de removida. */
 function deriveOrca(db: Db, runs: Run[], orca: OrcaState, edge: Link, spawned: Set<number>, dispatched: Set<number>) {
   const at = new Map<string, Run[]>();
   for (const r of runs) {

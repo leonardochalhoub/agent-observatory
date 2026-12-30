@@ -138,6 +138,7 @@ function conversas(db: Db): (sessao: string) => { modelo: string | null } | null
 
 /** Uma rodada do ponto de partida para cada linha do medidor. */
 function rodadasDe(db: Db, ciclos: CicloDoMedidor[], tarefas: ReturnType<typeof tarefasDoOrca>, dona: Map<number, string>): Rodada[] {
+  /** Id da sessão Claude que supervisionou o ciclo; `undefined` sem registro. */
   const supervisora = (c: CicloDoMedidor) => text(obj(c.linha.supervisor_sessao).claude);
   const dono = donoDasSessoes(db, ciclos.flatMap((c) => supervisora(c) ?? []));
   const porNumero = new Map(tarefas.map((t) => [t.numero, t]));
@@ -173,8 +174,11 @@ function rodadasDe(db: Db, ciclos: CicloDoMedidor[], tarefas: ReturnType<typeof 
   });
 }
 
+/** O valor se for texto; senão `null`. */
 const frase = (v: unknown): string | null => (typeof v === "string" ? v : null);
+/** A causa se o valor é uma das conhecidas; senão `null`. */
 const causaDe = (v: unknown): Causa | null => CAUSAS.find((c) => c === v) ?? null;
+/** Soma da lista; vazia dá 0. */
 const soma = (lista: number[]): number => lista.reduce((s, v) => s + v, 0);
 
 type Trecho = [number, number];
@@ -223,7 +227,9 @@ function minutosPorParte(r: Relogio): Record<Parte, number> {
 
 /** Reparte o excesso: cada minuto vai para uma causa só, na ordem de `CAUSAS`. */
 function reparte(r: Relogio, etapas: Etapa[], anotadas: Map<Causa, number>, excesso: number): Linha["causas"] {
+  /** Os trechos (em ms) das faixas de uma parte do relógio. */
   const faixas = (parte: Parte): Trecho[] => r.faixas.flatMap((f): Trecho[] => (f.parte === parte ? [[f.de, f.ate]] : []));
+  /** Os trechos (em ms) das etapas recusadas por aquele motivo. */
   const recusadas = (recusa: Etapa["recusa"]): Trecho[] => etapas.flatMap((e): Trecho[] => (e.recusa === recusa ? [[Date.parse(e.inicio), Date.parse(e.fim)]] : []));
   const medidas: Partial<Record<Causa, Trecho[]>> = {
     vaga: r.vaga,
@@ -254,6 +260,7 @@ function reparte(r: Relogio, etapas: Etapa[], anotadas: Map<Causa, number>, exce
   return saida;
 }
 
+/** Real dividido pelo previsto, em minutos, com uma casa, e a faixa do resultado; diferença menor que 15 min é `dentro`. */
 function resultadoDe(real: number, previsto: number): { vezes: number; resultado: Resultado } {
   const vezes = Math.round((real * 10) / previsto) / 10;
   const resultado = Math.abs(real - previsto) < 15 ? "dentro" : vezes < 0.5 ? "abaixo" : vezes <= 1.5 ? "dentro" : vezes <= 2 ? "passou" : "muito-acima";
@@ -299,6 +306,7 @@ export function temposPorTarefa(db: Db, agora: number): Map<number, TempoDaTaref
 
 type ItemDoOrca = NonNullable<OrcaState["items"]>[number];
 
+/** Os itens do Orca guardados no banco; sem registro, lista vazia. */
 function itensDoOrca(db: Db): ItemDoOrca[] {
   const meta = db.raw.prepare("SELECT value FROM meta WHERE key = 'orca'").get() as { value: string } | undefined;
   return meta ? ((JSON.parse(meta.value) as OrcaState).items ?? []) : [];
@@ -323,6 +331,7 @@ function pedidoAEntrega(itens: ItemDoOrca[], numeros: Set<number>, agora: Date):
     const minutos = (fim - Date.parse(i.createdAt ?? "")) / MINUTO;
     return Number.isNaN(minutos) ? [] : [{ fim, minutos }];
   });
+  /** Mediana em minutos das entregas concluídas dentro do intervalo; `null` sem nenhuma. */
   const mediana = ({ from, to }: { from: Date; to: Date }) => medianaMin(entregas.filter((e) => e.fim >= from.getTime() && e.fim < to.getTime()).map((e) => e.minutos));
   const semana = periodRange("semana", agora);
   return { atual: mediana(semana), passada: mediana(periodRange("semana", new Date(semana.from.getTime() - 1))) };
@@ -402,7 +411,9 @@ function monta(tarefa: { numero: number; titulo: string; factory: string | null 
   };
 }
 
+/** Minutos acima do previsto de quem passou ou ficou muito acima; 0 nos demais. */
 const excessoDe = (l: Linha): number => (l.resultado === "passou" || l.resultado === "muito-acima" ? l.realMin - l.previstoMin! : 0);
+/** Minutos da linha atribuídos à causa; 0 se não há. */
 const minutosDe = (l: Linha, causa: Causa): number => l.causas.find((c) => c.causa === causa)?.minutos ?? 0;
 
 /** Da causa que mais custou à que menos custou (empate, a ordem de `CAUSAS`); só as que custaram algo. */
@@ -439,6 +450,7 @@ function tabelaDeLicoes(fatos: Fato[], doRecorte: Linha[], todas: Linha[], agora
     .filter(({ fato }) => Date.parse(fato.hora) >= desdeQuando)
     .map(({ fato, causa, licao, onde }): LinhaLicao => {
       const desde = Date.parse(fato.hora);
+      /** Média, em minutos inteiros por tarefa, da causa nas linhas; `null` sem linha. */
       const media = (lado: Linha[]) => (lado.length ? Math.round(soma(lado.map((l) => minutosDe(l, causa))) / lado.length) : null);
       const comparadas = doRecorte.filter((l) => l.resultado !== null);
       const outras = todas.filter((l) => l.resultado !== null && l.tarefa !== fato.tarefa);
@@ -466,13 +478,16 @@ function licaoDaCausa(licoes: LinhaLicao[], causa: Causa): LinhaCausa["licao"] {
   const pior = piorLeitura(daCausa.map((l) => l.leitura));
   const licao = daCausa.find((l) => l.leitura === pior);
   if (!licao) return null;
+  /** Percentual inteiro (0 a 100) das tarefas com o erro; `null` sem tarefa. */
   const pct = ({ com, de }: Lado) => (de ? Math.round((com * 100) / de) : null);
   return { leitura: licao.leitura, com: licao.depois.com, de: licao.depois.de, desde: licao.desde, antesPct: pct(licao.antes), depoisPct: pct(licao.depois) };
 }
 
 const ORDEM: (Resultado | null)[] = ["muito-acima", "passou", "abaixo", "dentro", null];
+/** Distância em minutos entre real e previsto; -1 sem previsão, para ir ao fim. */
 const distancia = (l: Linha): number => (l.previstoMin === null ? -1 : Math.abs(l.realMin - l.previstoMin));
 
+/** Monta linhas, números, causas, lições e avisos da aba Desempenho a partir do que já foi lido, sem tocar no banco. */
 export function montaDesempenho(e: {
   tarefas: { numero: number; titulo: string; factory: string | null }[];
   relogios: Map<number, Relogio>;
@@ -526,6 +541,7 @@ export function desempenho(db: Db, filtro: { periodo: Periodo | "intervalo"; fac
   const fatos = lerFatos();
   const relogios = relogioPorTarefa(db, agora.getTime(), comecosDe(fatos.fatos));
   // a factory de cada tarefa sai daqui, na mesma regra de `recorteDaCoorte`; a seleção por período é de tempo-coorte
+  /** As tarefas do recorte que pertencem ao período, com a factory de cada uma (`null` sem factory). */
   const tarefasDe = (periodo: { from: Date; to: Date }) =>
     membrosDaCoorte(doRecorte, relogios, periodo).map((t) => {
       const factory = factoryDaTarefa(t, dona);
@@ -536,7 +552,7 @@ export function desempenho(db: Db, filtro: { periodo: Periodo | "intervalo"; fac
   const ciclos = ciclosDoMedidor(db);
   const { receitas, ilegivel } = lerReceitas();
   const base = { relogios, etapas: etapasPorTarefa(db, ciclos), fatos, agora: agora.getTime(), emAndamento: emAndamentoDoOrca(itens) };
-  const resposta = montaDesempenho({ ...base, tarefas: tarefasDe(periodRange("6meses", agora)), noPeriodo: (n) => doPeriodo.has(n) });
+  const resposta = montaDesempenho({ ...base, tarefas: tarefasDe(periodRange("6meses", agora)), noPeriodo: /** Diz se a tarefa é do período pedido. */ (n) => doPeriodo.has(n) });
   // a semana anterior inteira: só as estimadas antes, e só no botão da semana
   const passada = filtro.periodo === "semana"
     ? montaDesempenho({ ...base, tarefas: tarefasDe(periodRange("semana", new Date(from.getTime() - 1))).filter((t) => !relogios.get(t.numero)!.aberta) })
