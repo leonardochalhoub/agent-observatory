@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.153 — Revisão dos Mestres
+
+- Funções de src documentadas, parte 1 de 7: só comentários e a lista do verificador.
+
 ## 0.7.152 — Revisão dos Mestres
 
 - linha do título do quadro não dobra sem medida da máquina, de 901 a 1199 px
