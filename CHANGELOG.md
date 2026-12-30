@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.88 — Revisão dos Mestres
+
+- testes de tela da Tokenomics: a pausa é feita com o painel ao vivo aberto
+
 ## 0.7.87 — Revisão dos Mestres
 
 - testes de tela da Tokenomics: barra do gráfico e rótulo de custo mensal

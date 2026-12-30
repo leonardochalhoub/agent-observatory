@@ -166,6 +166,8 @@ test("TH-9 (B-9, R-18): o número muda sozinho, sem a página pular, e com a pau
   const depois = await page.locator("#b3").boundingBox();
   expect(Math.abs(depois!.y - antes!.y)).toBeLessThanOrEqual(1);
   // pausa: "Pausado" aparece e nenhum pedido novo sai durante 16 s
+  // o botão mora no painel que a pílula ao vivo abre (como em agora-tela.spec.ts)
+  await page.locator(".ao-vivo button").first().click();
   await page.getByRole("button", { name: /Pausar atualização/ }).click();
   await expect(page.getByText("Pausado").first()).toBeVisible();
   const n = pedidos.length;
