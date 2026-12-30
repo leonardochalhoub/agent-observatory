@@ -5,8 +5,8 @@ import { REPO } from "./helpers";
 
 const DOC = "docs/hierarquia-e-cartoes.md";
 const TITULO = "## 5. Respostas pelo que o sistema faz hoje";
-/** Os itens em que o código não decide: a resposta termina com `Escolha em aberto:`. Os demais não levam essa linha. */
-const ESCOLHAS = [1, 3, 4, 5, 6, 7, 8];
+/** Marcador de pergunta em aberto: nenhum item da seção 5 pode levá-lo. */
+const EM_ABERTO = "Escolha em aberto:";
 /** `arquivo:linha` ou `arquivo:inicio-fim`. O prefixo `factory_engineering:` é a Factory, fora deste repositório. */
 const CITACAO = /(factory_engineering:)?([\w./\[\]-]+\.\w+):(\d+)(?:-(\d+))?/g;
 
@@ -28,9 +28,6 @@ function itensDa(secao: string): { numero: number; texto: string }[] {
     .filter((parte) => /^\d+\. /.test(parte))
     .map((texto) => ({ numero: Number(/^\d+/.exec(texto)![0]), texto }));
 }
-
-/** As linhas do item, sem espaço nas pontas e sem as vazias. */
-const linhasDe = (texto: string): string[] => texto.split("\n").map((l) => l.trim()).filter((l) => l !== "");
 
 describe("hierarquia e cartões: seção 5", () => {
   test("B-3 tem os oito itens numerados, e cada um cita caminho:linha deste repositório", () => {
@@ -57,17 +54,9 @@ describe("hierarquia e cartões: seção 5", () => {
     }
   });
 
-  test("B-2 só as perguntas de escolha terminam com 'Escolha em aberto:' e a recomendação", () => {
+  test("B-1 nenhum item da seção 5 leva a linha 'Escolha em aberto:'", () => {
     for (const item of itensDa(secao5(lerDoc()))) {
-      const linhas = linhasDe(item.texto);
-      const abertas = linhas.filter((l) => l.startsWith("Escolha em aberto:"));
-      if (ESCOLHAS.includes(item.numero)) {
-        expect(abertas, `item ${item.numero}: falta a linha "Escolha em aberto:"`).toHaveLength(1);
-        expect(linhas.at(-1), `item ${item.numero}: a linha "Escolha em aberto:" tem de ser a última`).toBe(abertas[0]);
-        expect(abertas[0], `item ${item.numero}: sem a recomendação`).toMatch(/Recomendo/);
-      } else {
-        expect(abertas, `item ${item.numero}: não é escolha, não leva "Escolha em aberto:"`).toHaveLength(0);
-      }
+      expect(item.texto, `item ${item.numero}: leva "${EM_ABERTO}", nada fica em aberto`).not.toContain(EM_ABERTO);
     }
   });
 });
