@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.127 — Revisão dos Mestres
+
+- em espanhol, a moeda vem depois do número e números de quatro dígitos saem sem ponto
+
 ## 0.7.126 — Revisão dos Mestres
 
 - em inglês, a hora do cabeçalho e do rodapé sai com AM ou PM

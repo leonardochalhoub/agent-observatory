@@ -31,8 +31,11 @@ export function traduzTk(texto: string): string {
 }
 
 const finito = (v: number | null | undefined): v is number => typeof v === "number" && Number.isFinite(v);
+/** Número no idioma da tela, com `casas` decimais; o milhar segue o idioma ("auto": em espanhol, só de 5 dígitos em diante). */
 export const numero = (v: number | null | undefined, casas = 0) =>
-  finito(v) ? v.toLocaleString(localAtual(), { useGrouping: "always", minimumFractionDigits: casas, maximumFractionDigits: casas }) : t(NO_DATA);
+  finito(v) ? v.toLocaleString(localAtual(), { useGrouping: "auto", minimumFractionDigits: casas, maximumFractionDigits: casas }) : t(NO_DATA);
+/** Põe US$ no lugar do idioma: depois do número em espanhol (com espaço que não quebra), antes nos outros. */
+const comMoeda = (valor: string) => (localAtual().startsWith("es") ? `${valor}\u00a0US$` : `US$ ${valor}`);
 export const horas = (h: number | null | undefined) => (finito(h) ? `${numero(h, 1)} h` : t(NO_DATA));
 /** Horas de pessoa: sem casa decimal. */
 // U+00A0 antes do h: a unidade não quebra para outra linha (folha datas-dos-passos)
@@ -60,9 +63,9 @@ export const firstLine = (s: string) => s.split("\n", 1)[0]!;
 export const dolar = (v: number) => {
   const loc = localAtual();
   const pequeno = v > 0 && v < 0.01;
-  const decimal = (pequeno ? Number(v.toPrecision(2)) : v).toLocaleString(loc, { useGrouping: "always", minimumFractionDigits: 2, maximumFractionDigits: pequeno ? 20 : 2 });
+  const decimal = (pequeno ? Number(v.toPrecision(2)) : v).toLocaleString(loc, { useGrouping: "auto", minimumFractionDigits: 2, maximumFractionDigits: pequeno ? 20 : 2 });
   const texto = v > 0 && !/[1-9]/.test(decimal) ? v.toLocaleString(loc, { notation: "scientific", maximumSignificantDigits: 2 }) : decimal;
-  return `US$ ${texto}`;
+  return comMoeda(texto);
 };
 export const signed = (v: number) => (v < 0 ? "−" : "+") + dolar(Math.abs(v));
 
@@ -88,8 +91,8 @@ export function casasDaLista(nanos: (number | null)[]): number {
 /** O mesmo texto de `usd`, com `casas` decimais (a da lista inteira); `null` vira "sem dado". */
 export function usdNaLista(nano: number | null, casas: number, missing = 0): string {
   if (nano === null) return t(NO_DATA);
-  const valor = (nano / 1e9).toLocaleString(localAtual(), { useGrouping: "always", minimumFractionDigits: casas, maximumFractionDigits: casas });
-  return `≈ US$ ${valor}${missing ? ` ${t("parcial ({n} sem dado)", { n: missing })}` : ""}`;
+  const valor = numero(nano / 1e9, casas);
+  return `≈ ${comMoeda(valor)}${missing ? ` ${t("parcial ({n} sem dado)", { n: missing })}` : ""}`;
 }
 /** O preço com quatro casas ("US$ 0,0500"); abaixo de um décimo de milésimo, as casas que faltam ("US$ 0,00022"). */
 export function precoDe(nano: number): string {
@@ -99,9 +102,10 @@ export function precoDe(nano: number): string {
     v >= 0.0001 || v === 0
       ? v.toLocaleString(loc, { minimumFractionDigits: 4, maximumFractionDigits: 4 })
       : Number(v.toPrecision(2)).toLocaleString(loc, { minimumFractionDigits: 4, maximumFractionDigits: 20 });
-  return `US$ ${texto}`;
+  return comMoeda(texto);
 }
-export const int = (n: number | null) => (n === null ? t(NO_DATA) : n.toLocaleString(localAtual(), { useGrouping: "always" }));
+/** Contagem no idioma da tela; `null` vira "sem dado". */
+export const int = (n: number | null) => (n === null ? t(NO_DATA) : n.toLocaleString(localAtual(), { useGrouping: "auto" }));
 /** O número curto, com até duas casas: "3,95 bi". Abaixo de mil sai inteiro. */
 export function resumido(n: number | null): string {
   if (n === null || n < 1000) return int(n);
@@ -109,7 +113,7 @@ export function resumido(n: number | null): string {
   let [v, i] = [n / 1000, 0];
   // o que arredonda para mil sobe de unidade: 999.999 é "1 mi"
   while (i < unidades.length - 1 && Math.round(v * 100) >= 100_000) [v, i] = [v / 1000, i + 1];
-  return `${v.toLocaleString(localAtual(), { useGrouping: "always", maximumFractionDigits: 2 })} ${t(unidades[i]!)}`;
+  return `${v.toLocaleString(localAtual(), { useGrouping: "auto", maximumFractionDigits: 2 })} ${t(unidades[i]!)}`;
 }
 /** Contagem com a palavra do número: "1 WORKER", "1.234 WORKERS". A frase inteira fica na tabela (`{n}` é o único lugar). */
 export const contagem = (n: number, um: Chave, varios: Chave) => t(n === 1 ? um : varios, { n: int(n) });
@@ -175,7 +179,7 @@ export function duracaoTarefa(min: number | null): string {
   if (min === null) return t(NO_DATA);
   if (min > 0 && min < 1) return t("menos de 1 min");
   if (Math.round(min) < 60) return `${int(Math.round(min))}\u00a0min`;
-  return `${(min / 60).toLocaleString(localAtual(), { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: "always" })}\u00a0h`;
+  return `${numero(min / 60, 1)}\u00a0h`;
 }
 export { porcento } from "@/lib/numero";
 /** "2027-02-17" por extenso no idioma ("17/02/2027"): dia de calendário, sem mudar o fuso. */

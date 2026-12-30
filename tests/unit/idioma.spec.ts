@@ -96,6 +96,7 @@ const COMBINADO = join(RAIZ, "tests", "fixtures", "idioma");
 const PRONTOS = readdirSync(COMBINADO).filter((f) => f.endsWith(".arquivos")).flatMap((f) => readFileSync(join(COMBINADO, f), "utf8").split("\n").filter(Boolean));
 /** Nomes próprios e sinais, iguais nos três idiomas. */
 const IGUAIS = new Set(["Agent Observatory", "America/Sao_Paulo", "Claude", "Codex", "Orca", "Factory", "US$ {}", "Leonardo Chalhoub"]);
+IGUAIS.add("{}\u00a0US$"); // em espanhol a moeda vem depois do número
 const ATRIBUTOS = /^(title|aria-label|placeholder|alt|label|aria-description|aria-roledescription|aria-valuetext)$/;
 
 /** Os textos que a pessoa lê num arquivo: texto solto no JSX, atributos falados e literais com cara de frase (acento, ou maiúscula, ou espaço). */
