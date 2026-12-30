@@ -144,7 +144,8 @@ test("SQ-6 B-6 A-6 a 390 px o quadro cabe sem rolar para o lado e os botões de 
   await page.goto(app.url(`/agile?visao=quadro&factory=${FABRICA}&papel=pm`));
   const largura = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(largura).toBeLessThanOrEqual(0); // 0 px de rolagem para o lado
-  const alto = (await page.getByRole("button", { name: "Project Manager" }).boundingBox())!.height;
+  await page.getByTestId("sprint-abre").click(); // tarefa 381: no celular os papéis ficam atrás deste botão
+  const alto = (await page.getByRole("button", { name: "Project Manager", exact: true }).boundingBox())!.height;
   expect(alto).toBeGreaterThanOrEqual(44); // 44 px, o alvo de toque da tela pequena
 });
 
