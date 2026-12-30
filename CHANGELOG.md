@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.79 — Revisão dos Mestres
+
+- preço do Fable 5.2 na tabela de preços
+
 ## 0.7.78 — Revisão dos Mestres
 
 - na página da tarefa, a comparação com o mesmo grupo fica depois do grafo, dentro da lista; sem dado, a nota aparece no lugar dela
