@@ -220,6 +220,7 @@ function Despacho({ d, sozinho, n, total, agora, tarefa, aberto, alterna, abrir,
   );
 }
 
+/** Página de uma tarefa, com as abas Arquitetura, Spec e Conversa; a faixa de números mostra a duração do início ao fim, o custo e os tokens. */
 export default function Page() {
   const { numero } = useParams<{ numero: string }>();
   // a arquitetura pela busca de data.ts: um relógio só, com a janela de 10 s (o tempo escolhido, se for maior), contada da última busca
@@ -428,7 +429,7 @@ export default function Page() {
               <li>{t.bot}</li>
               {t.criadaEm !== null && <li>{datas(dia(t.criadaEm))}</li>}
               {calls > 0 && t.total.durationMs !== null && (
-                <li title={traducao("Do primeiro início ao último fim dos agentes desta tarefa")}>{duration(t.total.durationMs)}</li>
+                <li title={traducao("Do primeiro início ao último fim dos agentes desta tarefa")}>{traducao("Do início ao fim: {tempo}", { tempo: duration(t.total.durationMs) })}</li>
               )}
               {calls > 0 && t.total.durationMs !== null && (
                 <li className="tarefa-tempo">
