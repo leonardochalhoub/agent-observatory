@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.105 — Revisão dos Mestres
+
+- correção de texto no histórico: a 0.7.92 mudou o arredondamento das horas de agente, não o do custo
+
 ## 0.7.104 — Revisão dos Mestres
 
 - Tokenomics: quando a contagem de tokens não veio, "O que entra e o que sai" mostra sem dado, e não 0
@@ -52,7 +56,7 @@ Registro das versões do painel, da mais nova para a mais antiga. Os commits sã
 
 ## 0.7.92 — Revisão dos Mestres
 
-- Tokenomics: o custo é arredondado uma única vez
+- Tokenomics: as horas de agente são arredondadas uma única vez
 
 ## 0.7.91 — Revisão dos Mestres
 
