@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.79 — Revisão dos Mestres
+
+- execuções lidas pelo leitor antigo voltam a mostrar que o WORKER terminou e respondeu: o painel relê aos poucos, com a máquina livre, só o fim da resposta que faltava; custo, tempo e contagens não mudam
+
 ## 0.7.78 — Revisão dos Mestres
 
 - na página da tarefa, a comparação com o mesmo grupo fica depois do grafo, dentro da lista; sem dado, a nota aparece no lugar dela
