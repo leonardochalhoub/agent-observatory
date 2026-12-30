@@ -56,18 +56,38 @@ test("AC-2: a 984 × 662 o aviso fica dentro da janela e não cobre botão de pe
   await ctx.close();
 });
 
-test("AC-3: no celular (390) o aviso fica logo abaixo da barra, com a largura da tela menos 16, e o x tem 44 px", async ({ browser, start }) => {
+const SEM_PRECO = { custo: { nanoUsd: 5_000_000_000, antes: 0, semPreco: 640, modelosSemPreco: ["claude-sonnet-5-6"] } };
+const COMBOS = [["pt", "light"], ["pt", "dark"], ["en", "light"], ["en", "dark"], ["es", "light"], ["es", "dark"]] as const;
+
+/** Celular 390 × 844 no idioma e no tema pedidos, com um custo sem preço (o aviso aparece). */
+async function abreCelular(browser: Browser, app: App, idioma: "pt" | "en" | "es", tema: "light" | "dark") {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: tema, hasTouch: true, isMobile: true });
+  await ctx.addCookies([{ name: "obs-idioma-escolhido", value: idioma, url: app.url("/") }]);
+  const page = await ctx.newPage();
+  await cena(page, { dashboard: (p) => dashboardFalso(p, SEM_PRECO) });
+  await page.goto(app.url("/"));
+  await pronta(page);
+  return { page, ctx };
+}
+
+test("AC-3: no celular (390) o aviso entra no fluxo, 10 px abaixo da barra do período e 8 px acima dos indicadores, com a largura deles; o x tem 44 px, nos seis casos", async ({ browser, start }) => {
   const app = await start();
-  const { page, ctx } = await abre(browser, app, 390, 844, "dark", DOIS_ARQUIVOS, true);
-  const b = await caixa(cartao(page));
-  const barra = await caixa(page.locator("header.top"));
-  expect(Math.round(b.x)).toBe(8);
-  expect(Math.round(b.width)).toBe(374);
-  expect(b.y).toBeGreaterThanOrEqual(barra.y + barra.height);
-  const x = await caixa(cartao(page).getByRole("button", { name: FECHAR }));
-  expect(x.width).toBeGreaterThanOrEqual(44);
-  expect(x.height).toBeGreaterThanOrEqual(44);
-  await ctx.close();
+  for (const [idioma, tema] of COMBOS) {
+    const onde = `${idioma} ${tema}`;
+    const { page, ctx } = await abreCelular(browser, app, idioma, tema);
+    const b = await caixa(cartao(page));
+    const periodo = await caixa(page.locator(".dashboard-cab").first());
+    const indicadores = await caixa(page.getByTestId("indicadores"));
+    expect(await cartao(page).evaluate((e) => getComputedStyle(e).position), onde).toBe("static");
+    expect(Math.abs(b.x - indicadores.x), `${onde}: alinhado aos indicadores`).toBeLessThanOrEqual(1);
+    expect(Math.abs(b.width - indicadores.width), `${onde}: mesma largura dos indicadores`).toBeLessThanOrEqual(1);
+    expect(Math.abs(b.y - (periodo.y + periodo.height) - 10), `${onde}: 10 px abaixo da barra do período`).toBeLessThanOrEqual(1);
+    expect(Math.abs(indicadores.y - (b.y + b.height) - 8), `${onde}: 8 px acima dos indicadores`).toBeLessThanOrEqual(1);
+    const x = await caixa(cartao(page).locator(".aviso-canto-x"));
+    expect(x.width, onde).toBeGreaterThanOrEqual(44);
+    expect(x.height, onde).toBeGreaterThanOrEqual(44);
+    await ctx.close();
+  }
 });
 
 test("AC-4: o x fecha, recarregar não traz de volta, e um arquivo com outra marca traz; sem localStorage, o x ainda fecha sem erro", async ({ browser, start }) => {
@@ -121,4 +141,67 @@ test("AC-6: com três avisos o cartão diz quantos são, e Ver detalhes abre a l
   ]);
   await expect(lista.getByRole("link", { name: "Ver detalhes" })).toHaveCount(3);
   await ctx.close();
+});
+
+test("AC-7: no celular (390), com o ⓘ do custo aberto, o aviso não cobre o painel, e um toque na primeira linha do painel chega ao painel, nos seis casos", async ({ browser, start }) => {
+  const app = await start();
+  for (const [idioma, tema] of COMBOS) {
+    const onde = `${idioma} ${tema}`;
+    const { page, ctx } = await abreCelular(browser, app, idioma, tema);
+    await page.locator("[data-testid=indicador-custo] .indicador-info").click();
+    const painel = page.locator(".indicador-meta").first();
+    await expect(painel, onde).toBeVisible();
+    const p = await caixa(painel);
+    expect(sobrepoe(await caixa(cartao(page)), p), `${onde}: o aviso cobre o painel do ⓘ`).toBe(false);
+    const chegaAoPainel = await page.evaluate(
+      ([x, y]: [number, number]) => !!document.elementFromPoint(x, y)?.closest(".indicador-meta"),
+      [p.x + p.width / 2, p.y + 40] as [number, number],
+    );
+    expect(chegaAoPainel, `${onde}: o toque na primeira linha do painel não chega ao painel`).toBe(true);
+    await ctx.close();
+  }
+});
+
+test("AC-8: no celular (390), ao rolar em 0, 150 e 300 px nenhum texto nem controle fica sob o aviso, nos seis casos", async ({ browser, start }) => {
+  const app = await start();
+  for (const [idioma, tema] of COMBOS) {
+    const { page, ctx } = await abreCelular(browser, app, idioma, tema);
+    for (const y of [0, 150, 300]) {
+      const onde = `${idioma} ${tema} a ${y} px`;
+      await page.evaluate((s: number) => window.scrollTo(0, s), y);
+      await expect.poll(() => page.evaluate(() => window.scrollY), { message: `${onde}: rolagem` }).toBe(y);
+      const sob = await page.evaluate(() => {
+        const aviso = document.querySelector<HTMLElement>("[data-testid='aviso-canto']");
+        if (!aviso) return ["sem aviso"];
+        const r = aviso.getBoundingClientRect();
+        return Array.from(document.querySelectorAll<HTMLElement>("body *"))
+          .filter((el) => el.childElementCount === 0 && !aviso.contains(el))
+          .filter((el) => {
+            const b = el.getBoundingClientRect();
+            return b.width > 0 && b.height > 0 && r.left < b.right && b.left < r.right && r.top < b.bottom && b.top < r.bottom;
+          })
+          .map((el) => (el.textContent ?? el.tagName).trim().slice(0, 50));
+      });
+      expect(sob, `${onde}: sob o aviso`).toEqual([]);
+    }
+    await ctx.close();
+  }
+});
+
+test("AC-9: no celular (390) a frase e os controles do aviso cabem, com 44 px de altura, e a página não rola para o lado, nos seis casos", async ({ browser, start }) => {
+  const app = await start();
+  for (const [idioma, tema] of COMBOS) {
+    const onde = `${idioma} ${tema}`;
+    const { page, ctx } = await abreCelular(browser, app, idioma, tema);
+    const frase = await page.getByTestId("aviso-frase").first().evaluate((e) => e.scrollWidth <= e.clientWidth);
+    expect(frase, `${onde}: frase cortada`).toBe(true);
+    for (const controle of await cartao(page).locator("button, a").all()) {
+      const b = await caixa(controle);
+      expect(b.x, onde).toBeGreaterThanOrEqual(0);
+      expect(b.x + b.width, onde).toBeLessThanOrEqual(390);
+      expect(b.height, `${onde}: controle com menos de 44 px`).toBeGreaterThanOrEqual(44);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${onde}: rola para o lado`).toBe(true);
+    await ctx.close();
+  }
 });
