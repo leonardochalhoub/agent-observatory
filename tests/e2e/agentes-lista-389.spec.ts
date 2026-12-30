@@ -241,6 +241,29 @@ test("ACAB-3 1272×649: nome, papel, especialidade, modelo e esforço na mesma l
   await ctx.close();
 });
 
+test("ACAB-7 1272×649: com um agente sem dado de custo, a página cabe em 649 px e o vão do total ao rodapé sai 5 px menor; a 390 a margem do rodapé não muda", async ({ browser, start }) => {
+  const app = await start();
+  const ctx = await browser.newContext({ viewport: { width: 1272, height: 649 } });
+  const page = await ctx.newPage();
+  // o agente sem dado de custo faz aparecer a linha "sem dado de custo" embaixo do total: a página passa de 649 px (654 na base)
+  const linhas = agentesInventados(650).map((l, i) => (i === 0 ? { ...l, nanoUsd: null } : l));
+  await page.route("**/api/agentes**", (r) => r.fulfill({ json: { rows: linhas, catalogoLido: true } }));
+  await page.goto(app.url("/agentes"));
+  await expect(page.locator(".agentes-total .pequeno")).toBeVisible();
+  const medir = () => page.evaluate(() => ({
+    altura: document.documentElement.scrollHeight,
+    vao: document.querySelector("footer.rodape")!.getBoundingClientRect().top - document.querySelector(".agentes-total")!.getBoundingClientRect().bottom,
+    margem: getComputedStyle(document.querySelector(".shell")!).marginBottom,
+  }));
+  const a = await medir();
+  expect(a.altura, "altura da página a 1272 × 649").toBeLessThanOrEqual(649);
+  // 16 px na caixa na base (mais a folga do texto, 20 px visuais); 11 px depois: 5 px a menos
+  expect(Math.abs(a.vao - 11), "vão do total ao rodapé, na caixa").toBeLessThanOrEqual(0.5);
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect((await medir()).margem, "a 390 a margem do rodapé não muda").toBe("16px");
+  await ctx.close();
+});
+
 test("ACAB-4 tema escuro: o placeholder da busca é #A1A1AA sobre o campo #18181B", async ({ browser, start }) => {
   const app = await start();
   const ctx = await browser.newContext({ viewport: { width: 1272, height: 649 }, colorScheme: "dark" });
