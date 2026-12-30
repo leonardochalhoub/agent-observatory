@@ -422,6 +422,7 @@ The three-dot button, at the end of the bar, holds the pages that do not fit in 
 - 🔗 **Lineage**: where each table and column comes from, and how they connect.
 - 👁️ **Vigia**: what Vigia did, analyzed and proposed in the period, with the orders it watched, the cost of the calls and the proposals.
 - 🧪 **Simple Test**: ask a question through the current Factory flow and see the answer and timings.
+- 🎓 **Factory School**: the lesson on how a request becomes a delivery and a lesson for the next task.
 
 In the Simple Test, the **Full run** mode (the other is **Question**, the default) takes one word of 1 to 40 characters, with no spaces, through nine recorded steps: request, spec, automatic approval, plan, implementation, verification, evidence, simulated PR and simulated release. Nothing is opened or published. Two `claude-haiku-5-5` agents run without tools; time, tokens, calls and cost are measured, and what has no record shows as "no record". An HTML file is produced at the end. The history stays outside the repository, in `~/.local/state/agent-observatory/giro.jsonl`.
 
@@ -539,7 +540,7 @@ The factory follows this flow:
 
 _Based on material by Luan Moreno._
 
-**<!-- horas -->1,455.01<!-- /horas --> hours** of agent work, up to version <!-- versao -->0.7.222<!-- /versao --> (<!-- data -->2026-12-30<!-- /data -->).
+**<!-- horas -->1,455.01<!-- /horas --> hours** of agent work, up to version <!-- versao -->0.7.223<!-- /versao --> (<!-- data -->2026-12-30<!-- /data -->).
 
 How it is counted: the work of each agent of this factory, that is, the stretches with a usage signal, all added up; a wait of more than 10 min with no signal is left out. Agents that ran together each count, so the total is higher than the hours on the clock. The rule that decides whether an agent belongs to this factory is the same as in the Factories tab (the caller's factory comes first; without it, the repository's). These are not people's hours. It updates on its own with each new version (`npm run horas`).
 

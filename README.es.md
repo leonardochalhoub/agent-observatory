@@ -422,6 +422,7 @@ En el botón de tres puntos, al final de la barra, están las páginas que no ca
 - 🔗 **Linaje**: de dónde viene cada tabla y columna, y cómo se conectan.
 - 👁️ **Vigía**: lo que hizo, analizó y propuso el Vigía en el período, con las órdenes observadas, el costo de las llamadas y las propuestas.
 - 🧪 **Prueba simple**: haz una pregunta por el flujo actual de Factory y consulta la respuesta y los tiempos.
+- 🎓 **Factory School**: la clase sobre cómo un pedido se convierte en una entrega y en una lección para la siguiente tarea.
 
 En la Prueba simple, el modo **Giro completo** (el otro es **Pregunta**, el predeterminado) toma una palabra de 1 a 40 caracteres, sin espacios, por nueve etapas registradas: pedido, spec, aprobación automática, plan, implementación, verificación, evidencia, PR simulado y release simulado. Nada se abre ni se publica. Dos agentes `claude-haiku-5-5` corren sin herramientas; tiempo, tokens, llamadas y costo se miden, y lo que no tiene registro aparece como "sin registro". Al final sale un HTML. El historial queda fuera del repositorio, en `~/.local/state/agent-observatory/giro.jsonl`.
 
@@ -539,7 +540,7 @@ La factory sigue este flujo:
 
 _Basado en el material de Luan Moreno._
 
-**<!-- horas -->1.455,01<!-- /horas --> horas** de trabajo de los agentes, hasta la versión <!-- versao -->0.7.222<!-- /versao --> (<!-- data -->30/12/2026<!-- /data -->).
+**<!-- horas -->1.455,01<!-- /horas --> horas** de trabajo de los agentes, hasta la versión <!-- versao -->0.7.223<!-- /versao --> (<!-- data -->30/12/2026<!-- /data -->).
 
 La cuenta: suma el trabajo de cada agente de esta factory, que es el tiempo de los tramos con señal de uso; una espera de más de 10 min sin señal queda fuera. Los agentes que trabajaron a la vez cuentan cada uno, por eso el total supera las horas del reloj. Quien decide si un agente es de esta factory es la misma regla de la pestaña Factories (primero vale la de quien lo llamó; si no la hay, la del repositorio). No son horas de personas. Se actualiza solo con cada versión nueva (`npm run horas`).
 
