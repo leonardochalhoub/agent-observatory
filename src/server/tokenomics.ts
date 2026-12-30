@@ -34,9 +34,12 @@ export interface Pessoa extends Cenarios {
   porque: string | null;
 }
 
+/** O dia (aaaa-mm-dd) de São Paulo em que cai o instante. */
 export const diaBR = (ms: number): string => new Date(ms - FUSO).toISOString().slice(0, 10);
+/** O instante da meia-noite de São Paulo que abre o dia. */
 const inicioDoDia = (dia: string): number => Date.parse(`${dia}T00:00:00Z`) + FUSO;
 
+/** Arredonda para `n` casas decimais (uma, se não vier). */
 const casas = (v: number, n = 1): number => Math.round(v * 10 ** n) / 10 ** n;
 
 /** Os instantes de uma execução viram intervalos: dois a até `pausaMs` um do outro se unem. */
@@ -66,7 +69,9 @@ const FOLGA_MS = 1_000;
  * comando mais longa que ela a cobre. Uma janela de espera (`FERRAMENTAS_DE_ESPERA`) que a cobre a tira da conta.
  */
 export function contaIntervalos(instantesMs: number[], janelas: Janela[], pausaMs = 600_000): Intervalo[] {
+  /** As janelas de comando que cobrem a pausa, com a folga nas pontas. */
   const cobertas = (a: number, b: number) => janelas.filter((j) => j.de <= a + FOLGA_MS && j.ate >= b - FOLGA_MS);
+  /** Diz se a pausa longa conta como trabalho: nunca sob uma janela de espera; sim sob um comando mais longo que o limite. */
   const contaPausa = (a: number, b: number): boolean => {
     const cobrem = cobertas(a, b);
     if (cobrem.some((j) => FERRAMENTAS_DE_ESPERA.includes(j.ferramenta))) return false;
@@ -123,6 +128,7 @@ export function horasQuePassaram(inicioMs: number, fimMs: number, agoraMs: numbe
   return Math.max(0, Math.min(fimMs, agoraMs) - de) / HORA;
 }
 
+/** Junta os intervalos que se sobrepõem ou se tocam, para o tempo de relógio não contar duas vezes. */
 export function uniao(l: Intervalo[]): Intervalo[] {
   const saida: Intervalo[] = [];
   for (const [a, b] of [...l].sort((x, y) => x[0] - y[0])) {
@@ -133,6 +139,7 @@ export function uniao(l: Intervalo[]): Intervalo[] {
   return saida;
 }
 
+/** Soma das durações dos intervalos, em ms. */
 export const somaMs = (l: Intervalo[]): number => l.reduce((s, [a, b]) => s + b - a, 0);
 
 /** O máximo de intervalos de tamanho positivo ao mesmo tempo; os que só se tocam não são paralelos. */
@@ -183,6 +190,7 @@ const AVISO_COLADO = /^(?:\[(?:Since your last|Orca: if)[^\]]*\]|If your owner's
 const AVISO_DO_COMECO = /^(?:\[Orca|\[Your |If your owner's message)/;
 const FIM_DO_CONTEXTO = "</orca_context>";
 
+/** Diz se o texto começa como aviso ou pedido automático, e não como fala. */
 const comecaComoAviso = (t: string): boolean => NAO_E_FALA.some((p) => t.startsWith(p));
 
 /** O texto da fala do dono, sem o contexto e os avisos do começo; `null` quando não é fala. */
@@ -241,6 +249,7 @@ export function mensagensDoDono(db: Db, janela?: { de: string; ate: string }): n
   return saida;
 }
 
+/** Arquivo de estimativas, na pasta de desempenho da Factory (`FABRICA_DESEMPENHO_DIR` ou o padrão). */
 export const caminhoDasEstimativas = (): string => join(process.env.FABRICA_DESEMPENHO_DIR ?? join(homedir(), ".local/share/factory"), "tokenomics", "estimativas.jsonl");
 
 export interface Estimativa {
@@ -256,11 +265,14 @@ export interface Estimativas {
   terceira: Record<string, unknown> | null;
 }
 
+/** Diz se o valor é um objeto que não é nulo nem lista. */
 const objeto = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+/** Diz se o valor é uma lista de três números finitos. */
 const tripla = (v: unknown): v is Tripla => Array.isArray(v) && v.length === 3 && v.every((x) => typeof x === "number" && Number.isFinite(x));
 
 /** Os únicos campos da terceira estimativa que saem para o consumidor; o resto do registro não passa daqui. */
 const CAMPOS_TERCEIRA = ["prs", "prsLidos", "entregas", "min", "max", "porTamanho"] as const;
+/** Copia só os campos liberados da terceira estimativa. */
 const terceiraPublica = (v: Record<string, unknown>): Record<string, unknown> => {
   const saida: Record<string, unknown> = {};
   for (const campo of CAMPOS_TERCEIRA) if (campo in v) saida[campo] = v[campo];
@@ -298,6 +310,7 @@ export function lerEstimativas(caminho: string): Estimativas {
   return saida;
 }
 
+/** Junta as duas estimativas: o menor baixo, a média dos prováveis e o maior alto. */
 export function pessoaDe(a: Tripla, b: Tripla, porque: string | null): Pessoa {
   return { baixo: Math.min(a[0], b[0]), provavel: casas((a[1] + b[1]) / 2), alto: Math.max(a[2], b[2]), a, b, porque };
 }
@@ -307,6 +320,7 @@ export function pelosPontos(pontos: number | null, tarefas: { pontos: number | n
   if (pontos === null) return null;
   const pares = tarefas.flatMap((t) => (t.pontos === pontos && t.pessoa ? [t.pessoa] : []));
   if (!pares.length) return null;
+  /** Média de um cenário entre os pares, com uma casa. */
   const media = (k: keyof Cenarios) => casas(pares.reduce((s, p) => s + p[k], 0) / pares.length);
   return { baixo: media("baixo"), provavel: media("provavel"), alto: media("alto"), n: pares.length };
 }
@@ -433,6 +447,7 @@ export function trabalhoDeAgente(db: Db, trecho: { from: Date; to: Date }, dona:
 
 /** Soma em nano-dólar; `null` quando nenhuma chamada tem preço. */
 const somaNula = (xs: (number | null)[]): number | null => xs.reduce<number | null>((s, x) => (x === null ? s : (s ?? 0) + x), null);
+/** Nano-dólar em dólar; `null` continua `null`. */
 const dolar = (nano: number | null): number | null => (nano === null ? null : nano / 1e9);
 /** O instante em que este processo subiu (ms): a chegada só conta o que foi lido depois dele. */
 const arranque = (): number => Date.now() - process.uptime() * 1000;
@@ -461,10 +476,12 @@ function tentativasRecusadas(db: Db, dona: Map<number, string>, naJanela: (dia: 
   return saida;
 }
 
+/** Monta a resposta da aba Tokenomics, de `DE` até hoje: por dia e factory, por tarefa, horas da pessoa, gastos, risco e estimativas. O que não se mede sai `null`. */
 export function montaContas(db: Db, agora: Date, subiuEm = arranque()) {
   const ate = diaBR(agora.getTime());
   const dias: string[] = [];
   for (let t = inicioDoDia(DE); diaBR(t) <= ate; t += DIA) dias.push(diaBR(t));
+  /** Diz se o dia está no período da conta. */
   const naJanela = (dia: string) => dia >= DE && dia <= ate;
 
   const declaradas = lerDeclaracao().declaradas;
@@ -478,6 +495,7 @@ export function montaContas(db: Db, agora: Date, subiuEm = arranque()) {
 
   // por dia e factory (e a linha `todas`): os intervalos cortados na meia-noite e o custo das chamadas do dia
   const celulas = new Map<string, { pedacos: Intervalo[]; nano: number | null }>();
+  /** As somas do dia para a factory e para a linha "todas", criadas na primeira vez. */
   const celulasDe = (dia: string, factory: string) =>
     ["todas", factory].map((f) => {
       const chave = `${dia}|${f}`;
@@ -504,6 +522,7 @@ export function montaContas(db: Db, agora: Date, subiuEm = arranque()) {
   }
   // horas de execução por dia e factory (e `todas`): as execuções com uso e início e fim gravados, cortadas na meia-noite
   const abertas = new Map<string, number>();
+  /** Acumula horas de execução numa chave de dia e factory. */
   const somaAbertas = (chave: string, h: number) => abertas.set(chave, (abertas.get(chave) ?? 0) + h);
   const datas = db.raw.prepare("SELECT id, started_at, ended_at FROM run WHERE id IN (SELECT value FROM json_each(?1))").all(JSON.stringify([...intervalos.keys()])) as unknown as { id: number; started_at: string | null; ended_at: string | null }[];
   for (const r of datas) {
@@ -532,9 +551,11 @@ export function montaContas(db: Db, agora: Date, subiuEm = arranque()) {
   }
 
   // horas de agente do dia: os mesmos minutos inteiros do mapa ("todas" soma as factories), sem arredondar de novo
+  /** Horas de agente do dia, a partir dos mesmos minutos inteiros do mapa hora a hora. */
   const horasDeAgente = (dia: string, factory: string): number =>
     (factory === "todas" ? Object.values(horasDoDia) : [horasDoDia[factory] ?? {}]).reduce((s, porDia) => s + (porDia[dia]?.reduce((a, m) => a + m, 0) ?? 0), 0) / 60;
 
+  /** A linha de um dia e factory; sem trabalho medido, horas de agente, relógio, média e pico são `null`. */
   const linhaDoDia = (dia: string, factory: string) => {
     const c = celulas.get(`${dia}|${factory}`);
     const aberta = abertas.get(`${dia}|${factory}`);
@@ -552,6 +573,7 @@ export function montaContas(db: Db, agora: Date, subiuEm = arranque()) {
   const itens = new Map((meta ? ((JSON.parse(meta.value) as OrcaState).items ?? []) : []).map((i) => [i.number, i]));
   const produtos = new Set(factories.filter((f) => f.produto).map((f) => f.id));
 
+  /** A linha da tarefa; cancelada, de situação desconhecida ou concluída fora do período não sai. */
   const daTarefa = (t: Tarefa) => {
     const situacao = SITUACAO[t.estado ?? ""];
     const fim = situacao === "concluida" ? (t.terminadaEm ?? t.atualizadaEm) : null;
@@ -590,8 +612,10 @@ export function montaContas(db: Db, agora: Date, subiuEm = arranque()) {
 
   const falas = mensagensDoDono(db, { de: DE, ate });
   const respostas = (db.raw.prepare("SELECT em FROM item_evento WHERE quem = 'owner'").all() as { em: string }[]).map((r) => Date.parse(r.em)).filter(Number.isFinite);
+  /** Quantos instantes caem no período. */
   const contados = (l: number[]) => l.filter((ms) => naJanela(diaBR(ms))).length;
   const [baixo, provavel, alto] = [10, 20, 30].map((gap) => horasDoDono([...falas, ...respostas], gap).porDia);
+  /** Horas com uma casa; dia sem dado é `null`. */
   const horas = (v: number | undefined) => (v === undefined ? null : casas(v));
 
   // o risco medido: do começo de cada supervisor até a primeira chamada ao modelo do primeiro especialista (risco.ts)

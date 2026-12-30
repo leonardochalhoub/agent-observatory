@@ -207,6 +207,7 @@ const FECHADOS: string[] = [
   "src/app/traces/page.tsx",
   "src/app/vigia/page.tsx",
   "src/server/descoberta.ts",
+  "src/server/tokenomics.ts",
 ];
 /** Arquivos de FECHADOS que ainda não precisam; sai daqui quando fica todo documentado. */
 const EXCECOES: string[] = [];
