@@ -170,6 +170,14 @@ function itensDoOrca(db: Db): OrcaItem[] {
   return meta ? ((JSON.parse(meta.value) as OrcaState).items ?? []) : [];
 }
 
+/** As mudanças de situação gravadas em `item_evento`: a cópia do Orca só traz `historico` de item com despacho. */
+function historicoDosEventos(db: Db, uid: string): { em: string; para: string }[] {
+  const linhas = db.raw
+    .prepare("SELECT em, COALESCE(json_extract(dados, '$.to'), json_extract(dados, '$.status')) AS para FROM item_evento WHERE item = ? AND tipo IN ('status', 'made') AND json_valid(dados) ORDER BY ordem")
+    .all(uid) as { em: string; para: unknown }[];
+  return linhas.filter((l): l is { em: string; para: string } => typeof l.para === "string");
+}
+
 /** Os trechos em que o item esteve no estado `para`; cada estado vale até o seguinte. */
 function noEstado(historico: { em: string; para: string }[], para: string, limite: number): Trecho[] {
   return historico.flatMap((h, i): Trecho[] => (h.para === para ? [[Date.parse(h.em), i + 1 < historico.length ? Date.parse(historico[i + 1]!.em) : limite]] : []));
@@ -194,6 +202,8 @@ export function composicaoDaTarefa(db: Db, numero: number, agora: number): Compo
   if (!tarefa) return null;
   const itens = itensDoOrca(db);
   const item = itens.find((i) => i.number === numero);
+  const doEvento = item && !item.historico ? historicoDosEventos(db, item.uid) : [];
+  const historico = item?.historico ?? (doEvento.length ? doEvento : undefined);
 
   // agentes: a conta da 359, com os mesmos parâmetros da arquitetura
   const ids = tarefa.execucoes;
@@ -210,7 +220,7 @@ export function composicaoDaTarefa(db: Db, numero: number, agora: number): Compo
   const pedido = Date.parse(tarefa.criadaEm ?? "");
   const inicio = Number.isFinite(pedido) ? pedido : null;
   const aberta = tarefa.estado !== "done" && tarefa.estado !== "canceled";
-  const concluiu = Date.parse(item?.historico?.findLast((h) => h.para === tarefa.estado)?.em ?? tarefa.terminadaEm ?? "");
+  const concluiu = Date.parse(historico?.findLast((h) => h.para === tarefa.estado)?.em ?? tarefa.terminadaEm ?? "");
   const tudo = [...trechosDosAgentes, ...turnos.flatMap((t) => t.trechos)];
   const ultimoTrabalho = tudo.length ? tudo.reduce((m, [, b]) => Math.max(m, b), -Infinity) : null;
   const fim = aberta ? agora : Number.isFinite(concluiu) ? concluiu : ultimoTrabalho;
@@ -273,13 +283,13 @@ export function composicaoDaTarefa(db: Db, numero: number, agora: number): Compo
   else {
     const total = relogio.ate - relogio.de;
     parado.ms = total - duracaoUnida(coberto);
-    if (!item?.historico) parado.motivoEspera = "sem-historico";
+    if (!historico) parado.motivoEspera = "sem-historico";
     else {
       const dosBots = new Map([...trechosDoRun.keys()].map((run): [number, Trecho[]] => [run, perguntasDasExecucoes(db, [run])]));
       // pergunta em turno ambíguo não prova que a espera era desta tarefa
       const perguntas = [...perguntasDosAgentes, ...turnos.flatMap((t) => (t.de === "ambiguos" ? [] : recorta(dosBots.get(t.run)!, t.inicio, t.fim)))];
-      const comVoce = [...coberto, ...noRelogio([...noEstado(item.historico, "needs_you", relogio.ate), ...perguntas])];
-      const comOutro = [...comVoce, ...noRelogio(noEstado(item.historico, "waiting", relogio.ate))];
+      const comVoce = [...coberto, ...noRelogio([...noEstado(historico, "needs_you", relogio.ate), ...perguntas])];
+      const comOutro = [...comVoce, ...noRelogio(noEstado(historico, "waiting", relogio.ate))];
       parado.esperandoVoceMs = duracaoUnida(comVoce) - duracaoUnida(coberto);
       parado.esperandoOutroMs = duracaoUnida(comOutro) - duracaoUnida(comVoce);
       parado.semRegistroMs = total - duracaoUnida(comOutro);

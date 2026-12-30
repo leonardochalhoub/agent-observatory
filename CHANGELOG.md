@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.97 — Revisão dos Mestres
+
+- composição de tempo e custo: tarefa sem histórico na cópia do Orca tem o tempo parado dividido pelos eventos de situação gravados, que também dão a hora de fim
+
 ## 0.7.96 — Revisão dos Mestres
 
 - composição de tempo e custo: o turno de bot que cita mais de uma tarefa aparece na parte `ambiguos` (tempo e custo não repartidos, fora das outras partes), em vez de virar tempo parado; a situação da tarefa passa a ser lida no instante da conta

@@ -172,6 +172,28 @@ describe("composicaoDaTarefa", () => {
     expect(sem.parado.ms).not.toBeNull();
   });
 
+  test("S6 sem histórico do Orca, os eventos gravados dividem o parado e dão a hora de fim", () => {
+    const semHistorico = (sessoes: Record<string, Sessao>) => cena(sessoes, [item({ dispatches: [], historico: undefined })]).db;
+    const comEventos = (sessoes: Record<string, Sessao>) => {
+      const db = semHistorico(sessoes);
+      const grava = db.raw.prepare("INSERT INTO item_evento (item, numero, evento, ordem, em, tipo, quem, dados) VALUES ('u7', 7, ?, ?, ?, ?, 'owner', ?)");
+      const eventos: [number, string, object][] = [
+        [0, "made", { status: "planned" }], [100, "status", { from: "planned", to: "needs_you" }], [130, "status", { to: "waiting" }],
+        [135, "status", {}], [140, "status", { to: "in_progress" }], [200, "status", { to: "done" }],
+      ];
+      eventos.forEach(([min, tipo, dados], i) => grava.run(`e${i}`, i, iso(min), tipo, JSON.stringify(dados)));
+      return db;
+    };
+    const vazia = da(comEventos({}));
+    expect([vazia.relogio.fim, vazia.relogio.motivo, vazia.parado.ms]).toEqual([iso(200), null, null]);
+    const sem = da(semHistorico({ bot }));
+    expect([sem.parado.motivoEspera, sem.parado.esperandoVoceMs]).toEqual(["sem-historico", null]);
+    const c = da(comEventos({ bot }));
+    // o evento sem situação (135) é ignorado: a espera por outro vai até o 140
+    expect([min(c.parado.esperandoVoceMs), min(c.parado.esperandoOutroMs), c.parado.motivoEspera]).toEqual([30, 10, null]);
+    expect(c.parado.semRegistroMs! + 40 * MIN).toBe(c.parado.ms);
+  });
+
   test("B-7 chamada sem preço é contada e não vira zero", () => {
     const c = da(cena({ sup: { passos: agentes.sup.passos, usos: [[15, "modelo-inventado"]] } }).db);
     expect([c.agentes.nanoUsd, c.agentes.chamadas, c.agentes.semPreco]).toEqual([null, 1, 1]);
