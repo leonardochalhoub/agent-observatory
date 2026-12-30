@@ -57,8 +57,8 @@ export function ComparacaoDoGrupo({ tarefa, trabalhoMs, desenhado = true, childr
   );
 }
 
-/** Casos, razão do grupo sobre a mediana (se há trabalho medido), medianas de trabalho e espera e, a partir de 20 casos, p90 e p99. */
-function Medidas({ c, trabalhoMs }: { c: Comparacao; trabalhoMs: number | null }) {
+/** Casos, razão do grupo sobre a mediana (se há trabalho medido), medianas de trabalho e espera e a cauda: o maior abaixo de 10 casos, p90 e p99 a partir de 10. */
+export function Medidas({ c, trabalhoMs }: { c: Comparacao; trabalhoMs: number | null }) {
   const razao = trabalhoMs !== null && c.mediana.trabalhoMs > 0 ? trabalhoMs / c.mediana.trabalhoMs : null;
   return (
     <>
@@ -69,7 +69,13 @@ function Medidas({ c, trabalhoMs }: { c: Comparacao; trabalhoMs: number | null }
         <li>{t("Mediana trabalho: {tempo}", { tempo: duration(c.mediana.trabalhoMs) })}</li>
         <li>{t("Mediana espera: {tempo}", { tempo: duration(c.mediana.esperaMs) })}</li>
       </ul>
-      {c.casos >= 20 && c.p90 && c.p99 && (
+      {c.casos < 10 && c.maior && (
+        <ul>
+          <li>{t("Maior trabalho: {tempo}", { tempo: duration(c.maior.trabalhoMs) })}</li>
+          <li>{t("Maior espera: {tempo}", { tempo: duration(c.maior.esperaMs) })}</li>
+        </ul>
+      )}
+      {c.casos >= 10 && c.p90 && c.p99 && (
         <ul>
           <li>{t("p90 trabalho: {tempo}", { tempo: duration(c.p90.trabalhoMs) })}</li>
           <li>{t("p99 trabalho: {tempo}", { tempo: duration(c.p99.trabalhoMs) })}</li>

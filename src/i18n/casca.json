@@ -146,5 +146,10 @@
   "{n} agente sem projeto declarado": ["{n} agente sin proyecto declarado", "{n} agent without a declared project"],
   "{n} agentes sem projeto declarado": ["{n} agentes sin proyecto declarado", "{n} agents without a declared project"],
   "{n} chamada sem nome de modelo": ["{n} llamada sin nombre de modelo", "{n} call without a model name"],
-  "{n} chamadas sem nome de modelo": ["{n} llamadas sin nombre de modelo", "{n} calls without a model name"]
+  "{n} chamadas sem nome de modelo": ["{n} llamadas sin nombre de modelo", "{n} calls without a model name"],
+  "Maior trabalho: {tempo}": ["Mayor trabajo: {tempo}", "Longest work: {tempo}"],
+  "Maior espera: {tempo}": ["Mayor espera: {tempo}", "Longest waiting: {tempo}"],
+  "União dos trechos de trabalho das execuções da árvore": ["Unión de los tramos de trabajo de las ejecuciones del árbol", "Union of the work intervals from the runs in the tree"],
+  "Tempo decorrido menos trabalho": ["Tiempo transcurrido menos trabajo", "Elapsed time minus work"],
+  "Soma das vidas dos agentes da árvore, sem unir sobreposições": ["Suma de las vidas de los agentes del árbol, sin unir solapamientos", "Sum of the lifetimes of agents in the tree, without merging overlaps"]
 }
