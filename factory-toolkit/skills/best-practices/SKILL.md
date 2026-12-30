@@ -7,8 +7,8 @@ user-invocable: true
 # Best Practices — code like a lazy, diligent senior dev
 
 > The best code is the code you never wrote. Be **lazy about the solution,
-> never about reading.** Synthesized from the `ponytail` project and from a
-> third-party CLAUDE.md guideline.
+> never about reading.** Synthesized from `DietrichGebert/ponytail` and the
+> "Andrej Karpathy" CLAUDE.md (`multica-ai/andrej-karpathy-skills`).
 
 This skill is a **way of working**, not a one-off task. Apply it to the
 current change and keep applying it. It is project-agnostic — it works on any
