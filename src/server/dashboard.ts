@@ -5,6 +5,7 @@ import { trechoAnterior, type PeriodoDeCalendario } from "../lib/anterior";
 import { orcaParadoDesde } from "../lib/fontes";
 import { formatDateTime, periodRange } from "../lib/period";
 import { fechaNoTotal, HORA } from "../lib/tempos";
+import { aplicaCorrecoes, camposDoGate } from "./correcao";
 import { numaLeitura, type Db } from "./db";
 import { donasDe, lerDeclaracao, SEM_FACTORY, type Declaracao } from "./factories";
 import { entradasDasFactories, ingestStatus, resumoPorFactory, type ResumoDoPeriodo } from "./metrics";
@@ -26,24 +27,27 @@ export interface Folha {
 // repetições da mesma folha: -c2, -v2, -d e -r no fim do nome, juntos ou não
 const REPETICOES = /(-(c2|v2|d|r))+$/;
 
-/** Uma folha por nome e pasta (cwd): a primeira linha de gate do supervisor, com `accepted`. Linha sem hora não entra. */
+/** Uma folha por nome e pasta (cwd): a primeira linha de gate do supervisor, com `accepted`, já com as correções. Linha sem hora não entra. */
 export function primeiraTentativa(db: Db): Folha[] {
   // começa pelo run (filtro pequeno) e entra em event pelo índice de run_id; `event` é grande e não tem índice por tipo
   const linhas = db.raw
     .prepare(
-      `SELECT r.id AS runId, r.task_id AS tarefa, r.cwd AS pasta, e.ts AS ts, json_extract(e.body, '$.accepted') AS aceita
+      `SELECT e.id AS ordem, e.ts AS ts, e.body AS corpo, r.id AS runId, r.task_id AS tarefa, r.cwd AS pasta
        FROM run r CROSS JOIN event e ON e.run_id = r.id
        WHERE r.source = 'fabrica' AND r.role = 'supervisor' AND e.type = 'gate' AND e.name = 'run' AND e.ts IS NOT NULL`,
     )
-    .all() as { runId: number; tarefa: string | null; pasta: string | null; ts: string; aceita: number | null }[];
+    .all() as { ordem: number; ts: string; corpo: string | null; runId: number; tarefa: string | null; pasta: string | null }[];
+  // a correção sai da lista e troca o `accepted` do alvo: mesma execução (run) e mesma hora de fim
+  const contam = aplicaCorrecoes(
+    linhas.map((l) => ({ ...camposDoGate(l.corpo), ordem: l.ordem, execucao: String(l.runId), fim: l.ts, at: Date.parse(l.ts), runId: l.runId, tarefa: l.tarefa, pasta: l.pasta })),
+  );
   const primeira = new Map<string, Folha>();
-  for (const l of linhas) {
-    const at = Date.parse(l.ts);
-    if (!l.tarefa || Number.isNaN(at)) continue;
+  for (const l of contam) {
+    if (!l.tarefa || Number.isNaN(l.at)) continue;
     const nome = l.tarefa.replace(REPETICOES, "");
     const chave = `${l.pasta ?? ""}\n${nome}`;
     const visto = primeira.get(chave);
-    if (!visto || at < visto.at) primeira.set(chave, { nome, runId: l.runId, at, aceita: l.aceita === 1 });
+    if (!visto || l.at < visto.at) primeira.set(chave, { nome, runId: l.runId, at: l.at, aceita: l.aceita === true });
   }
   return [...primeira.values()];
 }
