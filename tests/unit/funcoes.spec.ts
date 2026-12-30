@@ -80,6 +80,10 @@ const FECHADOS: string[] = [
   "src/server/espera-github.ts",
   "src/server/ingest-worker.ts",
   "src/server/linhagem.ts",
+  "src/server/pais.ts",
+  "src/server/shell.ts",
+  "src/server/volta.ts",
+  "src/server/spans.ts",
 ];
 /** Arquivos de FECHADOS que ainda não precisam; sai daqui quando fica todo documentado. */
 const EXCECOES: string[] = ["src/lib/tokenomics.ts"];
