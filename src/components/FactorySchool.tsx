@@ -1,6 +1,8 @@
 "use client";
 import "./factory-school.css";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import periodoEn from "../../docs/img/aula-tokenomics-periodo-en.png";
+import periodoEs from "../../docs/img/aula-tokenomics-periodo-es.png";
 import periodoPt from "../../docs/img/aula-tokenomics-periodo.png";
 import quadroEn from "../../docs/img/quadro-en.png";
 import quadroEs from "../../docs/img/quadro-es.png";
@@ -76,7 +78,7 @@ function Percurso() {
 const RECORTES = {
   kanban: { area: [536, 552, 456, 356], original: [2496, 1394], arquivos: { pt: quadroPt, es: quadroEs, en: quadroEn } },
   trace: { area: [1200, 356, 1248, 666], original: [2496, 1614], arquivos: { pt: tracePt, es: traceEs, en: traceEn } },
-  tokenomics: { area: [0, 0, 1272, 132], original: [1272, 132], arquivos: { pt: periodoPt, es: periodoPt, en: periodoPt } },
+  tokenomics: { area: [0, 0, 1272, 132], original: [1272, 132], arquivos: { pt: periodoPt, es: periodoEs, en: periodoEn } },
 } as const;
 
 /** Um recorte real do painel, com legenda, texto alternativo e ampliação num diálogo (Esc fecha e devolve o foco). */
