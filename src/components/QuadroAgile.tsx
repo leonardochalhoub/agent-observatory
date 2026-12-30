@@ -710,7 +710,7 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
     );
   };
 
-  /** Uma faixa: o cabeçalho recolhível com a soma do épico e a grade de colunas. */
+  /** Uma faixa: o cabeçalho recolhível (fora do modo nada), com a soma do épico (no modo épico, se houver história à vista) e a grade de colunas. */
   const faixa = (l: ReturnType<typeof linhaDe>) => {
     const k = chaveDe(l.faixa);
     const nome = l.faixa.tipo === "tudo" ? "" : l.faixa.tipo === "epico" ? (l.faixa.chave === null ? t("Ainda sem épico") : (nomeDo.get(l.faixa.chave) ?? l.faixa.chave)) : (l.faixa.chave ?? "");
