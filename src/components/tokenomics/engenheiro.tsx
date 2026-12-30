@@ -5,6 +5,13 @@ import type { CodigoCfg, ContaCodigo } from "@/lib/codigo";
 import { seuTempoReais, type Conta as ContaEquipe, type EquipeCfg } from "@/lib/equipe";
 import { horas, horasDePessoa, numero, tk, vezes } from "../format";
 
+/** Quanto valem as horas da pessoa; quando o número escrito é 1, a frase vai no singular. */
+export function fraseDasSuasHoras(horas: number, custo: number): string {
+  const h = numero(horas);
+  const chave = h === "1" ? "A sua {h} hora vale {r} no período, pelo custo de um Lead." : "As suas {h} horas valem {r} no período, pelo custo de um Lead.";
+  return tk(chave, { h, r: `R$ ${numero(custo)}` });
+}
+
 /** A faixa da equipe num eixo linear a partir de zero, com no máximo 7 marcas em passos de 1, 2 ou 5. */
 function Eixo({ n }: { n: readonly number[] }) {
   const [baixo, provavel, alto] = n as [number, number, number];
@@ -142,7 +149,7 @@ export function Engenheiro({ c, eq, cfg, verTudo, codigo, cfgCodigo }: { c: Cont
         </div>
         <h3>{tk("Suas horas, pelo custo de um Lead")}</h3>
         {finito(suas) && seu !== null ? (
-          <p>{tk("As suas {h} horas valem {r} no período, pelo custo de um Lead.", { h: numero(suas), r: `R$ ${numero(seu)}` })}</p>
+          <p>{fraseDasSuasHoras(suas, seu)}</p>
         ) : (
           <p><b>{tk("sem dado")}</b> {tk("Faltam as horas de pessoa ou as suas horas neste período.")}</p>
         )}
