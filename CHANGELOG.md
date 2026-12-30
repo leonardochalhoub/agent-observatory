@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.96 — Revisão dos Mestres
+
+- composição de tempo e custo: o turno de bot que cita mais de uma tarefa aparece na parte `ambiguos` (tempo e custo não repartidos, fora das outras partes), em vez de virar tempo parado; a situação da tarefa passa a ser lida no instante da conta
+
 ## 0.7.95 — Revisão dos Mestres
 
 - rota nova `GET /api/tarefas/<n>/composicao`: entrega a conta de tempo e custo da tarefa, calculada na linha à parte e guardada como as outras telas pesadas; a resposta da página da tarefa não muda

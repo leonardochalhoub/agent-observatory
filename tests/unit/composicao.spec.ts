@@ -1,11 +1,16 @@
 // Tarefa 413: a composição do tempo e do custo de uma tarefa. Tudo inventado (Loja Aurora).
 import { join } from "node:path";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { abreTurno, composicaoDaTarefa } from "../../src/server/composicao";
 import { openDb } from "../../src/server/db";
 import { runTree } from "../../src/server/metrics";
-import { tarefaArquitetura } from "../../src/server/tarefas";
+import { tarefaArquitetura, tarefasDoOrca } from "../../src/server/tarefas";
 import { tmp } from "./helpers";
+
+vi.mock("../../src/server/tarefas", async (original) => {
+  const real = await original<typeof import("../../src/server/tarefas")>();
+  return { ...real, tarefasDoOrca: vi.fn(real.tarefasDoOrca) };
+});
 
 const MIN = 60_000;
 const T0 = Date.UTC(2026, 11, 20, 12);
@@ -87,7 +92,7 @@ describe("composicaoDaTarefa", () => {
     expect(c.agentes.nanoUsd).toBe(4e9); // duas chamadas de 1 milhão de tokens de entrada a US$ 2
   });
 
-  test("B-2 pessoa, outro agente e aviso automático ficam separados; turno de duas tarefas não entra", () => {
+  test("B-2 pessoa, outro agente e aviso automático ficam separados; turno de duas tarefas fica à parte", () => {
     const { db } = completa();
     const c = da(db);
     expect([min(c.comBots.ms), c.comBots.turnos]).toEqual([6, 2]); // 0 a 4 e 80 a 82
@@ -109,10 +114,28 @@ describe("composicaoDaTarefa", () => {
       expect(abreTurno(corpo)).toBeNull();
   });
 
+  test("S1 turno de duas tarefas: tempo e custo à vista, fora das outras partes e do parado", () => {
+    const { db } = cena({ ...agentes, bot: { ...bot, usos: [...bot.usos!, [62, "modelo-inventado"]] } }, [item()], [["sup", "w1"], ["bot", "sup"]]);
+    const c = da(db);
+    expect(c.ambiguos).toMatchObject({ turnos: 1, ms: 2 * MIN, noRelogioMs: 2 * MIN, nanoUsd: 2e9, chamadas: 2, semPreco: 1, motivo: null });
+    expect([c.comBots.chamadas, c.comBots.nanoUsd, c.turnosAmbiguos]).toEqual([2, 4e9, 1]);
+    const partes = [c.agentes, c.comBots, c.entreBots, c.avisos, c.ambiguos].reduce((s, p) => s + p.noRelogioMs!, 0);
+    expect(partes + c.parado.ms!).toBe(c.relogio.totalMs);
+    const sem = da(cena({ ...agentes }, [item()], [["sup", "w1"]]).db).ambiguos;
+    expect([sem.turnos, sem.ms, sem.noRelogioMs, sem.nanoUsd, sem.motivo]).toEqual([null, null, null, null, "sem-conversa"]);
+  });
+
+  test("S3 a situação da tarefa é lida no instante pedido, não no relógio do processo", () => {
+    // a resposta não muda com `voltas` (só mexe em tarefa aberta, que segue aberta): o que se prova é o instante passado
+    const { db } = completa();
+    da(db, 7, 50);
+    expect(vi.mocked(tarefasDoOrca)).toHaveBeenLastCalledWith(db, T0 + 50 * MIN);
+  });
+
   test("B-3 o relógio fecha: as partes mais o parado somam o total, e a sobreposição é dita", () => {
     const c = da(completa().db);
-    const partes = [c.agentes, c.comBots, c.entreBots, c.avisos].map((p) => min(p.noRelogioMs));
-    expect(partes).toEqual([20, 6, 0, 3]);
+    const partes = [c.agentes, c.comBots, c.entreBots, c.avisos, c.ambiguos].map((p) => min(p.noRelogioMs));
+    expect(partes).toEqual([20, 6, 0, 3, 2]);
     expect(partes.reduce((s, v) => s! + v!, 0)! + min(c.parado.ms)!).toBe(min(c.relogio.totalMs));
     expect(c.sobreposicoes).toEqual([{ partes: ["agentes", "entreBots"], ms: 6 * MIN }]);
   });
@@ -139,7 +162,7 @@ describe("composicaoDaTarefa", () => {
 
   test("B-6 o parado se divide em esperando você, esperando outro e sem registro", () => {
     const c = da(completa().db);
-    expect([min(c.parado.ms), min(c.parado.esperandoVoceMs), min(c.parado.esperandoOutroMs), min(c.parado.semRegistroMs)]).toEqual([171, 30, 10, 131]);
+    expect([min(c.parado.ms), min(c.parado.esperandoVoceMs), min(c.parado.esperandoOutroMs), min(c.parado.semRegistroMs)]).toEqual([169, 30, 10, 129]);
     // pergunta aberta da sessão, sem needs_you no item, também é espera por você
     const perguntou = { sup: { passos: [msg(10, PEDIDO), ...ferramenta(11, 51, "AskUserQuestion", "{}"), ...fala(52)] } };
     const q = da(cena(perguntou, [item({ historico: HISTORICO.slice(0, 2), status: "in_progress" })]).db, 7, 60);

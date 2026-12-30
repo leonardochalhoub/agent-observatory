@@ -7,9 +7,9 @@ import { calls, metric, perguntasDasExecucoes, trechosDasExecucoes, vidasDasExec
 import { tarefasDoOrca } from "./tarefas";
 
 /** Na ordem em que o relógio é repartido: o trecho que duas categorias cobrem fica na primeira. */
-export const CATEGORIAS = ["agentes", "comBots", "entreBots", "avisos"] as const;
+export const CATEGORIAS = ["agentes", "comBots", "entreBots", "avisos", "ambiguos"] as const;
 export type Categoria = (typeof CATEGORIAS)[number];
-type Conversa = Exclude<Categoria, "agentes">;
+type Conversa = Exclude<Categoria, "agentes" | "ambiguos">;
 
 export interface Parte {
   /** tempo de trabalho, o que se sobrepõe contado uma vez; `null` sem evidência */
@@ -38,6 +38,8 @@ export interface Composicao {
   entreBots: Parte;
   /** turnos abertos pelo Orca sozinho (automação ou aviso), sem pessoa nem outro agente */
   avisos: Parte;
+  /** turnos que citam esta tarefa junto com outra: tempo e custo não repartidos, inteiros em cada tarefa citada */
+  ambiguos: Parte;
   /** sem custo: ninguém trabalhava */
   parado: {
     ms: number | null;
@@ -48,7 +50,7 @@ export interface Composicao {
     motivoEspera: "sem-historico" | null;
   };
   sobreposicoes: { partes: [Categoria, Categoria]; ms: number }[];
-  /** turnos que citam esta tarefa junto com outra: sem prova da divisão, não entram em nenhuma */
+  /** quantos turnos citam esta tarefa junto com outra, os de depois do fim inclusive */
   turnosAmbiguos: number;
   /** trabalho depois da conclusão, fora do relógio; `null` sem trabalho ou sem relógio */
   depoisDoFimMs: number | null;
@@ -103,16 +105,16 @@ const numeros = (texto: string, forma: RegExp): number[] => [...texto.matchAll(f
 
 interface Turno {
   run: number;
-  de: Conversa;
+  de: Conversa | "ambiguos";
   inicio: number;
   fim: number;
 }
 
 /**
- * Os turnos das sessões de bot que citam só a tarefa `numero`, e quantos a citam junto com outra. O que grava (comando,
+ * Os turnos das sessões de bot que citam a tarefa `numero`; o que a cita junto com outra sai como `ambiguos`. O que grava (comando,
  * despacho, mensagem) vale sobre o que só lê (`show`). `fora` são as sessões que já contam como agentes.
  */
-function turnosDaTarefa(db: Db, numero: number, despachos: Map<string, number>, fora: Set<number>): { turnos: Turno[]; ambiguos: number } {
+function turnosDaTarefa(db: Db, numero: number, despachos: Map<string, number>, fora: Set<number>): Turno[] {
   const meus = [...despachos].filter(([, n]) => n === numero).map(([id]) => `%${id}%`);
   const ou = (formas: string[]) => formas.map(() => "e.body LIKE ?").join(" OR ");
   const comando = [`%bot item%${numero}%`, `%--item%${numero}%`, ...meus];
@@ -127,7 +129,6 @@ function turnosDaTarefa(db: Db, numero: number, despachos: Map<string, number>, 
     FROM event WHERE run_id = ? AND type <> 'context' ORDER BY ts, id`);
   const usos = db.raw.prepare("SELECT ts FROM usage WHERE run_id = ?");
   const turnos: Turno[] = [];
-  let ambiguos = 0;
   for (const run of candidatas) {
     const linhas = eventos.all(run) as { ts: string | null; type: string; name: string | null; corpo: string | null }[];
     const abertos: (Turno & { grava: Set<number>; le: Set<number> })[] = [];
@@ -155,11 +156,10 @@ function turnosDaTarefa(db: Db, numero: number, despachos: Map<string, number>, 
       for (; i < instantes.length && instantes[i]! < proxima; i++) if (instantes[i]! >= turno.inicio) turno.fim = instantes[i]!;
       const tocadas = turno.grava.size ? turno.grava : turno.le;
       if (!tocadas.has(numero)) return;
-      if (tocadas.size > 1) ambiguos++;
-      else turnos.push({ run, de: turno.de, inicio: turno.inicio, fim: turno.fim });
+      turnos.push({ run, de: tocadas.size > 1 ? "ambiguos" : turno.de, inicio: turno.inicio, fim: turno.fim });
     });
   }
-  return { turnos, ambiguos };
+  return turnos;
 }
 
 const recorta = (trechos: Trecho[], de: number, ate: number): Trecho[] =>
@@ -190,7 +190,7 @@ const chamadasDe = (db: Db, ids: number[]): Call[] => (ids.length ? calls(db, `r
 
 /** A composição de uma tarefa; número desconhecido, `null`. */
 export function composicaoDaTarefa(db: Db, numero: number, agora: number): Composicao | null {
-  const tarefa = tarefasDoOrca(db).find((t) => t.numero === numero);
+  const tarefa = tarefasDoOrca(db, agora).find((t) => t.numero === numero);
   if (!tarefa) return null;
   const itens = itensDoOrca(db);
   const item = itens.find((i) => i.number === numero);
@@ -203,8 +203,8 @@ export function composicaoDaTarefa(db: Db, numero: number, agora: number): Compo
   const trechosDosAgentes = juntaTrechos(trechos);
 
   const conversas = turnosDaTarefa(db, numero, donosDosDespachos(itens), new Set(ids));
-  const trechosDoRun = new Map([...new Set(conversas.turnos.map((t) => t.run))].map((run): [number, Trecho[]] => [run, trechosDasExecucoes(db, [run])]));
-  const turnos = conversas.turnos.map((t) => ({ ...t, trechos: recorta(trechosDoRun.get(t.run)!, t.inicio, t.fim) }));
+  const trechosDoRun = new Map([...new Set(conversas.map((t) => t.run))].map((run): [number, Trecho[]] => [run, trechosDasExecucoes(db, [run])]));
+  const turnos = conversas.map((t) => ({ ...t, trechos: recorta(trechosDoRun.get(t.run)!, t.inicio, t.fim) }));
 
   // o relógio: do pedido à conclusão; aberta, até agora; fechada sem a hora, até o último trabalho
   const pedido = Date.parse(tarefa.criadaEm ?? "");
@@ -217,7 +217,7 @@ export function composicaoDaTarefa(db: Db, numero: number, agora: number): Compo
   const relogio = inicio !== null && fim !== null && fim >= inicio ? { de: inicio, ate: fim } : null;
   const noRelogio = (trechos: Trecho[]) => (relogio ? recorta(trechos, relogio.de, relogio.ate) : trechos);
 
-  const intervalos: Record<Categoria, Trecho[]> = { agentes: noRelogio(trechosDosAgentes), comBots: [], entreBots: [], avisos: [] };
+  const intervalos: Record<Categoria, Trecho[]> = { agentes: noRelogio(trechosDosAgentes), comBots: [], entreBots: [], avisos: [], ambiguos: [] };
 
   const semParte = (motivo: Parte["motivo"]): Parte => ({ ms: null, noRelogioMs: null, somaMs: null, sessoes: 0, turnos: null, nanoUsd: null, chamadas: 0, semPreco: 0, motivo });
   const partes = {} as Record<Categoria, Parte>;
@@ -235,7 +235,7 @@ export function composicaoDaTarefa(db: Db, numero: number, agora: number): Compo
       };
 
   const chamadasDosBots = chamadasDe(db, [...trechosDoRun.keys()]);
-  for (const categoria of ["comBots", "entreBots", "avisos"] as const) {
+  for (const categoria of ["comBots", "entreBots", "avisos", "ambiguos"] as const) {
     // turno que começa depois do fim fica fora da categoria (e entra em `depoisDoFimMs`)
     const dela = turnos.filter((t) => t.de === categoria && (!relogio || (t.inicio <= relogio.ate && t.fim >= relogio.de)));
     if (!dela.length) {
@@ -276,7 +276,8 @@ export function composicaoDaTarefa(db: Db, numero: number, agora: number): Compo
     if (!item?.historico) parado.motivoEspera = "sem-historico";
     else {
       const dosBots = new Map([...trechosDoRun.keys()].map((run): [number, Trecho[]] => [run, perguntasDasExecucoes(db, [run])]));
-      const perguntas = [...perguntasDosAgentes, ...turnos.flatMap((t) => recorta(dosBots.get(t.run)!, t.inicio, t.fim))];
+      // pergunta em turno ambíguo não prova que a espera era desta tarefa
+      const perguntas = [...perguntasDosAgentes, ...turnos.flatMap((t) => (t.de === "ambiguos" ? [] : recorta(dosBots.get(t.run)!, t.inicio, t.fim)))];
       const comVoce = [...coberto, ...noRelogio([...noEstado(item.historico, "needs_you", relogio.ate), ...perguntas])];
       const comOutro = [...comVoce, ...noRelogio(noEstado(item.historico, "waiting", relogio.ate))];
       parado.esperandoVoceMs = duracaoUnida(comVoce) - duracaoUnida(coberto);
@@ -297,7 +298,7 @@ export function composicaoDaTarefa(db: Db, numero: number, agora: number): Compo
     ...partes,
     parado,
     sobreposicoes,
-    turnosAmbiguos: conversas.ambiguos,
+    turnosAmbiguos: conversas.filter((t) => t.de === "ambiguos").length,
     depoisDoFimMs: relogio && tudo.length ? duracaoUnida(recorta(tudo, relogio.ate, Infinity)) : null,
   };
 }
