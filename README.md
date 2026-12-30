@@ -539,7 +539,7 @@ The factory follows this flow:
 
 _Based on material by Luan Moreno._
 
-**<!-- horas -->1,443.81<!-- /horas --> hours** of agent work, up to version <!-- versao -->0.7.187<!-- /versao --> (<!-- data -->2026-12-30<!-- /data -->).
+**<!-- horas -->1,444.29<!-- /horas --> hours** of agent work, up to version <!-- versao -->0.7.188<!-- /versao --> (<!-- data -->2026-12-30<!-- /data -->).
 
 How it is counted: the work of each agent of this factory, that is, the stretches with a usage signal, all added up; a wait of more than 10 min with no signal is left out. Agents that ran together each count, so the total is higher than the hours on the clock. The rule that decides whether an agent belongs to this factory is the same as in the Factories tab (the caller's factory comes first; without it, the repository's). These are not people's hours. It updates on its own with each new version (`npm run horas`).
 
