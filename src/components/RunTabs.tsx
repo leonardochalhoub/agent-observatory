@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { type Chave, t, traduz } from "@/lib/idioma";
+import { rotuloNaTela } from "@/lib/nome-da-execucao";
 import { papelNaTela } from "@/lib/papel";
 import type { TempoDoGrupo } from "@/server/contas-tarefas";
 import type { ListedRun, runTree } from "@/server/metrics";
@@ -55,11 +56,11 @@ function Cabecalho({ run }: { run: string }) {
   const num = (field: string, valor: unknown, text: string) => (valor === null ? text : <Num text={text} field={field} src={{ field, runs: totalRuns.join(",") }} />);
   return (
     <>
-      <h1 className="cab-titulo" data-testid="cab-titulo" data-operacao>{known.label}</h1>
+      <h1 className="cab-titulo" data-testid="cab-titulo" data-operacao>{rotuloNaTela(known.label)}</h1>
       <div className="cab-linha">
         {known.parte && (
           <span data-testid="parte-de">
-            {t("Chamado por")} <a href={`/?run=${known.parte.root}`} data-operacao>{known.parte.label}</a>
+            {t("Chamado por")} <a href={`/?run=${known.parte.root}`} data-operacao>{rotuloNaTela(known.parte.label)}</a>
             {known.parte.semSupervisor && t(", sem SUPERVISOR")}
           </span>
         )}

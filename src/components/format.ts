@@ -216,7 +216,7 @@ export const LABELS: Record<string, Chave> = {
   duracao: "Duração",
 };
 
-export const STATUS: Record<string, Chave> = { done: "concluído", failed: "falhou", running: "em andamento", idle: "inativo", unknown: "desconhecido" };
+export const STATUS: Record<string, Chave> = { done: "concluído", failed: "falhou", running: "em andamento", idle: "inativo", "sem-sinal": "Sem sinal", unknown: "desconhecido" };
 /** Nome da fonte no cartão. "Factory" é o nome do produto: fica igual nos três idiomas (como Claude, Codex e Orca). */
 export const SOURCE: Record<string, string> = { "claude-code": "Claude", codex: "Codex", orca: "Orca", fabrica: "Factory" };
 

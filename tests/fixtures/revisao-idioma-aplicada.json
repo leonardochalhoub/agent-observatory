@@ -27,19 +27,19 @@
   "arquivo": "src/i18n/tokenomics.json",
   "chave": "Custo em preço de tabela",
   "coluna": 0,
-  "sugerida": "Coste a precio de tabla"
+  "sugerida": "Costo a precio de tabla"
  },
  {
   "arquivo": "src/i18n/tokenomics.json",
   "chave": "Factory, custo desta tarefa (medido)",
   "coluna": 0,
-  "sugerida": "Factory, coste de esta tarea (medido)"
+  "sugerida": "Factory, costo de esta tarea (medido)"
  },
  {
   "arquivo": "src/i18n/tokenomics.json",
   "chave": "Custo = soma dos salários × encargos ÷ 21 × dias úteis.",
   "coluna": 0,
-  "sugerida": "Coste = suma de salarios × cargas ÷ 21 × días hábiles."
+  "sugerida": "Costo = suma de salarios × cargas ÷ 21 × días hábiles."
  },
  {
   "arquivo": "src/i18n/tokenomics.json",
@@ -51,31 +51,31 @@
   "arquivo": "src/i18n/finops.json",
   "chave": "Tempo = relógio em que algum agente trabalhou na tarefa, com pausas de até 10 minutos; noite e dia parado não entram. Custo em US$ é estimativa em equivalente de API. Barra: de zero até onde ficam 9 em cada 10; círculo: o típico. O número grande e, na tela larga, a quantidade abrem a lista.",
   "coluna": 0,
-  "sugerida": "Tiempo = reloj en que algún agente trabajó en la tarea, con pausas de hasta 10 minutos; la noche y el día parado no entran. Coste en US$ es una estimación en equivalente de API. Barra: de cero hasta donde quedan 9 de cada 10; círculo: el típico. El número grande y, en la pantalla ancha, la cantidad abren la lista."
+  "sugerida": "Tiempo = reloj en que algún agente trabajó en la tarea, con pausas de hasta 10 minutos; la noche y el día parado no entran. Costo en US$ es una estimación en equivalente de API. Barra: de cero hasta donde quedan 9 de cada 10; círculo: el típico. El número grande y, en la pantalla ancha, la cantidad abren la lista."
  },
  {
   "arquivo": "src/i18n/finops.json",
   "chave": "Custo de uma tarefa",
   "coluna": 0,
-  "sugerida": "Coste de una tarea"
+  "sugerida": "Costo de una tarea"
  },
  {
   "arquivo": "src/i18n/finops.json",
   "chave": "Custo das mais caras ÷ custo de todas as tarefas concluídas.",
   "coluna": 0,
-  "sugerida": "Coste de las más caras ÷ coste de todas las tareas terminadas."
+  "sugerida": "Costo de las más caras ÷ costo de todas las tareas terminadas."
  },
  {
   "arquivo": "src/i18n/finops.json",
   "chave": "Custo inteiro de cada tarefa concluída no período; estimativa em equivalente de API.",
   "coluna": 0,
-  "sugerida": "Coste total de cada tarea terminada en el período; estimación en equivalente de API."
+  "sugerida": "Costo total de cada tarea terminada en el período; estimación en equivalente de API."
  },
  {
   "arquivo": "src/i18n/finops.json",
   "chave": "Custo típico",
   "coluna": 0,
-  "sugerida": "Coste típico"
+  "sugerida": "Costo típico"
  },
  {
   "arquivo": "src/i18n/principal.json",
@@ -123,7 +123,7 @@
   "arquivo": "src/i18n/principal.json",
   "chave": "ainda sem custo",
   "coluna": 0,
-  "sugerida": "aún sin coste"
+  "sugerida": "aún sin costo"
  },
  {
   "arquivo": "src/i18n/desempenho.json",

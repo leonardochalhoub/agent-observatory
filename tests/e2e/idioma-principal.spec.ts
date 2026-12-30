@@ -65,7 +65,7 @@ test("IP-2: cada indicador, aviso e período nos dois idiomas, com os números e
       periodo: "21/12/2026 a 27/12/2026 · datos del 22/12 19:00",
       periodoCartao: "21/12/2026 al 27/12/2026",
       ver: "Ver detalles",
-      avisos: ["⚠ El panel no lee Orca desde el 22/12 18:35","⚠ 2 archivos no se han leído", "⚠ 1640 llamadas con coste sin calcular"],
+      avisos: ["⚠ El panel no lee Orca desde el 22/12 18:35","⚠ 2 archivos no se han leído", "⚠ 1640 llamadas con costo sin calcular"],
     },
   } as const;
   for (const i of ["en", "es"] as const) {

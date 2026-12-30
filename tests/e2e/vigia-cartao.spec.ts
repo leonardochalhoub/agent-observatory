@@ -182,7 +182,7 @@ test("VC-2: olho, cartão e histórico distinguem custo positivo, zero e ausênc
   const cartao = page.getByTestId("vigia-cartao");
   for (const [idioma, valor, zero, rotulo] of [
     ["pt", "0,000008", "0,00", "Custo na última hora"],
-    ["es", "0,000008", "0,00", "Coste en la última hora"],
+    ["es", "0,000008", "0,00", "Costo en la última hora"],
     ["en", "0.000008", "0.00", "Cost in the last hour"],
   ] as const) {
     await page.context().addCookies([{ name: "obs-idioma-escolhido", value: idioma, url: app.origin }]);

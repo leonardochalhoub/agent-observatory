@@ -188,11 +188,11 @@
     "When"
   ],
   "falta o custo de {n} chamada": [
-    "falta el coste de {n} llamada",
+    "falta el costo de {n} llamada",
     "the cost of {n} call is missing"
   ],
   "falta o custo de {n} chamadas": [
-    "falta el coste de {n} llamadas",
+    "falta el costo de {n} llamadas",
     "the cost of {n} calls is missing"
   ],
   "Por modelo": [
@@ -272,7 +272,7 @@
     "Billing"
   ],
   "Só com custo calculado": [
-    "Solo con coste calculado",
+    "Solo con costo calculado",
     "With calculated cost only"
   ],
   "Nenhuma operação passa nesses filtros.": [
@@ -300,7 +300,7 @@
     "{x} of {n} · {custo} in the period"
   ],
   "{x} de {n} · {custo} no período ({s} sem custo calculado)": [
-    "{x} de {n} · {custo} en el período ({s} sin coste calculado)",
+    "{x} de {n} · {custo} en el período ({s} sin costo calculado)",
     "{x} of {n} · {custo} in the period ({s} without calculated cost)"
   ],
   "{x} de {n} · {parte} neste filtro · {custo} no período": [
@@ -308,7 +308,7 @@
     "{x} of {n} · {parte} in this filter · {custo} in the period"
   ],
   "{x} de {n} · {parte} neste filtro ({s} sem custo calculado) · {custo} no período": [
-    "{x} de {n} · {parte} en este filtro ({s} sin coste calculado) · {custo} en el período",
+    "{x} de {n} · {parte} en este filtro ({s} sin costo calculado) · {custo} en el período",
     "{x} of {n} · {parte} in this filter ({s} without calculated cost) · {custo} in the period"
   ],
   "Páginas das operações": [

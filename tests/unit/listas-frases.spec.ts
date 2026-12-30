@@ -53,7 +53,7 @@ const ANEXO_A: Record<string, [string, string]> = {
       "time not measured"
     ],
     "custo não calculado: falta o preço deste modelo": [
-      "coste sin calcular: falta el precio de este modelo",
+      "costo sin calcular: falta el precio de este modelo",
       "cost not calculated: the price of this model is missing"
     ],
     "{n} tarefa": [

@@ -27,6 +27,8 @@ const MARGEM = { top: 8, right: 8, bottom: 0, left: 0 };
 const MARGEM_SEM_EIXO = { ...MARGEM, bottom: 8 };
 // o valor escrito acima da barra mais alta precisa de espaço em cima, com ou sem eixo de datas
 const TOPO_COM_ROTULO = 20;
+// no celular o custo é escrito de pé (é mais largo que a coluna): o topo guarda o comprimento do texto
+const TOPO_COM_ROTULO_DE_PE = 88;
 // valor escrito acima das barras só até este número de baldes
 const ROTULOS_ATE = 12;
 const TOKENS = ["input", "output", "cache_write", "cache_read"] as const;
@@ -93,8 +95,8 @@ type Painel = {
   nota?: ReactNode;
 };
 
-/** O valor escrito acima de uma barra, no meio dela: o texto que o balão do mesmo dia usa; sem valor, nada. A caixa do texto ganha um fundo do cartão, medido no desenho, para a grade não passar atrás dele. */
-function RotuloDaBarra({ x, y, width, index, linhas, texto }: { x?: number | string; y?: number | string; width?: number | string; index?: number; linhas: Linha[]; texto: (m: Metric) => string | null }) {
+/** O valor escrito acima de uma barra, no meio dela (`dePe`: girado, lido de baixo para cima): o texto que o balão do mesmo dia usa; sem valor, nada. A caixa do texto ganha um fundo do cartão, medido no desenho, para a grade não passar atrás dele. */
+function RotuloDaBarra({ x, y, width, index, linhas, texto, dePe }: { x?: number | string; y?: number | string; width?: number | string; index?: number; linhas: Linha[]; texto: (m: Metric) => string | null; dePe?: boolean }) {
   const grupo = useRef<SVGGElement>(null);
   const linha = linhas[Number(index)];
   const rotulo = linha ? texto(linha.metric) : null;
@@ -108,12 +110,16 @@ function RotuloDaBarra({ x, y, width, index, linhas, texto }: { x?: number | str
     fundo.setAttribute("y", String(b.y - 2));
     fundo.setAttribute("width", String(b.width + 4));
     fundo.setAttribute("height", String(b.height + 4));
+    // a caixa é medida antes do giro: o fundo gira junto com o texto
+    const giro = txt.getAttribute("transform");
+    if (giro) fundo.setAttribute("transform", giro);
+    else fundo.removeAttribute("transform");
   });
   return rotulo ? (
     // o content do LabelList recebe o topo da barra: o texto sobe 6 px para não descer sobre ela
     <g ref={grupo}>
       <rect className="fundo-rotulo" />
-      <Text x={Number(x) + Number(width) / 2} y={y} dy={-6} textAnchor="middle" verticalAnchor="end" className="rotulo-valor">
+      <Text x={Number(x) + Number(width) / 2} y={Number(y) - (dePe ? 6 : 0)} dy={dePe ? 0 : -6} angle={dePe ? -90 : 0} textAnchor={dePe ? "start" : "middle"} verticalAnchor={dePe ? "middle" : "end"} className="rotulo-valor">
         {rotulo}
       </Text>
     </g>
@@ -257,7 +263,8 @@ export function DiaADia({ buckets, bucket, total, label, source, onDay }: { buck
 function Grafico({ p, uid, estreito, papel, barra, onDay, balao, onFoco, sob, setSob }: { p: Painel; uid: string; estreito: boolean; papel: boolean; barra: number; onDay: (d: string) => void; balao: Balao; onFoco: () => void; sob: number | null; setSob: (i: number | null) => void }) {
   const { rotulo } = p;
   const base = p.x ? MARGEM : MARGEM_SEM_EIXO;
-  const margem = rotulo ? { ...base, top: TOPO_COM_ROTULO } : base;
+  const dePe = estreito && !papel && p.tipo === "usd";
+  const margem = rotulo ? { ...base, top: dePe ? TOPO_COM_ROTULO_DE_PE : TOPO_COM_ROTULO } : base;
   const altura = papel ? ALTURA_NO_PAPEL[p.id]! : PLOTAGEM[estreito ? 1 : 0] + margem.top + margem.bottom + (p.x ? EIXO_X : 0);
   const maxTotal = p.linhas.reduce((m, r) => Math.max(m, p.series.reduce((s, { f }) => s + (Number(r[f]) || 0), 0)), 0);
   const ticks = eixo3(maxTotal, p.tipo);
@@ -324,7 +331,7 @@ function Grafico({ p, uid, estreito, papel, barra, onDay, balao, onFoco, sob, se
                     <Cell key={r.key} fill={r.curso ? `url(#${padrao(f)})` : cor} fillOpacity={sob === null || sob === i ? 1 : 0.55} />
                   ))}
                   {/* o valor fica sobre a pilha inteira: cada série tem o seu rótulo, e só a de cima com valor naquele dia escreve */}
-                  {rotulo && <LabelList position="top" content={<RotuloDaBarra linhas={p.linhas} texto={(m) => rotulo(m, f)} />} />}
+                  {rotulo && <LabelList position="top" content={<RotuloDaBarra dePe={dePe} linhas={p.linhas} texto={(m) => rotulo(m, f)} />} />}
                 </Bar>
               ))}
             </BarChart>

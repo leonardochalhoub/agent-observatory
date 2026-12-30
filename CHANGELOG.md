@@ -2,6 +2,50 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.195 — Revisão dos Mestres
+
+- volta atrás a troca de idioma dos nomes no caminho do topo e na Tokenomics, que mudava o tamanho dos cartões de Traces no celular
+
+## 0.7.194 — Revisão dos Mestres
+
+- no celular, a lista de Execuções mostra o nome em até duas linhas e o projeto e o modelo na largura toda
+
+## 0.7.193 — Revisão dos Mestres
+
+- as listas de execuções e de Traces dizem o mesmo estado que o detalhe: em andamento ou Sem sinal, em vez de inativo
+
+## 0.7.192 — Revisão dos Mestres
+
+- no celular, o custo por dia do FinOps é escrito de pé e os valores não se atropelam
+
+## 0.7.191 — Revisão dos Mestres
+
+- em espanhol, todas as telas usam a mesma palavra para custo: costo
+
+## 0.7.190 — Revisão dos Mestres
+
+- o eixo de hora do FinOps segue o idioma e Tipos de Tarefas em inglês mostra o mês antes do dia
+
+## 0.7.189 — Revisão dos Mestres
+
+- em inglês, a lista, o cabeçalho e a foto da execução mostram o nome com data e hora com AM ou PM
+
+## 0.7.188 — Revisão dos Mestres
+
+- o caminho do topo e a Tokenomics mostram o mesmo nome no idioma escolhido
+
+## 0.7.187 — Revisão dos Mestres
+
+- em inglês e espanhol, Traces mostra o nome sem tarefa e o papel Agente no idioma escolhido
+
+## 0.7.186 — Revisão dos Mestres
+
+- em inglês e espanhol, as frases de sugestão e de custo da Tokenomics escrevem número com os separadores do idioma
+
+## 0.7.185 — Revisão dos Mestres
+
+- em inglês, o nome de execução sem título mostra data e hora com AM ou PM
+
 ## 0.7.184 — Revisão dos Mestres
 
 - rota `/api/tarefas/<n>/esperas` devolve a análise guardada, e o preenchimento roda fora da linha principal

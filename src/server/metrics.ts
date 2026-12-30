@@ -2,7 +2,7 @@
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { despachada, openable } from "../components/openable";
-import type { EstadoAgente } from "../lib/estado";
+import type { CodigoEstado, EstadoAgente } from "../lib/estado";
 import { aberturaDe, papelDaPosicao, semEspecialistaTexto, TEXTO_ABERTURA, TEXTO_FONTE, type Abertura, type Catalogo, type Fonte, type Papel } from "../lib/papel";
 import { porCusto } from "../lib/barras";
 import { nomeDaFabrica, ordena, SEM_FABRICA, type Gasto, type Operacao } from "../lib/operacoes";
@@ -13,7 +13,7 @@ import { fatosDaSessao, provasDasSessoes, type SessaoAgentes } from "./agentes";
 import { agoraDaSessao, lerPassos, type Agora } from "./agora";
 import { duracaoUnida, papeisDasArvores, resumoDaMedida, tempoDoGrupo, trechosDe, type Comparacao, type Medida, type SessaoDoPapel, type TempoDoGrupo, type Trecho } from "./contas-tarefas";
 import type { Db } from "./db";
-import { estadosDe, folhasEmTeste } from "./estados";
+import { descendentesPorSpawn, estadosDe, folhasEmTeste } from "./estados";
 import { donasDe, factoryDaTarefa, SEM_FACTORY, SEM_NOME } from "./factories";
 import { injected, labelOf, repoOf } from "./label";
 import { loadPrices, priceCall, type PriceTable } from "./pricing";
@@ -49,7 +49,7 @@ export interface RunSummary {
   taskId: string | null;
   model: string | null;
   models: string[];
-  status: "running" | "done" | "failed" | "idle" | "unknown";
+  status: "running" | "done" | "failed" | "idle" | "sem-sinal" | "unknown";
   statusInferred: boolean;
   billing: Billing;
   startedAt: string | null;
@@ -254,6 +254,18 @@ export function judgments(db: Db, runId?: number): Map<number, Judgment> {
 
 const spawnedIds = (db: Db) => new Set<number>(rows(db, "SELECT to_id FROM edge WHERE kind = 'spawn'").map((e) => e.to_id));
 
+/** O que o estado do detalhe (`estado.ts`) vira na lista; código fora daqui deixa a linha como "idle". */
+const STATUS_DO_ESTADO: Partial<Record<CodigoEstado, RunSummary["status"]>> = { andamento: "running", "sem-sinal": "sem-sinal", concluido: "done", falhou: "failed" };
+
+/** As linhas que sairiam "idle" recebem o estado do detalhe, numa chamada só de `estadosDe` para todas; muda as próprias linhas. */
+function comEstado(db: Db, linhas: RunSummary[]): void {
+  const paradas = linhas.filter((l) => l.status === "idle");
+  const ids = paradas.map((l) => l.id);
+  if (!ids.length) return;
+  const estados = estadosDe(db, ids, { agora: clock(), papel: new Map(), descendentes: descendentesPorSpawn(db, ids) });
+  for (const l of paradas) l.status = STATUS_DO_ESTADO[estados.get(l.id)!.codigo] ?? l.status;
+}
+
 function summary(r: any, models: Map<string | null, { length: number }>, judged: Map<number, Judgment>, spawned: Set<number>): RunSummary {
   const used = [...models.entries()].filter((e): e is [string, { length: number }] => !!e[0]).sort((a, b) => b[1].length - a[1].length);
   const live = r.mtime && Math.abs(clock() - Number(r.mtime)) < 60_000;
@@ -314,6 +326,7 @@ const ANTES_DO_REGISTRO = "lançado por script, antes do registro de nascimento"
 
 export function listRuns(db: Db, f: { project?: string; tarefa?: number; dentro?: Set<number>; page: Pagina }): PaginaDeExecucoes;
 export function listRuns(db: Db, f?: { project?: string; tarefa?: number; dentro?: Set<number> }): ListedRun[];
+/** Execuções da lista: recorte, página, grupos de soltos e, para quem sairia "idle", o estado do detalhe. */
 export function listRuns(db: Db, f: { project?: string; tarefa?: number; dentro?: Set<number>; page?: Pagina } = {}): ListedRun[] | PaginaDeExecucoes {
   // recorte: `dentro` são as sessões dele (o filtro Tarefa põe as da tarefa); sessão fora do recorte não passa
   const dentro = f.dentro ?? (f.tarefa === undefined ? undefined : new Set(execucoesDaTarefa(db, f.tarefa)));
@@ -353,7 +366,9 @@ export function listRuns(db: Db, f: { project?: string; tarefa?: number; dentro?
     // uma leitura da tabela de preços e das chamadas para a lista toda; cada custo soma as chamadas do próprio alcance
     // com filtro, a linha sintética da Fábrica fica de fora (a lista não a mostra)
     const porRun = group(calls(db), (c) => c.runId);
-    return base.filter((b) => passa(b.row.id) && (nome === undefined || (b.row.kind !== "fabrica_role" && doProjeto(nome, b.row)))).map((b) => completa(b, porRun, big));
+    const listadas = base.filter((b) => passa(b.row.id) && (nome === undefined || (b.row.kind !== "fabrica_role" && doProjeto(nome, b.row))));
+    comEstado(db, listadas.map((b) => b.row));
+    return listadas.map((b) => completa(b, porRun, big));
   }
   const { limit, q = "", workers, trecho } = f.page;
   const busca = fold(q.trim());
@@ -374,6 +389,7 @@ export function listRuns(db: Db, f: { project?: string; tarefa?: number; dentro?
   // só as chamadas das execuções desta página; o custo de cada uma soma o próprio alcance
   const [where, args] = inRuns([...new Set([...escolhidas, ...nosGrupos].flatMap((b) => b.nodes))]);
   const porRun = group(calls(db, where, ...args), (c) => c.runId);
+  comEstado(db, [...escolhidas, ...nosGrupos].map((b) => b.row));
   const grupos = new Map<string, GrupoDeSoltos>();
   const antigos = new Map<string, GrupoDeSoltos>();
   for (const b of nosGrupos) {
@@ -516,6 +532,7 @@ function runPorId(db: Db, project: string | undefined, id: number, { q = "", wor
   const [where, args] = inRuns(nodes);
   const porRun = group(calls(db, where, ...args), (c) => c.runId);
   const grandes = new Set<number>(rows(db, BIG_CONTEXT(where), ...args).map((g) => g.run_id));
+  comEstado(db, [row]);
   return { runs: [{ ...completa({ nodes, row }, porRun, grandes), ...(parte && { parte }) }], count: 1, all };
 }
 
@@ -812,6 +829,7 @@ export function perguntasDasExecucoes(db: Db, ids: number[]): Trecho[] {
   });
 }
 
+/** A árvore de uma execução: nós com métricas e estado, arestas e grupos; quem sairia "idle" diz o mesmo estado que a lista. */
 export function runTree(db: Db, rootRunId: number, filtroTempo?: FiltroComparacaoTempo): { root: number; nodes: Node[]; edges: Edge[]; groups: Group[]; total: Metric; totalRuns: number[]; judges: Metric; agora: Agora[] | null; tempo: TempoDoGrupo; tarefaComparacao: number | null } {
   const outgoing = db.raw.prepare("SELECT from_id, to_id, kind, evidence, inferred, origin_removed FROM edge WHERE from_id = ? ORDER BY to_id, kind");
   const edges: Edge[] = [];
@@ -894,7 +912,11 @@ export function runTree(db: Db, rootRunId: number, filtroTempo?: FiltroComparaca
     descendentes: new Map(base.map((n): [number, number[]] => [n.id, n.subtreeRuns])),
     folhasEmTeste: folhasEmTeste(passos),
   });
-  const nodes: Node[] = base.map((n) => ({ ...n, estado: estados.get(n.id)! }));
+  // o nó diz o mesmo estado que a lista: quem sairia "idle" segue o `estado` do detalhe
+  const nodes: Node[] = base.map((n) => {
+    const estado = estados.get(n.id)!;
+    return { ...n, status: n.status === "idle" ? (STATUS_DO_ESTADO[estado.codigo] ?? n.status) : n.status, estado };
+  });
   // membro sem chamada e sem linha nenhuma não teria fonte: fica fora do grupo, como nó próprio
   const provable = (id: number) => byRun.has(id) || runs.some((r) => r.id === id && (r.start_path ?? r.src_path) != null);
   const groups: Group[] = [...children].flatMap(([parent, list]) => {
@@ -995,7 +1017,9 @@ export function runSummaries(db: Db): Map<number, RunSummary> {
   }
   const judged = judgments(db);
   const spawned = spawnedIds(db);
-  return new Map(rows(db, "SELECT * FROM run ORDER BY id").map((r): [number, RunSummary] => [r.id, summary(r, models.get(r.id) ?? new Map(), judged, spawned)]));
+  const resumos = new Map(rows(db, "SELECT * FROM run ORDER BY id").map((r): [number, RunSummary] => [r.id, summary(r, models.get(r.id) ?? new Map(), judged, spawned)]));
+  comEstado(db, [...resumos.values()]);
+  return resumos;
 }
 
 /**
@@ -1012,7 +1036,9 @@ export function resumoDasExecucoes(db: Db, ids: number[]): Map<number, RunSummar
   }
   const judged = judgments(db);
   const spawned = spawnedIds(db);
-  return new Map(rows(db, `SELECT * FROM run WHERE id IN (${marks(ids)}) ORDER BY id`, ...ids).map((r): [number, RunSummary] => [r.id, summary(r, models.get(r.id) ?? new Map(), judged, spawned)]));
+  const resumos = new Map(rows(db, `SELECT * FROM run WHERE id IN (${marks(ids)}) ORDER BY id`, ...ids).map((r): [number, RunSummary] => [r.id, summary(r, models.get(r.id) ?? new Map(), judged, spawned)]));
+  comEstado(db, [...resumos.values()]);
+  return resumos;
 }
 
 /** Métrica da soma das chamadas destas execuções (mesma regra de null: sem dado é null, nunca zero). */

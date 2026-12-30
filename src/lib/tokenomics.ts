@@ -1,6 +1,7 @@
 // Contas da aba Tokenomics: puras, sem DOM, rede ou disco. A fonte das regras é a amostra
 // tests/fixtures/tokenomics-amostra.html. A data entra pelo filtro e por `dados.janela`.
 // Os textos vêm da amostra, em português; a tradução para src/i18n é da folha de tela.
+import { localAtual } from "./idioma";
 import { bucketKey } from "./period";
 import { contaEquipe, type Conta as ContaEquipe, type Equipe, type EquipeCfg } from "./equipe";
 import type { CodigoCfg, DiasCodigo } from "./codigo";
@@ -98,9 +99,9 @@ export type Sugestao = { t: string; pq: string; l: Tarefa[]; pede: string; jogo:
 const SEM = "sem dado";
 /** Diz se o valor é um número finito. */
 const ok = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
-/** Número em pt-BR com as casas pedidas; sem número, "sem dado". */
+/** Número no idioma da tela com as casas pedidas; sem número, "sem dado". */
 const nf = (v: unknown, d = 0): string =>
-  ok(v) ? v.toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d }) : SEM;
+  ok(v) ? v.toLocaleString(localAtual(), { useGrouping: "auto", minimumFractionDigits: d, maximumFractionDigits: d }) : SEM;
 /** Valor em dólar com duas casas; sem número, "sem dado". */
 const usd = (v: unknown): string => (ok(v) ? "US$ " + nf(v, 2) : SEM);
 /** Valor em reais, sem centavos; sem número, "sem dado". */

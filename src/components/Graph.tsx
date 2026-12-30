@@ -7,6 +7,7 @@ import { alturaEstreita, cantoLivre, CARD_W, foraDaVista, LARGURA_ESTREITA, layo
 import { caixaDaTarefa, type LugarLegenda } from "@/lib/tarefa-cabe";
 import { esforcoTexto } from "@/lib/esforco";
 import { catalogoNaTela, classeDaAbertura, especialistaRotulo, rotuloPapel, tipoDoJuiz, tiposDoGrupo } from "@/lib/papel";
+import { rotuloNaTela } from "@/lib/nome-da-execucao";
 import { comHora, tituloDoNo } from "@/lib/titulo";
 import { estadoDaCaixa, giram, vereditoTexto } from "@/lib/caixa";
 import { ICONE_ESTADO } from "@/lib/estado";
@@ -35,9 +36,9 @@ import { dadosDaJanela, dadosDoTempo, janelaDoGrupo, linhaAcima, type Foto, type
 const NOME = { spawn: "delegou", retorno: "retorno", evaluation: "avaliação", handoff: "passou a tarefa", participated: "participou" } satisfies Record<string, Chave>;
 const TRACO = { spawn: "none", retorno: "6 4", evaluation: "2 3", handoff: "10 3 2 3", participated: "1 4" };
 type Tipo = keyof typeof NOME;
-export const STATE = { done: "concluído", failed: "falhou", running: "em andamento", idle: "ocioso", unknown: "desconhecido" } satisfies Record<string, Chave>;
+export const STATE = { done: "concluído", failed: "falhou", running: "em andamento", idle: "ocioso", "sem-sinal": "Sem sinal", unknown: "desconhecido" } satisfies Record<string, Chave>;
 // a face mostra o estado com ícone e texto: a cor não é o único canal
-export const ICONE = { done: "✓", failed: "✕", running: "▶", idle: "○", unknown: "?" };
+export const ICONE = { done: "✓", failed: "✕", running: "▶", idle: "○", "sem-sinal": "?", unknown: "?" };
 // o motivo aparece embaixo da caixa só nestes estados (os que não afirmam sucesso nem andamento)
 const MOTIVO_NA_CAIXA = new Set(["falhou", "sem-resultado", "sem-sinal"]);
 /** O custo com a marca do que falta preço; sem custo, "equivalente não registrado". */
@@ -830,7 +831,7 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
     const { tokens, nanoUsd, missing } = tree.total;
     return {
       acima: linhaAcima(passosDoCaminho, ...(tarefa ? [["Tarefa {n}", { n: tarefa.nome }] as Rotulo] : []), ["Execução"]),
-      titulo: known.label,
+      titulo: rotuloNaTela(known.label),
       situacao: { icone: ICONE_ESTADO[estado.codigo], texto: estado.texto, cor: estado.codigo },
       dados: [
         ["Projeto", known.repo || null],

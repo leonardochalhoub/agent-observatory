@@ -7,6 +7,7 @@ import type { GrupoDeSoltos, ListedRun } from "@/server/metrics";
 import type { TarefaComTotais } from "@/server/tarefas";
 import { t, type Chave } from "@/lib/idioma";
 import { canonico } from "@/lib/endereco";
+import { rotuloNaTela } from "@/lib/nome-da-execucao";
 import { Estado } from "./Estado";
 import { RecorteDaLista, useCaminho, type Numeros } from "./Caminho";
 import { enderecoDaFactory } from "./FactoryNoTopo";
@@ -184,7 +185,7 @@ export function Runs() {
     <ul className="run-lista">
       {list.map((r) => (
         <li key={r.id} className="run-item" data-testid="run-item" data-run-id={r.id} aria-current={String(r.id) === aberto ? "true" : undefined}>
-          <a className="run-nome" data-testid="run-nome" href={`/?run=${r.id}`} title={r.label}>{r.label}</a>
+          <a className="run-nome" data-testid="run-nome" href={`/?run=${r.id}`} title={rotuloNaTela(r.label)}>{rotuloNaTela(r.label)}</a>
           <span className="run-de">
             <span className="muted run-projeto" data-testid="run-projeto" title={textoDoSubtitulo(r)}>
               <Subtitulo r={r} />
