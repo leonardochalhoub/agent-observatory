@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.167 — Revisão dos Mestres
+
+- em inglês, a data com hora cabe na coluna em Traces e nas últimas operações do FinOps
+
 ## 0.7.166 — Revisão dos Mestres
 
 - testes atualizados para os formatos novos e funções documentadas
