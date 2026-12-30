@@ -465,7 +465,6 @@ export default function Page() {
             )}
           </div>
           {aba === "arquitetura" && (todos ? ordem.map(({ d, n }) => <TempoDaArquitetura key={d.ref} tempo={d.tempo} grupo={traducao("grupo {n} de {total}", { n, total: despachos.length })} />) : atual && <TempoDaArquitetura tempo={atual.d.tempo} />)}
-          {aba === "arquitetura" && atual && <ComparacaoDoGrupo tarefa={t.numero} trabalhoMs={todos ? null : atual.d.tempo?.trabalhoMs ?? null} />}
           <div role="tabpanel" id="painel-tarefa" aria-labelledby={`aba-${aba}`} className="tarefa-aba">
             {aba === "arquitetura" ? (
               sem ? (
@@ -480,22 +479,26 @@ export default function Page() {
                   )}
                 </section>
               ) : (
-                visiveis.map(({ n, d }) => (
-                  <Despacho
-                    key={d.ref}
-                    d={d}
-                    sozinho={despachos.length === 1 || (varios && !todos)}
-                    n={n}
-                    total={despachos.length}
-                    agora={agora}
-                    tarefa={t.titulo}
-                    aberto={!fechados.has(d.ref)}
-                    alterna={alternaDe(d.ref)}
-                    abrir={abrirDe(d.ref)}
-                    detalhe={detalhe}
-                    foto={fotoDoDespacho(t, d, n, despachos.length, agora, { passos: caminho?.passos, pronta: caminho !== null || falhou })}
-                  />
-                ))
+                // o quadro sem dado desce para depois do grafo e fica dentro da lista. Em volta da aba, ele desmontaria a
+                // Conversa (irmã da lista no mesmo painel) a cada troca de aba, e o comentário digitado nela se perderia
+                <ComparacaoDoGrupo tarefa={t.numero} trabalhoMs={todos ? null : atual?.d.tempo?.trabalhoMs ?? null}>
+                  {visiveis.map(({ n, d }) => (
+                    <Despacho
+                      key={d.ref}
+                      d={d}
+                      sozinho={despachos.length === 1 || (varios && !todos)}
+                      n={n}
+                      total={despachos.length}
+                      agora={agora}
+                      tarefa={t.titulo}
+                      aberto={!fechados.has(d.ref)}
+                      alterna={alternaDe(d.ref)}
+                      abrir={abrirDe(d.ref)}
+                      detalhe={detalhe}
+                      foto={fotoDoDespacho(t, d, n, despachos.length, agora, { passos: caminho?.passos, pronta: caminho !== null || falhou })}
+                    />
+                  ))}
+                </ComparacaoDoGrupo>
               )
             ) : aba === "spec" ? (
               <>
