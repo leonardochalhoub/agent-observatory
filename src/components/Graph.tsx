@@ -36,9 +36,9 @@ import { dadosDaJanela, dadosDoTempo, janelaDoGrupo, linhaAcima, type Foto, type
 const NOME = { spawn: "delegou", retorno: "retorno", evaluation: "avaliação", handoff: "passou a tarefa", participated: "participou" } satisfies Record<string, Chave>;
 const TRACO = { spawn: "none", retorno: "6 4", evaluation: "2 3", handoff: "10 3 2 3", participated: "1 4" };
 type Tipo = keyof typeof NOME;
-export const STATE = { done: "concluído", failed: "falhou", running: "em andamento", idle: "ocioso", unknown: "desconhecido" } satisfies Record<string, Chave>;
+export const STATE = { done: "concluído", failed: "falhou", running: "em andamento", idle: "ocioso", "sem-sinal": "Sem sinal", unknown: "desconhecido" } satisfies Record<string, Chave>;
 // a face mostra o estado com ícone e texto: a cor não é o único canal
-export const ICONE = { done: "✓", failed: "✕", running: "▶", idle: "○", unknown: "?" };
+export const ICONE = { done: "✓", failed: "✕", running: "▶", idle: "○", "sem-sinal": "?", unknown: "?" };
 // o motivo aparece embaixo da caixa só nestes estados (os que não afirmam sucesso nem andamento)
 const MOTIVO_NA_CAIXA = new Set(["falhou", "sem-resultado", "sem-sinal"]);
 /** O custo com a marca do que falta preço; sem custo, "equivalente não registrado". */

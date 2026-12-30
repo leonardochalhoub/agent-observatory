@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.193 — Revisão dos Mestres
+
+- as listas de execuções e de Traces dizem o mesmo estado que o detalhe: em andamento ou Sem sinal, em vez de inativo
+
 ## 0.7.192 — Revisão dos Mestres
 
 - no celular, o custo por dia do FinOps é escrito de pé e os valores não se atropelam
