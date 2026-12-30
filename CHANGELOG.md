@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.149 — Revisão dos Mestres
+
+- conta nova, ainda sem tela: os indicadores de Como Trabalhamos por factory e período (mediana, p90, p99 e casos, falhas e consertos), com `indicadores=1` na rota; a primeira chamada lê o banco inteiro e demora; só lê
+
 ## 0.7.148 — Revisão dos Mestres
 
 - a spec ainda no ar não é abortada nem pedida de novo a cada atualização da tela
