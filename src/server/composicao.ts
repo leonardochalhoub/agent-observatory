@@ -112,55 +112,128 @@ interface Turno {
   fim: number;
 }
 
+/** Um turno como a leitura o viu. Os despachos ficam como ids: quem é a tarefa de cada um vem do Orca de cada pedido. */
+interface TurnoLido {
+  de: Conversa;
+  inicio: number;
+  fim: number;
+  /** números que o turno grava (comando, mensagem, o aviso "[Orca: Item #N" que o abre) */
+  grava: Set<number>;
+  /** ids de despacho (`ctx_…`) que o turno cita, em minúsculas */
+  despachos: Set<string>;
+  /** números que o turno só lê (`bot item show`): valem quando ele não grava nada */
+  le: Set<number>;
+}
+
+/** Uma sessão de bot lida. `sig` é a assinatura do cursor da fonte na leitura; `null` (sem cursor) = lida a cada pedido, sem guardar. */
+interface Sessao {
+  externo: string;
+  fonte: string | null;
+  sig: string | null;
+  turnos: TurnoLido[];
+  /** trabalho e perguntas da sessão: lidos na 1ª conta que precisa e guardados junto com a leitura */
+  trechos?: Trecho[];
+  perguntas?: Trecho[];
+}
+
+/** Uma sessão de bot com a linha do cursor da fonte (`cursor` é null sem linha de cursor). */
+type LinhaDeBot = {
+  id: number;
+  external_id: string;
+  src_path: string | null;
+  cursor: string | null;
+  inode: number | null;
+  size: number | null;
+  mtime: number | null;
+  offset: number | null;
+  line: number | null;
+  state: string | null;
+  removed: number | null;
+  updated_at: string | null;
+  tail: string | null;
+  side: string | null;
+};
+
+/** As sessões de bot lidas, por conexão: cada leitura vale enquanto a fonte e a assinatura do cursor dela não mudam. */
+const sessoesGuardadas = new WeakMap<Db, Map<number, Sessao>>();
+
+/** Lê uma sessão de bot inteira: cada turno com o que grava e lê, e o instante em que termina. */
+function lerTurnos(db: Db, run: number): TurnoLido[] {
+  const linhas = db.raw.prepare(`SELECT ts, type, name, CASE WHEN type = 'tool_call' OR (type = 'message' AND name = 'user') THEN body END AS corpo
+    FROM event WHERE run_id = ? AND type <> 'context' ORDER BY ts, id`).all(run) as { ts: string | null; type: string; name: string | null; corpo: string | null }[];
+  const usos = db.raw.prepare("SELECT ts FROM usage WHERE run_id = ?").all(run) as { ts: string | null }[];
+  const abertos: TurnoLido[] = [];
+  for (const l of linhas) {
+    const t = Date.parse(l.ts ?? "");
+    if (!Number.isFinite(t)) continue;
+    const abertura = l.type === "message" && l.name === "user" ? abreTurno(l.corpo ?? "") : null;
+    if (abertura) abertos.push({ de: abertura.de, inicio: t, fim: t, grava: new Set(abertura.aviso === null ? [] : [abertura.aviso]), despachos: new Set(), le: new Set() });
+    const turno = abertos.at(-1);
+    if (!turno) continue;
+    const texto = abertura ? abertura.texto : l.type === "tool_call" && SHELL.has(l.name ?? "") ? (l.corpo ?? "") : "";
+    if (!texto) continue;
+    for (const [id] of texto.matchAll(DESPACHO)) turno.despachos.add(id.toLowerCase());
+    for (const n of numeros(texto, abertura ? CITA : GRAVA)) turno.grava.add(n);
+    if (!abertura) for (const n of numeros(texto, LE)) turno.le.add(n);
+  }
+  // o turno vai até o último registro antes da abertura seguinte: a pausa entre um e outro não é dele
+  const instantes = [...linhas, ...usos].map((l) => Date.parse(l.ts ?? "")).filter(Number.isFinite).sort((a, b) => a - b);
+  let i = 0;
+  abertos.forEach((turno, n) => {
+    const proxima = abertos[n + 1]?.inicio ?? Infinity;
+    for (; i < instantes.length && instantes[i]! < proxima; i++) if (instantes[i]! >= turno.inicio) turno.fim = instantes[i]!;
+  });
+  return abertos;
+}
+
+/**
+ * As sessões de bot com a leitura que vale. A conexão guarda cada leitura com a fonte e a assinatura do cursor: enquanto as
+ * duas forem as mesmas, a sessão não é lida outra vez. Sem cursor, a sessão é lida a cada pedido. O guardado é refeito a cada
+ * pedido, então a sessão que saiu do banco também sai dele. Premissa: a sessão vem de um arquivo só (`run.src_path`).
+ */
+function sessoesDeBot(db: Db): Map<number, Sessao> {
+  const linhas = db.raw.prepare(`SELECT r.id, r.external_id, r.src_path, c.path AS cursor, c.inode, c.size, c.mtime, c.offset, c.line, c.state, c.removed, c.updated_at, c.tail, c.side
+    FROM run r LEFT JOIN cursor c ON c.path = r.src_path WHERE r.kind = 'bot' ORDER BY r.id`).all() as LinhaDeBot[];
+  const guardadas = sessoesGuardadas.get(db) ?? new Map<number, Sessao>();
+  const sessoes = new Map<number, Sessao>();
+  const novas = new Map<number, Sessao>();
+  for (const l of linhas) {
+    const sig = l.cursor === null ? null : JSON.stringify([l.inode, l.size, l.mtime, l.offset, l.line, l.state, l.removed, l.updated_at, l.tail, l.side]);
+    const guardada = guardadas.get(l.id);
+    const sessao: Sessao = guardada !== undefined && sig !== null && guardada.fonte === l.src_path && guardada.externo === l.external_id && guardada.sig === sig
+      ? guardada
+      : { externo: l.external_id, fonte: l.src_path, sig, turnos: lerTurnos(db, l.id) };
+    sessoes.set(l.id, sessao);
+    if (sig !== null) novas.set(l.id, sessao);
+  }
+  sessoesGuardadas.set(db, novas);
+  return sessoes;
+}
+
+/** O trabalho de uma sessão de bot, lido na 1ª conta que precisa e guardado com a leitura. */
+const trechosDaSessao = (db: Db, sessao: Sessao, run: number): Trecho[] => (sessao.trechos ??= trechosDasExecucoes(db, [run]));
+/** As perguntas feitas numa sessão de bot, lidas na 1ª conta que precisa e guardadas com a leitura. */
+const perguntasDaSessao = (db: Db, sessao: Sessao, run: number): Trecho[] => (sessao.perguntas ??= perguntasDasExecucoes(db, [run]));
+
 /**
  * Os turnos das sessões de bot que citam a tarefa `numero`; o que a cita junto com outra sai como `ambiguos`. O que grava (comando,
- * despacho, mensagem) vale sobre o que só lê (`show`). `fora` são as sessões que já contam como agentes.
+ * despacho, mensagem) vale sobre o que só lê (`show`). `fora` são as sessões que já contam como agentes. Os despachos são
+ * traduzidos aqui, a cada pedido: a ligação que o Orca faz pode mudar sem que a fonte mude.
  */
-function turnosDaTarefa(db: Db, numero: number, despachos: Map<string, number>, fora: Set<number>): Turno[] {
-  const meus = [...despachos].filter(([, n]) => n === numero).map(([id]) => `%${id}%`);
-  /** Condição SQL com um `LIKE` por forma, ligados por `OR`. */
-  const ou = (formas: string[]) => formas.map(() => "e.body LIKE ?").join(" OR ");
-  const comando = [`%bot item%${numero}%`, `%--item%${numero}%`, ...meus];
-  const mensagem = [`%Item #${numero}%`, `%item:${numero})%`, ...meus];
-  // CROSS JOIN fixa a ordem (sessões de bot, depois os eventos delas): sem ele o SQLite varre a tabela inteira de eventos
-  const candidatas = (db.raw.prepare(`SELECT DISTINCT e.run_id AS id FROM run r CROSS JOIN event e ON e.run_id = r.id WHERE r.kind = 'bot'
-      AND ((e.type = 'tool_call' AND (${ou(comando)})) OR (e.type = 'message' AND e.name = 'user' AND (${ou(mensagem)})))`).all(...comando, ...mensagem) as { id: number }[])
-    .map((r) => r.id)
-    .filter((id) => !fora.has(id));
-
-  const eventos = db.raw.prepare(`SELECT ts, type, name, CASE WHEN type = 'tool_call' OR (type = 'message' AND name = 'user') THEN body END AS corpo
-    FROM event WHERE run_id = ? AND type <> 'context' ORDER BY ts, id`);
-  const usos = db.raw.prepare("SELECT ts FROM usage WHERE run_id = ?");
+function turnosDaTarefa(numero: number, despachos: Map<string, number>, fora: Set<number>, sessoes: Map<number, Sessao>): Turno[] {
   const turnos: Turno[] = [];
-  for (const run of candidatas) {
-    const linhas = eventos.all(run) as { ts: string | null; type: string; name: string | null; corpo: string | null }[];
-    const abertos: (Turno & { grava: Set<number>; le: Set<number> })[] = [];
-    for (const l of linhas) {
-      const t = Date.parse(l.ts ?? "");
-      if (!Number.isFinite(t)) continue;
-      const abertura = l.type === "message" && l.name === "user" ? abreTurno(l.corpo ?? "") : null;
-      if (abertura) abertos.push({ run, de: abertura.de, inicio: t, fim: t, grava: new Set(abertura.aviso === null ? [] : [abertura.aviso]), le: new Set() });
-      const turno = abertos.at(-1);
-      if (!turno) continue;
-      const texto = abertura ? abertura.texto : l.type === "tool_call" && SHELL.has(l.name ?? "") ? (l.corpo ?? "") : "";
-      if (!texto) continue;
-      for (const [id] of texto.matchAll(DESPACHO)) {
-        const dono = despachos.get(id.toLowerCase());
-        if (dono !== undefined) turno.grava.add(dono);
+  for (const [run, sessao] of sessoes) {
+    if (fora.has(run)) continue;
+    for (const t of sessao.turnos) {
+      const donos: number[] = [];
+      for (const id of t.despachos) {
+        const dono = despachos.get(id);
+        if (dono !== undefined) donos.push(dono);
       }
-      for (const n of numeros(texto, abertura ? CITA : GRAVA)) turno.grava.add(n);
-      if (!abertura) for (const n of numeros(texto, LE)) turno.le.add(n);
+      const grava = donos.length ? new Set([...t.grava, ...donos]) : t.grava;
+      const tocadas = grava.size ? grava : t.le;
+      if (tocadas.has(numero)) turnos.push({ run, de: tocadas.size > 1 ? "ambiguos" : t.de, inicio: t.inicio, fim: t.fim });
     }
-    // o turno vai até o último registro antes da abertura seguinte: a pausa entre um e outro não é dele
-    const instantes = [...linhas, ...(usos.all(run) as { ts: string | null }[])].map((l) => Date.parse(l.ts ?? "")).filter(Number.isFinite).sort((a, b) => a - b);
-    let i = 0;
-    abertos.forEach((turno, n) => {
-      const proxima = abertos[n + 1]?.inicio ?? Infinity;
-      for (; i < instantes.length && instantes[i]! < proxima; i++) if (instantes[i]! >= turno.inicio) turno.fim = instantes[i]!;
-      const tocadas = turno.grava.size ? turno.grava : turno.le;
-      if (!tocadas.has(numero)) return;
-      turnos.push({ run, de: tocadas.size > 1 ? "ambiguos" : turno.de, inicio: turno.inicio, fim: turno.fim });
-    });
   }
   return turnos;
 }
@@ -219,8 +292,9 @@ export function composicaoDaTarefa(db: Db, numero: number, agora: number): Compo
   const doGrupo = tempoDoGrupo(trechos, { inicio: null, fim: null }, vidasDasExecucoes(db, ids, agora), perguntasDosAgentes);
   const trechosDosAgentes = juntaTrechos(trechos);
 
-  const conversas = turnosDaTarefa(db, numero, donosDosDespachos(itens), new Set(ids));
-  const trechosDoRun = new Map([...new Set(conversas.map((t) => t.run))].map((run): [number, Trecho[]] => [run, trechosDasExecucoes(db, [run])]));
+  const sessoes = sessoesDeBot(db);
+  const conversas = turnosDaTarefa(numero, donosDosDespachos(itens), new Set(ids), sessoes);
+  const trechosDoRun = new Map([...new Set(conversas.map((t) => t.run))].map((run): [number, Trecho[]] => [run, trechosDaSessao(db, sessoes.get(run)!, run)]));
   const turnos = conversas.map((t) => ({ ...t, trechos: recorta(trechosDoRun.get(t.run)!, t.inicio, t.fim) }));
 
   // o relógio: do pedido à conclusão; aberta, até agora; fechada sem a hora, até o último trabalho
@@ -253,6 +327,7 @@ export function composicaoDaTarefa(db: Db, numero: number, agora: number): Compo
         motivo: trabalho === null ? "sem-trabalho" : null,
       };
 
+  // as linhas de uso das sessões citadas são lidas a cada pedido: o preço sai da tabela de preços na hora, então não fica guardado
   const chamadasDosBots = chamadasDe(db, [...trechosDoRun.keys()]);
   for (const categoria of ["comBots", "entreBots", "avisos", "ambiguos"] as const) {
     // turno que começa depois do fim fica fora da categoria (e entra em `depoisDoFimMs`)
@@ -294,7 +369,7 @@ export function composicaoDaTarefa(db: Db, numero: number, agora: number): Compo
     parado.ms = total - duracaoUnida(coberto);
     if (!historico) parado.motivoEspera = "sem-historico";
     else {
-      const dosBots = new Map([...trechosDoRun.keys()].map((run): [number, Trecho[]] => [run, perguntasDasExecucoes(db, [run])]));
+      const dosBots = new Map([...trechosDoRun.keys()].map((run): [number, Trecho[]] => [run, perguntasDaSessao(db, sessoes.get(run)!, run)]));
       // pergunta em turno ambíguo não prova que a espera era desta tarefa
       const perguntas = [...perguntasDosAgentes, ...turnos.flatMap((t) => (t.de === "ambiguos" ? [] : recorta(dosBots.get(t.run)!, t.inicio, t.fim)))];
       const comVoce = [...coberto, ...noRelogio([...noEstado(historico, "needs_you", relogio.ate), ...perguntas])];
