@@ -199,6 +199,7 @@
   "Esta factory não está no arquivo factories.yaml.": ["Esta factory no está en el archivo factories.yaml.", "This factory is not in the factories.yaml file."],
   "Nenhuma tarefa dela neste período.": ["Ninguna tarea suya en este período.", "No tasks of it in this period."],
   "Parada {tempo}": ["Parada {tempo}", "Stopped {tempo}"],
+  "Do início ao fim: {tempo}": ["Del inicio al fin: {tempo}", "From start to end: {tempo}"],
   "Trabalhando agora": ["Trabajando ahora", "Working now"],
   "Ainda sem registro": ["Aún sin registro", "No record yet"],
   "Estado desconhecido": ["Estado desconocido", "Unknown state"],

@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.147 — Revisão dos Mestres
+
+- na página da tarefa, a duração do início ao fim ganha o nome «Do início ao fim», nos três idiomas
+
 ## 0.7.146 — Revisão dos Mestres
 
 - conta nova, ainda sem tela: por que uma tarefa levou o tempo que levou, com a linha do tempo por motivo, a causa maior e uma sugestão de melhoria; só lê o banco
