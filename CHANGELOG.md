@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.227 — Revisão dos Mestres
+
+- Factory School: na tela estreita a imagem amplia de verdade, o percurso termina antes e a tabela de métricas aparece inteira.
+
 ## 0.7.226 — Revisão dos Mestres
 
 - Factory School: ampliar de verdade, percurso até o fim da tela e tabela inteira a 390
