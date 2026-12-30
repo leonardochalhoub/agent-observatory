@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.90 — Revisão dos Mestres
+
+- no celular, o primeiro cartão do Quadro Agile aparece sem rolar
+
 ## 0.7.89 — Revisão dos Mestres
 
 - Agentes a 1272 × 649 tem o vão do total ao rodapé 5 px menor

@@ -6,7 +6,7 @@ import "./quadro-epico.css";
 import "./muda.css";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
-import { AbasDoQuadro, comSegundosNaColuna, horaDaConclusao, linkDoQuadro, Marcado, SINAL, useFaixa, useFala, useOrdem, type AutoriaDaTela } from "./Quadro";
+import { comSegundosNaColuna, horaDaConclusao, linkDoQuadro, Marcado, SINAL, useFaixa, useFala, useOrdem, type AutoriaDaTela } from "./Quadro";
 import { BotaoPosicao, FaixaFalha, SeloOrdem, useArrasto } from "./MoverCartao";
 import { BotaoTirar, ConfirmaTirar, FalhaTirar } from "./TirarCartao";
 import { FiltroColuna } from "./FiltroColuna";
@@ -60,6 +60,7 @@ interface Ui {
   faixas: string;
 }
 
+const NOME_DO_PAPEL: Record<Papel, Chave> = { sm: "Scrum Master", po: "Product Owner", pm: "Project Manager" };
 const COLUNAS: IdColuna[] = ["planejada", "andamento", "esperando", "erro", "concluida"];
 const NOME: Record<IdColuna, Chave> = { planejada: "Planejada", andamento: "Em andamento", esperando: "Esperando", erro: "Com erro", concluida: "Concluída" };
 /** Três cartões por célula; sem faixa (no quadro geral), a célula mostra doze. */
@@ -158,6 +159,8 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
   // `historia=` no endereço (o "Ver no quadro" da tarefa): o foco vai ao cartão dela
   const historiaPedida = Number(params.get("historia")) || null;
   const [filtrosAbertos, setFiltrosAbertos] = useState(false);
+  // no celular, a sprint e os papéis ficam atrás de um botão (quadro-epico.css); no computador ele some e tudo fica à vista
+  const [sprintAberta, setSprintAberta] = useState(false);
   const [prontasAbertas, setProntasAbertas] = useState(false);
   const [celulasAbertas, setCelulasAbertas] = useState<Set<string>>(() => new Set());
   const [textos, setTextos] = useState<Record<IdColuna, string>>(() => Object.fromEntries(COLUNAS.map((id) => [id, leTexto(chaveDoFiltro("agile", id))])) as Record<IdColuna, string>);
@@ -708,7 +711,7 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
 
   return (
     <>
-      <div className="agile-cab qe-cab">
+      <div className="agile-cab qe-cab" data-sprint={sprintAberta ? "" : undefined}>
         {cab}
         {barra}
         <div className="qe-barra">
@@ -742,6 +745,12 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
               );
             })}
           </div>
+          <button type="button" className="qe-sprint" data-testid="sprint-abre" aria-expanded={sprintAberta} onClick={() => setSprintAberta(!sprintAberta)}>
+            {alvo ? `${t("Sprint {n}", { n: alvo.numero })} · ${t(NOME_DO_PAPEL[papel])}` : t(NOME_DO_PAPEL[papel])}
+            <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+              <path d="M2 4.5 6 8.5 10 4.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
+            </svg>
+          </button>
           <SeletorDePapel papel={papel} muda={mudaPapel} />
           {filtra && usa && <ChipForaDaSprint n={foraDaSprint} aberto={fora} muda={mudaFora} />}
           {usa && historias.length > 0 && <SinaisDoPapel sinais={sinais} />}
@@ -791,7 +800,17 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
         {usa && historias.length === 0 && <p className="quadro-vazia-geral">{t("Nenhuma tarefa registrada ainda.")}</p>}
         {usa && historias.length > 0 && (
           <>
-            <AbasDoQuadro dados={{ colunas: COLUNAS.map((id) => ({ id, nome: NOME[id], total: vis[id].length })) }} aba={aba} setEscolhida={setEscolhida} />
+            {/* as abas do Dashboard (AbasDoQuadro), com rótulo e contagem separados: no celular, ícone e contagem em cima, o nome embaixo */}
+            <div role="group" aria-label={t("Escolher coluna")} className="quadro-abas">
+              {COLUNAS.map((id) => (
+                <button key={id} type="button" data-testid={`aba-${id}`} data-coluna={id} aria-pressed={aba === id} onClick={() => setEscolhida(id)}>
+                  <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5">
+                    {SINAL[id]}
+                  </svg>
+                  <span className="qe-aba-nome">{t(NOME[id])}</span> <span className="qe-aba-total">{vis[id].length}</span>
+                </button>
+              ))}
+            </div>
             {falha && <FaixaFalha titulo={falha.titulo} tentar={falha.tentar} />}
             {falhaTirar && <FalhaTirar titulo={falhaTirar.titulo} tentar={() => void tira(falhaTirar.numero, falhaTirar.titulo)} />}
             {/* sem filtro, a linha diz por que todas estão à vista; sem a resposta de sprints (estadoS nulo), não afirma nada (QS-4) */}

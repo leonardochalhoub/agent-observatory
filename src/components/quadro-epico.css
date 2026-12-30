@@ -102,3 +102,64 @@
   .qe-barra { display: contents; }
   .agile .agile-visao, .agile .qe-barra select { display: block; order: 4; flex: 1 1 0; min-width: 0; max-width: none; height: 44px; font-size: 16px; }
 }
+
+/* tarefa 381, celular: o primeiro cartão aparece sem rolar. Os seletores com `.qe-cab` vencem os do agile.css e do ao-vivo.css */
+.agile .qe-sprint { display: none; }
+@media (max-width: 700px) {
+  .agile .agile-cab.qe-cab { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-bottom: 4px; }
+  /* busca e visão dividem uma linha */
+  .agile .agile-cab.qe-cab > .agile-busca { grid-column: 1; order: 3; }
+  .agile .agile-cab.qe-cab:has(> .qe-barra) > select.agile-visao.agile-visao { grid-column: 2; order: 4; width: 100%; min-width: 0; }
+  /* sprint, papéis e o que é da sprint: atrás de um botão */
+  .agile .qe-cab .qe-barra > .qe-sprint { display: flex; grid-column: 1 / -1; order: 5; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; border: 1px solid var(--color-control-border); border-radius: 8px; background: var(--color-subtle); color: var(--color-ink); font-size: 13px; font-weight: 600; }
+  .agile .agile-cab.qe-cab > .agenda-topo { order: 6; }
+  .agile .qe-cab .qe-barra > .sq-papeis { order: 7; }
+  .agile .qe-cab .qe-barra > .sq-chip { grid-column: 1 / -1; order: 8; }
+  .agile .agile-cab.qe-cab:not([data-sprint]) :is(.agenda-topo, .sq-papeis, .sq-chip) { display: none; }
+  .agile .qe-cab:not([data-sprint]) ~ .qe .sq-vazia { display: none; }
+  /* os alertas quebram entre itens; a contagem fica junto do rótulo */
+  .agile .qe-cab .qe-barra > .sq-sinais { order: 9; flex-wrap: wrap; gap: 8px; overflow: visible; white-space: normal; font-size: 12px; line-height: 16px; }
+  .agile .qe-cab .sq-sinais li { white-space: nowrap; }
+  .agile .qe-cab .qe-barra > .qe-visao { order: 10; }
+
+  /* o resumo: o link guarda 44 px de alvo sem engordar a linha do título */
+  .qe .quadro-cab { gap: 4px 16px; min-height: 0; }
+  .qe .quadro-cab .quadro-link { min-height: 44px; margin: -10px 0; }
+  .qe .quadro-cab .qp-soma { flex-basis: 100%; margin: 0; }
+
+  /* as cinco abas numa linha: ícone e contagem em cima, o nome inteiro embaixo; 11 px é o que faz os três idiomas caberem */
+  .qe .quadro-abas { flex-wrap: nowrap; overflow-x: auto; margin-bottom: 4px; }
+  .qe .quadro-abas button { flex: 1 0 auto; display: grid; grid-template-columns: 1fr 1fr; align-content: center; justify-items: center; align-items: center; gap: 0 4px; box-sizing: border-box; height: 44px; padding: 0 2px; font-size: 11px; line-height: 14px; white-space: nowrap; }
+  .qe .quadro-abas .qe-aba-nome { grid-row: 2; grid-column: 1 / -1; }
+  .qe .quadro-abas .qe-aba-total { grid-row: 1; grid-column: 2; justify-self: start; }
+  .qe .quadro-abas svg { grid-row: 1; grid-column: 1; width: 10px; height: 10px; justify-self: end; }
+
+  /* o cabeçalho da coluna escolhida, numa linha */
+  .qe-cabs .quadro-coluna { box-sizing: border-box; height: 44px; min-height: 0; padding: 0 8px; }
+  .qe-cabs .quadro-coluna .quadro-coluna-cab { position: relative; display: flex; align-items: center; gap: 8px; height: 100%; }
+  .qe-cabs .quadro-coluna-cab > h3 { white-space: nowrap; }
+  .qe-cabs .quadro-coluna-cab > .quadro-total { font-size: 14px; }
+  .qe-cabs .quadro-coluna-cab > .quadro-filtro { margin-left: auto; }
+  .qe-cabs .quadro-coluna-cab > .quadro-filtro:is(:focus-within, [data-texto]) { position: absolute; inset: 0; z-index: 2; height: auto; }
+
+  /* na linha, o filtro parado e o Recolher são só o ícone (o nome segue para o leitor de tela); o filtro abre no foco */
+  .qe-cabs .quadro-coluna-cab > .quadro-mais { flex: none; width: 44px; padding: 0; }
+  .qe-cabs .quadro-mais-texto { display: none; }
+  .qe-cabs .quadro-coluna-cab > .quadro-filtro:not(:focus-within):not([data-texto]) input { width: 24px; padding: 0; }
+  .qe-cabs .quadro-coluna-cab > .quadro-filtro:not(:focus-within):not([data-texto]) input::placeholder { color: transparent; }
+
+  /* o nome do épico e a soma correm juntos, e quebram sem cortar */
+  .agile .qe .qe-faixa-cab { display: block; padding: 2px 8px 2px 4px; font-size: 12px; line-height: 16px; }
+  .qe .qe-faixa-cab :is(b, .qp-soma, .qp-soma-valor, .agile-chave) { font-size: 12px; line-height: 16px; }
+  .qe .qe-faixa-cab .qp-soma { margin: 0; }
+  .qe .qe-seta { display: inline-block; margin-right: 4px; }
+  .qe-cel { padding-top: 4px; }
+
+  /* o cartão na largura toda; embaixo dele, a sprint e a posição, depois o link */
+  .qe .quadro-item:not([data-arrastando]) { flex-wrap: wrap; }
+  .qe .quadro-item > .quadro-cartao { flex: 1 0 100%; }
+  .qe .quadro-item > .sq-pertence { order: 1; flex: 1; min-height: 44px; }
+  .qe .quadro-item > .quadro-posicao { order: 1; margin-left: auto; }
+  .qe .quadro-item > .quadro-link { order: 2; }
+  .qe .quadro-item > .quadro-tirar { right: 0; }
+}
