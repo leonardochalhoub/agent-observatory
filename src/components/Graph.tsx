@@ -501,8 +501,11 @@ function larguraDaLegenda(legenda: HTMLElement | null | undefined): number {
   return itens.reduce((s, li) => s + li.getBoundingClientRect().width, 0) + gap * (itens.length - 1) + padding;
 }
 
-/** O grafo de uma execução, com legenda, lista, balão e imagem para baixar; enquanto carrega, falha ou não acha, mostra o estado. */
-export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = false, compararTempo = false }: { run: string; abrir: Abrir; agente?: string | null; passos?: boolean; foto?: Foto; cabe?: boolean; compararTempo?: boolean }) {
+/**
+ * O grafo de uma execução, com legenda, lista, balão e imagem para baixar; enquanto carrega, falha ou não acha, mostra o estado.
+ * `parado` diz que a tarefa está encerrada: a lista da execução não é pedida de novo a cada aviso.
+ */
+export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = false, compararTempo = false, parado = false }: { run: string; abrir: Abrir; agente?: string | null; passos?: boolean; foto?: Foto; cabe?: boolean; compararTempo?: boolean; parado?: boolean }) {
   // lista de grupo (grupo:...) e nada aberto: sem agente escolhido
   const escolhido = agente !== null && /^\d+$/.test(agente) ? Number(agente) : null;
   const box = useRef<HTMLDivElement>(null);
@@ -520,7 +523,8 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
   const larguraLegendaMedida = useRef(0);
   const [heights, setHeights] = useState<Map<number, number>>(() => new Map());
   // a lista decide se o id pode ser aberto: assim um id inexistente não vira "dados desatualizados"
-  const lista = useBusca<{ runs: ListedRun[] }>(`/api/runs?id=${encodeURIComponent(run)}&limit=1`);
+  // com `parado` (tarefa encerrada) a lista é pedida uma vez: aviso ao vivo não a repete
+  const lista = useBusca<{ runs: ListedRun[] }>(`/api/runs?id=${encodeURIComponent(run)}&limit=1`, 0, { parado });
   const list = lista.data;
   const known = list?.runs.find((r) => String(r.id) === run && abre(r));
   // o caminho (Factory e tarefa) e se ele falhou: o cabeçalho da imagem
