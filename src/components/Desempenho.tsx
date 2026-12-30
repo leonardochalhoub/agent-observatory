@@ -54,6 +54,7 @@ export const EXPLICA_CAUSA: Record<Causa, Chave> = {
 export const tempo = (min: number) => (min === 0 ? "0" : curto(min * 60_000));
 /** Em lugar estreito: com horas e minutos, sem o "min" final e com dois dígitos ("2 h 04"). */
 export const estreito = (min: number) => (min >= 60 && min % 60 ? `${int(Math.floor(min / 60))} h ${String(min % 60).padStart(2, "0")}` : tempo(min));
+/** Escreve o número no idioma atual com a quantidade fixa de casas decimais. */
 export const decimal = (n: number, casas: number) => n.toLocaleString(localAtual(), { minimumFractionDigits: casas, maximumFractionDigits: casas });
 /** Quantas vezes o previsto, com uma casa: a conta da rota. */
 const emVezes = (real: number, previsto: number) => Math.round((real * 10) / previsto) / 10;
@@ -66,6 +67,7 @@ function julga(l: Linha): Resultado | null {
   const vezes = emVezes(l.realMin, l.previstoMin);
   return Math.abs(l.realMin - l.previstoMin) < 15 ? "dentro" : vezes < 0.5 ? "abaixo" : vezes <= 1.5 ? "dentro" : vezes <= 2 ? "passou" : "muito-acima";
 }
+/** Diz se o resultado é "passou" ou "muito acima" do previsto; sem resultado, não. */
 const acima = (r: Resultado | null) => r === "passou" || r === "muito-acima";
 
 const SELO: Record<Resultado | "sem" | "andamento", Chave> = {
@@ -79,6 +81,7 @@ const SELO: Record<Resultado | "sem" | "andamento", Chave> = {
 
 /** O número do texto já traduzido ganha a marca pedida. */
 export const comNumero = (texto: string, marca: (n: string, i: number) => React.ReactNode) => texto.split(/(\d+)/).map((p, i) => (i % 2 ? marca(p, i) : p));
+/** Envolve em negrito o número achado dentro de um texto já traduzido. */
 export const negrito = (n: string, i: number) => <b key={i}>{n}</b>;
 
 // ---------- a ordem ----------
@@ -88,18 +91,25 @@ function grupo(l: Linha): number {
   if (l.aberta) return 1;
   return l.resultado === "muito-acima" ? 0 : l.resultado === "passou" ? 2 : l.resultado === "dentro" ? 3 : l.resultado === "abaixo" ? 4 : 5;
 }
+/** Minutos gastos além do previsto (negativo se ficou abaixo); sem estimativa, 0. */
 const sobra = (l: Linha) => (l.previstoMin === null ? 0 : l.realMin - l.previstoMin);
+/** Ordem padrão da tabela: pelo grupo do resultado, depois pela sobra e pelo tempo real, do maior para o menor. */
 const padrao = (a: Linha, b: Linha) =>
   grupo(a) - grupo(b) || (a.aberta ? Number(julga(b) === "muito-acima") - Number(julga(a) === "muito-acima") : 0) || sobra(b) - sobra(a) || b.realMin - a.realMin;
 
 type Coluna = "estimativa" | "previsto" | "real" | "ocioso";
 const VALOR: Record<Coluna, (l: Linha) => number | null> = {
+  /** Valor de ordenação da coluna Estimativa: minutos previstos, ou null sem estimativa. */
   estimativa: (l) => l.previstoMin,
+  /** Valor de ordenação da coluna Previsto: razão entre o real e o previsto, ou null sem estimativa. */
   previsto: (l) => (l.previstoMin === null ? null : l.realMin / l.previstoMin),
+  /** Valor de ordenação da coluna de tempo real, em minutos. */
   real: (l) => l.realMin,
+  /** Valor de ordenação do tempo ocioso, em minutos, ou null sem dado. */
   ocioso: (l) => l.paradaMin,
 };
 type Ordem = { coluna: Coluna; desce: boolean } | null;
+/** Devolve cópia das linhas na ordem pedida; sem ordem, a padrão; linha sem valor fica sempre no fim. */
 function ordena(linhas: Linha[], ordem: Ordem): Linha[] {
   const base = [...linhas].sort(padrao);
   if (!ordem) return base;
@@ -135,6 +145,7 @@ function Alto({ tarefas, numeros }: { tarefas: Linha[]; numeros: Resposta["numer
 
 // ---------- a linha ----------
 
+/** Barra que compara o tempo real com o previsto e mostra quantas vezes deu; sem estimativa, mostra trilha vazia e só o real. */
 function Barra({ l }: { l: Linha }) {
   const real = estreito(l.realMin);
   if (l.previstoMin === null) {
@@ -173,6 +184,7 @@ function Barra({ l }: { l: Linha }) {
   );
 }
 
+/** Selo do resultado da tarefa (ou "Em andamento"), com notas sobre a estimativa; sem comparação, diz "Não comparável". */
 function Selo({ l }: { l: Linha }) {
   const chave = l.aberta ? "andamento" : (l.resultado ?? "sem");
   const vezes = l.aberta && l.previstoMin !== null ? emVezes(l.realMin, l.previstoMin) : 0;
@@ -200,12 +212,14 @@ function Selo({ l }: { l: Linha }) {
   );
 }
 
+/** Texto "N ponto" ou "N pontos" no idioma atual. */
 const pontosDe = (n: number) => t(n === 1 ? "{n} ponto" : "{n} pontos", { n });
 
 /** Número da coluna: em destaque; zero fica apagado. */
 const contagem = (n: number, texto: string) => <span className={n ? "forte" : "zero"}>{texto}</span>;
 const SEM_VALOR = <span className="zero">–</span>;
 
+/** Situação da lição da linha: escrita, falta ou não precisa; tarefa aberta ou sem estimativa mostra traço. */
 function Licao({ l }: { l: Linha }) {
   if (l.aberta || l.previstoMin === null) return SEM_VALOR;
   if (l.licao.estado === "nao-precisa") return <span className="zero">{t("não precisa")}</span>;
@@ -223,6 +237,7 @@ function Licao({ l }: { l: Linha }) {
 /** B-3: quanto tempo a tarefa rodou antes da estimativa (a frase cabe em três linhas). */
 const ANTES = (l: Linha) => (l.retomada ? t("+ {tempo} antes da estimativa", { tempo: estreito(l.retomada.minutos) }) : null);
 
+/** Linha da tabela de tarefas com estimativa, real, resultado, causa principal e botão que abre os detalhes; sem dado, mostra traço ou o aviso. */
 function LinhaDaTarefa({ l, chave, aberta, comFactory, alterna }: { l: Linha; chave: string | undefined; aberta: boolean; comFactory: boolean; alterna: (pelaSeta: boolean) => void }) {
   const principal = causaPrincipal(l);
   return (
@@ -318,6 +333,7 @@ const PARTES: [keyof Linha["partes"], Chave][] = [
   ["parada", "Parada"],
 ];
 
+/** Frase da lição nos detalhes: a escrita, o motivo registrado ou por que ainda não há. */
 function textoDaLicao(l: Linha): string {
   const { estado, frase, motivo } = l.licao;
   if (estado === "escrita") return frase ?? "";
@@ -340,6 +356,7 @@ function soma(chave: Chave, valor: string) {
   );
 }
 
+/** Linha aberta da tarefa: para onde foi o tempo, as causas do excesso e a lição; parte sem medida aparece como não registrada. */
 function Detalhe({ l }: { l: Linha }) {
   const causas = [...l.causas].sort((a, b) => b.minutos - a.minutos);
   const semExplicacao = l.semExplicacaoMin ?? 0;
@@ -468,6 +485,7 @@ const COLUNAS: [string, Chave, Coluna | "resultado" | null][] = [
 ];
 const PRIMEIRAS = 12;
 
+/** Caixa "Tarefas: estimativa e realidade" com ordenação, filtro do que passou e detalhes; sem tarefa, explica o porquê. */
 function Tarefas({ tarefas, siglas, numeros, comFactory, trilho, espera }: { tarefas: Linha[]; siglas: Chaves; numeros: Resposta["numeros"]; comFactory: boolean; trilho: (lado: React.ReactNode) => React.ReactNode; espera: string | null }) {
   const param = useSearchParams().get("tarefa");
   const [so, setSo] = useState(false);
@@ -510,6 +528,7 @@ function Tarefas({ tarefas, siglas, numeros, comFactory, trilho, espera }: { tar
 
   useEffect(() => {
     if (aberta === null) return;
+    /** Esc fecha a linha aberta e devolve o foco à seta dela. */
     const tecla = (e: KeyboardEvent) => {
       const alvo = e.target as Node;
       if (e.key !== "Escape" || e.defaultPrevented || (alvo !== document.body && !raiz.current?.contains(alvo))) return;
@@ -520,6 +539,7 @@ function Tarefas({ tarefas, siglas, numeros, comFactory, trilho, espera }: { tar
     return () => document.removeEventListener("keydown", tecla);
   }, [aberta]);
 
+  /** Ordena pela coluna clicada, invertendo se já era ela; "Resultado" volta à ordem padrão. */
   const clica = (coluna: Coluna | "resultado") => setOrdem((o) => (coluna === "resultado" ? null : { coluna, desce: o?.coluna === coluna ? !o.desce : true }));
 
   return (
@@ -635,6 +655,7 @@ const AVISO: Record<Resposta["avisos"][number]["tipo"], Chave> = {
 /** O texto de um número da lista da faixa. Função de módulo: a faixa a recebe e não muda a cada render. */
 const escreve = (n: number) => conta(n, "{n} tarefa", "{n} tarefas");
 
+/** Aba Desempenho: ciclo, o que mais pesa e a visão escolhida (lições, causas, tarefas ou ponto de partida); mostra carregando, erro ou vazio quando falta dado. */
 export function Desempenho() {
   useIdioma();
   const siglas = useSiglas();
@@ -673,11 +694,13 @@ export function Desempenho() {
   const [causaAberta, setCausaAberta] = useState<ChaveDaCausa | null>(null);
   const [focar, setFocar] = useState<ChaveDaCausa | null>(null);
   const raiz = useRef<HTMLDivElement>(null);
+  /** Aplica a mudança aos parâmetros do endereço e só cria entrada no histórico se algo mudou. */
   const navega = (muda: (novo: URLSearchParams) => void) => {
     const novo = new URLSearchParams(params.toString());
     muda(novo);
     if (novo.toString() !== params.toString()) window.history.pushState(null, "", `${window.location.pathname}?${novo}`);
   };
+  /** Troca a visão no endereço, com o filtro de lição pedido. */
   const vai = (nova: Visao, licao: Filtro = "todas") =>
     navega((novo) => {
       novo.delete("tarefa");
@@ -685,16 +708,19 @@ export function Desempenho() {
       novo.set("visao", nova);
       if (licao !== "todas") novo.set("licao", licao);
     });
+  /** Troca o filtro das lições no endereço. */
   const filtra = (chave: Filtro) =>
     navega((novo) => {
       if (chave === "todas") novo.delete("licao");
       else novo.set("licao", chave);
     });
+  /** Abre a visão Causas com a causa pedida aberta e com o foco. */
   const abreCausa = (causa: ChaveDaCausa) => {
     setCausaAberta(causa);
     setFocar(causa);
     vai("causas");
   };
+  /** Leva do bloco do ciclo à visão que o detalha, já filtrada. */
   const abreBloco = (bloco: Bloco) => vai(bloco === "erro" ? "tarefas" : "licoes", bloco === "trava" ? "trava" : bloco === "ganho" ? "ajudou" : "todas");
   // vindo da faixa: o foco vai para a seta quando a tabela de causas já está na tela
   useEffect(() => {
@@ -725,6 +751,7 @@ export function Desempenho() {
       ))}
     </div>
   );
+  /** Faixa com os botões das visões e o controle que a visão puser ao lado. */
   const trilho = (lado: React.ReactNode) => (
     <div className="desempenho-trilho">
       {visoes}
@@ -773,7 +800,7 @@ export function Desempenho() {
               <Estado
                 tipo="vazio"
                 texto={t("A factory «{nome}» não tem tarefas medidas em {periodo}.", { nome: nomeDaFactory, periodo: rotuloDoPeriodo })}
-                acao={{ rotulo: t("Todas as factories"), onClick: () => window.history.pushState(null, "", `${window.location.pathname}${enderecoDaFactory(window.location.search, null)}`) }}
+                acao={{ rotulo: t("Todas as factories"), onClick: /** Volta a faixa para todas as factories, no endereço. */ () => window.history.pushState(null, "", `${window.location.pathname}${enderecoDaFactory(window.location.search, null)}`) }}
               />
             </>
           ) : visao === "tarefas" ? (

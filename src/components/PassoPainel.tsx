@@ -28,6 +28,7 @@ function reformataJson(texto: string): string | null {
   } catch {
     return null;
   }
+  /** Indenta um JSON: quebra de linha mais o recuo do nível. */
   const quebra = (n: number) => "\n" + "  ".repeat(n);
   let saida = "";
   let nivel = 0;
@@ -73,6 +74,7 @@ function reformataJson(texto: string): string | null {
   return saida;
 }
 
+/** Decide como mostrar a mensagem: código, JSON indentado ou texto. */
 function formato(m: IoMessage, saidaEmCodigo?: boolean): Formato {
   // a chamada sai em letra de código, com o comando e as quebras como o agente escreveu
   if (m.role === "tool_call") return { tipo: "codigo", lang: "", corpo: chamadaLegivel(m.text) };
@@ -91,9 +93,11 @@ function formato(m: IoMessage, saidaEmCodigo?: boolean): Formato {
 
 /** O que estas ferramentas devolvem é saída de programa; o que alguém escreveu fica em letra comum. */
 const ESCRITAS = new Set(["chamou", "skill", "pesquisou", "pagina"]);
+/** Diz se o retorno é saída de programa: há ferramentas e nenhuma devolve texto escrito por alguém. */
 const devolveCodigo = (ferramentas: PassoDoTrace[]) => ferramentas.length > 0 && !ferramentas.some((f) => ESCRITAS.has(f.frase.tipo));
 
 const TRECHO = /(\*\*[^*\n]+\*\*|`[^`\n]+`|\[REDIGIDO:[^\]]*\])/;
+/** Converte negrito, código e trecho redigido de uma linha em nós do React. */
 function emLinha(texto: string): ReactNode[] {
   return texto.split(TRECHO).map((p, i) => {
     if (i % 2 === 0) return p;
@@ -123,6 +127,7 @@ function Marcado({ texto }: { texto: string }) {
   return <>{nos}</>;
 }
 
+/** Corpo de uma mensagem: texto marcado ou bloco de código; fechado, sem linhas em branco. */
 function Corpo({ f, fechado }: { f: Formato; fechado: boolean }) {
   // fechado, linha em branco não gasta uma linha do bloco
   if (f.tipo === "texto") return <Marcado texto={fechado ? f.corpo.trim().replace(/\n(?:[ \t\r]*\n)+/g, "\n") : f.corpo} />;
@@ -150,6 +155,7 @@ const quem = (m: IoMessage) =>
 /** O texto como a pessoa lê: a chamada sai arrumada, o resto como veio. */
 const visto = (m: IoMessage) => (m.role === "tool_call" ? chamadaLegivel(m.text) : m.text);
 
+/** Bloco de um passo, com rótulo, mensagens, "Ver tudo" e "Copiar"; sem mensagem, mostra o texto de vazio e, se cortado, a fonte. */
 function Bloco({ b, avisar, previa = false, inteiro = false }: { b: DadosDoBloco; avisar: () => void; previa?: boolean; inteiro?: boolean }) {
   const [aberto, setAberto] = useState(false);
   const [cortado, setCortado] = useState(false);
@@ -157,6 +163,7 @@ function Bloco({ b, avisar, previa = false, inteiro = false }: { b: DadosDoBloco
   useLayoutEffect(() => {
     const el = dentro.current;
     if (!el) return;
+    /** Vê se o conteúdo passa da altura fechada, para oferecer "Ver tudo". */
     const medir = () => setCortado(el.getBoundingClientRect().height > (previa ? 40 : ALTURA_FECHADA) + 0.5);
     medir();
     const ro = new ResizeObserver(medir);
@@ -168,6 +175,7 @@ function Bloco({ b, avisar, previa = false, inteiro = false }: { b: DadosDoBloco
   const primeiro = formatos[0];
   const caracteres = b.msgs.reduce((n, m) => n + visto(m).length, 0);
   const [antes, depois = ""] = t("Cortado no banco. O texto inteiro está em {fonte}.").split("{fonte}");
+  /** Copia o texto do bloco e avisa; falhando, segue o comportamento do bloco. */
   const copiar = () => {
     void navigator.clipboard?.writeText(limpa(b.msgs.map(visto).join("\n\n"))).then(avisar, () => {});
   };
@@ -224,6 +232,7 @@ function Bloco({ b, avisar, previa = false, inteiro = false }: { b: DadosDoBloco
   );
 }
 
+/** Pede a entrada e a saída de um passo; null se falhar. */
 const pedeIo = async (run: string, passo: string, signal: AbortSignal): Promise<SpanIo | null> =>
   fetch(`/api/runs/${encodeURIComponent(run)}/spans/${encodeURIComponent(passo)}/io`, { signal })
     .then(async (r) => (r.ok ? ((await r.json()) as SpanIo) : null))
@@ -280,7 +289,9 @@ function ContextoRemoto({ run, ids }: { run: string; ids: string[] }) {
   return <>{res.msgs.map((m, i) => <div key={i} className="tno-gaveta-texto">{limpa(m.text)}</div>)}</>;
 }
 
+/** Junta as mensagens num texto só, separadas por linha em branco. */
 const texto = (msgs: IoMessage[]) => msgs.map((m) => limpa(m.text)).join("\n\n");
+/** Devolve a função que desenha as mensagens como texto puro na gaveta. */
 const literal = (msgs: IoMessage[]) => () => <div className="tno-gaveta-texto">{texto(msgs)}</div>;
 
 /** "O trabalho inteiro": o que o agente recebeu, o que entregou e o contexto. */
@@ -291,7 +302,7 @@ export function Inteiro({ run, dados, emAndamento }: { run: string; dados: Passo
     { nome: "recebeu-tarefa", rotulo: t("Recebeu a tarefa"), msgs: dados.recebeu ? [dados.recebeu] : [], vazio: t("não registrado") },
     { nome: "entregou", rotulo: emAndamento ? t("Última resposta") : t("Entregou"), msgs: dados.entregou ? [dados.entregou] : [], vazio: t("Sem resposta registrada.") },
   ];
-  const contexto: Gaveta = { chave: "contexto", rotulo: t("Contexto do Orca"), caracteres: dados.contexto.reduce((n, c) => n + c.caracteres, 0), conteudo: () => <ContextoRemoto run={run} ids={dados.contexto.map((c) => c.id)} /> };
+  const contexto: Gaveta = { chave: "contexto", rotulo: t("Contexto do Orca"), caracteres: dados.contexto.reduce((n, c) => n + c.caracteres, 0), conteudo: /** Argumentos da chamada em JSON, como a gaveta os mostra. */ () => <ContextoRemoto run={run} ids={dados.contexto.map((c) => c.id)} /> };
   return (
     <div className="tno-trabalho">
       <details onToggle={(e) => setAberto(e.currentTarget.open)}>
@@ -328,8 +339,10 @@ export function PassoPainel({ run, passo, dados, abertas }: { run: string; passo
 
   const atual = res?.chave === chave ? res : null;
   const io = atual?.io ?? null;
+  /** Marca o aviso de texto copiado. */
   const avisar = () => setAviso(t("Copiado"));
 
+  /** Monta uma parte aberta do passo (entrada, saída ou metadados); sem a resposta do pedido, nada. */
   const parte = (nome: Parte): ReactNode => {
     if (!io) return null;
     const nomes = new Set(dados.contexto.map((c) => c.nome));
@@ -362,10 +375,10 @@ export function PassoPainel({ run, passo, dados, abertas }: { run: string; passo
     if (chamada) {
       // chamada livre, sem JSON: fica como veio
       const args = reformataJson(chamada.text) ?? chamada.text;
-      gavetas.push({ chave: "args", rotulo: t("Argumentos · JSON"), caracteres: chamada.text.length, conteudo: () => <pre data-formato="json">{limpa(args)}</pre> });
+      gavetas.push({ chave: "args", rotulo: t("Argumentos · JSON"), caracteres: chamada.text.length, conteudo: /** Conteúdo da gaveta dos argumentos da chamada. */ () => <pre data-formato="json">{limpa(args)}</pre> });
     }
     const bruto = JSON.stringify(io, null, 2);
-    gavetas.push({ chave: "bruto", rotulo: t("Dados brutos · JSON"), caracteres: bruto.length, conteudo: () => <pre>{limpa(bruto)}</pre> });
+    gavetas.push({ chave: "bruto", rotulo: t("Dados brutos · JSON"), caracteres: bruto.length, conteudo: /** Conteúdo da gaveta dos dados brutos. */ () => <pre>{limpa(bruto)}</pre> });
     const v = julgou ? io.veredito : undefined;
     return (
       <>
@@ -415,6 +428,7 @@ export function PassoPainel({ run, passo, dados, abertas }: { run: string; passo
 /** Desde o início do trace: mm:ss, ou h:mm:ss a partir de 1 h. */
 function relogio(ms: number): string {
   const s = Math.floor(ms / 1000);
+  /** Número com dois dígitos. */
   const dois = (n: number) => String(n).padStart(2, "0");
   const resto = `${dois(Math.floor(s / 60) % 60)}:${dois(s % 60)}`;
   return s >= 3600 ? `${Math.floor(s / 3600)}:${resto}` : resto;

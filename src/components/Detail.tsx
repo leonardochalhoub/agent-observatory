@@ -32,6 +32,7 @@ type Aba = AbaDef["id"];
 const PAPEL = { entrada: "Entrada", saida: "Saída", pensamento: "Pensamento" } as const;
 
 // o modelo à vista é o curto, em negrito; o nome técnico fica na dica
+/** Nome curto do modelo em negrito, com o nome técnico na dica. */
 const Modelo = ({ nome }: { nome: string }) => <strong title={nome}>{modeloCurto(nome)}</strong>;
 
 // texto longo quebra linha dentro do painel; sem isso uma mensagem de 32 KiB estoura a tela
@@ -41,6 +42,7 @@ const TEXTO: CSSProperties = { whiteSpace: "pre-wrap", overflowWrap: "anywhere" 
 const LIMITE_LINHAS = 30;
 const LIMITE_LISTA = 30;
 
+/** Bloco de texto com as primeiras 30 linhas e "ver tudo"; avisa quando a fonte foi cortada. */
 function Trecho({ testid, titulo, texto, cortada }: { testid: string; titulo: string; texto: string; cortada: boolean }) {
   useIdioma();
   const [todo, setTodo] = useState(false);
@@ -78,14 +80,15 @@ function Limitada<T>({ testid, itens, render }: { testid: string; itens: T[]; re
 }
 
 // custo próprio: a mesma leitura do cartão (US$ com a parte sem dado), sem o total com os filhos
+/** Custo próprio do agente em dólar, com a parte sem dado; sem custo, diz a falta. */
 const custo = (c: TokensDoAgente["tokens"]) => usd(c.usd === null ? null : c.usd * 1e9, c.missing);
 
 const LINHAS_TOKENS = [
-  { campo: "input", valor: (t: TokensDoAgente["tokens"]) => t.input },
-  { campo: "output", valor: (t: TokensDoAgente["tokens"]) => t.output },
-  { campo: "cache_write", valor: (t: TokensDoAgente["tokens"]) => t.cacheWrite },
-  { campo: "cache_read", valor: (t: TokensDoAgente["tokens"]) => t.cacheRead },
-  { campo: "total", valor: (t: TokensDoAgente["tokens"]) => t.total },
+  { campo: "input", valor: /** Tokens de entrada do agente. */ (t: TokensDoAgente["tokens"]) => t.input },
+  { campo: "output", valor: /** Tokens de saída do agente. */ (t: TokensDoAgente["tokens"]) => t.output },
+  { campo: "cache_write", valor: /** Tokens de escrita de cache do agente. */ (t: TokensDoAgente["tokens"]) => t.cacheWrite },
+  { campo: "cache_read", valor: /** Tokens de leitura de cache do agente. */ (t: TokensDoAgente["tokens"]) => t.cacheRead },
+  { campo: "total", valor: /** Total de tokens do agente. */ (t: TokensDoAgente["tokens"]) => t.total },
 ] as const;
 
 // regra do dono: no máximo 30 linhas visíveis; o resto abre com "mais N"
@@ -93,6 +96,7 @@ const LIMITE_DECISOES = 30;
 
 // no máximo 30 chamadas visíveis, como as decisões; o resto abre com "mais N"
 const LIMITE_CHAMADAS = 30;
+/** Custo de uma chamada em dólar; sem valor, diz a falta. */
 const custoChamada = (dolares: number | null) => usd(dolares === null ? null : dolares * 1e9);
 
 /** Chamadas do agente, em ordem de hora: hora, modelo, os quatro tokens, custo e a fonte (recolhida em "ver a fonte"). */
@@ -157,6 +161,7 @@ function textoDaDecisao({ tipo, texto }: Decisao): ReactNode {
   }
   const compactou = tipo === "compactou" ? /^compactou o contexto \((.+) → (.+)\)$/.exec(texto) : null;
   if (compactou) {
+    /** Traduz o texto formatando o número do começo dele no idioma atual. */
     const comNumero = (v: string) => traduz(v.replace(/^\d+/, (n) => int(Number(n))));
     return t("compactou o contexto ({antes} → {depois})", { antes: comNumero(compactou[1]!), depois: comNumero(compactou[2]!) });
   }
@@ -205,6 +210,7 @@ function Casca({ rotulo, titulo, chave, cab, onClose, children }: { rotulo: stri
 
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 899px)");
+    /** Vê se a tela está abaixo de 900 px, quando o painel vira folha inferior. */
     const ler = () => setEstreito(mq.matches);
     ler();
     mq.addEventListener("change", ler);
@@ -218,6 +224,7 @@ function Casca({ rotulo, titulo, chave, cab, onClose, children }: { rotulo: stri
 
   // Esc fecha com o foco em qualquer lugar da página; quem fecha devolve o foco
   useEffect(() => {
+    /** Fecha o painel com a tecla Esc. */
     const esc = (e: globalThis.KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
@@ -261,8 +268,10 @@ function Casca({ rotulo, titulo, chave, cab, onClose, children }: { rotulo: stri
 }
 
 // juiz: primeira palavra do veredito; sem veredito, a frase diz isso
+/** Primeira palavra do veredito do juiz, ou "sem veredito". */
 const veredito = (n: No) => n.judgment?.verdict?.trim().split(/\s+/)[0] || t("sem veredito");
 // ícone da linha do grupo: juiz pelo veredito (✕ REFUTED, ✓ UPHELD, ? outro); o resto pelo estado
+/** Ícone da linha do grupo: o juiz pelo veredito, os outros pelo estado. */
 const iconeDoGrupo = (n: No) => {
   if (n.role !== "judge") return ICONE[n.status];
   const v = veredito(n);
@@ -271,6 +280,7 @@ const iconeDoGrupo = (n: No) => {
 const LIMITE_GRUPO = 30;
 
 // mesmo título da face: juízes e a contagem por tipo; senão o papel no plural (executor também é WORKER)
+/** Título do grupo: a contagem de JUÍZES (com os tipos), SUB-WORKERS ou WORKERS. */
 function tituloDoGrupo(membros: No[]) {
   if (membros[0]!.role === "judge") return [contagem(membros.length, "{n} JUIZ", "{n} JUÍZES"), ...tiposDoGrupo(membros)].join(" · ");
   if (membros[0]!.papel === "sub-worker") return t("{n} SUB-WORKERS", { n: int(membros.length) });
@@ -283,6 +293,7 @@ function Grupo({ run, chave, vez, onClose, abrirFilho }: { run: string; chave: s
   const tree = useJson<Arv>(`/api/runs/${run}/tree`);
   const membros = tree ? agrupar(juntaTentativas(tree)).items.find((i) => i.chave === chave)?.grupo : undefined;
   const ordenados = membros ? [...membros].sort((a, b) => Number(veredito(a) !== "REFUTED") - Number(veredito(b) !== "REFUTED")) : [];
+  /** Linha de um agente na lista do grupo: estado ou veredito, modelo, hora e custo. */
   const linha = (n: NonNullable<typeof membros>[number]) => (
     <li key={n.id} data-testid="grupo-linha" data-external-id={n.externalId}>
       <button type="button" onClick={() => abrirFilho(String(n.abre))}>
@@ -329,6 +340,7 @@ function DetalheAgente({ run, agente, vez, onClose, voltar }: { run: string; age
   const trabalho = juntada?.nodes.find((n) => n.id === juntada.dono.get(node!.id));
   const tentativa = trabalho?.antes.find((a) => a.no.id === node?.id)?.n ?? trabalho?.tentativa ?? null;
 
+  /** Cartão do agente no resumo, dizendo qual tentativa é quando há mais de uma. */
   const cartao = () => (
     <AgentCard
       node={node!}
@@ -339,6 +351,7 @@ function DetalheAgente({ run, agente, vez, onClose, voltar }: { run: string; age
   );
 
   // setas trocam de aba (circulares); Home e End vão à primeira e à última; o foco acompanha a aba
+  /** Setas, Home e End trocam de aba e levam o foco junto. */
   const teclas = (e: KeyboardEvent<HTMLDivElement>) => {
     const atual = ABAS.findIndex((a) => a.id === aba);
     const to: Record<string, number> = { ArrowLeft: atual - 1, ArrowRight: atual + 1, Home: 0, End: ABAS.length - 1 };
@@ -350,6 +363,7 @@ function DetalheAgente({ run, agente, vez, onClose, voltar }: { run: string; age
     document.getElementById(`detail-tab-${id}`)?.focus();
   };
 
+  /** Conteúdo de uma aba, escondido quando não é a escolhida. */
   const panel = (id: Aba, children: ReactNode) => (
     <div role="tabpanel" id={`detail-painel-${id}`} aria-labelledby={`detail-tab-${id}`} hidden={aba !== id}>
       {children}

@@ -15,6 +15,7 @@ import type { Acao, Cartao, EstadoDosRituais } from "@/server/agile/rituais";
 /** A grade vai das 9h às 18h: 540 minutos. O cartão é posicionado pela hora dentro dela. */
 const SPAN = HORA_FINAL - HORA_INICIAL;
 const HORAS = [9, 10, 11, 12, 13, 14, 15, 16, 17, 18];
+/** Posição vertical, em %, de um horário em minutos dentro da grade. */
 const pos = (min: number): string => `${((min - HORA_INICIAL) / SPAN) * 100}%`;
 const LEGENDA: Tipo[] = ["Planning", "Daily", "Review", "Retrospectiva", "Refinamento"];
 /** Abaixo de 45 min, o cartão da grade mostra uma linha só: "09:30 Daily". O horário fica na posição. */
@@ -38,6 +39,7 @@ interface Previa {
 }
 type Corpo = { acao: Acao; chave: string; campos?: Campos };
 
+/** Calendário da sprint com os rituais, editáveis por clique, arraste ou teclado; mostra carregando ou erro, e some se a rota der 404. */
 export function AgendaDaSprint({ factory }: { factory: string | null }) {
   useIdioma();
   const url = `/api/agile/rituais${factory ? `?factory=${encodeURIComponent(factory)}` : ""}`;
@@ -118,10 +120,12 @@ export function AgendaDaSprint({ factory }: { factory: string | null }) {
   const base: Cartao[] = [...rituais, ...(sugestao && !aceito ? [sugestao] : [])];
   // durante um arraste, o cartão aparece onde o ponteiro o leva
   const cartoes = previa ? base.map((r) => (r.chave === previa.chave ? { ...r, dia: previa.dia, inicio: previa.inicio } : r)) : base;
+  /** Cartões do dia. */
   const doDia = (dia: string) => cartoes.filter((r) => r.dia === dia);
   const cartaoAberto = aberto === null ? null : (base.find((r) => r.chave === aberto) ?? null);
   const razao = sugestao ? t("{razao} seguem para a Sprint {k}", { razao: contagem(sugestao.n, "1 história aberta sem pontos", "{n} histórias abertas sem pontos"), k: numero(proximaSprint(sprint).numero) }) : null;
 
+  /** Envia a ação à rota e recarrega; um pedido por vez, e devolve se gravou. */
   const envia = async (corpo: Corpo, texto: string, desfazer: boolean, factory: string = estado.factory): Promise<boolean> => {
     if (ocupado.current) return false;
     ocupado.current = true;
@@ -157,6 +161,7 @@ export function AgendaDaSprint({ factory }: { factory: string | null }) {
   };
 
   // Salvar na gaveta: só o que mudou; sem mudança, só fecha
+  /** Grava o que mudou no cartão aberto; sem mudança, só fecha. */
   const salvar = (campos: Campos) => {
     if (!cartaoAberto) return;
     if (Object.keys(campos).length === 0) {
@@ -167,6 +172,7 @@ export function AgendaDaSprint({ factory }: { factory: string | null }) {
   };
 
   // Cancelar, apagar ou aceitar o cartão aberto na gaveta
+  /** Cancela, apaga ou aceita o cartão aberto. */
   const agir = (acao: "cancelar" | "apagar" | "aceitar") => {
     if (!cartaoAberto) return;
     const texto = { cancelar: t("Ritual cancelado"), apagar: t("Ritual apagado"), aceitar: t("Ritual aceito") }[acao];
@@ -174,6 +180,7 @@ export function AgendaDaSprint({ factory }: { factory: string | null }) {
   };
 
   // mover (arraste ou setas): só dia e horário; o aviso diz para onde foi
+  /** Muda dia ou horário do ritual e avisa para onde foi. */
   const mover = (r: Cartao, campos: Campos, pelaTecla: boolean) => {
     const texto = t("Ritual movido para {d}, {h}", { d: diaCurto(campos.dia ?? r.dia), h: horaDoDia(campos.inicio ?? r.inicio) });
     if (pelaTecla) foco.current = r.chave;
@@ -181,6 +188,7 @@ export function AgendaDaSprint({ factory }: { factory: string | null }) {
   };
 
   // Delete cancela; as setas movem pelos dias úteis da sprint (esquerda e direita) e em 15 min (cima e baixo), sem passar da grade
+  /** Delete cancela o ritual; as setas mudam o dia útil ou 15 minutos. */
   const teclado = (r: Cartao) => (e: TecladoEvent<HTMLButtonElement>) => {
     if (e.key === "Delete") {
       e.preventDefault();
@@ -204,12 +212,14 @@ export function AgendaDaSprint({ factory }: { factory: string | null }) {
   };
 
   // o arraste: o ponteiro sobre uma coluna dá o dia; o horário é o início original mais o quanto o ponteiro desceu, em 15 min
+  /** Começa o arraste do cartão, que só vale depois de 5 px. */
   const arrastar = (r: Cartao) => (e: PonteiroEvent<HTMLButtonElement>) => {
     if (e.button !== 0) return;
     const coluna = e.currentTarget.parentElement?.getBoundingClientRect().height ?? 0;
     if (coluna === 0) return;
     suprimeClique.current = false;
     const ponto = { x: e.clientX, y: e.clientY, movido: false };
+    /** Dia e horário sob o ponteiro, arredondado ao passo e preso à grade. */
     const alvo = (ev: PointerEvent): { dia: string; inicio: number } => {
       const colunas = Array.from(grade.current?.querySelectorAll<HTMLElement>("[data-dia]:not([data-ritual])") ?? []);
       const sob = colunas.find((c) => {
@@ -219,12 +229,14 @@ export function AgendaDaSprint({ factory }: { factory: string | null }) {
       const passo = Math.round((r.inicio + ((ev.clientY - ponto.y) / coluna) * SPAN) / PASSO) * PASSO;
       return { dia: sob?.dataset.dia ?? r.dia, inicio: Math.min(Math.max(passo, HORA_INICIAL), HORA_FINAL - r.duracao) };
     };
+    /** Encerra o arraste e tira os ouvintes. */
     const fim = () => {
       window.removeEventListener("pointermove", aoMover);
       window.removeEventListener("pointerup", aoSoltar);
       window.removeEventListener("pointercancel", fim);
       setPrevia(null);
     };
+    /** Mostra a prévia do cartão onde o ponteiro está. */
     const aoMover = (ev: PointerEvent) => {
       if (!ponto.movido) {
         if (Math.hypot(ev.clientX - ponto.x, ev.clientY - ponto.y) < ARRASTE_PX) return;
@@ -232,6 +244,7 @@ export function AgendaDaSprint({ factory }: { factory: string | null }) {
       }
       setPrevia({ chave: r.chave, ...alvo(ev) });
     };
+    /** Grava o novo lugar; fora de dia útil, não grava nada. */
     const aoSoltar = (ev: PointerEvent) => {
       fim();
       if (!ponto.movido) return;
@@ -250,6 +263,7 @@ export function AgendaDaSprint({ factory }: { factory: string | null }) {
   };
 
   // a gaveta fechou (Esc, Fechar ou depois de gravar): o foco volta ao cartão que a abriu
+  /** Fecha a gaveta e devolve o foco ao cartão que a abriu. */
   const fechou = () => {
     setAberto(null);
     setErroDeCampos(false);
@@ -257,8 +271,10 @@ export function AgendaDaSprint({ factory }: { factory: string | null }) {
     if (el?.isConnected) el.focus();
   };
 
+  /** Desfaz a ação do aviso na factory em que foi feita. */
   const desfazerAviso = (a: Aviso) => void envia({ acao: "desfazer", chave: a.chave }, t("Ritual desfeito"), false, a.factory);
 
+  /** Botão de um ritual, na grade ou na lista. */
   const cartao = (r: Cartao, naGrade: boolean) => {
     const ehSugestao = r.tipo === "Refinamento";
     const nome = r.titulo ?? t(ehSugestao && !aceito ? "Refinamento (sugerido)" : NOME[r.tipo]);

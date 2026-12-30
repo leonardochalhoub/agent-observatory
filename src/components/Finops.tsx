@@ -40,15 +40,18 @@ const FORMAS = [
   { key: "api", id: "kpi-api", titulo: "Pago por uso", junta: " ", segue: "do equivalente", unica: "(estimativa) · tudo pago por uso" },
   { key: "unknown", id: "kpi-sem-cobranca", titulo: "Cobrança não identificada", junta: " · ", segue: "o painel não sabe como foi cobrado", unica: "(estimativa) · o painel não sabe como foi cobrado" },
 ] as const;
+/** Nome curto do modelo, ou a própria chave se não houver. */
 const modeloDe = (k: string) => modeloCurto(k) ?? k;
 /** O que o servidor escreve no lugar de um projeto: só isto é texto da tela; o resto do nome é dado. */
 const RESERVAS: Chave[] = ["cópia temporária", "não registrado"];
+/** Traduz os nomes reservados de projeto; qualquer outro é dado e sai como veio. */
 const doProjeto = (p: string) => {
   const reserva = RESERVAS.find((r) => r === p);
   return reserva ? t(reserva) : p;
 };
 /** Quando a tabela foi conferida (datas AAAA-MM-DD): um dia só, ou o intervalo sem repetir o mês e o ano iguais (em inglês o mês vem sempre no começo). */
 function conferida(de: string, ate: string) {
+  /** Data AAAA-MM-DD escrita como dia/mês/ano. */
   const br = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
   if (de === ate) return t("(conferida em {dia})", { dia: datas(br(de)) });
   const soDia = de.slice(0, 7) === ate.slice(0, 7) && localAtual() !== IDIOMAS.en.lang;
@@ -59,6 +62,7 @@ function conferida(de: string, ate: string) {
 /** Valor da faixa quando a factory não tem custo calculado (nenhum número real é negativo). */
 const SEM_CUSTO = -1;
 
+/** Rótulo do balde de tempo: a hora quando a chave tem hora, senão dia e mês, com o ano se pedido. */
 const bucketLabel = (key: string, year: boolean) => (key.includes("T") ? `${key.slice(11)}h` : datas(`${key.slice(8, 10)}/${key.slice(5, 7)}${year ? `/${key.slice(0, 4)}` : ""}`));
 /** Rótulo de cada projeto como o HTML o mostra: nunca "Todos" (a opção sem filtro) nem igual ao de outro. */
 function projectLabels(projects: string[]) {
@@ -92,6 +96,7 @@ const Aviso = ({ children }: { children: ReactNode }) => (
 /** A diferença contra o cost-state: número por sentido e, a pedido, a fonte de cada execução. */
 function CostState({ diff: { over, behind, above, rows, rowsTotal }, more }: { diff: Result["quality"]["costState"]; more: () => Promise<CostStateDiff[]> }) {
   const [open, setOpen] = useState(false);
+  /** Monta a tabela do cost-state com as linhas recebidas. */
   const table = (list: typeof rows) => (
     <div className="scroll">
       <table>
@@ -154,8 +159,11 @@ function CostState({ diff: { over, behind, above, rows, rowsTotal }, more }: { d
 /** Uma linha por chave, um número por coluna, cada um com a fonte do seu recorte. */
 function Rows({ head, rows, fields, label, source, shown }: { head: string; rows: Row[]; fields: string[]; label: (k: string) => string; source?: (k: string) => Source; shown?: number }) {
   // a tabela de tokens (sem coluna de US$) conta o vazio em tokens
+  /** Texto de linha sem execução; sem coluna de dólar, conta o vazio em tokens. */
   const idle = (m: Metric) => (idleText(m) && !fields.includes("usd") ? t("nenhuma execução · 0 tokens") : idleText(m));
+  /** O número com o botão da fonte, quando há fonte; senão, o texto puro. */
   const numero = (text: string, k: string, f: string) => (source ? <Num text={text} src={{ ...source(k), field: f }} field={f} /> : text);
+  /** Monta a tabela com uma linha por chave; linha sem execução ocupa todas as colunas com o aviso. */
   const table = (list: Row[]) => (
     <div className="scroll">
       <table>
@@ -196,6 +204,7 @@ function periodoDoEndereco(e: Escolha): Pick<Query, "period" | "from" | "to"> {
   return e.p === "intervalo" && e.de && e.ate ? { period: e.p, from: e.de, to: e.ate } : { period: e.p };
 }
 
+/** Página FinOps: custo equivalente em API (estimativa), dias, barras, tempo e operações; mostra carregando, erro ou factory inexistente. */
 export function Finops() {
   useIdioma();
   // o título mora na faixa
@@ -226,7 +235,8 @@ export function Finops() {
   const { imprimindo, quando } = useImpressao();
   // a faixa aberta embaixo dos cartões (uma por vez, pelo id do card): segue de um período para o outro
   const [faixa, setFaixa] = useState<string | null>(null);
-  const daFaixa = (id: string) => ({ id, aberta: faixa === id, muda: (abre: boolean) => setFaixa(abre ? id : null) });
+  /** Propriedades que abrem ou fecham uma das faixas de barras, uma por vez. */
+  const daFaixa = (id: string) => ({ id, aberta: faixa === id, muda: /** Abre a faixa deste cartão ou fecha a que estiver aberta. */ (abre: boolean) => setFaixa(abre ? id : null) });
   // a ordem, a quantidade e os filtros da lista de operações seguem de um período para o outro (B-5)
   const [escolhas, setEscolhas] = useState<Escolhas>(ESCOLHAS);
   // a 1ª carga e o "Tentar de novo" saem na hora; mudança de filtro espera DEBOUNCE_MS
@@ -247,6 +257,7 @@ export function Finops() {
     let pending: ReturnType<typeof setTimeout> | undefined;
     let retry: ReturnType<typeof setTimeout> | undefined;
     // cada tentativa tem o seu pedido e o seu limite; a falha espera RETRY_MS e tenta de novo, até dar certo
+    /** Pede a carga de /api/finops; falhando, mantém os números na tela e tenta de novo. */
     const busca = () => {
       const tentativa = new AbortController();
       request = tentativa;
@@ -286,6 +297,7 @@ export function Finops() {
   // o bloco de tarefas lista as factories declaradas; fora dele, a escolhida não existe
   const naoExiste = factory !== null && current?.data?.tarefas !== undefined && !current.data.tarefas.porFactory.some((x) => x.factory === factory);
   const { period, project = "", ...dates } = query;
+  /** Refaz a carga atual na hora. */
   const reload = () => {
     agora.current = true;
     setQuery({ ...query });
@@ -294,10 +306,12 @@ export function Finops() {
   const projects = [...new Set([...(snapshot?.data?.projects ?? []), project])].filter((p): p is string => !!p).sort();
   // o rótulo de cada projeto, como o filtro o mostra; a chave vazia também precisa de um (a lista do filtro não a traz)
   const rotuloDoProjeto = new Map(projectLabels([...new Set([...projects, ...(data?.byProject ?? []).map((r) => r.key)])]));
+  /** Rótulo do projeto como o filtro o mostra. */
   const projetoDe = (k: string) => rotuloDoProjeto.get(k) ?? doProjeto(k);
   // da mais cara para a mais barata, e o que não é de nenhuma factory por último
   const porFabrica = porCusto(snapshot?.data?.byFactory ?? []).sort((a, b) => Number(a.key === SEM_FABRICA) - Number(b.key === SEM_FABRICA));
   const nomesDasFabricas = new Map(porFabrica.flatMap((r) => (r.nome ? [[r.key, r.nome] as const] : [])));
+  /** Nome da factory pela chave; sem factory ou sem nome, diz isso. */
   const fabricaDe = (k: string) => (k === SEM_FABRICA ? t("Sem factory") : (nomesDasFabricas.get(k) ?? t("(sem nome)")));
   // "Por factory" mostra todas, mesmo com uma escolhida: a base das fatias é a soma delas
   const totalDasFabricas = porFabrica.reduce<number | null>((soma, r) => (r.metric.nanoUsd === null ? soma : (soma ?? 0) + r.metric.nanoUsd), null);
@@ -307,7 +321,7 @@ export function Finops() {
     if (!byFactory) return null;
     const porId: Record<string, number> = {};
     for (const r of byFactory) porId[r.key] = r.metric.nanoUsd ?? SEM_CUSTO;
-    return { texto: (n) => (n === SEM_CUSTO ? t("custo não calculado") : usd(n)), total: totalDasFabricas ?? SEM_CUSTO, porId };
+    return { texto: /** Escreve o número de uma factory na faixa; sem custo calculado, diz isso em vez de um valor. */ (n) => (n === SEM_CUSTO ? t("custo não calculado") : usd(n)), total: totalDasFabricas ?? SEM_CUSTO, porId };
   }, [snapshot, totalDasFabricas]);
   useEffect(() => {
     mostraNumeros(numeros);
@@ -316,9 +330,12 @@ export function Finops() {
   // a tabela de preços não muda com o período: a linha fica enquanto a próxima carga não chega
   const fontes = snapshot?.data?.fontes ?? [];
   // um dia clicado na barra de dias vira o intervalo de um dia só, no endereço (a faixa mostra Personalizado com ele)
+  /** Põe no endereço o intervalo de um só dia, o clicado. */
   const vaiParaDia = (dia: string) => window.history.replaceState(null, "", `${window.location.pathname}${enderecoDoPeriodo(window.location.search, "intervalo", { de: dia, ate: dia })}`);
   // a fonte pede as datas que o instantâneo resolveu, nunca o período relativo (o dia pode virar com a tela aberta)
+  /** Data AAAA-MM-DD, em São Paulo, de um instante em ms. */
   const day = (ms: number) => new Date(ms).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+  /** Parâmetros da fonte de um número: o pedido da tela com as datas que a carga resolveu. */
   const src = (extra: Source = {}) => ({
     ...mostrado!.query,
     period: "intervalo",
@@ -327,6 +344,7 @@ export function Finops() {
     ...extra,
   });
   // o resto de uma lista longa: o mesmo recorte que a carga resolveu (`src()`), nunca o período relativo; `mais` soma o que só essa lista pede (a foto)
+  /** Busca o resto de uma lista longa no mesmo recorte da carga; erro de status lança. */
   const resto = <T,>(more: "costState" | "operacoes", mais: Source = {}) => {
     const params = new URLSearchParams(Object.entries({ ...src(), ...mais, more }).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]));
     return fetch(`/api/finops?${params}`)
@@ -339,6 +357,7 @@ export function Finops() {
   const since = data?.dataSince && Date.parse(data.dataSince) > Date.parse(String(data.range.from)) ? dateTime(data.dataSince).slice(0, 10) : null;
   // o ano entra quando as datas do recorte, ou o começo de uma semana dele, caem em anos diferentes
   const years = data ? new Set([src().from, src().to, ...data.buckets.map((b) => b.key)].map((d) => d.slice(0, 4))).size > 1 : false;
+  /** Rótulo do balde, com o ano quando o recorte cruza anos. */
   const when = (k: string) => bucketLabel(k, years);
   const q = data?.quality;
   // a carga traz 30 linhas do cost-state e o total; resposta antiga sem o total conta as linhas que vieram
