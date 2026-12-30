@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.222 — Revisão dos Mestres
+
+- Factory School: entrada no menu de três pontos
+
 ## 0.7.221 — Revisão dos Mestres
 
 - Factory School: a página entra na tabela de páginas do `CLAUDE.md` e na lista de arquivos de tela traduzidos.
