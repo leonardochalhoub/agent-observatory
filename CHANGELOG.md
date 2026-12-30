@@ -1,10 +1,394 @@
 # Histórico de versões
 
-Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
+Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
+
+## 0.7.175 — Revisão dos Mestres
+
+- execuções lidas pelo leitor antigo voltam a mostrar que o WORKER terminou e respondeu: o painel relê aos poucos, com a máquina livre, só o fim da resposta que faltava; custo, tempo e contagens não mudam
+
+## 0.7.174 — Revisão dos Mestres
+
+- cada coluna do banco ganha comentário, unidade, origem e tags no catálogo, e o teste reprova o que faltar
+
+## 0.7.173 — Revisão dos Mestres
+
+- Página da tarefa: encerrada não repete pedidos e a mesma URL divide o pedido no ar
+
+## 0.7.172 — Revisão dos Mestres
+
+- telas estreitas e baixas deixam de cortar e sobrepor elementos
+
+## 0.7.171 — Revisão dos Mestres
+
+- a comparação mostra o maior com poucos casos e os três tempos do cabeçalho abrem a fonte
+
+## 0.7.170 — Revisão dos Mestres
+
+- mediana com cauda e número de casos na Tokenomics e na faixa da história
+
+## 0.7.169 — Revisão dos Mestres
+
+- preço do Fable 5.2 na tabela de preços
+
+## 0.7.168 — Revisão dos Mestres
+
+- indicadores de Como Trabalhamos: a última conta fica guardada ao lado do banco e responde na hora, também depois de reiniciar e durante a releitura; sem conta guardada, a rota avisa que está calculando
+
+## 0.7.167 — Revisão dos Mestres
+
+- em inglês, a data com hora cabe na coluna em Traces e nas últimas operações do FinOps
+
+## 0.7.166 — Revisão dos Mestres
+
+- testes atualizados para os formatos novos e funções documentadas
+
+## 0.7.165 — Revisão dos Mestres
+
+- fluxo em pé no celular e botão do tema dentro da barra
+
+## 0.7.164 — Revisão dos Mestres
+
+- Tokenomics com faixa e singular de uma hora no idioma escolhido
+
+## 0.7.163 — Revisão dos Mestres
+
+- agenda, gaveta do ritual e leitura da Tokenomics mostram a hora no idioma escolhido
+
+## 0.7.162 — Revisão dos Mestres
+
+- em inglês, datas com hora usam AM/PM; em espanhol, número de 4 dígitos sai sem ponto
+
+## 0.7.161 — Revisão dos Mestres
+
+- em espanhol, três textos que saíam iguais ao português ganham tradução
+
+## 0.7.160 — Revisão dos Mestres
+
+- Três comentários de função corrigidos para dizer o que o código faz; só comentários.
+
+## 0.7.159 — Revisão dos Mestres
+
+- Funções de src documentadas, parte 7 de 7: só comentários e a lista do verificador.
+
+## 0.7.158 — Revisão dos Mestres
+
+- Funções de src documentadas, parte 6 de 7: só comentários e a lista do verificador.
+
+## 0.7.157 — Revisão dos Mestres
+
+- Funções de src documentadas, parte 5 de 7: só comentários e a lista do verificador.
+
+## 0.7.156 — Revisão dos Mestres
+
+- Funções de src documentadas, parte 4 de 7: só comentários e a lista do verificador.
+
+## 0.7.155 — Revisão dos Mestres
+
+- Funções de src documentadas, parte 3 de 7: só comentários e a lista do verificador.
+
+## 0.7.154 — Revisão dos Mestres
+
+- Funções de src documentadas, parte 2 de 7: só comentários e a lista do verificador.
+
+## 0.7.153 — Revisão dos Mestres
+
+- Funções de src documentadas, parte 1 de 7: só comentários e a lista do verificador.
+
+## 0.7.152 — Revisão dos Mestres
+
+- linha do título do quadro não dobra sem medida da máquina, de 901 a 1199 px
+
+## 0.7.151 — Revisão dos Mestres
+
+- testes da página da tarefa conferem a nota depois do grafo (TP-1, TP-2); só testes
+
+## 0.7.150 — Revisão dos Mestres
+
+- testes do Vigia conferem a faixa com as medidas e a moeda em espanhol depois do número; só testes
+
+## 0.7.149 — Revisão dos Mestres
+
+- conta nova, ainda sem tela: os indicadores de Como Trabalhamos por factory e período (mediana, p90, p99 e casos, falhas e consertos), com `indicadores=1` na rota; a primeira chamada lê o banco inteiro e demora; só lê
+
+## 0.7.148 — Revisão dos Mestres
+
+- a spec ainda no ar não é abortada nem pedida de novo a cada atualização da tela
+
+## 0.7.147 — Revisão dos Mestres
+
+- na página da tarefa, a duração do início ao fim ganha o nome «Do início ao fim», nos três idiomas
+
+## 0.7.146 — Revisão dos Mestres
+
+- conta nova, ainda sem tela: por que uma tarefa levou o tempo que levou, com a linha do tempo por motivo, a causa maior e uma sugestão de melhoria; só lê o banco
+
+## 0.7.145 — Revisão dos Mestres
+
+- Funções de src/components documentadas, parte 8 de 8: só comentários e a lista do verificador.
+
+## 0.7.144 — Revisão dos Mestres
+
+- Funções de src/components documentadas, parte 7 de 8: só comentários e a lista do verificador.
+
+## 0.7.143 — Revisão dos Mestres
+
+- Funções de src/components documentadas, parte 6 de 8: só comentários e a lista do verificador.
+
+## 0.7.142 — Revisão dos Mestres
+
+- Funções de src/components documentadas, parte 5 de 8: só comentários e a lista do verificador.
+
+## 0.7.141 — Revisão dos Mestres
+
+- Funções de src/components documentadas, parte 4 de 8: só comentários e a lista do verificador.
+
+## 0.7.140 — Revisão dos Mestres
+
+- Funções de src/components documentadas, parte 3 de 8: só comentários e a lista do verificador.
+
+## 0.7.139 — Revisão dos Mestres
+
+- Funções de src/components documentadas, parte 2 de 8: só comentários e a lista do verificador.
+
+## 0.7.138 — Revisão dos Mestres
+
+- Funções de src/components documentadas, parte 1 de 8: só comentários e a lista do verificador.
+
+## 0.7.137 — Revisão dos Mestres
+
+- testes do quadro (cabeça e concluídas) trazidos da folha de testes; só testes, nenhum código de produto muda
+
+## 0.7.136 — Revisão dos Mestres
+
+- Funções de src/server e src/app/api documentadas, parte 9 de 9: só comentários e a lista do verificador.
+
+## 0.7.135 — Revisão dos Mestres
+
+- Funções de src/server e src/app/api documentadas, parte 8 de 9: só comentários e a lista do verificador.
+
+## 0.7.134 — Revisão dos Mestres
+
+- Funções de src/server e src/app/api documentadas, parte 7 de 9: só comentários e a lista do verificador.
+
+## 0.7.133 — Revisão dos Mestres
+
+- Funções de src/server e src/app/api documentadas, parte 6 de 9: só comentários e a lista do verificador.
+
+## 0.7.132 — Revisão dos Mestres
+
+- Funções de src/server e src/app/api documentadas, parte 5 de 9: só comentários e a lista do verificador.
+
+## 0.7.131 — Revisão dos Mestres
+
+- Funções de src/server e src/app/api documentadas, parte 4 de 9: só comentários e a lista do verificador.
+
+## 0.7.130 — Revisão dos Mestres
+
+- Funções de src/server e src/app/api documentadas, parte 3 de 9: só comentários e a lista do verificador.
+
+## 0.7.129 — Revisão dos Mestres
+
+- Funções de src/server e src/app/api documentadas, parte 2 de 9: só comentários e a lista do verificador.
+
+## 0.7.128 — Revisão dos Mestres
+
+- Funções de src/server e src/app/api documentadas, parte 1 de 9: só comentários e a lista do verificador.
+
+## 0.7.127 — Revisão dos Mestres
+
+- em espanhol, a moeda vem depois do número e números de quatro dígitos saem sem ponto
+
+## 0.7.126 — Revisão dos Mestres
+
+- em inglês, a hora do cabeçalho e do rodapé sai com AM ou PM
+
+## 0.7.125 — Revisão dos Mestres
+
+- teste que acusa o que ficou sem traduzir em português, inglês ou espanhol
+
+## 0.7.124 — Revisão dos Mestres
+
+- página da tarefa e quadro "Tempo e custo": o cálculo deixa de reler o banco por execuções sem pedido enquanto a fonte delas não muda. Causa: elas eram reconsultadas a cada cálculo, e a tabela de eventos era lida inteira
+
+## 0.7.123 — Revisão dos Mestres
+
+- abrir "Tempo e custo" deixa de segurar as outras telas: a conta passa a usar a fila da página da tarefa. Causa: o endereço do quadro caía na fila comum das telas pesadas
+
+## 0.7.122 — Revisão dos Mestres
+
+- quadro "Tempo e custo": a leitura de cada conversa com bot fica guardada enquanto a fonte dela não muda; reabrir o quadro não relê as conversas. Causa: cada abertura relia todas
+
+## 0.7.121 — Revisão dos Mestres
+
+- se a busca de factories no disco não responder em 60 segundos, ela é encerrada, o site segue com a última busca boa e tenta de novo na leitura seguinte
+
+## 0.7.120 — Revisão dos Mestres
+
+- Os comentários de src/server/metrics.ts ficam para depois, para não cruzar com outra mudança no arquivo; ele sai da lista do verificador.
+
+## 0.7.119 — Revisão dos Mestres
+
+- Funções de src/server documentadas, parte 2 de 8: só comentários e a lista do verificador.
+
+## 0.7.118 — Revisão dos Mestres
+
+- Funções de src/server documentadas, parte 1 de 8: só comentários e a lista do verificador.
+
+## 0.7.117 — Revisão dos Mestres
+
+- o site não para mais enquanto procura as factories no disco: responde com a última busca e refaz por fora
+
+## 0.7.116 — Revisão dos Mestres
+
+- na impressão da Tokenomics, os textos pequenos saem com 10 pt ou mais
+
+## 0.7.115 — Revisão dos Mestres
+
+- os testes da apresentação da Tokenomics usam dados com a forma da resposta real
+
+## 0.7.114 — Revisão dos Mestres
+
+- página do trace: a caixa Duração mostra o mesmo tempo da linha, e o link do chamador diz só o nome do passo
+
+## 0.7.113 — Revisão dos Mestres
+
+- página do trace: no computador, os links "Chamou" ficam separados um do outro
+
+## 0.7.112 — Revisão dos Mestres
+
+- página do trace: abrir Entrada, Saída ou Metadados de um passo lê só o que o passo precisa e não calcula mais a árvore inteira
+
+## 0.7.111 — Revisão dos Mestres
+
+- funções de src/lib documentadas com JSDoc, parte 5 de 5: só comentários, nenhuma instrução muda; a pasta fica fechada no teste, menos tokenomics.ts
+
+## 0.7.110 — Revisão dos Mestres
+
+- funções de src/lib documentadas com JSDoc, parte 4 de 5: só comentários, nenhuma instrução muda
+
+## 0.7.109 — Revisão dos Mestres
+
+- funções de src/lib documentadas com JSDoc, parte 3 de 5: só comentários, nenhuma instrução muda
+
+## 0.7.108 — Revisão dos Mestres
+
+- funções de src/lib documentadas com JSDoc, parte 2 de 5: só comentários, nenhuma instrução muda
+
+## 0.7.107 — Revisão dos Mestres
+
+- funções de src/lib documentadas com JSDoc, parte 1 de 5: só comentários, nenhuma instrução muda
+
+## 0.7.106 — Revisão dos Mestres
+
+- teste novo: função nomeada ou exportada de src/ e bin/ que seja nova ou alterada sem JSDoc reprova, e também qualquer função sem JSDoc em arquivo ou pasta fechada
+
+## 0.7.105 — Revisão dos Mestres
+
+- correção de texto no histórico: a 0.7.92 mudou o arredondamento das horas de agente, não o do custo
+
+## 0.7.104 — Revisão dos Mestres
+
+- Tokenomics: quando a contagem de tokens não veio, "O que entra e o que sai" mostra sem dado, e não 0
+
+## 0.7.103 — Revisão dos Mestres
+
+- Tokenomics: o total do mapa de 24 horas ganha o rótulo "horas cheias no mapa: hora com algum trabalho conta inteira", nos três idiomas
+
+## 0.7.102 — Revisão dos Mestres
+
+- aviso de custo no celular entra no fluxo abaixo de 900 px
+
+## 0.7.101 — Revisão dos Mestres
+
+- página da tarefa: a tarefa sem despacho também tem o botão "Tempo e custo", na faixa de números
+
+## 0.7.100 — Revisão dos Mestres
+
+- chamada de terminal que só espera (sleep sozinho ou em laço, `--watch` do gh, `check --wait` e `ask` do Orca) deixa de contar como trabalho na execução, na página da tarefa, na arquitetura, na comparação e no quadro "Tempo e custo"; o comando que também trabalha, ou que não se reconhece, continua contando. Causa: cada chamada e seu resultado formavam um trecho de trabalho, de qualquer duração. "Tempo dos agentes", Desempenho, Agile e Tokenomics têm conta própria e não mudam
+
+## 0.7.99 — Revisão dos Mestres
+
+- quadro "Tempo e custo": no Desempenho, o estilo da tabela não vaza mais para o quadro; no celular, o número não se separa da unidade
+
+## 0.7.98 — Revisão dos Mestres
+
+- página da tarefa e Desempenho: o botão "Tempo e custo" abre a composição da tarefa inteira (relógio do pedido ao fim, agentes especialistas, conversas com bots e entre bots, avisos, conversas que citam várias tarefas, tempo parado sem custo e sobreposições), com "não registrado" onde falta prova
+
+## 0.7.97 — Revisão dos Mestres
+
+- composição de tempo e custo: tarefa sem histórico na cópia do Orca tem o tempo parado dividido pelos eventos de situação gravados, que também dão a hora de fim
+
+## 0.7.96 — Revisão dos Mestres
+
+- composição de tempo e custo: o turno de bot que cita mais de uma tarefa aparece na parte `ambiguos` (tempo e custo não repartidos, fora das outras partes), em vez de virar tempo parado; a situação da tarefa passa a ser lida no instante da conta
+
+## 0.7.95 — Revisão dos Mestres
+
+- rota nova `GET /api/tarefas/<n>/composicao`: entrega a conta de tempo e custo da tarefa, calculada na linha à parte e guardada como as outras telas pesadas; a resposta da página da tarefa não muda
+
+## 0.7.94 — Revisão dos Mestres
+
+- o servidor passa a ter uma conta única do tempo e do custo de uma tarefa: agentes, conversas de pessoa com bot, de bot com bot, avisos automáticos e tempo parado, com as sobreposições; sem prova, o campo fica sem valor e diz por quê
+
+## 0.7.93 — Revisão dos Mestres
+
+- a espera por uma pergunta aberta deixa de contar como tempo de trabalho na arquitetura, na página da tarefa e na comparação; o trabalho de quem corria em paralelo continua contado
+
+## 0.7.92 — Revisão dos Mestres
+
+- Tokenomics: as horas de agente são arredondadas uma única vez
+
+## 0.7.91 — Revisão dos Mestres
+
+- Tokenomics: ao trocar o recorte, o número anterior não aparece sob o nome novo; o topo diz Carregando até a resposta chegar
+
+## 0.7.90 — Revisão dos Mestres
+
+- no celular, o primeiro cartão do Quadro Agile aparece sem rolar
+
+## 0.7.89 — Revisão dos Mestres
+
+- Agentes a 1272 × 649 tem o vão do total ao rodapé 5 px menor
+
+## 0.7.88 — Revisão dos Mestres
+
+- testes de tela da Tokenomics: a pausa é feita com o painel ao vivo aberto
+
+## 0.7.87 — Revisão dos Mestres
+
+- testes de tela da Tokenomics: barra do gráfico e rótulo de custo mensal
+
+## 0.7.86 — Revisão dos Mestres
+
+- os indicadores do topo da Tokenomics têm o estado Carregando no lugar de "sem dado"; a página ainda não liga esse estado
+
+## 0.7.85 — Revisão dos Mestres
+
+- lista de traces: indicadores, modelo e título da tarefa ficam legíveis; o título cortado abre inteiro num toque ou no foco
+
+## 0.7.84 — Revisão dos Mestres
+
+- página de um trace: com o passo aberto, o nome segue visível e os botões "Ocultar …" ficam inteiros em linha própria; no computador, a coluna da seta deixou de tirar largura do nome
+
+## 0.7.83 — Revisão dos Mestres
+
+- página de um trace: a seta de cada passo tem coluna própria e cada ação tem alvo de 44 × 44 px; "Passos", a busca e a régua ficam presos no alto ao rolar; a duração aparece sempre em segundos
+
+## 0.7.82 — Revisão dos Mestres
+
+- a tela de Execuções mostra uma só indicação ao vivo, com a hora dos números da tela
+
+## 0.7.81 — Revisão dos Mestres
+
+- histórico de versões da 0.7.0 para trás: cada entrada com data e pull request, ou sem registro
+
+## 0.7.80 — Revisão dos Mestres
+
+- resposta que só está demorando não vira mensagem de erro: a tela segue carregando e tenta de novo
 
 ## 0.7.79 — Revisão dos Mestres
 
-- execuções lidas pelo leitor antigo voltam a mostrar que o WORKER terminou e respondeu: o painel relê aos poucos, com a máquina livre, só o fim da resposta que faltava; custo, tempo e contagens não mudam
+- a Tokenomics tem fila própria e já vem calculada ao abrir: não espera as contas das outras telas
 
 ## 0.7.78 — Revisão dos Mestres
 
@@ -343,27 +727,38 @@ Mantém a edição `0.7 - Revisão dos Mestres` e a medição publicada de 967,7
 
 ## 0.7.0 — Revisão dos Mestres
 
-O rodapé mostra `v0.7.0 · 0.7 - Revisão dos Mestres` em português, espanhol e inglês (`Revisión de los Maestros`, `Masters' Review`).
+A versão entrou em três pull requests:
 
+- #624 (27/12/2026), no `painel-v1`: primeira 0.7.0 (commit `d6970ee34`).
+- #713 (28/12/2026), no `painel-v1`: volta de 0.8.0 para 0.7.0 (commit `c0cdfef97`).
+- #712 (28/12/2026), na `main`: primeira versão da `main` (commit `d6ff0622e`).
+
+O que mudou:
+
+- O rodapé mostra `v0.7.0 · 0.7 - Revisão dos Mestres` em português, espanhol e inglês (`Revisión de los Maestros`, `Masters' Review`).
 - `package.json` e `package-lock.json` em 0.7.0.
-- `README.md`, `README.pt-BR.md` e `README.es.md` com a versão 0.7.0 e o total de horas de `docs/horas.json` (967,79 h, 2026-12-27).
-- `docs/horas.json` marcava 0.8.0 e foi corrigido para 0.7.0; as horas e a data não mudaram.
-- Commit de preparação: `ac5b46255`.
+- `README.md`, `README.pt-BR.md` e `README.es.md` com a versão 0.7.0 e o total de horas de `docs/horas.json` (967,79 h, 27/12/2026).
+- No #713, `docs/horas.json` marcava 0.8.0 e foi corrigido para 0.7.0; as horas e a data não mudaram.
+
+Tag e release da 0.7.0: sem registro.
 
 ## 0.8.0 — registro histórico (PR #708)
 
 A PR #708, "Teste Simples: giro completo de uma palavra, do pedido ao release simulado", foi mesclada com a versão 0.8.0 (commit `9cb9ea775`, mesclagem `3d3c9f418`, 27/12/2026). O painel ganhou o modo "Giro completo" do Teste Simples: uma palavra percorre nove etapas registradas, com tempo, tokens, chamadas e custo medidos.
 
-O rótulo 0.8.0 não é a versão atual: o painel segue como 0.7.0. O 0.8.0 continua no histórico: o commit `9cb9ea775`, a mesclagem da PR e a linha de `docs/horas.json` antes da correção.
+No `painel-v1`, a ordem foi 0.7.0 (#624), 0.7.1 a 0.7.5, 0.8.0 (#708) e de volta a 0.7.0 (#713). A `main` recebeu sua primeira 0.7.0 (#712) depois do 0.8.0. Por isso existe um 0.8.0 anterior, no tempo, à 0.7.0 que a main publicou. Motivo de o #708 ter usado 0.8.0: sem registro.
 
 ## Versões anteriores (commits)
 
-| Versão | Commit | Data |
-|---|---|---|
-| 0.8.0 | `9cb9ea775` | 27/12/2026 |
-| 0.7.5 | `2d67b299d` | 27/12/2026 |
-| 0.7.4 | `332a021a0` | 27/12/2026 |
-| 0.7.3 | `076cd4d6f` | 27/12/2026 |
-| 0.7.2 | `4416dcbf9` | 27/12/2026 |
-| 0.7.1 | `0ac4c9e57` | 27/12/2026 |
-| 0.7.0 | `d6970ee34` | 27/12/2026 |
+| Versão | Data da junção | Pull request | Commit | Ramo |
+|---|---|---|---|---|
+| 0.8.0 | 27/12/2026 | #708 | `9cb9ea775` | `painel-v1` |
+| 0.7.5 | 27/12/2026 | #706 | `2d67b299d` | `painel-v1` |
+| 0.7.4 | 27/12/2026 | #704 | `332a021a0` | `painel-v1` |
+| 0.7.3 | 27/12/2026 | #698 | `076cd4d6f` | `painel-v1` |
+| 0.7.2 | 27/12/2026 | #697 | `4416dcbf9` | `painel-v1` |
+| 0.7.1 | 27/12/2026 | #696 | `0ac4c9e57` | `painel-v1` |
+| 0.7.0 | 27/12/2026 | #624 | `d6970ee34` | `painel-v1` |
+| 0.1.0 | 12/12/2026 (data do commit) | sem registro | `8dddc09a2` | `painel-v1` |
+
+Nenhuma entrega desta tabela tem tag ou release; a tag `v0.7.2` é de outra entrega, na `main` (#721).

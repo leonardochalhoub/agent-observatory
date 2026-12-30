@@ -52,6 +52,7 @@ export function dadosDoTempo(tempo: TempoDoGrupo | null | undefined): Dado[] {
  */
 export function janelaDoGrupo(tempo: TempoDoGrupo | null | undefined, nos: { startedAt: string | null; endedAt: string | null }[]): { inicio: string | null; fim: string | null; ms: number | null } {
   if (tempo) return { inicio: tempo.inicio, fim: tempo.fim, ms: tempo.decorridoMs };
+  /** Instantes preenchidos, do mais antigo ao mais novo. */
   const instantes = (v: (string | null)[]) => v.filter((x): x is string => !!x).sort((a, b) => Date.parse(a) - Date.parse(b));
   const inicio = instantes(nos.map((n) => n.startedAt))[0] ?? null;
   const fim = instantes(nos.map((n) => n.endedAt)).at(-1) ?? null;
@@ -89,8 +90,10 @@ function quandoDe(agora: Date): string {
   return `${p.day}/${p.month}/${p.year} ${p.hour}:${p.minute}:${p.second}`;
 }
 
+/** Elemento do grafo de uma execução na página, ou null. */
 const grafoDe = (run: string) => document.querySelector<HTMLElement>(`.graph[data-run="${CSS.escape(run)}"]`);
 
+/** Cria um elemento com classe e texto. */
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, classe?: string, texto?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
   if (classe) e.className = classe;
@@ -130,6 +133,7 @@ async function espera(foto: () => Foto, abertos: HTMLElement[]): Promise<Foto> {
 
 /** Os contadores da equipe, somados pelos grafos dos painéis. Só entra o papel que existe. */
 function equipeDe(runs: string[]): Dado | null {
+  /** Soma um contador nos grafos das execuções; o que falta conta 0. */
   const soma = (campo: string) => runs.reduce((s, r) => s + Number(grafoDe(r)?.dataset[campo] ?? 0), 0);
   const partes: string[] = [];
   const sup = soma("supervisores");
@@ -208,6 +212,7 @@ function folha(f: Foto, equipe: Dado | null, pe: string): HTMLElement {
   return raiz;
 }
 
+/** Linha do título da foto, com a etiqueta. */
 function titulo(f: Foto, etiqueta: HTMLElement): HTMLElement {
   const linha = el("div", "foto-titulo");
   linha.append(el("span", "foto-nome", f.titulo), etiqueta);
@@ -240,6 +245,7 @@ const escapa = (s: string) => limpa(s).replace(/&/g, "&amp;").replace(/</g, "&lt
 /** Uma regra de fonte com o arquivo dentro (data:), se a fonte já está carregada na página; senão, sai. */
 async function fonte(r: CSSFontFaceRule): Promise<string | null> {
   const familia = r.style.getPropertyValue("font-family").replace(/["']/g, "").trim();
+  /** Tira espaços e põe em maiúsculas, para comparar faixas de fonte. */
   const norma = (s: string) => s.replace(/\s/g, "").toUpperCase();
   const faixa = norma(r.style.getPropertyValue("unicode-range") || "U+0-10FFFF");
   const carregada = [...document.fonts].some((f) => f.status === "loaded" && f.family.replace(/["']/g, "") === familia && norma(f.unicodeRange) === faixa);

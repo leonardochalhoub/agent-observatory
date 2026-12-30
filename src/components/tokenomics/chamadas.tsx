@@ -36,6 +36,7 @@ interface Props {
 /** A hora de São Paulo da chamada (a tela é desse fuso, como o resto da aba). */
 const horaDe = (em: string, loc: string) => new Intl.DateTimeFormat(loc, { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date(em));
 
+/** As 5 ou 10 últimas chamadas da fatia aberta, marcando as que acabaram de chegar. Chamada sem preço diz "sem preço"; se a leitura falha sem lista anterior, oferece tentar de novo. */
 export function ListaDeChamadas({ de, ate, factory, corte, caminho }: Props) {
   const [quantas, setQuantas] = useState<5 | 10>(5);
   const [lado, papel, quem] = caminho;

@@ -5,6 +5,7 @@ import { horasDePessoa, int, NO_DATA, usd } from "./format";
 
 /** Nano-dólares por centavo: `usd` recebe nano-dólar, e a faixa guarda centavos (os dois fecham no servidor). */
 const NANO_POR_CENTAVO = 10_000_000;
+/** Converte centavos de dólar em nano dólar e devolve o valor formatado para a tela. */
 const usdDeCentavos = (centavos: number) => usd(centavos * NANO_POR_CENTAVO);
 
 /** Um bloco da faixa: horas (`null` quando falta o dado) e centavos de US$ (`null` quando o custo não se calcula). */

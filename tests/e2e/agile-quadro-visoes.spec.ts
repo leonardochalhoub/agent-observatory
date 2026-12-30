@@ -226,13 +226,15 @@ test("VQ-6 (390 × 844): o par à esquerda e Filtros à direita, com 16 px de ma
   expect(Math.max(esq.y + esq.height, dir.y + dir.height, fil.y + fil.height), "acima da coluna").toBeLessThanOrEqual(coluna.y + 0.5);
 });
 
-test("VQ-8 (390 × 844): a lista de visões ocupa a linha inteira, com 16 px de margem; a 1272 ela não aparece", async ({ page, start }) => {
+test("VQ-8 (390 × 844): a lista de visões divide a linha com a busca, até a margem de 16 px; a 1272 ela não aparece", async ({ page, start }) => {
   const app = await start();
   await cena(page);
   await abre(page, app, CELULAR);
   const lista = await caixa(page.locator("select.agile-visao"));
-  expect(lista.x, "margem à esquerda").toBeCloseTo(16, 0);
-  expect(lista.width, "linha inteira").toBeCloseTo(CELULAR.largura - 32, 0);
+  const busca = await caixa(page.locator(".agile-busca"));
+  expect(busca.x, "margem à esquerda").toBeCloseTo(16, 0);
+  expect(lista.x + lista.width, "margem à direita").toBeCloseTo(CELULAR.largura - 16, 0);
+  expect(lista.y, "na mesma linha").toBeCloseTo(busca.y, 0);
   await page.setViewportSize({ width: DESKTOP.largura, height: DESKTOP.altura });
   await expect(page.locator("select.agile-visao")).toBeHidden();
 });

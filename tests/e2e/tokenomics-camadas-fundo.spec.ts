@@ -152,9 +152,11 @@ test("CF-3 (B-6, B-7): o gráfico tem dois painéis no mesmo eixo, a partir de z
   await expect(entrou.locator("button[data-dia]")).toHaveCount(2);
   await expect(saiu.locator("button[data-dia]")).toHaveCount(2);
   // mesmo eixo: a barra do dia 23 tem o mesmo x nos dois painéis e a base no zero (a mesma linha de base)
-  const a = await entrou.locator('button[data-dia="2026-12-23"]').boundingBox();
-  const b = await saiu.locator('button[data-dia="2026-12-23"]').boundingBox();
-  const base22 = await entrou.locator('button[data-dia="2026-12-22"]').boundingBox();
+  // a medida é da barra (span.camadas-grafico-barra), não do botão, que ocupa a coluna inteira
+  const barra = (painel: typeof entrou, dia: string) => painel.locator(`button[data-dia="${dia}"] .camadas-grafico-barra`);
+  const a = await barra(entrou, "2026-12-23").boundingBox();
+  const b = await barra(saiu, "2026-12-23").boundingBox();
+  const base22 = await barra(entrou, "2026-12-22").boundingBox();
   expect(Math.abs(a!.x - b!.x)).toBeLessThan(0.5);
   expect(Math.abs(a!.y + a!.height - (base22!.y + base22!.height))).toBeLessThan(0.5);
   // 341.500 e 33.000: a barra do dia 23 é 10,35 vezes a do dia 22 (mesma escala, a partir de zero)

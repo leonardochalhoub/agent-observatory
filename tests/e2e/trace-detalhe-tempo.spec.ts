@@ -14,7 +14,7 @@ const children = [
 ] satisfies PassoDoTrace[];
 const steps = [
   { id: "root", kind: "modelo", inicioMs: 0, duracaoMs: 10_000, erro: false, tem: { entrada: true, saida: true }, frase: { tipo: "texto", texto: "Passo pai sintético" }, filhos: children },
-  { id: "middle", kind: "ferramenta", inicioMs: 5_000, duracaoMs: 1_500, erro: false, tem: { entrada: true, saida: true }, frase: { tipo: "rodou", texto: "Passo intermediário" } },
+  { id: "middle", kind: "ferramenta", inicioMs: 5_000, duracaoMs: 635, erro: false, tem: { entrada: true, saida: true }, frase: { tipo: "rodou", texto: "Passo intermediário" } },
   { id: "late", kind: "modelo", inicioMs: 7_500, duracaoMs: 2_000, erro: false, tem: { entrada: true, saida: true }, frase: { tipo: "texto", texto: "Passo quase final" } },
   { id: "seventh", kind: "modelo", inicioMs: 9_500, duracaoMs: 500, erro: false, tem: { entrada: false, saida: false }, frase: { tipo: "semTexto" } },
   { id: "unknown", kind: "modelo", inicioMs: null, duracaoMs: null, erro: true, tem: { entrada: false, saida: false }, frase: { tipo: "semTexto" } },
@@ -71,15 +71,17 @@ for (const size of [{ width: 1272, height: 649, visible: 7, min: 44, max: 52 }, 
 
 test("TD-3: escala alinha cinco marcas, mostra duração indisponível e centraliza losango sub-2px (B-3)", async ({ page, start }) => {
   await openTrace(page, await start());
-  await expect(page.locator(".tno-eixo-pista > span")).toHaveText(["0 ms", "2,5 s", "5 s", "7,5 s", "10 s"]);
+  await expect(page.locator(".tno-eixo-pista > span")).toHaveText(["0 s", "2,5 s", "5 s", "7,5 s", "10 s"]);
   const child = row(page, "child-a");
-  await expect(child.getByTestId("passo-duracao")).toHaveText("1 ms");
+  await expect(child.getByTestId("passo-duracao")).toHaveText("0,001 s");
   const track = child.locator(".tno-pista");
   const bar = child.getByTestId("passo-barra");
   const geometry = await bar.evaluate(e => { const r=e.getBoundingClientRect(), t=e.closest(".tno-pista")!.getBoundingClientRect(); return { width:getComputedStyle(e).width, center:(r.left+r.right)/2-t.left, trackWidth:t.width }; });
   expect(geometry.width, "Uma duração sub-2px usa marcador de 6px").toBe("6px");
   expect(Math.abs(geometry.center - geometry.trackWidth / 8), "Centro do losango deve ficar a menos de 0,1px do tempo real").toBeLessThan(0.1);
-  await expect(row(page, "empty").getByTestId("passo-duracao")).toHaveText("0 ms");
+  await expect(row(page, "empty").getByTestId("passo-duracao")).toHaveText("0,000 s");
+  await expect(row(page, "middle").getByTestId("passo-duracao")).toHaveText("0,635 s");
+  await expect(row(page, "root").getByTestId("passo-duracao")).toHaveText("10,000 s");
   await expect(row(page, "unknown").getByTestId("passo-barra")).toHaveCount(0);
   await expect(row(page, "unknown").getByTestId("passo-duracao")).toHaveText("sem dado");
   await expect(track).toHaveCSS("background-size", /25% 100%/);

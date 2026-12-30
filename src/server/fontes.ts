@@ -34,15 +34,19 @@ const ORDEM: [FonteId, ParteId[]][] = [
   ["factory", ["resultados", "contratos", "aceites", "licoes", "recibos", "decisoes"]],
   ["orca", ["tarefas", "chats", "pastas", "comentarios"]],
 ];
+/** Fonte e parte a que um arquivo lido pertence, pelo caminho; o que nenhuma regra reconhece conta como conversa do Claude Code. */
 const parteDe = (path: string, codex: string[]): [FonteId, ParteId] => {
   if (codex.some((raiz) => path.startsWith(`${raiz}/`))) return ["codex", "conversas"];
   const achou = PARTES.find(([re]) => re.test(path));
   return achou ? [achou[1], achou[2]] : ["claude", "conversas"];
 };
 
+/** O mais recente de dois instantes ISO; `null` só quando os dois faltam. */
 const maior = (a: string | null, b: string | null) => (a === null || (b !== null && b > a) ? b : a);
+/** Converte milissegundos desde 1970 em texto ISO. */
 const iso = (ms: number) => new Date(ms).toISOString();
 
+/** Soma, por fonte e parte, arquivos, linhas, bytes e data mais recente dos cursores, e o total de apagados. */
 function porArquivo(db: Db, config: Config) {
   const partes = new Map<string, Parte>();
   let apagados = 0;
@@ -64,6 +68,7 @@ function porArquivo(db: Db, config: Config) {
 /** O Orca conta tarefas, chats e pastas da última cópia dele, e os comentários que estão no banco (`item_evento`). */
 function doOrca(db: Db, orca: OrcaState | null): Parte[] {
   const itens = orca?.items ?? [];
+  /** Monta uma parte do Orca: tem quantidade e data, sem linhas nem bytes (`null`). */
   const parte = (id: ParteId, quantos: number, ultima: string | null = null): Parte => ({ id, quantos, linhas: null, bytes: null, ultima });
   const comentarios = db.raw.prepare("SELECT count(*) AS n FROM item_evento WHERE tipo = 'commented'").get() as { n: number };
   return [
@@ -75,6 +80,7 @@ function doOrca(db: Db, orca: OrcaState | null): Parte[] {
 }
 
 const DESCONHECIDO = /^tipo desconhecido( com consumo)?(?:: (.+))?$/;
+/** Classifica o aviso de leitura pelo motivo: tipo novo, tipo com consumo, arquivo que não abriu, linha quebrada ou incoerente. */
 const tipoDe = (motivo: string, ignorada: boolean): AvisoTipo => {
   const m = DESCONHECIDO.exec(motivo);
   if (m) return m[1] ? "consumo" : "novo";
@@ -108,7 +114,9 @@ function avisos(db: Db): Aviso[] {
   return [...grupos.values()].sort((a, b) => peso.indexOf(a.tipo) - peso.indexOf(b.tipo) || b.linhas - a.linhas);
 }
 
+/** Estado da leitura das fontes em `agora`: o que há de cada fonte, avisos, consumo e situação da ingestão. */
 export function leitura(db: Db, config: Config, agora: Date): Leitura {
+  /** Valor gravado na tabela meta, ou `null` se a chave não existe. */
   const meta = (key: string) => (db.raw.prepare("SELECT value FROM meta WHERE key = ?").get(key) as { value: string } | undefined)?.value ?? null;
   const ultima = meta("last_ingest");
   const conferido = ultima ? ((JSON.parse(ultima) as { at?: string }).at ?? null) : null;
@@ -128,6 +136,7 @@ export function leitura(db: Db, config: Config, agora: Date): Leitura {
   const arquivos = fontes.filter((f) => f.id !== "orca");
   const totalArquivos = arquivos.reduce((s, f) => s + f.quantos, 0);
   const dosArquivos = [...partes.values()];
+  /** Soma linhas ou bytes das partes lidas de arquivo; o que falta conta zero. */
   const soma = (campo: "linhas" | "bytes") => dosArquivos.reduce((s, p) => s + (p[campo] ?? 0), 0);
   const uso = db.raw.prepare("SELECT count(*) AS n, min(ts) AS desde, sum(input IS NULL AND output IS NULL) AS sem FROM usage").get() as { n: number; desde: string | null; sem: number | null };
   const lista = avisos(db);

@@ -30,6 +30,7 @@ export function zeraLimiteDeAvisos(): void {
   chamadas = [];
 }
 
+/** Diz se ainda cabe um aviso na última hora e, se cabe, já o conta. */
 function cabeNaHora(agora: number): boolean {
   chamadas = chamadas.filter((t) => agora - t < UMA_HORA_MS);
   if (chamadas.length >= LIMITE_POR_HORA) return false;
@@ -65,6 +66,7 @@ const CORPO_DA_PUBLICACAO = "O supervisor publicou o rascunho deste item: pode e
  * Cada caso sem chamada devolve o motivo; a falha do Orca não tenta de novo.
  */
 export async function avisaBot(p: { estado: EstadoDoOrca | null; config: Config; numero: number; texto: string; agora?: number; publicado?: boolean }): Promise<Aviso> {
+  /** Aviso não enviado, com o motivo. */
   const falha = (motivo: Motivo): Aviso => ({ avisado: false, motivo });
   if (!p.config.avisar_bot) return falha("desligado");
   const bin = p.config.orca_bin;

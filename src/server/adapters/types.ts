@@ -80,10 +80,15 @@ export interface SourceAdapter {
   sidecarPath?(path: string, config: Config): string | null;
 }
 
+/** SHA-1 do texto em hexadecimal. */
 export const sha = (s: string) => createHash("sha1").update(s).digest("hex");
+/** O valor se for texto não vazio; senão `undefined`. */
 export const text = (v: unknown): string | undefined => (typeof v === "string" && v ? v : undefined);
+/** O valor se for inteiro de zero para cima; senão `null`. */
 export const count = (v: unknown): number | null => (Number.isSafeInteger(v) && (v as number) >= 0 ? (v as number) : null);
+/** O valor se for objeto simples; senão um objeto vazio. */
 export const obj = (v: unknown): Record<string, any> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, any>) : {});
+/** Primeiro id de tarefa (`T-AAAAMMDD-...`) no texto, ou `undefined`. */
 export const taskIdIn = (s: string | undefined) => s?.match(/T-\d{8}-[a-z0-9]+(?:-[a-z0-9]+)*/)?.[0];
 
 /** ISO UTC com milissegundos; sem fuso ou inválido não é um instante. */
@@ -93,6 +98,7 @@ export function instant(v: unknown): string | null {
   return Number.isNaN(t) ? null : new Date(t).toISOString();
 }
 
+/** Entradas de uma pasta; vazio se ela não abrir. */
 const entries = (dir: string): Dirent[] => {
   try {
     return readdirSync(dir, { withFileTypes: true });
@@ -113,6 +119,7 @@ export function filesIn(dir: string, root: string, name: RegExp): string[] {
     .map((e) => join(dir, e.name));
 }
 
+/** Diz se o caminho real é um arquivo dentro da raiz; falso se não der para ler. */
 export function inside(path: string, root: string): boolean {
   try {
     return realpathSync.native(path).startsWith(realpathSync.native(root) + sep) && statSync(path).isFile();

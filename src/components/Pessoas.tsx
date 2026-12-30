@@ -18,6 +18,7 @@ const ROTA = "/api/agile/pessoas";
 type Arvore = { historias: { numero: number; chave: string; titulo: string }[] };
 type Ficam = { id: number; historia: number; nome: string }[];
 
+/** Diálogo para criar ou editar uma pessoa; nome e papel são obrigatórios, e falha é avisada. */
 function Lateral({ pessoa, reler, fechou }: { pessoa: Pessoa | null; reler: () => void; fechou: () => void }) {
   const [nome, setNome] = useState(pessoa?.nome ?? "");
   const [papel, setPapel] = useState(pessoa?.papel ?? "");
@@ -38,6 +39,7 @@ function Lateral({ pessoa, reler, fechou }: { pessoa: Pessoa | null; reler: () =
     campoNome.current?.focus();
   }, []);
 
+  /** Valida e grava a pessoa; fecha só se o servidor aceitar. */
   const grava = async (ev: FormEvent) => {
     ev.preventDefault();
     if (gravando.current) return;
@@ -54,6 +56,7 @@ function Lateral({ pessoa, reler, fechou }: { pessoa: Pessoa | null; reler: () =
     else setFalhou(true);
   };
 
+  /** Campo com rótulo e a mensagem de falta. */
   const campo = (id: string, rotulo: Chave, valor: string, muda: (v: string) => void, falta: boolean, erro: Chave, ref: typeof campoNome) => (
     <>
       <label className="rotulo" htmlFor={id}>{t(rotulo)}</label>
@@ -82,6 +85,7 @@ function Lateral({ pessoa, reler, fechou }: { pessoa: Pessoa | null; reler: () =
   );
 }
 
+/** Diálogo de confirmação para apagar uma pessoa, listando as subtarefas que ficam sem ela. */
 function Confirma({ pessoa, ficam, dados, reler, fechou }: { pessoa: Pessoa; ficam: Ficam; dados: Arvore | null; reler: () => void; fechou: () => void }) {
   const [falhou, setFalhou] = useState(false);
   const dialogo = useRef<HTMLDialogElement>(null);
@@ -93,6 +97,7 @@ function Confirma({ pessoa, ficam, dados, reler, fechou }: { pessoa: Pessoa; fic
     cancela.current?.focus();
   }, []);
 
+  /** Apaga a pessoa com a confirmação; um pedido por vez. */
   const apaga = async () => {
     if (gravando.current) return;
     gravando.current = true;
@@ -137,6 +142,7 @@ function Confirma({ pessoa, ficam, dados, reler, fechou }: { pessoa: Pessoa; fic
   );
 }
 
+/** Visão Pessoas do Agile: lista, cadastro e exclusão; mostra erro ou "Nenhuma pessoa ainda". */
 export function Pessoas({ cab, dados }: { cab: ReactNode; dados: Arvore | null }) {
   useIdioma();
   const cadastro = useBusca<{ pessoas: Pessoa[] }>(ROTA);
@@ -150,10 +156,12 @@ export function Pessoas({ cab, dados }: { cab: ReactNode; dados: Arvore | null }
 
   const pessoas = cadastro.data?.pessoas ?? null;
   const subs = subtarefas.data?.subtarefas ?? null;
+  /** Pede de novo pessoas e subtarefas. */
   const reler = () => {
     cadastro.tentar();
     subtarefas.tentar();
   };
+  /** Fecha o diálogo e devolve o foco a quem o abriu, ou ao botão de adicionar. */
   const fechou = () => {
     setEditando(null);
     setApagando(null);
@@ -183,6 +191,7 @@ export function Pessoas({ cab, dados }: { cab: ReactNode; dados: Arvore | null }
     reler();
   };
 
+  /** Quantas subtarefas a pessoa tem. */
   const quantas = (id: number) => {
     const n = subs!.filter((s) => s.pessoa === id).length;
     return n === 0 ? t("nenhuma subtarefa") : contagem(n, "1 subtarefa", "{n} subtarefas");

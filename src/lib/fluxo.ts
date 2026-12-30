@@ -81,7 +81,9 @@ export interface CartaoDaTarefa {
   links: { tarefa: string; spec: string; pr: string | null };
 }
 
+/** Medida com valor, sem motivo de falta. */
 const comDado = <T>(valor: T): Medida<T> => ({ valor, motivo: null });
+/** Medida com valor `null` e o motivo da falta ("sem dado" se não for dito). */
 const semDado = (motivo: MotivoDeFalta = "sem dado"): Medida<never> => ({ valor: null, motivo });
 /** Texto vazio também é falta: não há o que mostrar. */
 const textoOuFalta = (valor: string | null): Medida<string> => (valor === null || valor.trim() === "" ? semDado() : comDado(valor));

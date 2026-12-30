@@ -1,10 +1,20 @@
 // Bloco 7: onde você entra. As sugestões saem das paradas e das tarefas refeitas registradas (`sugestoes`).
 import { sugestoes, type Conta, type ContasJson, type Sugestao } from "@/lib/tokenomics";
-import { numero, tk, traduzTk, type ChaveTk } from "../format";
+import { t } from "@/lib/idioma";
+import { medidas } from "@/lib/medidas";
+import { minutosDeHoras, numero, tk, traduzTk, type ChaveTk } from "../format";
 import { chaveDaTarefa } from "./filtro";
 import type { Janela } from "./saiu";
 
+/** Cartão de uma sugestão, com até 10 tarefas de origem (e quantas mais há); clicar numa abre a tarefa. */
 function Cartao({ x, abre }: { x: Sugestao; abre: (j: Janela) => void }) {
+  // a mesma base da frase "o que está em jogo": horas de agente nas refeitas, espera nas demais
+  const agente = x.t === "Diga no pedido como saber que está pronto";
+  const m = medidas(
+    x.l
+      .map((tarefa) => (agente ? tarefa.horasAgente : tarefa.esperaMin !== null ? tarefa.esperaMin / 60 : null))
+      .filter((v): v is number => typeof v === "number" && Number.isFinite(v)),
+  );
   return (
     <div className="card sug">
       <h3>{tk(x.t as ChaveTk)}</h3>
@@ -14,6 +24,13 @@ function Cartao({ x, abre }: { x: Sugestao; abre: (j: Janela) => void }) {
         <br />
         {tk("O que está em jogo:")} <b>{traduzTk(x.jogo)}</b>
       </p>
+      {m !== null && m.casos > 1 && (
+        <p>
+          {m.p90 !== null && m.p99 !== null
+            ? t("mediana {m} · p90 {p} · p99 {q} · {n} casos", { m: minutosDeHoras(m.mediana), p: minutosDeHoras(m.p90), q: minutosDeHoras(m.p99), n: numero(m.casos) })
+            : t("mediana {m} · maior {x} · poucos dados (n={n})", { m: minutosDeHoras(m.mediana), x: minutosDeHoras(m.maior), n: numero(m.casos) })}
+        </p>
+      )}
       <details>
         <summary>{tk(x.l.length === 1 ? "Ver {n} tarefa de origem" : "Ver {n} tarefas de origem", { n: numero(x.l.length) })}</summary>
         <ul className="lista">
@@ -32,6 +49,7 @@ function Cartao({ x, abre }: { x: Sugestao; abre: (j: Janela) => void }) {
   );
 }
 
+/** Bloco "Onde você entra": três sugestões à vista e as demais em "Ver mais"; sem paradas nem refações, só a frase que diz isso. */
 export function Onde({ c, dados, abre }: { c: Conta; dados: ContasJson; abre: (j: Janela) => void }) {
   const s = sugestoes(c, dados);
   const frase = s.length

@@ -166,44 +166,53 @@ export function UltimasOperacoes({ carrega, total, escolhas, muda, projeto, sour
   }, [pag]);
 
   const f = escolhas.filtro;
+  /** Troca o filtro e volta à primeira página. */
   const mudaFiltro = (filtro: Filtro) => {
     setPag(0);
     muda({ ...escolhas, filtro });
   };
+  /** Troca a ordem e volta à primeira página. */
   const mudaOrdem = (ordem: Ordem) => {
     setPag(0);
     muda({ ...escolhas, ordem });
   };
+  /** Limpa os filtros e leva o foco à busca. */
   const limpar = () => {
     busca.current?.focus();
     setPag(0);
     muda({ ...escolhas, filtro: SEM_FILTRO });
   };
+  /** Abre a lista inteira, paginada. */
   const abrirTudo = () => {
     foco.current = "voltar";
     setPag(0);
     setTudo(true);
   };
   // a página muda e o card volta à vista: a lista fica lá em cima, e a conta e os botões sempre no fim do card
+  /** Vai para uma página e traz o cartão à vista. */
   const irPara = (p: number) => {
     setPag(p);
     cardRef.current?.scrollIntoView({ block: "start" });
   };
+  /** Volta a mostrar só as primeiras. */
   const voltarPrimeiras = () => {
     foco.current = "verTudo";
     setTudo(false);
   };
+  /** Pede a lista de novo. */
   const tentar = () => {
     setCarga({ tipo: "carregando" });
     setTentativa((t) => t + 1);
   };
   // Esc: com texto na busca, limpa a busca; sem texto, volta às primeiras
+  /** Esc limpa a busca; sem busca, volta às primeiras. */
   const onKey = (e: KeyboardEvent<HTMLElement>) => {
     if (e.key !== "Escape") return;
     if (f.busca) mudaFiltro({ ...f, busca: "" });
     else if (tudo) voltarPrimeiras();
   };
 
+  /** Cabeçalho do cartão, com o botão de voltar e o de baixar quando houver. */
   const cab = (baixar?: ReactNode) => (
     <div className="operacoes-cab">
       <h2>{t("Últimas operações")}</h2>

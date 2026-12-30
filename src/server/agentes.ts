@@ -55,6 +55,7 @@ function declaracaoPapel(mensagem: string | null): { nome: string; especialidade
   return null;
 }
 
+/** Nome e especialidade da linha `Papel:` da primeira mensagem; `null` se ela não tem a forma. */
 export function linhaPapel(mensagem: string | null): { nome: string; especialidade: string } | null {
   const linha = declaracaoPapel(mensagem);
   return linha && { nome: linha.nome, especialidade: linha.especialidade };
@@ -69,6 +70,7 @@ function extraiEspecialidade(valor: string): string | null {
   return identificador;
 }
 
+/** Diz se o nome existe, não é vazio e não começa por preposição. */
 function nomeValido(nome: string | null): nome is string {
   if (nome === null || nome.trim() === "") return false;
   const inicio = nome.trim().split(/\s+/u, 1)[0]!.toLocaleLowerCase("pt-BR").replace(/[.,;:!?]+$/u, "");
@@ -136,7 +138,9 @@ export function leRegistros(corpos: (string | null)[]): { agentes: Map<string, N
   return { agentes, executores };
 }
 
+/** O campo `chave` do objeto; `undefined` se não é objeto. */
 const campo = (objeto: unknown, chave: string): unknown => (typeof objeto === "object" && objeto !== null ? (objeto as Record<string, unknown>)[chave] : undefined);
+/** O texto sem espaços nas pontas; `null` se não é texto ou está vazio. */
 const texto = (valor: unknown): string | null => (typeof valor === "string" && valor.trim() !== "" ? valor.trim() : null);
 
 /** O bot da pasta `.orca/bots/<bot>` da sessão, ou `null`. */
@@ -219,11 +223,13 @@ interface ProvasEmCache extends Provas {
 
 const cacheProvas = new WeakMap<Db["raw"], ProvasEmCache>();
 
+/** Marca do banco (versão dos dados, escritas da conexão e maior evento) que diz se as provas guardadas ainda valem. */
 function revisaoDasProvas(db: Db): RevisaoDasProvas {
   const { data_version: versao } = db.raw.prepare("PRAGMA data_version").get() as { data_version: number };
   return { versao, ...db.raw.prepare("SELECT total_changes() AS mudancas, (SELECT max(id) FROM event) AS evento").get() } as RevisaoDasProvas;
 }
 
+/** Acrescenta às provas os executores e nomes dos registros; para a mesma sessão vale a linha mais nova. */
 function guardaRegistros(cache: ProvasEmCache, registros: Registro[]) {
   for (const { id, ts, body } of registros) {
     const { agentes, executores } = leRegistros([body]);
@@ -242,6 +248,7 @@ function guardaRegistros(cache: ProvasEmCache, registros: Registro[]) {
   }
 }
 
+/** Os cursores dos `factory/runs.jsonl`: uma marca que muda quando um deles muda, e os caminhos. */
 function fontesDaFactory(db: Db): { marca: string; caminhos: Set<string> } {
   // Os livros de worktrees também vêm de registroDaPasta, em factory/runs.jsonl.
   const cursores = db.raw.prepare(`SELECT path, inode, size, mtime, offset, line, updated_at, removed, tail
@@ -250,6 +257,7 @@ function fontesDaFactory(db: Db): { marca: string; caminhos: Set<string> } {
   return { marca: JSON.stringify(cursores), caminhos: new Set(cursores.map((c) => c.path)) };
 }
 
+/** Relê do banco todos os registros da Factory e refaz executores, nomes e vínculos. */
 function carregaRegistros(db: Db, cache: ProvasEmCache, fontes: ReturnType<typeof fontesDaFactory>) {
   const registros = db.raw.prepare(`SELECT /* provas-registros-iniciais */ id, ts, body, src_path FROM event
     WHERE type = 'registro' AND run_id IN (SELECT id FROM run WHERE source = 'fabrica') ORDER BY ts, id`
@@ -262,6 +270,7 @@ function carregaRegistros(db: Db, cache: ProvasEmCache, fontes: ReturnType<typeo
   guardaRegistros(cache, registros);
 }
 
+/** Monta do zero o cache de provas a partir do banco. */
 function carregaProvas(db: Db, revisao: RevisaoDasProvas): ProvasEmCache {
   const cache: ProvasEmCache = {
     revisao, agentes: new Map(), porSessao: new Map(), executores: new Set(), vinculos: new Map(),
@@ -271,6 +280,7 @@ function carregaProvas(db: Db, revisao: RevisaoDasProvas): ProvasEmCache {
   return cache;
 }
 
+/** Traz o cache à revisão atual lendo só os eventos novos quando é seguro; senão relê os registros. */
 function atualizaProvas(db: Db, cache: ProvasEmCache, revisao: RevisaoDasProvas): void {
   const anterior = cache.revisao;
   const escritas = revisao.mudancas - anterior.mudancas;
@@ -299,6 +309,7 @@ function atualizaProvas(db: Db, cache: ProvasEmCache, revisao: RevisaoDasProvas)
   cache.revisao = revisao;
 }
 
+/** Marca do arquivo de nascimentos (nó, datas e tamanho), ou só o caminho se o arquivo não existe. */
 function revisaoDosNascimentos(caminho: string | null): string {
   const info = caminho && statSync(caminho, { throwIfNoEntry: false });
   return JSON.stringify(info ? [caminho, info.ino, info.mtimeMs, info.ctimeMs, info.size] : [caminho]);
@@ -329,6 +340,7 @@ export function provasDasSessoes(db: Db): Provas {
 
 type SessaoComPapel = { external_id: string; kind: string; role: string | null; papel: string | null };
 
+/** Papel da sessão: executor do laço é `worker`; senão vale o do grafo, ou o gravado quando o grafo só diz `agente`; `null` sem nenhum. */
 function papelDaSessao(run: SessaoComPapel, executores: Set<string>, papelDoGrafo: Papel | null): Papel | null {
   const executorDoLaco = run.kind === "fabrica_role" && run.role === "executor";
   if (executorDoLaco || executores.has(run.external_id)) return "worker";
@@ -337,6 +349,7 @@ function papelDaSessao(run: SessaoComPapel, executores: Set<string>, papelDoGraf
   return papelDoGrafo;
 }
 
+/** Nome, especialidade, papel, modelos, esforços e custo em nano dólar de uma sessão; o custo é `null` se alguma chamada não tem preço. */
 export function fatosDaSessao(
   run: SessaoComPapel & { cwd: string | null; name: string | null; especialista: string | null },
   mensagem: string | null,
@@ -431,6 +444,7 @@ export interface PerguntaDaConta {
 
 /** Prefixo de catálogo: `agentspec:<família>:<nome>` vira `<nome>`; sem o padrão, o nome fica como veio. */
 const PREFIXO_DE_CATALOGO = /^agentspec:[^:]+:(.+)$/;
+/** O nome da especialidade sem o prefixo `agentspec:<família>:`. */
 export function nomeBase(nome: string): string {
   return PREFIXO_DE_CATALOGO.exec(nome)?.[1] ?? nome;
 }
@@ -459,6 +473,7 @@ export function lerCatalogo(caminho: string = process.env.OBS_AGENTES || join(ho
 /** Só os nomes do catálogo, para validar especialista; sem catálogo, conjunto vazio. */
 export const nomesDoCatalogo = (): ReadonlySet<string> => new Set((lerCatalogo() ?? []).map((e) => e.nome));
 
+/** Lê uma linha do catálogo; `null` se não é JSON ou falta `nome`, `especialidade` ou `fonte` em texto. */
 function entradaDe(linha: string): EntradaDoCatalogo | null {
   let valor: unknown;
   try {
@@ -497,6 +512,7 @@ interface Execucao {
   chamadas: Call[];
 }
 
+/** As linhas da conta por agente do período e da factory (`resumoDosAgentes` sem o total de excluídos). */
 export function contaDosAgentes(db: Db, q: PerguntaDaConta, apoio: Apoio): LinhaDoAgente[] {
   return resumoDosAgentes(db, q, apoio).rows;
 }
@@ -570,6 +586,7 @@ const ordem = (a: LinhaDoAgente, b: LinhaDoAgente) =>
   (a.especialidade ?? "").localeCompare(b.especialidade ?? "") ||
   (a.papel ?? "").localeCompare(b.papel ?? "");
 
+/** Soma as execuções de um par especialidade e papel numa linha da conta; tokens e tempo ficam `null` sem dado. */
 function linhaDe(execs: Execucao[], apoio: Apoio, doCatalogo: Map<string, EntradaDoCatalogo>): LinhaDoAgente {
   const { nome, papel } = execs[0]!;
   const list = execs.flatMap((e) => e.chamadas);
@@ -603,6 +620,7 @@ function linhaDe(execs: Execucao[], apoio: Apoio, doCatalogo: Map<string, Entrad
   };
 }
 
+/** Linha com zeros provados para o especialista do catálogo sem nenhuma execução. */
 function semNenhuma(e: EntradaDoCatalogo): LinhaDoAgente {
   return {
     sessoes: [],
@@ -627,6 +645,7 @@ function semNenhuma(e: EntradaDoCatalogo): LinhaDoAgente {
   };
 }
 
+/** Os tokens da métrica, separados por categoria, sem total. */
 const tokensDe = (m: Metric): TokensDaLinha => ({
   input: m.tokens.input,
   output: m.tokens.output,
@@ -635,6 +654,7 @@ const tokensDe = (m: Metric): TokensDaLinha => ({
   cacheRead: m.tokens.cacheRead,
 });
 
+/** Chamadas e custo em nano dólar por modelo (`sem modelo` quando falta), do mais chamado ao menos. */
 function modelosDe(list: Call[]): LinhaDoAgente["modelos"] {
   return [...group(list, (c) => c.model ?? "sem modelo")]
     .map(([modelo, g]) => {
@@ -644,6 +664,7 @@ function modelosDe(list: Call[]): LinhaDoAgente["modelos"] {
     .sort((a, b) => b.chamadas - a.chamadas || a.modelo.localeCompare(b.modelo));
 }
 
+/** Chamadas e custo em nano dólar por esforço (`null` quando a fonte não trouxe), do mais chamado ao menos. */
 function temperaturasDe(list: Call[]): LinhaDoAgente["temperaturas"] {
   return [...group(list, (c) => c.effort)]
     .map(([temperatura, g]) => ({ temperatura, chamadas: g.length, nanoUsd: metric(g).nanoUsd }))
@@ -655,6 +676,7 @@ function temperaturasDe(list: Call[]): LinhaDoAgente["temperaturas"] {
     });
 }
 
+/** A hora mais nova entre as chamadas; `null` se nenhuma tem hora. */
 function ultimaVez(list: Call[]): string | null {
   let ultima: string | null = null;
   for (const c of list) if (c.ts !== null && (ultima === null || Date.parse(c.ts) > Date.parse(ultima))) ultima = c.ts;
@@ -670,6 +692,7 @@ function temposDe(execs: Execucao[]): number[] {
   });
 }
 
+/** Cada nome como veio na fonte, com o catálogo da primeira execução e a quantidade de execuções. */
 function formasDe(execs: Execucao[]): LinhaDoAgente["formas"] {
   const formas: LinhaDoAgente["formas"] = [];
   for (const [nome, g] of group(execs, (e) => e.bruto)) {

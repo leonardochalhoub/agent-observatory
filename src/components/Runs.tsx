@@ -1,4 +1,5 @@
 "use client";
+import { AoVivo } from "./AoVivo";
 import { Capped } from "./Capped";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -20,10 +21,12 @@ export { openable } from "./openable";
 
 const PAGINA = 50;
 const TAREFA_NUM = /^\d{1,15}$/;
+/** A contagem de execuções, no singular ou plural. */
 const escreve = (n: number) => contagem(n, "{n} execução", "{n} execuções");
 
 /** A tarefa de cada execução: a do despacho mais novo que a chamou. Despachos por início, do mais antigo ao mais novo; o último ganha. */
 function tarefaDeCadaExecucao(tarefas: TarefaComTotais[]): Map<number, { numero: number; titulo: string }> {
+  /** O início do despacho em ms; sem data, 0. */
   const inicio = (iso: string | null) => Date.parse(iso ?? "") || 0;
   const despachos = tarefas.flatMap((t) => t.despachos.map((d) => ({ t, d }))).sort((a, b) => inicio(a.d.inicio) - inicio(b.d.inicio));
   const mapa = new Map<number, { numero: number; titulo: string }>();
@@ -37,7 +40,9 @@ const MOTIVOS: Record<string, Chave> = {
   "dois candidatos": "duas conversas podem ter chamado",
   "lançado por script, antes do registro de nascimento": "começou antes de o painel registrar quem chama quem",
 };
+/** O motivo do solto em palavras simples; o desconhecido sai como veio. */
 const motivo = (m: string): string => (Object.hasOwn(MOTIVOS, m) ? t(MOTIVOS[m]!) : m);
+/** O estado traduzido; o desconhecido sai como veio. */
 const statusDe = (s: string): string => (Object.hasOwn(STATUS, s) ? t(STATUS[s]!) : s);
 
 /** Título do grupo de soltos: "2 WORKERS sem SUPERVISOR · painel · 20/12". */
@@ -49,6 +54,7 @@ const ICONE_STATUS: Record<string, string> = { done: "●", failed: "✕", runni
 const COR_STATUS: Record<string, string> = { failed: "var(--color-expense)", running: "var(--color-income)" };
 // com `partido`, na coluna estreita só o número fica à vista (.selo-palavra some); o texto inteiro segue no title e no DOM.
 // O número vem sempre antes do primeiro espaço ("1.234 WORKERS"), então o corte é nesse espaço.
+/** Selo com ícone e texto; `partido` deixa só o número à vista na coluna estreita. */
 const Selo = ({ icone, cor, partido, children }: { icone: string; cor?: string; partido?: boolean; children: string }) => {
   const corte = partido ? children.indexOf(" ") : -1;
   return (
@@ -75,8 +81,10 @@ const Subtitulo = ({ r }: { r: ListedRun }) => (
     ))}
   </>
 );
+/** O subtítulo em texto corrido, para a dica. */
 const textoDoSubtitulo = (r: ListedRun) => subtituloPartes(r).map((p) => (p.tipo === "motivo" ? motivo(p.texto) : p.texto)).join(" · ");
 
+/** A lista de execuções, com busca, "só com WORKERS", tarefa e grupos de soltos; vazia, falha e carregando aparecem como tais. */
 export function Runs() {
   useIdioma();
   const siglas = useSiglas();
@@ -106,7 +114,10 @@ export function Runs() {
   const periodo = paramsDoPeriodo(periodoDaLista.escolhido, periodoDaLista.intervalo);
   if (!lateral) periodo.forEach((valor, chave) => params.set(chave, valor));
   // a troca de factory mostra o dado antigo, marcado, até o novo chegar (`trocando`)
-  const { data, falhou, tentar, trocando } = useBusca<{ runs: ListedRun[]; count: number; all: number; grupos?: GrupoDeSoltos[]; antigos?: GrupoDeSoltos[]; porFactory?: Record<string, number> }>(tarefaInvalida ? null : `/api/runs?${params}`, 0, { trocando: true });
+  const { data, falhou, tentar, trocando, certo } = useBusca<{ runs: ListedRun[]; count: number; all: number; grupos?: GrupoDeSoltos[]; antigos?: GrupoDeSoltos[]; porFactory?: Record<string, number> }>(tarefaInvalida ? null : `/api/runs?${params}`, 0, { trocando: true });
+  // a pílula com a hora da lista só entra depois de montada: no HTML do servidor ela sairia junto da do cabeçalho
+  const [montada, setMontada] = useState(false);
+  useEffect(() => setMontada(true), []);
   // com a factory escolhida, a conta das linhas vem de um pedido sem ela (`limit=1`, com o mesmo período: só a conta); sem factory, da própria lista
   const conta = new URLSearchParams(periodo);
   conta.set("limit", "1");
@@ -131,12 +142,14 @@ export function Runs() {
   // o item aberto (?run=) leva aria-current; a lista só aparece sem ?run=, então hoje ninguém o marca
   const aberto = urlAtual.get("run");
   const filtering = !!query || onlyWorkers;
+  /** Tira a busca e o filtro e volta à primeira página. */
   const limpar = () => {
     setSearch("");
     setOnlyWorkers(false);
     setLimite(PAGINA);
   };
   // na lista, a escolha é o recorte do endereço: troca a URL sem recarregar, e "Todas as tarefas" tira qualquer recorte
+  /** Escolhe a tarefa: na lista vai para o endereço; ao lado de uma execução aberta fica só na tela. */
   const escolherTarefa = (valor: string | null) => {
     setLimite(PAGINA);
     if (lateral) {
@@ -148,6 +161,7 @@ export function Runs() {
   };
   const vazioDaTarefa = <Estado tipo="vazio" texto={t("Nenhuma execução para esta tarefa.")} />;
   // os atalhos da linha (só na lista larga, por CSS): sem execução aberta ao lado; a tarefa some dentro do recorte de uma tarefa
+  /** Atalhos para a tarefa e os traces da execução; com execução aberta ao lado, nenhum. */
   const atalhos = (r: ListedRun) => {
     if (aberto !== null) return null;
     const da = tarefa === null ? tarefaDaExecucao.get(r.id) : undefined;
@@ -165,6 +179,7 @@ export function Runs() {
       </>
     );
   };
+  /** As linhas da lista; execução sem custo aparece como falta de dado. */
   const items = (list: ListedRun[]) => (
     <ul className="run-lista">
       {list.map((r) => (
@@ -190,6 +205,7 @@ export function Runs() {
       ))}
     </ul>
   );
+  /** Os soltos agrupados, recolhidos, com os motivos. */
   const gruposDoDia = (lista: GrupoDeSoltos[]) => lista.map((g) => (
     <details key={g.key} className="run-grupo" data-testid="run-grupo">
       <summary data-testid="run-grupo-titulo">{grupoTitulo(g.runs.length, g.repo, diaCurto(g.dia))}</summary>
@@ -219,6 +235,8 @@ export function Runs() {
   const contador = trocando ? "" : contadorDoDado;
   return (
     <>
+      {/* com `tarefa` inválida a lista não pede nada: fica a pílula do cabeçalho */}
+      {montada && !lateral && !tarefaInvalida && <AoVivo dados={certo} />}
       <div className="card run-filtros" data-testid="run-filtros">
         <label className="busca">
           {t("Buscar")}{" "}
@@ -277,7 +295,7 @@ export function Runs() {
             <Estado
               tipo="vazio"
               texto={t("A factory «{nome}» ainda não tem execuções.", { nome: nomeDaFactory })}
-              acao={{ rotulo: t("Todas as factories"), onClick: () => window.history.pushState(null, "", `${rota}${enderecoDaFactory(window.location.search, null)}`) }}
+              acao={{ rotulo: t("Todas as factories"), onClick: /** Volta a mostrar todas as factories, mantendo o resto do endereço. */ () => window.history.pushState(null, "", `${rota}${enderecoDaFactory(window.location.search, null)}`) }}
             />
           ) : (
             <Estado tipo="vazio" texto={t("Nenhuma execução registrada.")} acao={{ rotulo: t("Atualizar"), onClick: tentar }} />

@@ -19,8 +19,8 @@ export interface BuscaSpec {
   tentar: () => void;
 }
 
-/** A busca da spec: ao abrir (só com `habilitada`, quando o detalhe da tarefa já chegou), ao escolher uma versão e quando a aba do navegador volta à frente, sem trocar o que se lê por "carregando". */
-export function useSpec(numero: string, habilitada: boolean): BuscaSpec {
+/** A busca da spec: ao abrir (só com `habilitada`, quando o detalhe da tarefa já chegou), ao escolher uma versão e quando a aba do navegador volta à frente, sem trocar o que se lê por "carregando". O aviso ao vivo e a batida de 10 s só pedem de novo quando não há pedido no ar: o que corre não é abortado nem repetido. Com `parado` (tarefa encerrada), aviso e batida não pedem. */
+export function useSpec(numero: string, habilitada: boolean, parado = false): BuscaSpec {
   const [carga, setCarga] = useState<CargaSpec>({ estado: "carregando" });
   const [falhouVersao, setFalhouVersao] = useState(false);
   const pedido = useRef<AbortController | null>(null);
@@ -42,11 +42,14 @@ export function useSpec(numero: string, habilitada: boolean): BuscaSpec {
         .then(
           (dados) => {
             if (p.signal.aborted) return;
+            pedido.current = null;
             setFalhouVersao(false);
             setCarga({ estado: "ok", dados });
           },
           () => {
-            if (!p.signal.aborted) falhou();
+            if (p.signal.aborted) return;
+            pedido.current = null;
+            falhou();
           },
         );
     },
@@ -82,8 +85,10 @@ export function useSpec(numero: string, habilitada: boolean): BuscaSpec {
   useEffect(() => {
     if (vista.current === versao) return;
     vista.current = versao;
-    if (habilitada && !pausadaAgora()) busca(fixa.current, semTrocar);
-  }, [versao, busca, semTrocar, habilitada]);
+    // com um pedido no ar, o aviso e a batida esperam a resposta dele: não aborta nem repete
+    const noAr = pedido.current !== null && !pedido.current.signal.aborted;
+    if (habilitada && !parado && !pausadaAgora() && !noAr) busca(fixa.current, semTrocar);
+  }, [versao, busca, semTrocar, habilitada, parado]);
 
   return {
     carga,

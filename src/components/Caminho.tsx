@@ -48,14 +48,19 @@ const Contexto = createContext<Valor>({
   caminho: null,
   falhou: false,
   span: null,
+  /** Sem provedor, guardar o span não faz nada. */
   mostraSpan: () => {},
   quando: null,
+  /** Sem provedor, guardar a hora não faz nada. */
   mostraQuando: () => {},
   titulo: null,
+  /** Sem provedor, guardar o título não faz nada. */
   mostraTitulo: () => {},
   numeros: null,
+  /** Sem provedor, guardar os números não faz nada. */
   mostraNumeros: () => {},
   fabricas: null,
+  /** Sem provedor, guardar as factories não faz nada. */
   mostraFabricas: () => {},
 });
 /** O alvo, o nome da lista (se a página é uma), a resposta de `/api/caminho` (buscada uma vez para a faixa e as abas) e o span aberto. */
@@ -71,6 +76,7 @@ const FABRICA = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /** `nome=valor` quando o valor está no formato; fora dele conta como ausente. */
 const pelo = (formato: RegExp, nome: string, valor: string | null): string | null => (valor !== null && valor.length <= 64 && formato.test(valor) ? `${nome}=${valor}` : null);
+/** Parâmetro factory do endereço, quando está no formato. */
 const fabricaDe = (params: Parametros) => pelo(FABRICA, "factory", params.get("factory"));
 
 /**
@@ -111,6 +117,7 @@ function Ritmo({ aoMudar }: { aoMudar: (n: number) => void }) {
   return null;
 }
 
+/** Fornece o caminho da página e o que ela entrega à faixa (título, números, span). */
 export function CaminhoProvider({ children }: { children: ReactNode }) {
   const rota = canonico(usePathname());
   const params = useSearchParams();
@@ -183,6 +190,7 @@ function itensDe(passos: PassoDoServidor[], lista: Chave | null, span: SpanDoTra
   return itens;
 }
 
+/** Um passo do caminho: o atual, um link ou só texto. */
 function Nome({ item }: { item: Item }) {
   if (item.atual) return <span aria-current="page" title={item.titulo}>{item.nome}</span>;
   if (item.href === null) return <span className="caminho-sem">{item.nome}</span>;

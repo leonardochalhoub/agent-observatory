@@ -16,6 +16,7 @@ export const FILTROS = [
   ["trava", "Trava"],
 ] as const satisfies readonly (readonly [string, Chave])[];
 export type Filtro = (typeof FILTROS)[number][0];
+/** Diz se a lição entra no filtro escolhido. */
 export const mostra = (l: LinhaLicao, filtro: Filtro) => filtro === "todas" || (filtro === "trava" ? l.forma === "trava" : l.leitura === filtro);
 
 const TRACOS = {
@@ -58,10 +59,13 @@ const VAZIO: Partial<Record<Filtro, [Chave, Chave]>> = {
   trava: ["Nenhuma lição virou trava ainda.", "Trava é a conferência que recusa o erro antes de gastar. Hoje toda lição depende de alguém ler."],
 };
 
+/** Chave que identifica a lição na lista. */
 const chaveDe = (l: LinhaLicao) => `${l.causa}-${l.tarefa}-${l.desde}`;
+/** Percentual de tarefas com o erro, de um lado; sem tarefa, 0. */
 const pct = (lado: LinhaLicao["antes"]) => (lado.de ? Math.round((lado.com * 100) / lado.de) : 0);
 /** Com menos de 5 tarefas, só a contagem: sem percentual nem barra, e fora da escala. */
 const temBarra = (lado: LinhaLicao["antes"]) => lado.de >= 5;
+/** Só o dia de uma data ISO. */
 const dia = (iso: string) => dataCurta(iso).split(" ")[0]!;
 
 /** A linha aberta: onde o erro voltou e o que se sabe da lição. */
@@ -124,6 +128,7 @@ function Detalhe({ l, siglas, id, destino }: { l: LinhaLicao; siglas: Chaves; id
   );
 }
 
+/** Visão Lições: antes e depois de cada lição, com a leitura; sem lição, explica o porquê. */
 export function DesempenhoLicoes({ licoes, siglas, filtro, quantas }: { licoes: LinhaLicao[]; siglas: Chaves; filtro: Filtro; quantas: number }) {
   const params = useSearchParams();
   const [todas, setTodas] = useState(false);
@@ -133,6 +138,7 @@ export function DesempenhoLicoes({ licoes, siglas, filtro, quantas }: { licoes: 
   // a ordem é a da rota
   const lista = licoes.filter((l) => mostra(l, filtro));
   const vistas = todas ? lista : lista.slice(0, quantas);
+  /** Endereço da visão Tarefas já na tarefa pedida. */
   const destino = (tarefa: number) => {
     const novo = new URLSearchParams(params.toString());
     novo.delete("visao");
@@ -176,6 +182,7 @@ export function DesempenhoLicoes({ licoes, siglas, filtro, quantas }: { licoes: 
           const leitura: Leitura = l.depois.de === 0 ? "cedo" : l.leitura;
           const forma = l.forma === "trava" ? "trava" : "texto";
           const ultima = l.voltouEm.map((v) => v.fim).sort().at(-1);
+          /** Abre ou fecha a lição. */
           const alterna = () => setAberta(abriu ? null : chave);
           return (
             <li

@@ -98,6 +98,7 @@ function requisito(linha: string): Extract<Item, { tipo: "requisito" }> | null {
 function itensDe(numero: number, linhas: string[]): Item[] | null {
   const itens: Item[] = [];
   let soltas: string[] = [];
+  /** Converte as linhas soltas acumuladas em itens de bloco e zera o acúmulo. */
   const fecha = () => {
     for (const bloco of blocos(soltas.join("\n"))) itens.push({ tipo: "bloco", bloco });
     soltas = [];
@@ -139,6 +140,7 @@ export function blocosComCodigo(texto: string): BlocoSpec[] {
   const out: BlocoSpec[] = [];
   let linhas: string[] = [];
   let cerca = false;
+  /** Descarrega o acumulado como texto ou como código; código vazio não gera bloco. */
   const fecha = () => {
     if (!cerca) out.push(...blocos(linhas.join("\n")));
     else if (linhas.length > 0) out.push({ tipo: "codigo", texto: linhas.join("\n") });
@@ -195,6 +197,7 @@ function noFormato(texto: string): Extract<LeituraSpec, { tipo: "spec" }> | null
   return { tipo: "spec", ficha, abertura: blocos(abertura.join("\n")), secoes, anexo: blocosComCodigo(anexo.join("\n")) };
 }
 
+/** Lê a spec em ficha e seções; marcada como livre ou fora do formato, devolve "livre" com o texto em blocos. */
 export function lerSpec(texto: string): LeituraSpec {
   const marcado = LIVRE.exec(texto);
   if (marcado) return { tipo: "livre", blocos: blocosComCodigo(texto.slice(marcado[0].length)) };

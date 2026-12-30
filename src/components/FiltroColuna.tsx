@@ -2,8 +2,10 @@
 import { t } from "@/lib/idioma";
 import { int } from "./format";
 
+/** Campo de filtro de uma coluna do quadro; com texto, mostra quantos cartões ficam de quantos e o botão de limpar. Esc limpa e, já vazio, deixa a coluna recolher. */
 export function FiltroColuna({ coluna, texto, ficam, total, muda, emUso }: { coluna: string; texto: string; ficam: number; total: number; muda: (texto: string) => void; emUso: (v: boolean) => void }) {
   // o × sai da tela junto com o texto: o foco passa antes para o campo
+  /** Leva o foco ao campo antes de apagar o texto, porque o × some junto com ele. */
   const limpa = (caixa: Element) => {
     caixa.querySelector("input")?.focus();
     muda("");

@@ -249,6 +249,7 @@ export function ordenaColunas(entradas: Entrada[], painel: PainelDaOrdem, coluna
   return (semAcaoNaConcluida ? natural : ordemDaColuna(painel, coluna, natural)).map((n) => noQuadro.get(n)!);
 }
 
+/** Fim da tarefa em ms (ou a última mexida); `null` sem data. */
 const fimDe = (t: Tarefa): number | null => {
   const instante = t.terminadaEm ?? t.atualizadaEm;
   return instante === null ? null : Date.parse(instante);
@@ -309,6 +310,7 @@ export function quemTrabalhaDetalhe(db: Db, tarefas: Tarefa[], agora: number, vi
   const supervisoresTodos = [...new Set(porTarefa.flatMap((p) => p.supervisores))];
   const fechados = supervisoresTodos.length === 0 ? [] : turnosEncerrados(db, supervisoresTodos);
   const esperas = esperasDoGithub(db, fechados, agora);
+  /** Diz se a execução ainda dá sinal. */
   const viva = (id: number) => VIVAS.includes(estados.get(id)?.codigo ?? "");
   const contas = new Map<number, Quem>();
   for (const p of porTarefa) {

@@ -56,6 +56,7 @@ function usePedido<T>(url: string) {
   return { dados: busca.data ?? (busca.falhou ? null : undefined), denovo: busca.tentar, certo: busca.certo };
 }
 
+/** Mensagem de erro com o botão de tentar de novo. */
 function Falha({ texto, denovo }: { texto: string; denovo: () => void }) {
   return (
     <div className="trace-erro">
@@ -67,6 +68,7 @@ function Falha({ texto, denovo }: { texto: string; denovo: () => void }) {
   );
 }
 
+/** Nome, estado, erros, quem rodou e os totais do trace; o que não foi registrado diz isso. */
 function Cabecalho({ d, passos, mais, alternarMais, botaoMais, certo }: { d: Dados; passos: PassosDoTrace | null; mais: boolean; alternarMais: () => void; botaoMais: React.Ref<HTMLButtonElement>; certo: number | null }) {
   const { trace: x, pai } = d;
   const erros = passos?.erros ?? x.errors;
@@ -133,6 +135,7 @@ function Cabecalho({ d, passos, mais, alternarMais, botaoMais, certo }: { d: Dad
   );
 }
 
+/** Um rótulo e seu valor. */
 function Par({ rotulo, valor }: { rotulo: string; valor: string }) {
   return (
     <div data-testid="trace-par" className="trace-par">
@@ -142,11 +145,14 @@ function Par({ rotulo, valor }: { rotulo: string; valor: string }) {
   );
 }
 
+/** Os campos completos do trace, tokens por tipo e os agentes que ele chamou. */
 function Detalhes({ d }: { d: Dados }) {
   const { trace: x, pai, filhos } = d;
   const b = x.tokensBy;
   const escrita = b.cacheWriteShort === null && b.cacheWriteLong === null ? null : (b.cacheWriteShort ?? 0) + (b.cacheWriteLong ?? 0);
+  /** Número inteiro; sem ele, "não registrado". */
   const num = (n: number | null) => (n === null ? t("não registrado") : int(n));
+  /** Data e hora; sem ela, "não registrado". */
   const quando = (iso: string | null) => (iso ? dateTime(iso) : t("não registrado"));
   return (
     <section aria-label={t("Mais detalhes")} className="tno-detalhes" tabIndex={0}>
@@ -200,7 +206,9 @@ function itensDe(passos: PassoDoTrace[], passa: ((p: PassoDoTrace) => boolean) |
   });
 }
 
+/** O passo que o endereço pede. */
 const doEndereco = () => new URLSearchParams(window.location.search).get("span");
+/** Grava o passo escolhido no endereço, ou o tira. */
 const guarda = (sel: string | null) => {
   const url = new URL(window.location.href);
   if (sel === null) url.searchParams.delete("span");
@@ -208,6 +216,7 @@ const guarda = (sel: string | null) => {
   window.history.replaceState(null, "", url);
 };
 
+/** O trace na ordem dos passos, com busca, filtro de erro e o passo escolhido no endereço; carregando e falha aparecem como tais. */
 function Trace({ id }: { id: string }) {
   const detalhe = usePedido<Dados>(`/api/traces/${encodeURIComponent(id)}`);
   const lista = usePedido<PassosDoTrace>(`/api/traces/${encodeURIComponent(id)}/passos`);
@@ -264,6 +273,7 @@ function Trace({ id }: { id: string }) {
   // este hook acima dos retornos evita mudar a ordem dos hooks ao chegar o trace.
   useEffect(() => {
     if (sel === null || mais) return;
+    /** Esc fecha as partes do passo escolhido e devolve o foco à linha. */
     const esc = (e: globalThis.KeyboardEvent) => {
       if (e.key !== "Escape") return;
       const linha = ul.current?.querySelector<HTMLElement>(`[data-testid="passo"][data-id="${CSS.escape(sel)}"]`);
@@ -280,6 +290,7 @@ function Trace({ id }: { id: string }) {
 
   useEffect(() => {
     if (!mais) return;
+    /** Esc fecha "Mais detalhes" e devolve o foco ao botão. */
     const esc = (e: globalThis.KeyboardEvent) => {
       if (e.key !== "Escape") return;
       setMais(false);
@@ -311,29 +322,36 @@ function Trace({ id }: { id: string }) {
   const escala = d.trace.durationMs !== null && d.trace.durationMs > 0 ? d.trace.durationMs : fim ?? d.trace.durationMs;
   const numeros = new Map(todos.map((p, i) => [p.id, i + 1]));
   const q = busca.trim().toLowerCase();
+  /** Diz se o passo passa na busca e no filtro de erro; sem nenhum dos dois, não há filtro (`null`). */
   const passa = q || soErro ? (p: PassoDoTrace) => (!soErro || p.erro) && (!q || `${fraseDoPasso(p)} ${pastaDoPasso(p)}`.toLowerCase().includes(q)) : null;
   const itens = passos ? itensDe(passos.passos, passa, recolhidos) : [];
   const posicao = sel === null ? -1 : itens.findIndex((i) => i.p.id === sel);
+  /** O começo do trecho desenhado que mostra o passo pedido. */
   const janelaEm = (alvo: number | null, de: number) => janelaDaLista({ total: itens.length, inicio: de, alvo, tamanho: PAGINA });
   // a janela só procura o escolhido quando a escolha ou o filtro mudam: virar o trecho não volta para ele
   const chave = JSON.stringify([sel, q, soErro]);
   if (passos && janela.chave !== chave) setJanela({ chave, inicio: janelaEm(Math.max(posicao, 0), janela.inicio) });
   const inicio = janelaEm(null, janela.inicio);
+  /** Vira o trecho e marca qual ponta trazer à vista. */
   const virarPara = (novo: number, lado: "começo" | "fim") => {
     virar.current = lado;
     setJanela({ chave, inicio: janelaEm(null, novo) });
   };
+  /** As partes abertas do passo; por padrão, só a saída do que falhou. */
   const abertasDe = (p: PassoDoTrace): Parte[] => abertas[p.id] ?? (p.erro && p.tem?.saida ? ["saida"] : []);
+  /** Escolhe o passo e o grava no endereço. */
   const escolher = (novo: string | null) => {
     setSel(novo);
     guarda(novo);
   };
+  /** Abre ou fecha partes de um passo; com alguma aberta ele vira o escolhido, e fechar todas o desmarca. */
   const abrir = (p: PassoDoTrace, partes: Parte[]) => {
     const abriu = partes.length > 0;
     setAbertas((a) => ({ ...a, [p.id]: partes }));
     escolher(abriu ? p.id : partes.length === 0 && sel === p.id ? null : sel);
   };
   const temErro = todos.some((p) => p.erro);
+  /** Vai ao próximo erro, dando a volta, abrindo o que o esconde. */
   const proximoErro = () => {
     const depois = todos.slice(todos.findIndex((p) => p.id === sel) + 1).find((p) => p.erro) ?? todos.find((p) => p.erro);
     if (!depois) return;
@@ -347,6 +365,7 @@ function Trace({ id }: { id: string }) {
     escolher(depois.id);
   };
 
+  /** Limpa e fecha a busca. */
   const fecharBusca = () => {
     setBusca("");
     setBuscando(false);

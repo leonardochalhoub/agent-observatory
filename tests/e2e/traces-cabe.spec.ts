@@ -186,6 +186,9 @@ test("TCB-7: a linha sob o mouse, ou com o foco do teclado, muda inteira; o nome
   expect(await fundos()).not.toContain(destaque);
   await linhas(page).nth(0).getByRole("link").focus();
   await page.keyboard.press("Tab");
+  // título cortado da linha 1 é botão focável (dica no foco): o Tab para nele antes de chegar ao nome da linha 2
+  const titulo = linhas(page).nth(0).locator('[data-testid="trace-tarefa"][role="button"]');
+  if ((await titulo.count()) > 0 && (await titulo.evaluate((e) => e === document.activeElement))) await page.keyboard.press("Tab");
   const nome = alvo.getByRole("link");
   await expect(nome).toBeFocused();
   expect(await fundos()).toEqual([destaque]);

@@ -1,4 +1,6 @@
 // Bloco 3: o que saiu, a janela e as peças que os blocos seguintes repetem (citação, fonte, medido). O quadro é o do Dashboard, em page.tsx.
+import { t } from "@/lib/idioma";
+import { medidas } from "@/lib/medidas";
 import { dia, foraDe, mediana, type Conta, type ContasJson, type Factory, type Fonte, type Situacao,type Tarefa } from "@/lib/tokenomics";
 import { useIdioma } from "../Idioma";
 import { diaCurto, dolar, horasDePessoa, minutos, numero, tk, type ChaveTk } from "../format";
@@ -112,6 +114,7 @@ export function Citacao({ traducao, original, p }: { traducao: ChaveTk; original
 const faixaDePessoa = (h: Conta["H"]) =>
   h.every(finito) ? tk("de {a} a {b}", { a: horasDePessoa(Math.min(...(h as number[]))), b: horasDePessoa(Math.max(...(h as number[]))) }) : "";
 
+/** Bloco "O que saiu disso": tarefas concluídas, tempo de relógio (com cauda e casos) e a estimativa em horas de pessoa. */
 export function Saiu({ c, factories, semFactoryForaDoFiltro, abre }: { c: Conta; factories: readonly Factory[]; semFactoryForaDoFiltro: boolean; abre: (j: Janela) => void }) {
   if (c.um && c.sem)
     return (
@@ -124,6 +127,7 @@ export function Saiu({ c, factories, semFactoryForaDoFiltro, abre }: { c: Conta;
       </>
     );
   const rel = mediana(c.base.map((x) => x.relogioMin));
+  const m = medidas(c.base.flatMap((x) => (finito(x.relogioMin) ? [x.relogioMin] : [])));
   const parcial = c.est.length && c.est.length < c.base.length ? ` ${tk("(parcial: {n} de {m})", { n: numero(c.est.length), m: numero(c.base.length) })}` : "";
   const uma = c.base.length === 1;
   return (
@@ -146,6 +150,13 @@ export function Saiu({ c, factories, semFactoryForaDoFiltro, abre }: { c: Conta;
           {c.um && semTempo(c.um)
             ? <span>{tk("Não há registro de tempo desta tarefa.")}</span>
             : <span>{uma ? tk("de relógio nesta tarefa") : tk("de relógio na tarefa típica")} {tk("(medido)")}</span>}
+          {m !== null && m.casos > 1 && (
+            <span>
+              {m.p90 !== null && m.p99 !== null
+                ? t("mediana {m} · p90 {p} · p99 {q} · {n} casos", { m: minutos(m.mediana), p: minutos(m.p90), q: minutos(m.p99), n: numero(m.casos) })
+                : t("mediana {m} · maior {x} · poucos dados (n={n})", { m: minutos(m.mediana), x: minutos(m.maior), n: numero(m.casos) })}
+            </span>
+          )}
           <u>{tk("ver a conta")}</u>
         </button>
         {!c.sem && (

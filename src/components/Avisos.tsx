@@ -10,6 +10,7 @@ export type AvisoCanto = { chave: string; texto: string; segunda: string; href: 
 
 const GUARDA = "obs-avisos-fechados";
 
+/** Avisos fechados guardados no navegador; sem armazenamento, lista vazia. */
 function lerFechadas(): string[] {
   try {
     const v: unknown = JSON.parse(localStorage.getItem(GUARDA) ?? "[]");
@@ -19,6 +20,7 @@ function lerFechadas(): string[] {
   }
 }
 
+/** Guarda os avisos fechados; sem armazenamento, valem só nesta página. */
 function gravaFechadas(lista: string[]) {
   try {
     localStorage.setItem(GUARDA, JSON.stringify(lista));
@@ -38,6 +40,7 @@ function lugarNaPagina(): LugarNaJanela {
   return { right: 24, bottom: "calc(var(--rodape-alto) + 8px)", width: 360, compacto: false };
 }
 
+/** Diz se dois lugares do aviso são o mesmo. */
 const iguais = (a: LugarNaJanela | null, b: LugarNaJanela) => a !== null && a.top === b.top && a.left === b.left && a.width === b.width && a.compacto === b.compacto;
 
 /** `avisos` é null sem dados (carregando): então o x guardado não é podado. `cabRef` é a linha do título: o lugar é medido de novo quando ela muda. */
@@ -50,6 +53,7 @@ export function Avisos({ avisos, cabRef }: { avisos: AvisoCanto[] | null; cabRef
   useLayoutEffect(() => {
     const cab = cabRef.current;
     if (!cab) return;
+    /** Mede o lugar do aviso e só troca se mudou. */
     const mede = () => {
       const novo = lugarNaPagina();
       setLugar((atual) => (iguais(atual, novo) ? atual : novo));
@@ -81,6 +85,7 @@ export function Avisos({ avisos, cabRef }: { avisos: AvisoCanto[] | null; cabRef
   const mostra = avisos?.filter((a) => vistos.includes(a.chave)) ?? [];
   if (!lugar || mostra.length === 0) return null;
 
+  /** Fecha os avisos à vista. */
   const fecha = () => setFechadas((f) => [...f, ...vistos.filter((c) => !f.includes(c))]);
   const { compacto, ...estilo } = lugar;
 

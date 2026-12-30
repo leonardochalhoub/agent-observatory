@@ -61,7 +61,9 @@ const MARCA = "\u0000";
 
 // ---------- contas ----------
 
+/** A coluna da história; sem coluna, é cancelada. */
 const situacao = (h: Historia): Situacao => h.coluna ?? "cancelada";
+/** Porcentagem inteira; sem total, 0. */
 const porcento = (parte: number, total: number) => (total ? Math.round((parte * 100) / total) : 0);
 
 /** Começo e fim do trabalho; fim nulo = ainda não acabou. Nulo = não começou. */
@@ -76,9 +78,11 @@ function periodo(historias: Historia[]): [number, number | null] | null {
   return [Math.min(...inicios), fins.length === contam.length ? Math.max(...fins) : null];
 }
 
+/** O ano do instante, no fuso das datas da tela. */
 const anoDe = (ms: number) => formatDateTime(new Date(ms)).slice(6, 10);
 /** "dd/mm" no horário de São Paulo; o ano só quando não é o de agora. */
 const dia = (ms: number) => datas(formatDateTime(new Date(ms)).slice(0, anoDe(ms) === anoDe(Date.now()) ? 5 : 10));
+/** O período do trabalho das histórias ("de → até", com "hoje" se não acabou); sem começo, "não começou". */
 export function textoDoPeriodo(historias: Historia[]): string {
   const p = periodo(historias);
   if (!p) return t("não começou");
@@ -88,8 +92,11 @@ export function textoDoPeriodo(historias: Historia[]): string {
 }
 
 const ORDEM: Record<IdColuna, number> = { andamento: 0, esperando: 2, erro: 3, planejada: 4, concluida: 5 };
+/** Ordem da história na lista: em andamento, esperando você, esperando, erro, planejada, concluída e cancelada. */
 const posicao = (h: Historia) => (h.coluna === null ? 6 : h.esperaVoce ? 1 : ORDEM[h.coluna]);
+/** A hora do fim ou do último movimento; sem nenhuma, 0. */
 const quando = (h: Historia) => Date.parse(h.terminadaEm ?? h.mexidaEm ?? "") || 0;
+/** Ordena pelo estado e, no empate, a mais recente primeiro. */
 const porEstado = (a: Historia, b: Historia) => posicao(a) - posicao(b) || quando(b) - quando(a);
 /** Épico com trabalho andando vem primeiro, depois esperando, por fazer e pronto. */
 function peso(historias: Historia[]): number {
@@ -152,6 +159,7 @@ function Andamento({ historias, medida }: { historias: Historia[]; medida: Medid
   );
 }
 
+/** Linha de uma história: sigla, título, situação, pontos, bot, comentários e há quanto tempo se mexeu ("–" sem dado). */
 export function LinhaDaHistoria({ h, q }: { h: Historia; q: string }) {
   const s = situacao(h);
   const comentarios = contagem(h.comentarios, "1 comentário", "{n} comentários");
@@ -188,15 +196,18 @@ interface NoDaFactory { id: string; nome: string; historias: Historia[]; grupos:
 
 /** Só as histórias do período da faixa: as que começaram, terminaram ou se mexeram nele (`de` incluído, `ate` exclusivo). Épico com história, e nenhuma nele, sai; épico sem nenhuma história (recém-criado) fica. */
 function historiasDoPeriodo(dados: Resposta, de: number, ate: number): Resposta {
+  /** Diz se a data cai no período; sem data, não. */
   const dentro = (iso: string | null) => {
     const ms = Date.parse(iso ?? "");
     return ms >= de && ms < ate;
   };
   const historias = dados.historias.filter((h) => dentro(h.comecouEm) || dentro(h.terminadaEm) || dentro(h.mexidaEm));
+  /** Diz se o épico não tem história alguma, em período nenhum. */
   const semNenhuma = (chave: string) => !dados.historias.some((h) => h.epico === chave);
   return { ...dados, historias, epicos: dados.epicos.filter((e) => semNenhuma(e.chave) || historias.some((h) => h.epico === e.chave)) };
 }
 
+/** A árvore por factory: cada épico com as histórias por estado, as sem épico num grupo à parte, e as factories da que tem mais histórias para a que tem menos, com "Sem factory" no fim. */
 function montar(dados: Resposta): NoDaFactory[] {
   const nos = dados.factories.map((f) => {
     const historias = dados.historias.filter((h) => h.factory === f.id);
@@ -213,6 +224,7 @@ function montar(dados: Resposta): NoDaFactory[] {
 
 /** A busca: o épico que casa mostra todas as suas histórias; senão, só as que casam. */
 function filtrar(nos: NoDaFactory[], q: string): NoDaFactory[] {
+  /** Diz se a chave ou o nome casam com a busca, sem contar acento. */
   const acha = (chave: string, nome: string) => semAcento(`${chave} ${nome}`).includes(q);
   return nos.flatMap((f) => {
     const grupos = f.grupos.flatMap((g) => {
@@ -358,6 +370,7 @@ type Gaveta = { modo: "fechar" } | { modo: "ver"; revisao: Revisao };
 
 /** Soma os pontos de uma lista; história sem pontos não soma. */
 const pontosDe = (xs: { pontos: number | null }[]) => xs.reduce((soma, x) => soma + (x.pontos ?? 0), 0);
+/** Os pontos com a unidade; sem pontos, o texto de falta de dado. */
 const ptsDe = (p: number | null) => (p === null ? t(NO_DATA) : t("{n} pts", { n: numero(p) }));
 
 /**
@@ -400,6 +413,7 @@ export function SprintBarra({ factory, historias, nomes }: { factory: string | n
 
   // o quadro põe e tira histórias da sprint: a barra busca de novo para contar a pertença nova
   useEffect(() => {
+    /** Pede a sprint de novo quando o quadro muda a pertença. */
     const avisa = () => setTentativa((n) => n + 1);
     window.addEventListener(MUDOU_SPRINT, avisa);
     return () => window.removeEventListener(MUDOU_SPRINT, avisa);
@@ -446,6 +460,7 @@ export function SprintBarra({ factory, historias, nomes }: { factory: string | n
   const c = pontosDe(passam);
 
   const chaveDe = new Map(historias.map((h) => [h.numero, h.chave] as const));
+  /** A sigla e o título da história, para as listas da revisão. */
   const nomeComSigla = (h: { numero: number; titulo: string }) => (
     <span className="sg-nome sg-revisao">
       <Sigla numero={h.numero} chave={chaveDe.get(h.numero)} />
@@ -472,14 +487,17 @@ export function SprintBarra({ factory, historias, nomes }: { factory: string | n
     }
     return dados;
   };
+  /** Inicia a sprint e avisa o número dela. */
   const inicia = async () => {
     const dados = (await envia({ acao: "iniciar" })) as Aberta | null;
     if (dados) setAviso(t("Sprint {n} iniciada", { n: numero(dados.numero) }));
   };
+  /** Fecha a sprint com o destino de cada história não terminada e avisa quantas passam. */
   const fecha = async () => {
     const dados = (await envia({ acao: "fechar", destinos: Object.fromEntries(naoTerminadas.map((h) => [h.numero, h.destino])) })) as Revisao | null;
     if (dados) setAviso(t("Sprint {n} fechada. Passaram adiante: {k}", { n: numero(dados.numero), k: numero(passam.length) }));
   };
+  /** O botão principal: abre o fechamento se há sprint aberta; senão, inicia. */
   const principal = (ev: MouseEvent<HTMLButtonElement>) => {
     abriu.current = ev.currentTarget;
     if (aberta) {
@@ -487,10 +505,12 @@ export function SprintBarra({ factory, historias, nomes }: { factory: string | n
       setGaveta({ modo: "fechar" });
     } else inicia();
   };
+  /** Abre a revisão da última sprint fechada. */
   const abreRevisao = (ev: MouseEvent<HTMLButtonElement>) => {
     abriu.current = ev.currentTarget;
     if (ultima) setGaveta({ modo: "ver", revisao: ultima });
   };
+  /** Fecha a gaveta e devolve o foco a quem a abriu. */
   const fechou = () => {
     setGaveta(null);
     abriu.current?.focus();
@@ -585,6 +605,7 @@ function numeroDoLink(a: Element): number | null {
   return m ? Number(m[1]) : null;
 }
 
+/** O número da história aberta, lido de `ver` no endereço; sem número válido, `null`. */
 function verDoEndereco(): number | null {
   const ver = new URLSearchParams(window.location.search).get("ver");
   return ver && /^\d+$/.test(ver) ? Number(ver) : null;
@@ -600,11 +621,13 @@ function enderecoCom(ver: number | null): URL {
 
 /** O clique que sobra do toque fora não chega a quem está embaixo; o próximo toque já vale. */
 function engoleOClique() {
+  /** Descarta o clique que sobra do toque fora. */
   const engole = (ev: Event) => {
     ev.preventDefault();
     ev.stopPropagation();
     solta();
   };
+  /** Deixa de descartar cliques. */
   const solta = () => {
     window.removeEventListener("click", engole, true);
     window.removeEventListener("pointerdown", solta, true);
@@ -625,6 +648,7 @@ function HistoriaNaGaveta({ dados }: { dados: Resposta | null }) {
   const conversa = useBusca<HistoriaDaConversa>(ver === null ? null : `/api/agile/historias/${ver}`, useLiveCalmo(10_000) + useBatida(10_000));
   const trabalho = useBusca<Trabalho>(ver === null ? null : "/api/agile/trabalho");
 
+  /** Abre ou fecha a história na gaveta e limpa o aviso de cópia. */
   const mostra = (n: number | null) => {
     aberta.current = n;
     setVer(n);
@@ -633,6 +657,7 @@ function HistoriaNaGaveta({ dados }: { dados: Resposta | null }) {
 
   useEffect(() => {
     // fase de bolha: o clique que sobra de um arrasto já chega com `defaultPrevented`
+    /** Intercepta o clique num link de tarefa para abrir na gaveta; cliques com tecla e links de dentro dela seguem normais. */
     const clique = (ev: globalThis.MouseEvent) => {
       if (ev.defaultPrevented || ev.button !== 0 || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
       const link = (ev.target as Element).closest<HTMLAnchorElement>("a[href]");
@@ -645,6 +670,7 @@ function HistoriaNaGaveta({ dados }: { dados: Resposta | null }) {
       window.history.pushState({ gaveta: n }, "", enderecoCom(n));
       mostra(n);
     };
+    /** Segue o endereço ao voltar ou avançar. */
     const volta = () => mostra(verDoEndereco());
     volta();
     document.addEventListener("click", clique);
@@ -682,6 +708,7 @@ function HistoriaNaGaveta({ dados }: { dados: Resposta | null }) {
     return () => clearTimeout(prazo);
   }, [copia]);
 
+  /** Fecha a gaveta e tira `ver` do endereço: volta no histórico se foi aberta por clique. */
   const fecha = () => {
     const n = aberta.current;
     if (n === null) return;
@@ -690,6 +717,7 @@ function HistoriaNaGaveta({ dados }: { dados: Resposta | null }) {
     if (window.history.state?.gaveta === n) window.history.back();
     else window.history.replaceState(null, "", enderecoCom(null));
   };
+  /** Copia o link da história e diz se deu certo. */
   const copiar = async () => {
     try {
       await navigator.clipboard.writeText(enderecoCom(ver).href);
@@ -790,6 +818,7 @@ function HistoriaNaGaveta({ dados }: { dados: Resposta | null }) {
   );
 }
 
+/** A aba Agile: mostra a visão pedida no endereço e, na de épicos, a árvore de factories, épicos e histórias do período, com busca, medida e o que está aberto guardados no endereço. Carregando ou com falha, mostra o estado. */
 export function Agile() {
   useIdioma();
   const params = useSearchParams();
@@ -836,6 +865,7 @@ export function Agile() {
 
   useEffect(() => {
     const novo = new URLSearchParams(window.location.search);
+    /** Põe o parâmetro no endereço, ou o tira se vazio. */
     const poe = (nome: string, valor: string) => (valor ? novo.set(nome, valor) : novo.delete(nome));
     poe("aberto", aberto === "tudo" ? "tudo" : [...aberto].join(","));
     poe("medida", medida === "pontos" ? "pontos" : "");
@@ -845,6 +875,7 @@ export function Agile() {
     window.history.replaceState(null, "", texto ? `${window.location.pathname}?${texto}` : window.location.pathname);
   }, [aberto, medida, busca]);
 
+  /** Grava a busca e esquece o que foi fechado na anterior. */
   const escreve = (valor: string) => {
     setBusca(valor);
     setFechados(new Set());
@@ -857,9 +888,12 @@ export function Agile() {
   const mostradas = (filtrada ? [filtrada] : todas).filter((f) => f.historias.length > 0 || f.epicos > 0);
   const visiveis = q ? filtrar(mostradas, q) : mostradas;
   const ids = visiveis.flatMap((f) => [f.id, ...f.grupos.map((g) => g.id)]);
+  /** Na busca tudo começa aberto; fora dela, vale o que a pessoa abriu. */
   const estaAberto = (id: string) => (q ? !fechados.has(id) : aberto === "tudo" || aberto.has(id));
   const algum = ids.some(estaAberto);
+  /** Abre ou recolhe um nó. */
   const alterna = (id: string) => {
+    /** Cópia do conjunto com o nó posto ou tirado. */
     const troca = (antes: Set<string>) => {
       const novo = new Set(antes);
       if (!novo.delete(id)) novo.add(id);
@@ -868,6 +902,7 @@ export function Agile() {
     if (q) setFechados(troca);
     else setAberto((antes) => troca(antes === "tudo" ? new Set(ids) : antes));
   };
+  /** Recolhe tudo se algum está aberto; senão, abre tudo. */
   const todosOuNenhum = () => {
     setFechados(new Set(algum && q ? ids : []));
     if (!q) setAberto(algum ? new Set() : "tudo");

@@ -130,12 +130,12 @@ describe("PE: frases da tarefa e dos despachos", () => {
     expect(nos3(() => semSupervisor("planned", "2026-12-23T00:13:00Z", "bot-a", AGORA)[0])).toEqual([
       "Na fila desde 21:13",
       "En la cola desde las 21:13",
-      "In the queue since 21:13",
+      "In the queue since 09:13 PM",
     ]);
     expect(nos3(() => semSupervisor("planned", "2026-12-21T02:13:00Z", "bot-a", AGORA)[0])).toEqual([  // 02:13Z é 23:13 de 20/12 em São Paulo
       "Na fila desde 20/12 às 23:13",
       "En la cola desde el 20/12 a las 23:13",
-      "In the queue since 12/20 at 23:13",
+      "In the queue since 12/20 at 11:13 PM",
     ]);
   });
 
@@ -147,14 +147,14 @@ describe("PE: frases da tarefa e dos despachos", () => {
     const [pt, es, en] = nos3(() => nomeDoDespacho(TAREFA, TAREFA, "2026-12-23T00:13:00Z", AGORA));
     expect(pt).toBe("SUPERVISOR chamado às 21:13");
     expect(es).toContain("21:13");
-    expect(en).toContain("21:13");
+    expect(en).toContain("09:13 PM");
     expect(es).not.toMatch(/chamado/);
     expect(en).not.toMatch(/chamado/);
     const [ptOutro, esOutro, enOutro] = nos3(() => nomeDoDespacho(TAREFA, TAREFA, "2026-12-21T01:29:47Z", AGORA));
     expect(ptOutro).toBe("SUPERVISOR chamado em 20/12 às 22:29");
     expect(esOutro).toContain("20/12");
     expect(enOutro).toContain("12/20");
-    expect(enOutro).toContain("22:29");
+    expect(enOutro).toContain("10:29 PM");
     const [, , enSem] = nos3(() => nomeDoDespacho(TAREFA, TAREFA, null, AGORA));
     expect(enSem).not.toMatch(/chamado/);
   });

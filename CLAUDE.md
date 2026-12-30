@@ -88,7 +88,7 @@ Se o navegador dos testes reclamar de `libasound.so.2`, aponte `LD_LIBRARY_PATH`
 
 ### Rotas de `src/app/api`
 
-`agentes`; `agile` (`como`, `epicos`, `historias/[n]`, `pessoas`, `rituais`, `sprints`, `subtarefas`, `trabalho`); `bots`; `caminho`; `dashboard`; `desempenho`; `factories` (`fluxo`, `fluxo/leve`); `faixa`; `finops` (`tarefas`); `ingest`; `provenance`; `quadro` (`ordem`, `revisao`); `runs` (`[id]`, `[id]/agentes/[agente]`, `[id]/spans`, `[id]/spans/[passo]`, `[id]/spans/[passo]/io`, `[id]/tree`); `siglas`; `stream`; `tarefas/[n]` (`spec`, `comentarios`); `teste-simples/giro`; `tipos`; `tokenomics` (`camadas`, `chamadas`); `traces/[id]` (`json`, `passos`); `vigia` (`historico`).
+`agentes`; `agile` (`como`, `epicos`, `historias/[n]`, `pessoas`, `rituais`, `sprints`, `subtarefas`, `trabalho`); `bots`; `caminho`; `dashboard`; `desempenho`; `factories` (`fluxo`, `fluxo/leve`); `faixa`; `finops` (`tarefas`); `ingest`; `provenance`; `quadro` (`ordem`, `revisao`); `runs` (`[id]`, `[id]/agentes/[agente]`, `[id]/spans`, `[id]/spans/[passo]`, `[id]/spans/[passo]/io`, `[id]/tree`); `siglas`; `stream`; `tarefas/[n]` (`composicao`, `spec`, `comentarios`); `teste-simples/giro`; `tipos`; `tokenomics` (`camadas`, `chamadas`); `traces/[id]` (`json`, `passos`); `vigia` (`historico`).
 
 ## Como o dado anda
 
@@ -105,7 +105,9 @@ Procure antes de criar outra. Todo arquivo de `src/server` e dos adapters está 
 | `metrics.ts` | fonte única dos números: tokens, custo, execuções, FinOps, procedência, reconciliação |
 | `pricing.ts` | preço e custo em nano dólar (US$ 1 = 1e9); sem preço ou contagem, `null` com o motivo, nunca zero |
 | `dashboard.ts` | números do alto da página inicial, com a comparação com o período anterior |
+| `composicao.ts` | composição do tempo e do custo de uma tarefa: agentes (a conta de `tempoDoGrupo`), turnos de bot por quem os abriu, tempo parado, sobreposições e relógio do pedido ao fim; sem prova, `null` com o motivo |
 | `contas-tarefas.ts` | blocos "Quanto leva e quanto custa" do FinOps: medida, tempo de trabalho e papel |
+| `esperas.ts` | por que uma tarefa levou o tempo que levou: linha do tempo sem buraco por motivo (agente, conversa com bot, pessoa, pausa, outra tarefa, vaga, sem motivo), total, causa maior e frase de melhoria; `esperasDaTarefa` só lê o banco |
 | `gastos.ts`, `camadas.ts` | Tokenomics: gastos do primeiro nível (chamadas por dia, factory, papel e quem) e o bloco "O que entra e o que sai" (tokens por factory e tarefa) |
 | `camadas-tempo.ts` | gráfico no tempo do bloco "O que entra e o que sai": entrada, saída e chamadas por balde (dia de São Paulo; em Hoje, a hora) |
 | `tokenomics.ts` | números medidos da Tokenomics (horas de agente, horas da pessoa responsável, tarefas, custo) e estimativas |
@@ -124,7 +126,8 @@ Procure antes de criar outra. Todo arquivo de `src/server` e dos adapters está 
 | `giro.ts` | modo "Giro completo" do Teste Simples: nove etapas registradas, tempo, tokens, chamadas e custo medidos, histórico em `OBS_GIRO_REGISTRO` |
 | `recorte.ts` | recorte (run, tarefa ou factory) das listas e o caminho de um alvo até a factory |
 | `factories.ts` | lê `factories.yaml` e junta as factories achadas no disco (`descoberta.ts`); junta execuções e tarefas a cada factory por prova do banco |
-| `descoberta.ts` | factories achadas no disco: varre `OBS_FACTORY_ROOTS` (até 3 níveis) e lê cada projeto com `factory/factory.yaml` ou `factory/runs.jsonl`; só lê |
+| `descoberta.ts` | factories achadas no disco: varre `OBS_FACTORY_ROOTS` (até 3 níveis) e lê cada projeto com `factory/factory.yaml` ou `factory/runs.jsonl`; só lê. A varredura guardada vale 30 s: vencida, na linha principal, devolve a guardada e refaz na linha à parte; `prepara` espera a primeira ao subir |
+| `descoberta-worker.ts` | linha à parte da varredura de `descoberta.ts`: lê o disco e o git fora da linha principal e devolve a lista por mensagem |
 | `tarefas.ts` | tarefas = itens do Orca; liga cada despacho às execuções pelo `--dispatch-id` |
 | `quadro.ts` | tarefas do Orca em cinco colunas, cada uma uma vez, com motivo e números |
 | `quem-esta.ts` | quem está com a tarefa e desde quando, sem passo gravado, pela mesma conta do quadro |
@@ -147,7 +150,7 @@ Procure antes de criar outra. Todo arquivo de `src/server` e dos adapters está 
 | `watch.ts` | varredura das fontes por polling (10 s sem aviso; 60 s com aviso do Orca) |
 | `runtime.ts` | um banco e um vigia por processo |
 | `db.ts` | abre o SQLite, cria as tabelas e relê o registro da Factory em bancos antigos |
-| `catalogo.ts` | o porquê de cada tabela e coluna do banco e de cada campo dos arquivos json e jsonl que o painel grava; o derivado diz de onde vem e para onde vai (tabela, coluna ou campo novo sem texto reprova) |
+| `catalogo.ts` | o porquê (comentário) de cada tabela e coluna do banco e de cada campo dos arquivos json e jsonl que o painel grava; o derivado diz de onde vem e para onde vai; cada coluna do banco tem ainda unidade, origem e tags de listas fechadas (tabela, coluna ou campo novo sem isso reprova) |
 | `derive.ts` | arestas e atributos que dependem de mais de um arquivo; refeitos após cada ciclo |
 | `fontes.ts` | de onde vêm os dados e em que estado está a leitura (aba Ingestão) |
 | `config.ts` | lê e valida `config/observatory.json`, com os padrões de cada campo |
@@ -172,6 +175,8 @@ Procure antes de criar outra. Todo arquivo de `src/server` e dos adapters está 
 | `agile/como.ts` | lê `como-trabalhamos.json`, fora do repo, e valida campo a campo |
 | `agile/pessoas.ts` | pessoas das histórias em `pessoas.json` (0600), reescrito inteiro a cada gravação |
 | `agile/subtarefas.ts` | subtarefas das histórias em `subtarefas.jsonl` (só cresce); os pontos delas não somam no épico |
+| `agile/indicadores.ts` | indicadores de Como Trabalhamos por factory e período: `casosDeIndicadores` lê uma vez, `recorta` tira o recorte; percentis de `lib/medidas.ts` |
+| `indicadores-worker.ts` | linha à parte de `GET /api/agile/como?indicadores=1`: nasce no primeiro pedido, lê os casos e grava a última conta ao lado do banco; a rota responde com ela enquanto a nova corre (releitura a cada 10 min) |
 | `painel-arquivo.ts` | ordem do quadro, tag Revisão, pontos e épicos guardados pelo painel em `painel.jsonl` |
 | `comentarios.ts` | comentário da pessoa responsável pelo projeto numa tarefa: guarda no painel e, se pedido e ligado, avisa o bot responsável pelo Orca (até 10 avisos por hora) |
 

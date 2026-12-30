@@ -7,8 +7,10 @@ import { badRequest, now, reply } from "@/server/runtime";
 import { tarefasDoOrca } from "@/server/tarefas";
 
 const PERIODS: readonly string[] = CHAVES_DE_PERIODO;
+/** Diz se a data é ausente ou tem a forma AAAA-MM-DD que `Date.parse` lê. */
 const day = (d?: string) => d === undefined || (/^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d)));
 
+/** Conta por bot no período (`period`, padrão `mes`; `from` e `to` no intervalo) e na `factory` opcional; 400 para parâmetro inválido. */
 export function GET(request: Request) {
   const q = new URL(request.url).searchParams;
   const period = q.get("period") || "mes";

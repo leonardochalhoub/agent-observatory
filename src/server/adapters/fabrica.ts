@@ -10,8 +10,10 @@ export const nomeDoProjeto = (repo: string): string => (repo === process.cwd() ?
 /** `factory/runs.jsonl` de uma pasta, se existir e ficar dentro dela (a guarda é a de `filesIn`). */
 export const registroDaPasta = (pasta: string): string | null => filesIn(join(pasta, "factory"), pasta, /^runs\.jsonl$/)[0] ?? null;
 
+/** Os arquivos que a leitura da Factory acompanha: registros, specs, aceites, recibos, lições e ADRs dos repositórios e os registros dos worktrees. */
 function files(config: Config): string[] {
   const dosRepos = config.factory_repos.flatMap((repo) => {
+    /** Os arquivos da pasta do repositório cujo nome casa com o padrão. */
     const list = (dir: string, name: RegExp) => filesIn(join(repo, dir), repo, name);
     return [
       ...list("factory", /^runs\.jsonl$/),
@@ -27,6 +29,7 @@ function files(config: Config): string[] {
   return [...dosRepos, ...(config.livros ?? []).map((l) => l.arquivo)];
 }
 
+/** Converte uma linha do registro, ou um arquivo inteiro, em linhas do banco; arquivo de repositório desconhecido ou sem tarefa não dá nada. */
 function parseLine(content: string, ctx: ParseCtx): Row[] {
   // registro de um worktree: o repositório é o que ele representa, e o caminho do arquivo não diz nada sobre ele
   const livro = ctx.config.livros?.find((l) => l.arquivo === ctx.path);
@@ -40,7 +43,9 @@ function parseLine(content: string, ctx: ParseCtx): Row[] {
   ctx.db.raw.prepare("INSERT OR IGNORE INTO meta VALUES ('factory_home', ?)").run(sha(ctx.config.factory_repos[0] ?? repo));
   const home = (ctx.db.raw.prepare("SELECT value FROM meta WHERE key = 'factory_home'").get() as any).value;
   const scope = sha(repo) === home ? "" : `${project}-${sha(repo).slice(0, 8)}:`;
+  /** Id externo da execução da Factory, com o repositório quando não é o primeiro. */
   const id = (task: string, role: "supervisor" | "executor" | "judge", attempt = "") => `fabrica:${scope}${task}:${role}${attempt}`;
+  /** Linha de execução da tarefa no papel dado. */
   const run = (task: string, role: "supervisor" | "executor" | "judge", extra: Partial<Extract<Row, { kind: "run" }>> = {}, attempt = ""): Row => ({
     kind: "run",
     externalId: id(task, role, attempt),
@@ -52,6 +57,7 @@ function parseLine(content: string, ctx: ParseCtx): Row[] {
     inferred: false,
     ...extra,
   });
+  /** Evento de texto ligado ao supervisor da tarefa. */
   const note = (task: string, type: string, name: string, body: string, at: string | null = null, where: string | number = ctx.line): Row => ({
     kind: "event",
     runExternalId: id(task, "supervisor"),
@@ -127,6 +133,7 @@ function parseLine(content: string, ctx: ParseCtx): Row[] {
   }
 
   // lançar = arquivo pela metade ou inválido: a ingestão mantém a versão anterior
+  /** Lança erro de conteúdo incompleto, para a ingestão manter a versão anterior. */
   const need = (ok: unknown) => {
     if (!ok) throw new Error("conteúdo incompleto");
   };
@@ -136,6 +143,7 @@ function parseLine(content: string, ctx: ParseCtx): Row[] {
     const parts = content.split(/^---$/m);
     need(parts.length >= 3);
     const front = parts[1]!;
+    /** O campo do cabeçalho da spec, sem aspas; `undefined` se vazio, `(none)` ou `null`. */
     const field = (key: string) => {
       const v = front.match(new RegExp(`^${key}:[ \\t]*(.*)$`, "m"))?.[1]?.trim().replace(/^(["'])(.*)\1$/, "$2");
       return v && v !== "(none)" && v !== "null" ? v : undefined;
@@ -168,4 +176,4 @@ function parseLine(content: string, ctx: ParseCtx): Row[] {
   return [run(task, "supervisor"), note(task, type, ref, content)];
 }
 
-export const fabrica: SourceAdapter = { id: "fabrica", files, parseLine, whole: (path) => !path.endsWith(".jsonl") };
+export const fabrica: SourceAdapter = { id: "fabrica", files, parseLine, whole: /** Diz se o arquivo se lê inteiro, e não linha a linha (todo o que não é `.jsonl`). */ (path) => !path.endsWith(".jsonl") };

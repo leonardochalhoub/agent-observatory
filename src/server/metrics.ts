@@ -710,9 +710,56 @@ export function lastEffort(list: Call[]): string | null {
   return com.length ? com[com.length - 1]!.effort : null;
 }
 
+const SHELLS = new Set(["Bash", "shell", "exec", "exec_command"]);
+/** A mesma pausa de `contas-tarefas`: par menor que ela já é trabalho pelos instantes, e o comando nem precisa ser lido. */
+const PAR_LONGO_MS = 600_000;
+/** O que só navega ou olha em volta de uma espera. Fora destas listas, a chamada conta como trabalho. */
+const OLHA = /^(cd|echo|printf|date|tail|head|cat|grep|ls|wc|free|uptime|awk|cut|sort|uniq|tr|pgrep|ps|pwd|stat|df|seq|test|\[|true|false|:|break|continue|exit|for|done|fi|set|export|unset)$/;
+const SO_LE = /^(git (-C \S+ )?(status|log|diff|show|rev-parse)|gh (pr|run) (view|list|checks)|orca orchestration (check|inbox)|sed (?!.*(\s-i|--in-place)))( |$)/;
+const ESPERA = /^((sleep|wait)( |$)|gh .*--watch\b|gh run watch\b|orca orchestration (ask\b|check\b.*--wait\b))/;
+
+/** Tarefa 413: o comando de terminal só espera? Exige uma espera e nada além de navegar e ler; forma não reconhecida, `false`. */
+export function soEspera(comando: string): boolean {
+  if (comando.includes("<<") || comando.includes("`")) return false;
+  const limpo = comando
+    .replace(/\\\n/g, " ")
+    .replace(/'[^']*'|"(?:\\.|\$(?!\()|[^"\\$])*"/g, "q") // o texto entre aspas sai; com `$(…)` dentro, fica
+    .replace(/(^|\s)#[^\n]*/g, "$1")
+    .replace(/\d*>&\d|&?\d*>>?\s*\/dev\/null/g, " ");
+  if (limpo.includes(">")) return false; // escreveu em arquivo
+  let espera = false;
+  for (const parte of limpo.split(/\$\(|[;\n|&()]/)) {
+    const palavras = parte.trim().split(/\s+/);
+    while (/^(if|then|elif|else|while|until|do|!|\{|\}|time|\w+=\S*)$/.test(palavras[0] ?? "")) palavras.shift();
+    if (palavras[0] === "timeout") {
+      palavras.shift();
+      while (/^[-\d]/.test(palavras[0] ?? "")) palavras.shift();
+    }
+    const resto = palavras.join(" ");
+    if (!resto) continue;
+    if (ESPERA.test(resto)) espera = true;
+    else if (!OLHA.test(palavras[0]!) && !SO_LE.test(resto)) return false;
+  }
+  return espera;
+}
+
+/** O corpo de uma chamada de terminal é JSON com `command` (ou `cmd`); outra forma conta como trabalho. */
+function chamadaSoEspera(corpo: unknown): boolean {
+  try {
+    const { command, cmd } = JSON.parse(String(corpo)) as { command?: unknown; cmd?: unknown };
+    const comando = command ?? cmd;
+    return typeof comando === "string" && soEspera(comando);
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Trechos de trabalho das execuções `ids`: os instantes de cada uma (usage e event) pelo `trechosDe`, mais cada
  * chamada–resultado (mesmo `ref` na mesma execução), que conta mesmo quando passa do limite de pausa. Sem registro, `[]`.
+ * O par de `AskUserQuestion` não se forma: ali se espera a pessoa. O desconto é aqui, por execução, para não apagar o
+ * trabalho de quem corria em paralelo; a espera acima do limite de pausa sai como pausa em `tempoDoGrupo`.
+ * Também não se forma o par do comando que só espera (`soEspera`).
  */
 export function trechosDasExecucoes(db: Db, ids: number[]): Trecho[] {
   if (!ids.length) return [];
@@ -725,19 +772,21 @@ export function trechosDasExecucoes(db: Db, ids: number[]): Trecho[] {
     else porRun.set(id, [t]);
   };
   for (const u of rows(db, `SELECT run_id, ts FROM usage WHERE run_id IN (${marks(ids)})`, ...ids)) anota(u.run_id, u.ts);
-  const chamadas = new Map<string, number>();
+  const chamadas = new Map<string, { t: number; id: number; name: string | null }>();
+  const corpo = db.raw.prepare("SELECT body FROM event WHERE id = ?");
   const pares: Trecho[] = [];
-  for (const e of rows(db, `SELECT run_id, ts, type, ref FROM event WHERE run_id IN (${marks(ids)}) ORDER BY id`, ...ids)) {
+  for (const e of rows(db, `SELECT id, run_id, ts, type, name, ref FROM event WHERE run_id IN (${marks(ids)}) ORDER BY id`, ...ids)) {
     anota(e.run_id, e.ts);
     const t = Date.parse(e.ts ?? "");
     if (e.ref === null || !Number.isFinite(t)) continue;
     const chave = `${e.run_id}|${e.ref}`;
     if (e.type === "tool_call") {
-      if (!chamadas.has(chave)) chamadas.set(chave, t);
+      if (e.name !== "AskUserQuestion" && !chamadas.has(chave)) chamadas.set(chave, { t, id: e.id, name: e.name });
     } else if (e.type === "tool_result") {
       const ini = chamadas.get(chave);
-      if (ini !== undefined && t >= ini) {
-        pares.push([ini, t]);
+      if (ini !== undefined && t >= ini.t) {
+        const esperou = t - ini.t > PAR_LONGO_MS && SHELLS.has(ini.name ?? "") && chamadaSoEspera((corpo.get(ini.id) as { body: unknown }).body);
+        if (!esperou) pares.push([ini.t, t]);
         chamadas.delete(chave);
       }
     }
@@ -912,6 +961,7 @@ export function comparacaoTempo(db: Db, numero: number, filtro: FiltroComparacao
   return membros.has(numero) ? comparacao : null;
 }
 
+/** Trabalho e espera das tarefas do grupo, com mediana, maior, p90 e p99; `null` com menos de 8 casos. */
 function medeComparacao(db: Db, linhas: Tarefa[], filtro: FiltroComparacaoTempo, factoryFiltro: string | null): Comparacao | null {
   const pares = linhas.flatMap((tarefa) => {
     const runsDaTarefa = tarefa.execucoes;
@@ -929,7 +979,7 @@ function medeComparacao(db: Db, linhas: Tarefa[], filtro: FiltroComparacaoTempo,
   const url = new URLSearchParams({ periodo: filtro.periodo });
   if (filtro.periodo === "intervalo" && filtro.intervalo) { url.set("from", filtro.intervalo.from); url.set("to", filtro.intervalo.to); }
   if (factoryFiltro) url.set("factory", factoryFiltro);
-  return { casos: pares.length, mediana: { trabalhoMs: trabalho.mediana, esperaMs: espera.mediana }, p90: trabalho.p90 === null || espera.p90 === null ? null : { trabalhoMs: trabalho.p90, esperaMs: espera.p90 }, p99: trabalho.p99 === null || espera.p99 === null ? null : { trabalhoMs: trabalho.p99, esperaMs: espera.p99 }, href: `/desempenho?${url.toString()}` };
+  return { casos: pares.length, mediana: { trabalhoMs: trabalho.mediana, esperaMs: espera.mediana }, maior: { trabalhoMs: trabalho.maior, esperaMs: espera.maior }, p90: trabalho.p90 === null || espera.p90 === null ? null : { trabalhoMs: trabalho.p90, esperaMs: espera.p90 }, p99: trabalho.p99 === null || espera.p99 === null ? null : { trabalhoMs: trabalho.p99, esperaMs: espera.p99 }, href: `/desempenho?${url.toString()}` };
 }
 
 /**
@@ -1718,6 +1768,9 @@ export const FIELD_RULES: Record<string, string> = {
   duracao: "Fim − início (tempo de parede, inclui esperas)",
   trabalho: "Horas de agente: o trabalho de cada agente. Pausa de até 10 min conta; pergunta e espera de você ficam de fora.",
   instante: "Timestamp do registro",
+  "trabalho-resumo": "União dos trechos de trabalho das execuções da árvore",
+  "espera-resumo": "Tempo decorrido menos trabalho",
+  "agente-horas-resumo": "Soma das vidas dos agentes da árvore, sem unir sobreposições",
   tarefas: "Cartões da coluna Concluída com término no período",
   aceite: "Primeira tentativa de cada folha no período, aceita ou não",
 };

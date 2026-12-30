@@ -19,8 +19,11 @@ const RECUSA: Record<MotivoRitual, { status: number; erro: string }> = {
   "nada-a-desfazer": { status: 409, erro: "não há o que desfazer" },
 };
 
+/** Resposta de recusa do ritual, com o status e o texto do motivo. */
 const recusaDe = (motivo: MotivoRitual): Response => Response.json({ erro: RECUSA[motivo].erro, motivo }, { status: RECUSA[motivo].status });
+/** Resposta 400 de parâmetro inválido. */
 const invalido = (): Response => Response.json({ erro: "parâmetro inválido" }, { status: 400 });
+/** Diz se o valor é uma das ações de ritual: aceitar, editar, cancelar, apagar ou desfazer. */
 const ehAcao = (v: unknown): v is Acao => v === "aceitar" || v === "editar" || v === "cancelar" || v === "apagar" || v === "desfazer";
 
 /** Erro de leitura ou de gravação: a resposta diz só o código, sem caminho nem conteúdo. */

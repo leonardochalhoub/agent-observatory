@@ -6,7 +6,9 @@ import { count, dirs, filesIn, instant, obj, sha, taskIdIn, text, type ParseCtx,
 
 export const KNOWN = new Set(["session_meta", "turn_context", "response_item", "event_msg", "token_usage_record", "world_state", "compacted", "inter_agent_communication", "inter_agent_communication_metadata"]);
 
+/** Os `.jsonl` das pastas do Codex configuradas, em ordem. */
 function files(config: Config): string[] {
+  /** Os `.jsonl` da pasta e das subpastas. */
   const walk = (dir: string, root: string): string[] => [...filesIn(dir, root, /\.jsonl$/), ...dirs(dir).flatMap((d) => walk(d, root))];
   return config.codex_roots.flatMap((root) => walk(root, root).sort());
 }
@@ -31,6 +33,7 @@ const textOf = (v: unknown): string =>
       ? v.map((b) => text(obj(b).text) ?? (/image/.test(String(obj(b).type)) ? "[imagem omitida]" : "")).filter(Boolean).join("\n")
       : (text(obj(v).content) ?? "");
 
+/** Converte uma linha da sessão do Codex em linhas do banco; tipo desconhecido vira ignorada. */
 function parseLine(line: string, ctx: ParseCtx): Row[] {
   const parsed: unknown = JSON.parse(line);
   const r = obj(parsed);
@@ -60,9 +63,11 @@ function parseLine(line: string, ctx: ParseCtx): Row[] {
   const out: Row[] = [run];
   const uid = sha(id + line);
   // vazio: só o pensamento sem summary entra, porque o bloco existe no log (sem bloco, sem passo)
+  /** Acrescenta um evento; sem corpo só entra quando `vazio` é pedido. */
   const event = (type: string, name: string | null, body: string, ref?: string, vazio = false) => {
     if (body || vazio) out.push({ kind: "event", runExternalId: id, type, name, body, at, ref, key: `codex:${uid}` });
   };
+  /** Acrescenta o uso de tokens da chamada e o aviso quando ele falta ou é incoerente. */
   const usage = (callId: string, model: string | null, t: Tokens | null) => {
     out.push({ kind: "usage", runExternalId: id, callId, provider: "openai", model, at, tokens: t ?? NONE, effort: s.effort ?? null });
     if (!t) out.push({ kind: "issue", reason: "uso ausente, negativo ou com total incoerente" });

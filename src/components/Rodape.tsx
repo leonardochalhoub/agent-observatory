@@ -9,11 +9,13 @@ const LINKEDIN = "https://www.linkedin.com/in/leonardochalhoub";
 const CODIGO = "https://github.com/leonardochalhoub/agent-observatory";
 const EDICOES = { "0.7": "Revisão dos Mestres" } as const;
 
-/** Dia e hora de São Paulo, na forma do idioma escolhido: "23/12/2026 11:02". */
+/** Dia e hora de São Paulo, na forma do idioma escolhido: "23/12/2026 11:02"; em inglês, com AM ou PM. */
 function quando(iso: string): string {
   const d = new Date(iso);
-  const partes = { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" } as const;
-  return new Intl.DateTimeFormat(localAtual(), partes).format(d).replace(",", "");
+  const local = localAtual();
+  const relogio = local === "en-US" ? "h12" : "h23";
+  const partes = { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: relogio } as const;
+  return new Intl.DateTimeFormat(local, partes).format(d).replace(",", "");
 }
 
 /** `atualizadoEm`: quando esta versão foi compilada e entrou no ar. */

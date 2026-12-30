@@ -6,7 +6,7 @@ import "./quadro-epico.css";
 import "./muda.css";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
-import { AbasDoQuadro, comSegundosNaColuna, horaDaConclusao, linkDoQuadro, Marcado, SINAL, useFaixa, useFala, useOrdem, type AutoriaDaTela } from "./Quadro";
+import { comSegundosNaColuna, horaDaConclusao, linkDoQuadro, Marcado, SINAL, useFaixa, useFala, useOrdem, type AutoriaDaTela } from "./Quadro";
 import { BotaoPosicao, FaixaFalha, SeloOrdem, useArrasto } from "./MoverCartao";
 import { BotaoTirar, ConfirmaTirar, FalhaTirar } from "./TirarCartao";
 import { FiltroColuna } from "./FiltroColuna";
@@ -60,6 +60,7 @@ interface Ui {
   faixas: string;
 }
 
+const NOME_DO_PAPEL: Record<Papel, Chave> = { sm: "Scrum Master", po: "Product Owner", pm: "Project Manager" };
 const COLUNAS: IdColuna[] = ["planejada", "andamento", "esperando", "erro", "concluida"];
 const NOME: Record<IdColuna, Chave> = { planejada: "Planejada", andamento: "Em andamento", esperando: "Esperando", erro: "Com erro", concluida: "Concluída" };
 /** Três cartões por célula; sem faixa (no quadro geral), a célula mostra doze. */
@@ -140,6 +141,7 @@ function FiltrosDoQuadro({ epicos, epico, por, aplica, fecha }: { epicos: EpicoD
   );
 }
 
+/** O quadro por situação, em faixas por épico ou bot, com sprint, papel, filtros, arrasto e somas; o que não tem medida aparece como "sem dado". */
 export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: { cab: ReactNode; barra?: ReactNode; dados: DadosDoQuadro | null; falhou: boolean; tentar: () => void; factory: string | null; q: string }) {
   const { idioma } = useIdioma();
   const params = useSearchParams();
@@ -158,6 +160,8 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
   // `historia=` no endereço (o "Ver no quadro" da tarefa): o foco vai ao cartão dela
   const historiaPedida = Number(params.get("historia")) || null;
   const [filtrosAbertos, setFiltrosAbertos] = useState(false);
+  // no celular, a sprint e os papéis ficam atrás de um botão (quadro-epico.css); no computador ele some e tudo fica à vista
+  const [sprintAberta, setSprintAberta] = useState(false);
   const [prontasAbertas, setProntasAbertas] = useState(false);
   const [celulasAbertas, setCelulasAbertas] = useState<Set<string>>(() => new Set());
   const [textos, setTextos] = useState<Record<IdColuna, string>>(() => Object.fromEntries(COLUNAS.map((id) => [id, leTexto(chaveDoFiltro("agile", id))])) as Record<IdColuna, string>);
@@ -180,6 +184,7 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
   const { fala, anuncia } = useFala();
 
   useEffect(() => {
+    /** Guarda onde o ponteiro está. */
     const ponto = (e: PointerEvent) => {
       ponteiro.current = { x: e.clientX, y: e.clientY };
     };
@@ -202,6 +207,7 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
   const end: Endereco = leEndereco(queryDe(ui), { epicos: (usa?.epicos ?? []).map((e) => e.chave), pessoas });
   const modo: Por = end.por;
   // as fichas: quem tem mais histórias abertas primeiro, no empate o nome; até FICHAS
+  /** Quantas histórias não concluídas o bot tem. */
   const abertasDe = (bot: string): number => historias.filter((h) => h.bot === bot && h.coluna !== null && h.coluna !== "concluida").length;
   const fichas = pessoas
     .map((bot) => ({ bot, abertas: abertasDe(bot) }))
@@ -213,7 +219,9 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
   const colunasDoServidor = COLUNAS.map((id) => ({ id, nome: NOME[id], cartoes: cheias[id].map((h) => ({ numero: h.numero, titulo: h.titulo, esperaVoce: h.esperaVoce })) }));
   const colunasTipo = colunasDoServidor as unknown as ColunaDoServidor[];
   const { naOrdem, aoMover, volta, desfaz, selo, falha, setFalha } = useOrdem({ colunas: colunasTipo, ordem: usa ? { ...usa.ordem, autoria: usa.autoria } : undefined, tentar, anuncia });
+  /** A coluna pelo id, no formato que a ordenação usa. */
   const colunaTipo = (id: IdColuna): ColunaDoServidor => colunasTipo.find((c) => c.id === id)!;
+  /** As histórias da coluna na ordem em que aparecem. */
   const naTela = (id: IdColuna): HistoriaDoQuadro[] => naOrdem(colunaTipo(id)).cartoes.map((i) => porNumero.get(i.numero)!);
   const ordenadas = Object.fromEntries(COLUNAS.map((id) => [id, naTela(id)])) as Record<IdColuna, HistoriaDoQuadro[]>;
 
@@ -222,6 +230,7 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
   const estadoS = sprints.data;
   const alvo: Sprint | null = estadoS ? (estadoS.aberta ? sprintDoAno(estadoS.aberta.ano, estadoS.aberta.numero) : estadoS.proxima) : null;
   const membros = new Map((estadoS?.membros ?? []).map((m) => [m.numero, m] as const));
+  /** Diz se a história é da factory escolhida; sem escolha, todas são. */
   const deFactory = (h: HistoriaDoQuadro): boolean => factory === null || h.factory === factory;
   // quantas histórias desta factory estão na sprint e aparecem no quadro: zero é a sprint aberta vazia (B-2)
   const naSprintDaFactory = historias.filter((h) => h.coluna !== null && deFactory(h) && membros.has(h.numero)).length;
@@ -231,17 +240,20 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
   const foraDaSprint = filtra ? historias.filter((h) => h.coluna !== null && deFactory(h) && !membros.has(h.numero)).length : 0;
   // o quadro está só na sprint quando filtra e o chip está desligado; sinais e dias úteis seguem esse mesmo conjunto (B-5)
   const soSprint = filtra && !fora;
+  /** Diz se a história entra quando o quadro está só na sprint. */
   const naVisao = (n: number): boolean => !soSprint || membros.has(n);
   const custosDe = custos.data?.custos ?? {};
   const agora = new Date();
   const alcance = periodoDaFaixa(escolha, agora);
   // a coluna Concluída segue o período: só entra a que terminou nele. As outras mostram o agora, e o intervalo não as muda
+  /** A concluída só entra se terminou no período; sem data de fim, segue à vista. */
   const noPeriodo = (h: HistoriaDoQuadro): boolean => {
     // sem `terminadaEm`, nada diz em que período ela caiu: segue visível, com o aviso no lugar da data (B-6)
     if (h.coluna !== "concluida" || !h.terminadaEm) return true;
     const fim = Date.parse(h.terminadaEm);
     return fim >= alcance.from.getTime() && fim < alcance.to.getTime();
   };
+  /** Os dados da história que os sinais do papel usam. */
   const cartaoDe = (h: HistoriaDoQuadro): CartaoDoPapel => ({
     coluna: h.coluna,
     dias: h.desde ? diasNaColuna(h.desde, agora) : null,
@@ -255,12 +267,15 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
   const sinais = sinaisDoPapel(papel, historias.filter((h) => deFactory(h) && naVisao(h.numero)).map(cartaoDe), diasRestantes);
 
   // o que os filtros da página deixam ver: factory escolhida, épico, pessoa e busca
+  /** Diz se o texto casa com a busca, sem contar acento. */
   const acha = (x: string) => semAcento(x).includes(q);
+  /** Diz se a história casa com a busca, pelo épico, chave, título ou bot. */
   const casa = (h: HistoriaDoQuadro): boolean => {
     if (!q) return true;
     const nome = h.epico ? (nomeDo.get(h.epico) ?? "") : "";
     return (h.epico !== null && acha(`${h.epico} ${nome}`)) || acha(`${h.chave} ${h.titulo} ${h.bot}`);
   };
+  /** Diz se a história passa por todos os filtros da página. */
   const passa = (h: HistoriaDoQuadro): boolean =>
     (factory === null || h.factory === factory) &&
     (end.epico === null || (end.epico === SEM ? h.epico === null : h.epico === end.epico)) &&
@@ -290,12 +305,16 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
 
   // as faixas saem do que a página deixa ver (não do filtro da coluna): faixa sem cartão nos filtros da página sai
   const faixas = faixasDoQuadro(COLUNAS.flatMap((id) => vis[id]), usa?.epicos ?? [], modo);
+  /** A chave de uma faixa. */
   const chaveDe = (f: FaixaDoQuadro<HistoriaDoQuadro>): string => (f.tipo === "tudo" ? "tudo" : (f.chave ?? SEM));
   // a chave da faixa de uma história, igual à de `chaveDe`: o grupo do arrasto é faixa e coluna
+  /** A chave da faixa em que a história cai no agrupamento atual. */
   const chaveDaHistoria = (h: HistoriaDoQuadro): string => (modo === "nada" ? "tudo" : modo === "bot" ? h.bot : (h.epico ?? SEM));
+  /** A célula da história: faixa e coluna. */
   const grupoDe = (h: HistoriaDoQuadro): string => `${chaveDaHistoria(h)}|${h.coluna}`;
   const { vivas, prontas } = separaFaixas(faixas);
   // a linha de cada faixa: se está aberta (o padrão mais o que a pessoa mexeu) e se é das prontas
+  /** A faixa com o que a tela precisa dela: se abre, e se é das prontas. */
   const linhaDe = (faixa: FaixaDoQuadro<HistoriaDoQuadro>, padrao: boolean, pronta: boolean) => ({
     faixa,
     padrao,
@@ -306,15 +325,20 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
   const linhasProntas = modo === "nada" || !prontasAbertas ? [] : prontas.map((f) => linhaDe(f, false, true));
   const linhas = [...linhasVivas, ...linhasProntas];
 
+  /** Os cartões filtrados de uma faixa numa coluna. */
   const cartoesDaCelula = (faixa: FaixaDoQuadro<HistoriaDoQuadro>, id: IdColuna): HistoriaDoQuadro[] => {
     const ids = new Set(faixa.hs.map((h) => h.numero));
     return final[id].filter((h) => ids.has(h.numero));
   };
   const limite = modo === "nada" ? LIMITE_SEM_FAIXA : LIMITE;
+  /** Diz se alguma célula da coluna passa do limite ou está expandida. */
   const temMais = (id: IdColuna): boolean =>
     linhas.some((l) => cartoesDaCelula(l.faixa, id).length > limite || celulasAbertas.has(`${chaveDe(l.faixa)}|${id}`));
+  /** Diz se há célula expandida na coluna. */
   const temAberta = (id: IdColuna): boolean => [...celulasAbertas].some((g) => g.endsWith(`|${id}`));
+  /** Recolhe as células da coluna. */
   const recolhe = (id: IdColuna) => setCelulasAbertas((antes) => new Set([...antes].filter((g) => !g.endsWith(`|${id}`))));
+  /** Expande ou recolhe uma célula. */
   const alternaCelula = (grupo: string) =>
     setCelulasAbertas((antes) => {
       const novo = new Set(antes);
@@ -365,6 +389,7 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
   /** `noCabecalho`: a soma do épico que vai na linha do nome, dentro do botão da faixa (um botão não tem `p`). */
   const soma = (hs: HistoriaDoQuadro[], rotulo: string, testid: "soma-epico" | "soma-total", epico?: string, noCabecalho = false) => {
     const s = somaDoProjeto(hs.map((h) => ({ nanoUsd: custosDe[String(h.numero)] ?? null, pontos: h.pontos?.valor ?? null, parcial: parciais.has(h.numero) })));
+    /** A ressalva de parcial, com quantas histórias estão sem dado. */
     const semDado = (n: number) => `(${t("parcial: {n} sem dado", { n: int(n) })})`;
     const valor = s.nanoUsd === null ? t("valor: sem dado") : `${usd(s.nanoUsd)}${s.semValor > 0 ? ` ${semDado(s.semValor)}` : s.parciais > 0 ? ` (${t("parcial")})` : ""}`;
     const pontos = s.pontos === null ? t("pontos: sem dado") : `${contagem(s.pontos, "{n} ponto", "{n} pontos")}${s.semPontos > 0 ? ` ${semDado(s.semPontos)}` : ""}`;
@@ -377,6 +402,7 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
       </Quem>
     );
   };
+  /** O épico da história, ou a chave dos sem épico. */
   const epicoDe = (h: HistoriaDoQuadro): string => h.epico ?? SEM;
   const total = soma(aVista, comFiltro ? t("Total no filtro") : t("Total"), "soma-total");
   // os épicos sem faixa própria na tela (outro agrupamento ou pronto fechado) ganham a linha depois dos cartões
@@ -389,6 +415,7 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
     });
 
   // o endereço: cada escolha vai para a URL com `replaceState` (a visão é que usa `pushState`, em ComoTrabalhamos)
+  /** Aplica a escolha e a grava no endereço. */
   const mudaUi = (nova: Ui) => {
     setUi(nova);
     const url = new URL(window.location.href);
@@ -400,21 +427,26 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
     window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
   };
   // trocar o agrupamento apaga as faixas mexidas; escolher o mesmo não mexe nelas
+  /** Troca o agrupamento; trocar apaga as faixas abertas ou fechadas à mão. */
   const trocaAgrupamento = (p: Por, epico: string = end.epico ?? "") => {
     const nova = p === end.por ? end : trocaPor(end, p);
     mudaUi({ por: nova.por, epico, bots: nova.bots, faixas: textoDasFaixas(nova.faixas) });
   };
+  /** Abre ou recolhe uma faixa e grava a escolha. */
   const alternaFaixa = (faixa: FaixaDoQuadro<HistoriaDoQuadro>, padrao: boolean, abertaAgora: boolean) => {
     if (faixaPedida === chaveDe(faixa)) setFaixaPedida(null);
     mudaUi({ ...ui, faixas: textoDasFaixas(mudaFaixa(end.faixas, chaveDe(faixa), !abertaAgora, padrao)) });
   };
+  /** Muda o filtro da coluna e o guarda. */
   const mudaTexto = (id: IdColuna, v: string) => {
     setTextos((antes) => ({ ...antes, [id]: v }));
     guardaTexto(chaveDoFiltro("agile", id), v);
   };
+  /** Não faz nada. */
   const ignora = () => undefined;
 
   // o arrasto: a célula é o grupo (mesma faixa e mesma coluna); soltar fora dela não manda nada
+  /** Diante de qual cartão o arrastado cairia; fora da própria célula, nenhum. */
   const alvoDoArraste = (numero: number, y: number): number | null => {
     const h = porNumero.get(numero);
     const x = ponteiro.current.x;
@@ -435,6 +467,7 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
     const ultimo = outros.at(-1);
     return ultimo ? (resto[resto.indexOf(Number(ultimo.dataset.item)) + 1] ?? null) : (colunaNums[colunaNums.indexOf(numero) + 1] ?? null);
   };
+  /** Manda o novo trecho da ordem da coluna. */
   const mudaOrdem = (numero: number, id: IdColuna, trecho: number[], colunaNums: number[]) => {
     aoMover(id, { numero, titulo: porNumero.get(numero)?.titulo ?? "", trecho, ordem: [...trecho, ...colunaNums.filter((n) => !trecho.includes(n))] });
   };
@@ -455,6 +488,7 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
       setSegurando(numero !== null);
     },
   );
+  /** Move o cartão pelo menu de posição, entre os que estão à vista. */
   const pelaPosicao = (numero: number, acao: Acao, id: IdColuna, cartoes: HistoriaDoQuadro[]) => {
     const colunaNums = naTela(id).map((c) => c.numero);
     const trecho = trechoDoBotao(colunaNums, cartoes.map((c) => c.numero), numero, acao);
@@ -463,6 +497,7 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
     mudaOrdem(numero, id, trecho, colunaNums);
   };
 
+  /** Tira o cartão do quadro, um pedido por vez por história; se falha, avisa. */
   const tira = async (numero: number, titulo: string) => {
     if (gravando.has(numero)) return;
     setFalha(null);
@@ -479,10 +514,12 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
     else setFalhaTirar({ numero, titulo });
   };
 
+  /** Troca a visão por papel e a grava no endereço. */
   const mudaPapel = (p: Papel) => {
     setPapel(p);
     poeNaUrl("papel", p === "sm" ? "" : p);
   };
+  /** Mostra ou esconde as histórias fora da sprint. */
   const mudaFora = () => {
     setMostraFora(!fora);
     poeNaUrl("sprint", fora ? "" : "tudo");
@@ -509,6 +546,7 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
     else setFalhaSprint(true);
   };
 
+  /** Pontos, tempo previsto e real, datas, tempo parado e valor do cartão; o que falta aparece como "sem dado". */
   const dadosDoProjeto = (h: HistoriaDoQuadro, id: IdColuna) => {
     const tempo = custos.data?.tempos?.[String(h.numero)];
     const previsto = tempo?.previstoMin ?? null;
@@ -546,11 +584,12 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
     );
   };
 
+  /** Um cartão do quadro, com os controles de tirar, mudar de posição e pôr na sprint. */
   const cartao = (h: HistoriaDoQuadro, id: IdColuna, grupo: string, cartoes: HistoriaDoQuadro[]) => {
     const confirmando = confirma === h.numero;
     const naMao = mao?.numero === h.numero ? mao : null;
     const Caixa = confirmando ? "div" : "a";
-    const link = confirmando ? {} : { href: `/tarefas/${h.numero}`, draggable: false, onDragStart: (e: React.DragEvent) => e.preventDefault() };
+    const link = confirmando ? {} : { href: `/tarefas/${h.numero}`, draggable: false, onDragStart: /** Impede o arrasto nativo do link. */ (e: React.DragEvent) => e.preventDefault() };
     const comentarios = contagem(h.comentarios, "1 comentário", "{n} comentários");
     const epico = h.epico ? nomeDo.get(h.epico) : undefined;
     // a Concluída mostra a data e a hora do fim junto do status (B-1, B-2); sem `terminadaEm`, o aviso (B-6)
@@ -651,6 +690,7 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
     );
   };
 
+  /** Uma célula: os cartões até o limite e o botão de ver mais; vazia, diz "Nenhuma aqui". */
   const celula = (l: ReturnType<typeof linhaDe>, id: IdColuna) => {
     const k = chaveDe(l.faixa);
     const grupo = `${k}|${id}`;
@@ -670,6 +710,7 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
     );
   };
 
+  /** Uma faixa: o cabeçalho recolhível (fora do modo nada), com a soma do épico (no modo épico, se houver história à vista) e a grade de colunas. */
   const faixa = (l: ReturnType<typeof linhaDe>) => {
     const k = chaveDe(l.faixa);
     const nome = l.faixa.tipo === "tudo" ? "" : l.faixa.tipo === "epico" ? (l.faixa.chave === null ? t("Ainda sem épico") : (nomeDo.get(l.faixa.chave) ?? l.faixa.chave)) : (l.faixa.chave ?? "");
@@ -708,7 +749,7 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
 
   return (
     <>
-      <div className="agile-cab qe-cab">
+      <div className="agile-cab qe-cab" data-sprint={sprintAberta ? "" : undefined}>
         {cab}
         {barra}
         <div className="qe-barra">
@@ -742,6 +783,12 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
               );
             })}
           </div>
+          <button type="button" className="qe-sprint" data-testid="sprint-abre" aria-expanded={sprintAberta} onClick={() => setSprintAberta(!sprintAberta)}>
+            {alvo ? `${t("Sprint {n}", { n: alvo.numero })} · ${t(NOME_DO_PAPEL[papel])}` : t(NOME_DO_PAPEL[papel])}
+            <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+              <path d="M2 4.5 6 8.5 10 4.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
+            </svg>
+          </button>
           <SeletorDePapel papel={papel} muda={mudaPapel} />
           {filtra && usa && <ChipForaDaSprint n={foraDaSprint} aberto={fora} muda={mudaFora} />}
           {usa && historias.length > 0 && <SinaisDoPapel sinais={sinais} />}
@@ -791,7 +838,17 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
         {usa && historias.length === 0 && <p className="quadro-vazia-geral">{t("Nenhuma tarefa registrada ainda.")}</p>}
         {usa && historias.length > 0 && (
           <>
-            <AbasDoQuadro dados={{ colunas: COLUNAS.map((id) => ({ id, nome: NOME[id], total: vis[id].length })) }} aba={aba} setEscolhida={setEscolhida} />
+            {/* as abas do Dashboard (AbasDoQuadro), com rótulo e contagem separados: no celular, ícone e contagem em cima, o nome embaixo */}
+            <div role="group" aria-label={t("Escolher coluna")} className="quadro-abas">
+              {COLUNAS.map((id) => (
+                <button key={id} type="button" data-testid={`aba-${id}`} data-coluna={id} aria-pressed={aba === id} onClick={() => setEscolhida(id)}>
+                  <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5">
+                    {SINAL[id]}
+                  </svg>
+                  <span className="qe-aba-nome">{t(NOME[id])}</span> <span className="qe-aba-total">{vis[id].length}</span>
+                </button>
+              ))}
+            </div>
             {falha && <FaixaFalha titulo={falha.titulo} tentar={falha.tentar} />}
             {falhaTirar && <FalhaTirar titulo={falhaTirar.titulo} tentar={() => void tira(falhaTirar.numero, falhaTirar.titulo)} />}
             {/* sem filtro, a linha diz por que todas estão à vista; sem a resposta de sprints (estadoS nulo), não afirma nada (QS-4) */}

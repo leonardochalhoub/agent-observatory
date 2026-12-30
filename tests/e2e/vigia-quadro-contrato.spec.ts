@@ -7,7 +7,12 @@ const dashboardComAvisoDeCusto = (periodo: string) =>
     leitura: { em: AGORA, orcaForaDesde: AGORA, arquivosComErro: 2, arquivos: ["sintetico-a", "sintetico-b"] },
   });
 
-const quadroSintetico = (periodo: string) => quadroFalso(periodo, colunas({ concluida: prontas(3) }));
+// vagas, CPU e RAM inventadas, como a rota manda: sem elas as três viram "não registrado" e a linha do título alarga
+const quadroSintetico = (periodo: string) => ({
+  ...quadroFalso(periodo, colunas({ concluida: prontas(3) })),
+  vagas: { limite: 7, ocupadas: 4, vazias: [] },
+  maquina: { cpuPct: 100, ramPct: 99.9, ramTotalGb: 31.3 },
+});
 const quadroAltoSintetico = (periodo: string) => quadroFalso(periodo, colunas({
   esperando: [cartao(571, `${TITULO_LONGO}. ${TITULO_LONGO}`, "esperando", "Esperando você", 5, {
     esperaVoce: true, motivo: `${PERGUNTA} ${PERGUNTA}`, relato: `${RELATO} ${RELATO}`,
@@ -123,4 +128,16 @@ test("VQ-2: Hoje com o aviso de custo aberto mostra o rodapé dentro de 1272 × 
   const rodape = await page.getByTestId("rodape").boundingBox();
   expect(rodape, "rodapé renderizado").not.toBeNull();
   expect(rodape!.y + rodape!.height, "rodapé totalmente dentro da janela").toBeLessThanOrEqual(649);
+});
+
+test("VQ-2: sem medida da máquina a linha do título do quadro segue em 32 px", async ({ page, start }) => {
+  const app = await start();
+  await page.route("**/api/quadro?*", (route) => route.fulfill({ json: { ...quadroFalso("semana"), vagas: null } }));
+  for (const largura of [901, 984, 1100]) {
+    await page.setViewportSize({ width: largura, height: 662 });
+    await page.goto(app.url("/"));
+    await expect(page.getByTestId("quadro")).toHaveAttribute("aria-busy", "false");
+    await expect(page.getByTestId("vigia-medidas").locator("dd"), `${largura}: texto`).toHaveText(Array(3).fill("não registrado"));
+    expect((await page.locator(".quadro-cab").boundingBox())!.height, `${largura}: linha do título`).toBeLessThanOrEqual(32.5);
+  }
 });

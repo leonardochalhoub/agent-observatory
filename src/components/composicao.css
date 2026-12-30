@@ -1,0 +1,16 @@
+/* O botão cabe na linha que já existe: sem altura própria; o alvo de toque cresce por fora. */
+button.composicao-abrir { position: relative; min-height: 0; height: auto; padding: 0; border: 0; background: none; box-shadow: none; font: inherit; line-height: inherit; color: var(--color-ink); text-decoration: underline; cursor: pointer; }
+button.composicao-abrir::after { content: ""; position: absolute; inset: -12px -4px; }
+dialog.composicao { width: min(720px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; padding: 16px; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-subtle); color: var(--color-ink); font-size: 13px; text-align: left; white-space: normal; font-variant-numeric: tabular-nums; }
+dialog.composicao::backdrop { background: var(--color-canvas); opacity: 0.8; }
+.composicao-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.composicao h2 { margin: 0; font-size: 16px; }
+.composicao h3 { margin: 12px 0 4px; font-size: 13px; }
+.composicao p { margin: 6px 0; }
+.composicao ul { margin: 0; padding-left: 18px; }
+.composicao table { width: 100%; border-collapse: collapse; }
+dialog.composicao table :is(th, td) { padding: 4px; border-bottom: 1px solid var(--color-border); text-align: right; vertical-align: top; white-space: normal; position: static; }
+dialog.composicao table tr > :first-child { text-align: left; }
+.composicao-nota { display: block; font-weight: 400; color: var(--color-muted); }
+.composicao-dentro > th { padding-left: 16px !important; font-weight: 400; }
+.composicao tfoot :is(th, td) { font-weight: 700; }

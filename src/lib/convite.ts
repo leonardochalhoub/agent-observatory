@@ -16,6 +16,7 @@ interface Convite {
 
 const FUSO = "America/Sao_Paulo";
 
+/** Escapa um texto para o .ics (barra, ponto e vírgula, vírgula e quebra) e remove caracteres de controle. */
 const escapa = (s: string): string =>
   s
     .replace(/\r\n?/g, "\n")
@@ -40,9 +41,12 @@ function dobra(linha: string): string {
   return saida;
 }
 
+/** Número com pelo menos dois dígitos. */
 const dois = (n: number): string => String(n).padStart(2, "0");
+/** Data e hora local do .ics (AAAAMMDDTHHMM00); `min` conta desde 00:00, e acima de 1439 não vira o dia. */
 const local = (dia: string, min: number): string => `${dia.replace(/-/g, "")}T${dois(Math.floor(min / 60))}${dois(min % 60)}00`;
 
+/** Gera o .ics de um ritual no horário de São Paulo, com CRLF e linhas dobradas; `inicio` e `duracao` em minutos. */
 export function montaConvite(d: Convite): string {
   return [
     "BEGIN:VCALENDAR",
@@ -72,4 +76,5 @@ export function montaConvite(d: Convite): string {
     .join("");
 }
 
+/** Nome do arquivo do convite: tipo em minúsculas, dia e `.ics`. */
 export const nomeDoConvite = (tipo: Tipo, dia: string): string => `${tipo.toLowerCase()}-${dia}.ics`;

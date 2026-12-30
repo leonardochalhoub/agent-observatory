@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./app";
-import { cena } from "./dashboard-cena";
+import { cena, quadroFalso } from "./dashboard-cena";
 
 /** `estado.json` como o agente escreve; `atras` é quantos ms antes de agora a batida foi escrita. */
 const estado = (valor: string, atras = 0) => ({
@@ -21,6 +21,8 @@ const pasta = () => mkdtempSync(join(tmpdir(), "vigia-tela-"));
 const escreve = (dir: string, nome: string, corpo: unknown) => writeFileSync(join(dir, nome), JSON.stringify(corpo));
 // a tela muda antes de o arquivo existir: sem ele, devolve vazio para o expect.poll tentar de novo
 const lido = (dir: string) => (existsSync(join(dir, "ligado.json")) ? JSON.parse(readFileSync(join(dir, "ligado.json"), "utf8")) : {});
+// vagas, CPU e RAM inventadas: sem isto a linha mede a máquina de quem roda e o registro de fila que ela não tem
+const comMedidas = (periodo: string) => ({ ...quadroFalso(periodo), vagas: { limite: 7, ocupadas: 4, vazias: [] }, maquina: { cpuPct: 100, ramPct: 99.9, ramTotalGb: 31.3 } });
 const olho = (page: Page) => page.getByRole("switch", { name: "Vigia" });
 const vigia = (page: Page) => page.getByTestId("vigia");
 const titulo = (page: Page) => page.locator(".quadro-cab h2");
@@ -129,6 +131,8 @@ test("VE-4 (B-9, B-10, B-12, B-7, B-11): dica por mouse e teclado com Esc; tecla
   escreve(dir, "ligado.json", { ligado: true, desde: new Date().toISOString() });
   escreve(dir, "estado.json", estado("olhando"));
 
+  await page.route("**/api/quadro?*", (route) => route.fulfill({ json: comMedidas("semana") }));
+
   // B-10: botão switch com nome fixo "Vigia", aria-checked, e o custo como descrição
   await page.goto(app.url("/"));
   await expect(olho(page)).toHaveAttribute("aria-checked", "true");
@@ -154,7 +158,7 @@ test("VE-4 (B-9, B-10, B-12, B-7, B-11): dica por mouse e teclado com Esc; tecla
 
   // B-7: o custo nos três idiomas, com o formato de cada um (0,031 → 0,03; 0,047 → 0,05)
   for (const [idioma, texto] of [
-    ["es", "≈ US$ 0,03 hoy · ≈ US$ 0,05/h"],
+    ["es", "≈ 0,03 US$ hoy · ≈ 0,05 US$/h"],
     ["en", "≈ US$ 0.03 today · ≈ US$ 0.05/h"],
   ] as const) {
     await page.context().addCookies([{ name: "obs-idioma-escolhido", value: idioma, url: app.origin }]);
@@ -172,7 +176,7 @@ test("VE-4 (B-9, B-10, B-12, B-7, B-11): dica por mouse e teclado com Esc; tecla
   await expect(vigia(page)).toHaveAttribute("data-estado", "agindo");
   expect(await vigia(page).locator(".iris").evaluate((e) => getComputedStyle(e).animationName)).toBe("none");
 
-  // B-11: 984 px e 390 px: a linha do título continua com 28 px (o botão de 390 px tem 44 px de altura)
+  // B-11: a 984 px o Vigia não engorda a linha do título; a 390 px a faixa tem a linha toda e o agente mede 44 px
   for (const [w, h, altura] of [[984, 662, 32], [390, 844, 32]] as const) {
     await page.setViewportSize({ width: w, height: h });
     await assentada(page);
@@ -186,26 +190,24 @@ test("VE-4 (B-9, B-10, B-12, B-7, B-11): dica por mouse e teclado com Esc; tecla
       return h;
     });
     console.log(`MEDIDA ${w}px com=${linha.height} sem=${sem}`);
-    // até 640 px o Vigia tem a sua linha de 44 px (tarefa 339, desenho do Designer)
+    // desde a 0.7.31: até 900 px a faixa (agente em cima, medidas embaixo) ocupa a linha do título
     if (w > 640) expect(linha.height, `${w} px: linha do título`).toBeLessThanOrEqual(sem + 0.5);
     else {
-      const proprio = (await vigia(page).boundingBox())!;
-      expect(proprio.width, `${w} px: o Vigia tem a linha toda`).toBeCloseTo(linha.width, 0);
-      expect(proprio.height, `${w} px: linha do Vigia`).toBeCloseTo(44, 0);
+      expect((await page.getByTestId("vigia-faixa").boundingBox())!.width, `${w} px: a faixa tem a linha toda`).toBeCloseTo(linha.width, 0);
+      expect((await page.getByTestId("vigia-agente").boundingBox())!.height, `${w} px: linha do Vigia`).toBeCloseTo(44, 0);
     }
     if (w > 900) expect(linha.height).toBeCloseTo(altura, 0);
   }
 
-  // B-11, a 390 px nos três idiomas: o texto do custo cabe na largura (390 px) e a linha segue com 28 px
+  // B-11, a 390 px nos três idiomas: o texto do custo cabe na largura (390 px) e a linha do Vigia segue com 44 px
   for (const idioma of ["pt", "es", "en"] as const) {
     await page.context().addCookies([{ name: "obs-idioma-escolhido", value: idioma, url: app.origin }]);
     await page.goto(app.url("/"));
     await expect(vigia(page)).toBeVisible();
     await assentada(page);
     const linha = (await page.locator(".quadro-cab").boundingBox())!;
-    const proprio = (await vigia(page).boundingBox())!;
-    expect(proprio.width, `${idioma} 390 px: o Vigia tem a linha toda`).toBeCloseTo(linha.width, 0);
-    expect(proprio.height, `${idioma} 390 px: linha do Vigia`).toBeCloseTo(44, 0);
+    expect((await page.getByTestId("vigia-faixa").boundingBox())!.width, `${idioma} 390 px: a faixa tem a linha toda`).toBeCloseTo(linha.width, 0);
+    expect((await page.getByTestId("vigia-agente").boundingBox())!.height, `${idioma} 390 px: linha do Vigia`).toBeCloseTo(44, 0);
     const custo = (await page.getByTestId("vigia-custo").boundingBox())!;
     expect(custo.x + custo.width, `${idioma} 390 px: custo dentro da largura`).toBeLessThanOrEqual(390);
     // inteiro, sem reticências: o que o texto mede cabe na caixa que ele tem
@@ -213,7 +215,7 @@ test("VE-4 (B-9, B-10, B-12, B-7, B-11): dica por mouse e teclado com Esc; tecla
   }
 });
 
-test("VE-5 (B-7, B-11): a 390 px, com o botão de pausa na linha, o custo e o nome do modelo ficam inteiros num bloco de 44 px ao lado do olho, nos três idiomas", async ({ page, start }) => {
+test("VE-5 (B-7, B-11): a 390 px, com o botão de pausa na linha, o custo e o nome do modelo ficam inteiros, lado a lado, num bloco de 44 px ao lado do olho, nos três idiomas", async ({ page, start }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const dir = pasta();
   escreve(dir, "estado.json", estado("olhando"));
@@ -231,12 +233,12 @@ test("VE-5 (B-7, B-11): a 390 px, com o botão de pausa na linha, o custo e o no
     const texto = page.getByTestId("vigia-custo");
     const custo = (await texto.boundingBox())!;
     const o = (await vigia(page).getByRole("switch").boundingBox())!;
-    // bloco de 44 px, custo de hoje e texto do modelo alinhados à esquerda, sem corte
+    // bloco de 44 px, texto do modelo à direita do custo de hoje, na mesma linha, sem corte (0.7.31)
     const bloco = (await vigia(page).locator(".vg-dados").boundingBox())!;
     const etiqueta = (await page.getByTestId("vigia-modelo").boundingBox())!;
     expect(bloco.height, `${idioma}: bloco de 44 px`).toBeGreaterThanOrEqual(44);
-    expect(Math.abs(custo.x - etiqueta.x), `${idioma}: alinhados à esquerda`).toBeLessThanOrEqual(1);
-    expect(etiqueta.y, `${idioma}: modelo embaixo`).toBeGreaterThan(custo.y);
+    expect(etiqueta.x, `${idioma}: modelo à direita do custo`).toBeGreaterThanOrEqual(custo.x + custo.width);
+    expect(Math.abs(etiqueta.y + etiqueta.height / 2 - (custo.y + custo.height / 2)), `${idioma}: mesma linha`).toBeLessThanOrEqual(1);
     expect(await texto.evaluate((e) => e.scrollWidth - e.clientWidth), `${idioma}: sem corte`).toBeLessThanOrEqual(0);
     expect(custo.x, `${idioma}: à direita do olho`).toBeGreaterThanOrEqual(o.x + 36);
     await expect(page.getByTestId("vigia-modelo")).toContainText("Claude Haiku 5.5");

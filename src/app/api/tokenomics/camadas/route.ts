@@ -14,6 +14,7 @@ export function GET(request: Request) {
   const q = new URL(request.url).searchParams;
   const periodo = q.get("periodo") || "semana";
   const [de, ate] = [q.get("from") || undefined, q.get("to") || undefined];
+  /** Diz se a data é ausente ou tem a forma AAAA-MM-DD que `Date.parse` lê. */
   const day = (d?: string) => d === undefined || (/^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d)));
   if (!PERIODS.includes(periodo) || !day(de) || !day(ate) || (periodo === "intervalo" && !(de && ate))) return badRequest();
   const recorte = lerRecorte({ factory: q.get("factory") });

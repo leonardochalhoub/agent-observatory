@@ -2,7 +2,7 @@
 import { int } from "../components/format";
 import type { Agora } from "../server/agora";
 import type { QuemEsta, SituacaoQuem } from "../server/quem-esta";
-import type { Chave } from "./idioma";
+import { relogio, type Chave } from "./idioma";
 
 export type PassoDaTela = Pick<Agora, "etapa" | "desde" | "worker" | "especialista" | "naFrente">;
 type Tradutor = (chave: Chave, valores?: Record<string, string | number>) => string;
@@ -14,6 +14,7 @@ const HORA_SP = new Intl.DateTimeFormat("en-GB", { timeZone: "America/Sao_Paulo"
 const FEMININOS = new Set(["alice", "iris", "beatriz", "raquel", "ester", "isabel", "ines", "ruth", "lis", "carmen", "malu", "noemi", "nair", "pilar", "fabi", "irene", "simone", "zoe", "aline", "clarice", "ondine"]);
 const MASCULINOS_EM_A = new Set(["juca", "luca", "joca", "zeca"]);
 
+/** Gênero "f" ou "m" pelo primeiro nome (lista de femininos, ou final "a" fora das exceções). Nome desconhecido sem "a" dá "m". */
 export function generoDoNome(nome: string): "f" | "m" {
   const n = nome.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
   return FEMININOS.has(n) || (n.endsWith("a") && !MASCULINOS_EM_A.has(n)) ? "f" : "m";
@@ -68,6 +69,7 @@ const FILA_COM_LUGAR: { f: Chave; m: Chave; n: Chave } = {
   n: "O código espera vaga da máquina há **{tempo}**, {fila}.",
 };
 
+/** Frase da etapa em curso, com `**` no negrito; `agoraMs` em ms de época. Sem WORKER usa a frase neutra; na fila sem `naFrente`, omite o lugar. */
 export function fraseDoPasso(p: PassoDaTela, agoraMs: number, t: Tradutor): string {
   const fila = p.etapa === "fila" ? naFrenteDoPasso(p, t) : null;
   const chaves = fila === null ? FRASES[p.etapa] : FILA_COM_LUGAR;
@@ -88,10 +90,11 @@ const UM_WORKER: Chave = "O WORKER trabalha desde **{hora}**, há **{tempo}**.";
 /** Quem está com a tarefa sem passo gravado: a hora de São Paulo e o tempo desde ela (o relógio é `agoraMs`). Com `**`, o negrito. */
 export function fraseDoQuem(quem: QuemEsta, agoraMs: number, t: Tradutor): string {
   const chave = quem.situacao === "trabalhando" && quem.workers === 1 ? UM_WORKER : FRASES_QUEM[quem.situacao];
-  const hora = HORA_SP.format(Date.parse(quem.desde));
+  const hora = relogio(HORA_SP.format(Date.parse(quem.desde)));
   return t(chave, { n: int(quem.workers), hora, tempo: tempoDoPasso(quem.desde, agoraMs, t) });
 }
 
+/** "há X" e o lugar na fila, separados por " · "; `agoraMs` em ms de época. Sem `naFrente`, só o tempo. */
 export function linhaDaFila(p: PassoDaTela, agoraMs: number, t: Tradutor): string {
   return [t("há {tempo}", { tempo: tempoDoPasso(p.desde, agoraMs, t) }), naFrenteDoPasso(p, t)].filter(Boolean).join(" · ");
 }
@@ -104,6 +107,7 @@ const NO_CARTAO: Record<Etapa, Chave> = {
   entregando: "entregando · {tempo}",
 };
 
+/** Texto curto do cartão: a etapa e o tempo nela (min, ou h e min); `agoraMs` em ms de época. */
 export function cartaoDoPasso(p: PassoDaTela, agoraMs: number, t: Tradutor): string {
   return t(NO_CARTAO[p.etapa], { tempo: tempoDoPasso(p.desde, agoraMs, t) });
 }

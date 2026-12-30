@@ -60,6 +60,7 @@ type Entrada = { tipo: Status } | { tipo: "editado"; campos: Campos };
 type Pilha = Entrada[];
 
 const NOME = "rituais.jsonl";
+/** Caminho do arquivo de rituais na pasta do registro. */
 const arquivo = (): string => join(pasta(), NOME);
 const TIPOS: readonly string[] = ["ritual-aceito", "ritual-cancelado", "ritual-apagado", "ritual-editado", "ritual-desfeito"];
 const STATUS: Record<"ritual-aceito" | "ritual-cancelado" | "ritual-apagado", Status> = {
@@ -67,12 +68,16 @@ const STATUS: Record<"ritual-aceito" | "ritual-cancelado" | "ritual-apagado", St
   "ritual-cancelado": "cancelado",
   "ritual-apagado": "apagado",
 };
+/** Diz se o valor é um inteiro seguro. */
 const inteiro = (v: unknown): v is number => Number.isSafeInteger(v);
 const TIPO_DO_CAMPO: Record<(typeof CAMPOS_DE_RITUAL)[number], (v: unknown) => boolean> = {
+  /** Diz se o valor é um dia no formato `aaaa-mm-dd`. */
   dia: (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v),
   inicio: inteiro,
   duracao: inteiro,
+  /** Diz se o título é texto ou nulo. */
   titulo: (v) => v === null || typeof v === "string",
+  /** Diz se a pauta é texto ou nula. */
   pauta: (v) => v === null || typeof v === "string",
 };
 
@@ -159,6 +164,7 @@ interface Situacao {
   editado: boolean;
   campos: Campos;
 }
+/** Resume as ações do cartão: oculto, aceito, editado e os campos das edições sobrepostos. */
 function situacaoDe(pilha: Pilha): Situacao {
   let ultimo: Status | null = null;
   let editado = false;
@@ -179,6 +185,7 @@ interface Previsto {
   pilha: Pilha;
   situacao: Situacao;
 }
+/** Os cartões possíveis da sprint (os padrão e o Refinamento), com a pilha e a situação de cada um. */
 function previstos(sprint: Sprint, pilhas: Map<string, Pilha>): Previsto[] {
   const padrao = rituaisPadrao(sprint).map((base) => ({ base, chave: chaveDe(base) }));
   return [...padrao, { base: refinamentoDe(sprint), chave: "Refinamento" }].map(({ base, chave }) => {
@@ -235,10 +242,12 @@ export function acaoDoRitual(factory: string, acao: Acao, chave: string, agora: 
   const sprint = sprintDaAgenda(factory, agora);
   const p = previstos(sprint, pilhasDaSprint(lerLinhas(), factory, sprint)).find((x) => x.chave === chave);
   if (!p) return { ok: false, motivo: "chave-desconhecida" };
+  /** Grava a ação no arquivo e devolve sucesso. */
   const linha = (tipo: TipoDeLinha, extra?: Campos): Resultado => {
     grava({ v: 1, tipo, factory, ano: sprint.ano, numero: sprint.numero, chave, em: agora.toISOString(), ...(extra ? { campos: extra } : {}) });
     return { ok: true };
   };
+  /** Resposta de recusa com o motivo, sem gravar. */
   const recusa = (motivo: MotivoRitual): Resultado => ({ ok: false, motivo });
 
   if (acao === "desfazer") return p.pilha.length === 0 ? recusa("nada-a-desfazer") : linha("ritual-desfeito");

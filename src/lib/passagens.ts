@@ -14,6 +14,7 @@ export type Unidade = "d" | "h" | "min";
 /** Da mais forte para a mais fraca: no mesmo instante vale a primeira que estiver aberta. */
 const FORTES = ["andamento", "esperando", "planejada"] as const;
 type Forte = (typeof FORTES)[number];
+/** Verdadeiro para andamento, esperando e planejada, as situações que viram trecho. */
 const ehForte = (e: EstadoDaPassagem): e is Forte => (FORTES as readonly string[]).includes(e);
 
 /** Junta as passagens de várias histórias numa linha só: em cada instante vale a mais forte; sem nenhuma aberta, "nada". Trechos iguais emendados. */

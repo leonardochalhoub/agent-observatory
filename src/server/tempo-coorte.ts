@@ -20,10 +20,13 @@ export interface Fato {
 /** Os tipos de fato que a aba Desempenho usa. Outro tipo é de outro módulo da Factory: a linha é pulada, não é ilegível. */
 const FATOS_DA_ABA = ["estimativa", "revisao", "assume", "causa", "licao", "sem-licao"] as const;
 
+/** A pasta do registro de desempenho: `FABRICA_DESEMPENHO_DIR` ou a padrão da Factory. */
 export const pastaDoRegistro = () => process.env.FABRICA_DESEMPENHO_DIR ?? join(homedir(), ".local/share/factory");
 
+/** O valor se é um número finito; senão `null`. */
 export const numero = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
+/** Lê os fatos de `desempenho.jsonl`, contando as linhas ilegíveis; sem arquivo, avisa em `semArquivo`. */
 export function lerFatos(): { fatos: Fato[]; semArquivo: boolean; ilegiveis: number } {
   let texto: string;
   try {

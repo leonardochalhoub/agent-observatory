@@ -25,9 +25,13 @@ export interface Sinal {
 }
 
 const DIA = 86_400_000;
+/** Cartões que não estão cancelados nem concluídos. */
 const abertos = (cs: CartaoDoPapel[]): CartaoDoPapel[] => cs.filter((c) => c.coluna !== null && c.coluna !== "concluida");
+/** Cartões com coluna: a nula é cancelada. */
 const naoCancelados = (cs: CartaoDoPapel[]): CartaoDoPapel[] => cs.filter((c) => c.coluna !== null);
+/** Total da lista; vazia dá 0. */
 const soma = (xs: number[]): number => xs.reduce((a, b) => a + b, 0);
+/** `{ falta: n }` quando faltou dado em `n` cartões; com zero, objeto vazio. */
 const falta = (n: number): { falta?: number } => (n > 0 ? { falta: n } : {});
 
 /** Dias úteis (segunda a sexta) depois de `hoje` até `fim`, inclusive. Datas `AAAA-MM-DD`. Sem intervalo, zero. */

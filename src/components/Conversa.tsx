@@ -60,14 +60,17 @@ const frase = (chave: Chave, valores: Record<string, ReactNode>) =>
 const partes = (chave: Chave) => t(chave).split(" · ");
 
 // "Comentários" mora em fontes.json, que fica fora da tabela geral (como em Fontes.tsx)
+/** A palavra "Comentários" na língua da tela, tirada da tabela de Fontes. */
 function palavraComentarios(): string {
   const lingua = localAtual().slice(0, 2);
   return lingua === "pt" ? "Comentários" : FONTES["Comentários"][lingua === "es" ? 0 : 1]!;
 }
 
+/** O texto com os trechos que casam com a busca destacados. */
 const Marcado = ({ texto, termo }: { texto: string; termo: string }) =>
   marcas(texto, termo).map((p, i) => (p.marca ? <mark key={i}>{p.texto}</mark> : <Fragment key={i}>{p.texto}</Fragment>));
 
+/** O texto com os links reconhecidos clicáveis, em outra aba, e a busca destacada. */
 function Ligado({ texto, termo }: { texto: string; termo: string }) {
   return acharLinks(texto).map((p, i) =>
     p.tipo === "link" ? (
@@ -78,6 +81,7 @@ function Ligado({ texto, termo }: { texto: string; termo: string }) {
   );
 }
 
+/** Desenha os pedaços de uma linha: código, negrito ou texto com links. */
 const Trechos = ({ l, termo }: { l: Pedaco[]; termo: string }) =>
   l.map((p, i) =>
     p.tipo === "codigo" ? (
@@ -107,6 +111,7 @@ function partesDe(texto: string): { tipo: "codigo" | "tabela" | "prosa"; linhas:
   return saida.filter((p) => p.linhas.length > 0);
 }
 
+/** Tabela do texto, com cabeçalho quando há régua; de quatro colunas em diante recebe foco para rolar pelo teclado. */
 function Tabela({ linhas, termo }: { linhas: string[]; termo: string }) {
   const l = linhas.map((x) => pedacos(x.trim()));
   const comTitulo = l.length > 1 && ehRegua(l[1]!);
@@ -127,6 +132,7 @@ function Tabela({ linhas, termo }: { linhas: string[]; termo: string }) {
   );
 }
 
+/** O texto formatado: código, tabelas, listas, títulos e parágrafos. */
 function Marcacao({ texto, termo }: { texto: string; termo: string }) {
   return partesDe(texto).map((parte, i) => {
     if (parte.tipo === "codigo") return <pre key={i} tabIndex={0}><code><Marcado texto={parte.linhas.join("\n")} termo={termo} /></code></pre>;
@@ -157,6 +163,7 @@ export function Texto({ texto, termo }: { texto: string; termo: string }) {
   useLayoutEffect(() => {
     const el = caixa.current;
     if (!el) return;
+    /** Mede a altura sem o corte para saber se o texto passa de 10 linhas; escondido, não muda nada. */
     const mede = () => {
       // escondido (outra aba) não tem altura: fica como estava
       if (el.clientHeight === 0) return;
@@ -175,6 +182,7 @@ export function Texto({ texto, termo }: { texto: string; termo: string }) {
   const busca = termo.trim() !== "";
   const cortado = longo && !aberto && !busca;
   // um link escondido pelo corte que recebe o foco abre o texto
+  /** Abre o texto quando o foco cai num link escondido pelo corte. */
   const foco = (e: FocusEvent) => {
     if (cortado && e.target.getBoundingClientRect().top >= caixa.current!.getBoundingClientRect().bottom) setAberto(true);
   };
@@ -192,6 +200,7 @@ export function Texto({ texto, termo }: { texto: string; termo: string }) {
   );
 }
 
+/** Uma pergunta e suas opções, com a escolhida marcada. */
 function Opcoes({ p, termo }: { p: Pergunta; termo: string }) {
   return (
     <div className="conversa-pergunta">
@@ -210,6 +219,7 @@ function Opcoes({ p, termo }: { p: Pergunta; termo: string }) {
   );
 }
 
+/** Data curta, com a data e a hora inteiras na dica. */
 const Hora = ({ em }: { em: string }) => <time dateTime={em} title={dateTime(em)}>{dataCurta(em)}</time>;
 
 /** O texto do supervisor, já publicado: link permitido abre em outra aba; o que não passa sai como texto. */
@@ -228,6 +238,7 @@ function Rascunhado({ texto }: { texto: string }) {
   ));
 }
 
+/** Um comentário: quem escreveu, quando, a que responde, o texto, as perguntas e os avisos de imagem e anexo que ficam no Orca. */
 function Fala({ a, termo }: { a: Comentario; termo: string }) {
   const nome = nomeDoAutor(a.autor);
   const dono = a.autor.tipo === "dono";
@@ -271,6 +282,7 @@ function Fala({ a, termo }: { a: Comentario; termo: string }) {
   );
 }
 
+/** O estado do Orca no nome de situação usado pelo sinal; o desconhecido cai em planejada. */
 const situacaoDe = (estado: string | null) =>
   estado === "done" ? "concluida" : estado === "in_progress" ? "andamento" : estado === "needs_you" || estado === "waiting" ? "esperando" : estado === "canceled" ? "cancelada" : "planejada";
 
@@ -281,6 +293,7 @@ function Dito({ itens, termo }: { itens: Feito[]; termo: string }) {
   const a = itens[0]!;
   const nome = <Marcado texto={nomeDoAutor(a.autor)} termo={termo} />;
   const quem = <b>{nome}</b>;
+  /** Nome traduzido do estado da tarefa, com a busca destacada. */
   const estado = (e: string | null) => <Marcado texto={t(estadoDaTarefa(e).texto as Chave)} termo={termo} />;
   switch (a.tipo) {
     case "criada":
@@ -292,6 +305,7 @@ function Dito({ itens, termo }: { itens: Feito[]; termo: string }) {
         <>{a.de && <>{estado(a.de)} → </>}<b>{estado(a.para)}</b> · {nome}</>
       );
     case "mudanca": {
+      /** O valor de uma mudança de pontos ou de épico; sem valor, "–" para pontos e "Ainda sem épico" para épico. */
       const valor = (v: string | null) =>
         v === null ? (a.campo === "pontos" ? "–" : t("Ainda sem épico")) : <Marcado texto={a.campo === "pontos" ? int(Number(v)) : v} termo={termo} />;
       const chave: Chave =
@@ -316,6 +330,7 @@ function Dito({ itens, termo }: { itens: Feito[]; termo: string }) {
   }
 }
 
+/** Uma linha do histórico: ícone, frase, hora e, na mudança de situação, o recado. */
 function Fato({ itens, termo }: { itens: Feito[]; termo: string }) {
   const a = itens[0]!;
   return (
@@ -381,6 +396,7 @@ function perguntaAberta(ev: Ac[]): Pergunta[] {
   return [];
 }
 
+/** Caixa do que a tarefa espera: as perguntas abertas ou o texto da espera; fora de espera, não aparece. */
 function Espera({ h }: { h: HistoriaDaConversa }) {
   if (h.estado !== "needs_you" && h.estado !== "waiting") return null;
   const voce = h.estado === "needs_you";
@@ -400,6 +416,7 @@ function Espera({ h }: { h: HistoriaDaConversa }) {
   );
 }
 
+/** Um par de rótulo e valor da lista de detalhes. */
 const Linha = ({ rotulo, children }: { rotulo: string; children: ReactNode }) => (
   <>
     <dt>{rotulo}</dt>
@@ -407,6 +424,7 @@ const Linha = ({ rotulo, children }: { rotulo: string; children: ReactNode }) =>
   </>
 );
 
+/** Pull requests ligados, três à vista e o resto num botão; sem nenhum, não aparece. */
 function Prs({ prs }: { prs: HistoriaDaConversa["prs"] }) {
   const [todos, setTodos] = useState(false);
   if (!prs.length) return null;
@@ -518,6 +536,7 @@ function DatasDaGaveta({ h }: { h: HistoriaDaConversa }) {
   const [pedida, comecou, esperando, atualizada] = partes("Pedida · Começou · Esperando desde · Atualizada");
   const [doPedido, abertaHa] = partes("Do pedido ao fim · Aberta há");
   const desde = h.marcos?.esperandoVoce ?? h.marcos?.esperando;
+  /** A data curta; sem data, o texto de falta de dado. */
   const data = (iso: string | null) => (iso ? <time dateTime={iso} title={dateTime(iso)}>{dataCurta(iso)}</time> : t(NO_DATA));
   return (
     <dl>
@@ -542,6 +561,7 @@ function Detalhes({ h, agile, item, gaveta }: { h: HistoriaDaConversa; agile: Bu
   const [aberto, setAberto] = useState(!celular);
   useEffect(() => {
     const m = matchMedia(CELULAR);
+    /** Ao cruzar o corte do celular, fecha no celular e abre na tela larga. */
     const muda = () => {
       setCelular(m.matches);
       setAberto(!m.matches);
@@ -577,6 +597,7 @@ function Detalhes({ h, agile, item, gaveta }: { h: HistoriaDaConversa; agile: Bu
   );
 }
 
+/** O fio da conversa, com filtro por tipo, só os seus, busca, ordem e "mostrar mais"; vazio, diz o motivo. */
 function Lista({ h }: { h: HistoriaDaConversa }) {
   const [vista, setVista] = useState<Vista>("tudo");
   const [soDono, setSoDono] = useState(false);
@@ -599,6 +620,7 @@ function Lista({ h }: { h: HistoriaDaConversa }) {
     fio.current?.querySelectorAll<HTMLElement>(":scope > [data-linha]")[foco.current]?.focus();
     foco.current = null;
   }, [limite]);
+  /** Aplica a mudança de filtro e volta ao limite inicial. */
   const muda = (faz: () => void) => {
     faz();
     setLimite(LINHAS);
@@ -687,6 +709,7 @@ function Rascunhos({ numero, lista, recarrega }: { numero: number; lista: Rascun
   // a trava vale antes do próximo render: dois cliques seguidos são um envio só
   const voando = useRef(false);
 
+  /** Envia a decisão sobre o rascunho, um envio por vez e com prazo; a recusa ou a falha vira mensagem e nada é repetido sozinho. */
   const decide = async (id: string, decisao: Decisao) => {
     if (voando.current) return;
     voando.current = true;
@@ -740,6 +763,7 @@ function Rascunhos({ numero, lista, recarrega }: { numero: number; lista: Rascun
   );
 }
 
+/** A conversa de uma tarefa: o que espera, o fio e os detalhes e, fora da gaveta, os pontos, os rascunhos e o campo de comentar; enquanto carrega ou se falha, mostra o estado. */
 export function Conversa({ busca, gaveta }: { busca: BuscaDaConversa; gaveta?: NaGaveta }) {
   const h = busca.data;
   // a página pede a árvore com a tarefa: sem o valor do dono, o servidor não manda o nosso (D8). Sem história, não pede

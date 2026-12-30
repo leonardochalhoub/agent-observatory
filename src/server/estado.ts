@@ -84,6 +84,7 @@ export function textoSemSinal(calado: number): string {
   return `Sem sinal há ${Math.floor(calado / DIA_MS)} dias`;
 }
 
+/** Monta o estado com o código, a prova, o motivo e o texto de tela. */
 function monta(codigo: CodigoEstado, prova: string, motivo: string | null = null, texto: string = TEXTO_ESTADO[codigo]): EstadoAgente {
   return { codigo, texto, motivo, prova };
 }
@@ -93,6 +94,7 @@ function deducao(e: EntradaEstado): string {
   return `dedução: sem registro de resultado; leitura de ${e.origem}`;
 }
 
+/** O estado do agente pelas provas, na ordem: veredito, falha, conclusão, espera, criado, turno aberto. */
 export function calcularEstado(e: EntradaEstado): EstadoAgente {
   // 1. Veredito do juiz.
   if (e.veredito === "aceito") return monta("concluido", e.origem, null, "Aceito");

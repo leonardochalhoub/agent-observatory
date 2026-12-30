@@ -18,6 +18,7 @@ const PARTS = new Intl.DateTimeFormat("en-US", {
   year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit",
 });
 
+/** Relógio de parede de São Paulo do instante, em textos (hora de 00 a 23). Data inválida lança `RangeError`. */
 function wall(at: Date) {
   const p = Object.fromEntries(PARTS.formatToParts(at).map((x) => [x.type, x.value]));
   return { y: p.year!, m: p.month!, d: p.day!, h: p.hour!, min: p.minute!, s: p.second! };
@@ -31,20 +32,26 @@ function wallMs(t: number): number {
 
 /** Meia-noite de São Paulo do dia civil `day` (ms de 00:00 UTC desse dia). */
 function midnight(day: number): Date {
+  /** Diferença em ms entre o relógio de São Paulo e o UTC no instante `t` (negativa). */
   const offset = (t: number) => wallMs(t) - t;
   let t = day - offset(day - offset(day));
   if (wallMs(t) < day) t += 3_600_000; // horário de verão antigo: 00:00 não existiu
   return new Date(t);
 }
 
+/** Dia civil (ms) em AAAA-MM-DD. */
 const iso = (day: number) => new Date(day).toISOString().slice(0, 10);
+/** Dia civil (ms) em dd/mm/aaaa. */
 const br = (day: number) => iso(day).split("-").reverse().join("/");
+/** Dia civil de São Paulo do instante, como ms da 00:00 UTC desse dia. */
 const civil = (at: Date) => {
   const w = wall(at);
   return Date.UTC(+w.y, +w.m - 1, +w.d);
 };
+/** Segunda-feira da semana do dia civil, em ms. */
 const monday = (day: number) => day - ((new Date(day).getUTCDay() + 6) % 7) * DAY;
 
+/** Lê AAAA-MM-DD como dia civil em ms. Formato errado ou data inexistente lança `RangeError`. */
 function parseDay(s: string): number {
   const t = /^\d{4}-\d{2}-\d{2}$/.test(s) ? Date.parse(`${s}T00:00:00Z`) : NaN;
   if (Number.isNaN(t) || iso(t) !== s) throw new RangeError("data inválida: use aaaa-mm-dd");
@@ -96,6 +103,7 @@ export function periodRange(key: PeriodKey, now: Date, custom?: { from: string; 
 // o fuso de São Paulo tem hora cheia: a chave é a mesma na hora UTC inteira. Intl por chamada seria lento em 100 mil linhas.
 const KEYS = new Map<string, string>();
 
+/** Chave do balde do gráfico no horário de São Paulo, guardada por hora UTC. Data inválida lança `RangeError`. */
 export function bucketKey(at: Date, bucket: Bucket): string {
   const memo = `${bucket}${Math.floor(at.getTime() / 3_600_000)}`;
   let key = KEYS.get(memo);
@@ -103,22 +111,25 @@ export function bucketKey(at: Date, bucket: Bucket): string {
   return key;
 }
 
+/** Calcula a chave sem cache: AAAA-MM-DDTHH por hora, o dia, ou a segunda-feira da semana. */
 function keyOf(at: Date, bucket: Bucket): string {
   if (bucket === "hour") return `${iso(civil(at))}T${wall(at).h}`;
   return iso(bucket === "week" ? monday(civil(at)) : civil(at));
 }
 
+/** Instante como "dd/mm/aaaa hh:mm:ss" de São Paulo. Data inválida lança `RangeError`. */
 export function formatDateTime(at: Date): string {
   const w = wall(at);
   return `${w.d}/${w.m}/${w.y} ${w.h}:${w.min}:${w.s}`;
 }
 
-/** Horas com o separador do `local` (sempre, também em 4 dígitos: "1.234 h"). Sem `local`, português. */
+/** Horas com o milhar do `local` ("1.234 h" em português, "1234 h" em espanhol). Sem `local`, português. */
 export function formatDuration(ms: number, local = "pt-BR"): string {
   const total = Math.round(ms / 1000);
+  /** Número com pelo menos dois dígitos, com zero à esquerda. */
   const pad = (n: number) => String(n).padStart(2, "0");
   const h = Math.floor(total / 3600);
   const min = Math.floor(total / 60) % 60;
-  if (h) return `${h.toLocaleString(local, { useGrouping: "always" })} h ${pad(min)} min`;
+  if (h) return `${h.toLocaleString(local, { useGrouping: "auto" })} h ${pad(min)} min`;
   return min ? `${min} min ${pad(total % 60)} s` : `${total} s`;
 }

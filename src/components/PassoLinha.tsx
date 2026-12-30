@@ -2,11 +2,12 @@
 import { type KeyboardEvent, useRef } from "react";
 import { localAtual, t, type Chave } from "@/lib/idioma";
 import type { Frase, PassoDoTrace, PassosDoTrace, TipoDeFerramenta } from "@/server/trace-passos";
-import { dateTime, duration, int } from "./format";
+import { dateTime, int } from "./format";
 import { PassoPainel, type Parte } from "./PassoPainel";
 
 /** O marcador que o servidor põe no lugar de um segredo. */
 export const SEGREDO = /\[REDIGIDO:[^\]]*\]/g;
+/** Troca o marcador de segredo pelo aviso de segredo removido. */
 export const limpa = (s: string) => s.replace(SEGREDO, t("[segredo removido]"));
 
 const CONTA: Record<TipoDeFerramenta, [um: Chave, varios: Chave]> = {
@@ -19,8 +20,10 @@ const CONTA: Record<TipoDeFerramenta, [um: Chave, varios: Chave]> = {
   ferramenta: ["{n} ferramenta", "{n} ferramentas"],
 };
 const VEREDITOS: Record<string, Chave> = { UPHELD: "aceito", REFUTED: "refutado", aceito: "aceito", refutado: "refutado" };
+/** Traduz o veredito conhecido; outro texto sai como veio. */
 export const veredito = (v: string) => (Object.hasOwn(VEREDITOS, v) ? t(VEREDITOS[v]!) : v);
 
+/** Frase do passo no idioma atual, pelo tipo. */
 function frase(f: Frase): string {
   switch (f.tipo) {
     case "texto": return f.texto;
@@ -52,6 +55,7 @@ export function fraseDoPasso(p: PassoDoTrace): string {
   if (!p.erro) return limpa(frase(f));
   return limpa(t("Falhou: {texto}", { texto: f.tipo === "rodou" || f.tipo === "rodouComando" ? f.texto : frase(f) }));
 }
+/** Pasta do arquivo lido, editado ou criado; nos outros passos, vazio. */
 export const pastaDoPasso = (p: PassoDoTrace) => ((p.frase.tipo === "leu" || p.frase.tipo === "editou" || p.frase.tipo === "criou") ? limpa(p.frase.pasta) : "");
 
 const DESENHOS = {
@@ -73,6 +77,7 @@ const DESENHOS = {
 };
 type NomeDoIcone = keyof typeof DESENHOS;
 
+/** Ícone de traço pelo nome. */
 export function Icone({ nome }: { nome: NomeDoIcone }) {
   return (
     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -81,6 +86,7 @@ export function Icone({ nome }: { nome: NomeDoIcone }) {
   );
 }
 
+/** Ícone do passo: falha, resposta do modelo ou o tipo da ferramenta. */
 function iconeDoPasso(p: PassoDoTrace): NomeDoIcone {
   if (p.erro) return "falhou";
   if (p.kind === "modelo") return "resposta";
@@ -91,12 +97,12 @@ function iconeDoPasso(p: PassoDoTrace): NomeDoIcone {
 }
 
 const TIPO_DA_FRASE: Partial<Record<Frase["tipo"], Chave>> = { leu: "Leitura", editou: "Edição", criou: "Arquivo novo", rodou: "Comando", rodouComando: "Comando", buscou: "Busca", procurou: "Busca", chamou: "Agente" };
+/** Nome do tipo do passo. */
 const tipoDoPasso = (p: PassoDoTrace): Chave => (p.kind === "modelo" ? "Resposta" : p.kind === "julgamento" ? "Avaliação" : (TIPO_DA_FRASE[p.frase.tipo] ?? "Ferramenta"));
 
-/** A duração conserva todos os milissegundos registrados. */
-export function tempoExato(ms: number) {
-  if (ms < 1000) return `${ms.toLocaleString(localAtual(), { maximumFractionDigits: 3 })} ms`;
-  return `${(ms / 1000).toLocaleString(localAtual(), { maximumFractionDigits: 3 })} s`;
+/** Sempre em segundos, sem perder milissegundo. A coluna pede casas fixas, para alinhar; a régua usa só as necessárias. */
+export function tempoExato(ms: number, casas = 0) {
+  return `${(ms / 1000).toLocaleString(localAtual(), { minimumFractionDigits: casas, maximumFractionDigits: 3 })} s`;
 }
 
 const ROTULO: Record<Parte, [abrir: Chave, ocultar: Chave]> = {
@@ -132,6 +138,10 @@ interface Props {
   abrir: (partes: Parte[]) => void;
 }
 
+/**
+ * Uma linha da lista de passos do trace, com os botões das partes e, no passo escolhido, as relações dele.
+ * Tempos em ms; sem dado, mostra que falta em vez de zero. Devolve o item da lista.
+ */
 export function PassoLinha({ run, p, dados, ordem, nivel, abertas, escolhido, inicioTrace, escala, recolhido, recolher, abrir }: Props) {
   const linha = useRef<HTMLLIElement>(null);
   const pasta = pastaDoPasso(p);
@@ -139,14 +149,17 @@ export function PassoLinha({ run, p, dados, ordem, nivel, abertas, escolhido, in
   const todas = partes.length > 1 && partes.every((x) => abertas.includes(x));
   const n = p.filhos?.length ?? 0;
   const pai = dados.passos.find((candidato) => candidato.filhos?.some((filho) => filho.id === p.id));
+  /** Posição de um tempo na escala do trace, em %; sem escala, 0. */
   const proporcao = (ms: number) => escala ? (ms / escala) * 100 : 0;
   const inicio = p.inicioMs === null || escala === null ? null : Math.min(100, Math.max(0, proporcao(p.inicioMs)));
   const largura = inicio === null || p.duracaoMs === null ? null : Math.max(0, Math.min(100 - inicio, proporcao(p.duracaoMs)));
+  /** Data e hora do passo a partir do começo do trace; sem base, "não registrado". */
   const instante = (offset: number | null) => {
     const base = inicioTrace ? Date.parse(inicioTrace) : Number.NaN;
     const timestamp = offset === null ? Number.NaN : base + offset;
     return Number.isFinite(timestamp) ? dateTime(new Date(timestamp).toISOString()) : t("não registrado");
   };
+  /** Link para o passo que chamou (só o nome) ou que foi chamado ("Chamou: nome"). Devolve o `<a>` da seção de relações. */
   const linkDoPasso = (alvo: PassoDoTrace, relacao: "pai" | "filho") => {
     const nome = fraseDoPasso(alvo);
     const rótulo = t(relacao === "pai" ? "Chamado por {nome} · span {id}" : "Chamou {nome} · span {id}", { nome, id: alvo.id });
@@ -157,11 +170,12 @@ export function PassoLinha({ run, p, dados, ordem, nivel, abertas, escolhido, in
         aria-label={rótulo}
         href={`/traces/${encodeURIComponent(run)}?span=${encodeURIComponent(alvo.id)}`}
       >
-        {relacao === "pai" ? t("Chamado por") : t("Chamou")}: {nome}
+        {relacao === "pai" ? nome : <>{t("Chamou")}: {nome}</>}
       </a>
     );
   };
   const rotuloDaSeta = n === 1 ? t(recolhido ? "Mostrar o passo dentro" : "Ocultar o passo dentro") : t(recolhido ? "Mostrar os {n} passos dentro" : "Ocultar os {n} passos dentro", { n: int(n) });
+  /** Esc fecha as partes abertas e mantém o foco na linha. */
   const teclado = (e: KeyboardEvent) => {
     if (e.key !== "Escape" || (!escolhido && abertas.length === 0)) return;
     e.preventDefault();
@@ -217,7 +231,7 @@ export function PassoLinha({ run, p, dados, ordem, nivel, abertas, escolhido, in
           </span>
         )}
       </span>
-      <span className="tno-duracao" data-testid="passo-duracao">{p.duracaoMs === null ? t("sem dado") : p.inicioMs === null ? "–" : tempoExato(p.duracaoMs)}</span>
+      <span className="tno-duracao" data-testid="passo-duracao">{p.duracaoMs === null ? t("sem dado") : p.inicioMs === null ? "–" : tempoExato(p.duracaoMs, 3)}</span>
       {abertas.length > 0 && <PassoPainel run={run} passo={p} dados={dados} abertas={abertas} />}
       {escolhido && (
         <section className="tno-span-detalhe" aria-label={t("Relações do passo")}>
@@ -226,7 +240,7 @@ export function PassoLinha({ run, p, dados, ordem, nivel, abertas, escolhido, in
             <div><dt>{t("Chamou")}</dt><dd>{n ? p.filhos!.map((filho) => linkDoPasso(filho, "filho")) : t("Nenhum passo chamado")}</dd></div>
             <div><dt>{t("Início")}</dt><dd>{instante(p.inicioMs)}</dd></div>
             <div><dt>{t("Fim")}</dt><dd>{instante(p.inicioMs === null || p.duracaoMs === null ? null : p.inicioMs + p.duracaoMs)}</dd></div>
-            <div><dt>{t("Duração")}</dt><dd>{p.duracaoMs === null ? t("não registrado") : duration(p.duracaoMs)}</dd></div>
+            <div><dt>{t("Duração")}</dt><dd>{p.duracaoMs === null ? t("não registrado") : tempoExato(p.duracaoMs, 3)}</dd></div>
           </dl>
           <a className="tno-span-voltar" data-testid="span-voltar" href={`#passo-${encodeURIComponent(p.id)}`}>{t("Voltar à linha")}</a>
         </section>

@@ -15,7 +15,7 @@ export interface NoCaixa {
   estado?: EstadoAgente;
 }
 
-// só o primeiro pedaço do veredito conta ("REFUTED por 2 critérios" é REFUTED)
+/** Primeira palavra do veredito ("REFUTED por 2 critérios" é REFUTED); sem veredito, "". */
 const PRIMEIRO = (v: string | null | undefined) => v?.trim().split(/\s+/)[0] ?? "";
 
 /** Veredito em português. Um veredito que não é UPHELD nem REFUTED (ou nenhum) é "sem veredito". */
@@ -24,9 +24,10 @@ export function vereditoTexto(v: string | null | undefined): "aceito" | "refutad
   return p === "UPHELD" ? "aceito" : p === "REFUTED" ? "refutado" : "sem veredito";
 }
 
-// deduzido: nenhum registro diz o resultado, então o texto diz de onde veio a leitura
+/** Estado tirado do status quando o servidor não o manda; a prova diz se é dedução. Fim inferido ou status desconhecido vira sem resultado, nunca concluído. */
 function deduzido(n: NoCaixa): EstadoAgente {
   const prova = n.statusInferred ? "dedução do registro" : "registro da execução";
+  /** Monta o estado com o texto do código, o motivo (ou `null`) e a prova. */
   const porta = (codigo: CodigoEstado, motivo: string | null): EstadoAgente => ({ codigo, texto: TEXTO_ESTADO[codigo], motivo, prova });
   switch (n.status) {
     case "running":
@@ -62,6 +63,7 @@ export const MAX_GIRO = 6;
  */
 export function giram(nos: { id: number; own: { startedAt: string | null } }[], raiz: number, avista: ReadonlySet<number>): Set<number> {
   const visiveis = nos.filter((n) => avista.has(n.id));
+  /** Início mais recente primeiro; sem início vai para o fim; empate pelo maior id. */
   const comeco = (a: (typeof visiveis)[number], b: (typeof visiveis)[number]) => {
     const [ia, ib] = [a.own.startedAt, b.own.startedAt];
     if (ia === null || ib === null) return ia === null && ib === null ? b.id - a.id : ia === null ? 1 : -1;

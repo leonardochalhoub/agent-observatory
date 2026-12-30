@@ -96,6 +96,7 @@ function doPedido(texto: string | null, opcoes: OpcoesDoRotulo): string | null {
   return r === undefined ? primeira(texto) : r || null;
 }
 
+/** Nome de tela da execução (nome, título, primeiro pedido ou fonte e data), redigido e com até 80 caracteres. */
 export function labelOf(
   run: { name: string | null; title: string | null; source: string; startedAt: string | null },
   firstRequest: string | null,
@@ -112,6 +113,7 @@ export function labelOf(
   return Array.from(redact(label)).slice(0, 80).join("");
 }
 
+/** O projeto pela pasta: workspace do Orca, bot, cópia temporária ou o último nome; sem nada, `não registrado`. */
 export function repoOf(cwd: string | null, project: string): string {
   if (cwd) {
     const workspace = /\/orca\/workspaces\/([^/]+)/.exec(cwd);

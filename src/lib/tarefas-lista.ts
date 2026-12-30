@@ -11,6 +11,7 @@ type Campos = { numero: number; estado: string | null; atualizadaEm: string | nu
 // quem espera você vem primeiro; estado desconhecido (fora da lista) vai por último
 const SITUACAO = ["needs_you", "in_progress", "waiting", "planned", "done", "canceled"];
 
+/** Instante em ms para ordenar: a atualização ou, sem ela, a criação; sem data legível dá -Infinity (vai ao fim). */
 const quando = (t: Campos) => {
   const ms = Date.parse(t.atualizadaEm ?? t.criadaEm ?? "");
   return Number.isNaN(ms) ? Number.NEGATIVE_INFINITY : ms;
@@ -18,6 +19,7 @@ const quando = (t: Campos) => {
 
 /** Cópia da lista na ordem pedida; a lista recebida fica como veio. Empate: o número maior primeiro. */
 export function ordena<T extends Campos>(tarefas: readonly T[], ordem: Ordem): T[] {
+  /** Posição da situação (0 a 5) na ordem por situação; desconhecida ou nula dá 6. Em "recentes", sempre 0. */
   const posicao = (t: T) => {
     if (ordem !== "situacao") return 0;
     const i = SITUACAO.indexOf(t.estado ?? "");
@@ -43,6 +45,7 @@ export function semExecucao(estado: string | null): string | null {
 
 /** Trechos de tempo em que a tarefa aparece: cada despacho (aberto segue até `agora`) e o trecho criada→atualizada. Sem instante, fora. */
 export function intervalos(t: { criadaEm: string | null; atualizadaEm: string | null; despachos: { inicio: string | null; fim: string | null }[] }, agora: number): [number, number][] {
+  /** ISO em ms de época; ausente ou ilegível dá NaN, e o par é descartado. */
   const ms = (iso: string | null) => (iso ? Date.parse(iso) : NaN);
   const pares: [number, number][] = t.despachos.map((d): [number, number] => [ms(d.inicio), d.fim ? ms(d.fim) : agora]);
   pares.push([ms(t.criadaEm), ms(t.atualizadaEm ?? t.criadaEm)]);

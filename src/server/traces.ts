@@ -134,6 +134,7 @@ export interface FiltroDaPagina extends TraceFilter {
   factory?: string;
 }
 
+/** Instante ISO em ms; ausente ou inválido, null. */
 const ms =(ts: string | null): number | null => {
   const t = ts ? Date.parse(ts) : NaN;
   return Number.isNaN(t) ? null : t;
@@ -162,13 +163,21 @@ function contagem(db: Db, sql: string): Map<number, number> {
 
 // chave de ordem por coluna; null vai ao fim
 const CHAVES: Record<SortKey, (r: TraceRow) => number | string | null> = {
+  /** Chave de ordem: início em ms. */
   inicio: (r) => ms(r.startedAt),
+  /** Chave de ordem: duração em ms. */
   duracao: (r) => r.durationMs,
+  /** Chave de ordem: total de tokens. */
   tokens: (r) => r.tokens,
+  /** Chave de ordem: custo em nano dólar. */
   custo: (r) => r.nanoUsd,
+  /** Chave de ordem: número de spans. */
   spans: (r) => r.spans,
+  /** Chave de ordem: número de ferramentas. */
   ferramentas: (r) => r.tools,
+  /** Chave de ordem: número de erros. */
   erros: (r) => r.errors,
+  /** Chave de ordem: nome. */
   nome: (r) => r.name,
 };
 
@@ -322,13 +331,17 @@ function linhaDe(s: Sessao, chamadas: Call[]): TraceRow {
   };
 }
 
+/** Contagem `n` devolvida pela consulta para a execução. */
 const contaSql = (db: Db, sql: string, id: number): number => (db.raw.prepare(sql).get(id) as { n: number }).n;
 
 /** Papel de uma sessão pela regra de `papeisDoGrafo`, lendo só a linha e as arestas que tocam nela. */
 function papelDaSessao(db: Db, id: number): Papel {
+  /** Diz se a consulta acha alguma linha com o valor. */
   const existe = (sql: string, valor: number) => db.raw.prepare(sql).get(valor) !== undefined;
+  /** Diz se a execução é juiz, pelo papel ou por aresta de avaliação. */
   const juiz = (x: number) =>
     existe("SELECT 1 FROM run WHERE id = ? AND role = 'judge' AND kind != 'fabrica_role'", x) || existe("SELECT 1 FROM edge WHERE to_id = ? AND kind IN ('evaluation', 'participated')", x);
+  /** Diz se a execução é supervisor: papel gravado, ou raiz que delegou a quem não é juiz. */
   const supervisor = (x: number): boolean => {
     if ((db.raw.prepare("SELECT papel FROM run WHERE id = ?").get(x) as { papel: string | null } | undefined)?.papel === "supervisor") return true;
     if (existe("SELECT 1 FROM edge WHERE kind = 'spawn' AND to_id = ?", x)) return false;
@@ -397,6 +410,7 @@ export function traceDetail(db: Db, id: number): TraceDetalhe | undefined {
   if (!db.raw.prepare("SELECT 1 FROM run WHERE id = ? AND kind != 'fabrica_role'").get(id)) return undefined;
   const fab = dadosDaFabrica(db);
   const chamadas = callDetails(db, id);
+  /** Soma dos tokens de um tipo nas chamadas; sem nenhum dado, null. */
   const soma = (campo: keyof Call["tokens"]) => somaOuNull(chamadas.map((c) => c.tokens[campo]));
   const pai = db.raw
     .prepare("SELECT e.from_id AS id FROM edge e JOIN run r ON r.id = e.from_id WHERE e.to_id = ? AND e.from_id != e.to_id AND e.kind IN ('participated', 'spawn') AND r.kind != 'fabrica_role' ORDER BY e.rowid LIMIT 1")
@@ -452,6 +466,7 @@ export function tabelaDeTraces(db: Db, recortes = true): TabelaDeTraces {
       return [r.id, identidadeDe(resumos.get(r.id)!, folhaDaSessao(r.id, tarefas, pais, fab), fab, dono, resumos.get(dono.execucao))];
     }),
   );
+  /** Textos distintos e não vazios, em ordem alfabética de português. */
   const unicos = (v: (string | null)[]) => [...new Set(v.filter((x): x is string => !!x))].sort((a, b) => a.localeCompare(b, "pt-BR"));
   const opcoes = {
     tarefas: unicos([...identidade.values()].map((i) => i.tarefa)),
@@ -559,6 +574,7 @@ export function paginaDeTraces(tabela: TabelaDeTraces, f: FiltroDaPagina = {}, n
   return { total: tabela.total, count: filtradas.length, rows: ordenadas.slice(offset, offset + (f.limit ?? 30)), stats: totais(filtradas), opcoes: tabela.opcoes };
 }
 
+/** Página de traces filtrada e ordenada, lendo o banco sem os recortes de tarefa e factory. */
 export function listTraces(db: Db, f: TraceFilter = {}, now = new Date()): TracePage {
   return paginaDeTraces(tabelaDeTraces(db, false), f, now);
 }

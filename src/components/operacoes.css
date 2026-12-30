@@ -29,6 +29,8 @@
 .finops .card.operacoes .detalhe { display: none; }
 .finops .card.operacoes .operacoes-voltar { margin-block: 0; }
 .finops .card.operacoes col.quando { width: 104px; }
+/* em inglês a hora leva AM ou PM: a coluna da data e hora precisa de mais largura */
+:lang(en) .finops .card.operacoes col.quando { width: 132px; }
 .finops .card.operacoes col.projeto { width: 18%; }
 .finops .card.operacoes col.modelo { width: 13%; }
 .finops .card.operacoes col.tokens { width: 120px; }

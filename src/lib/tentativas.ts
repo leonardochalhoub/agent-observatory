@@ -28,14 +28,18 @@ export function pilha(n: number): string {
   }).join(", ");
 }
 
+/** Texto ISO em ms de época; texto inválido dá `NaN`. */
 const tempo = (iso: string): number => Date.parse(iso);
+/** Soma da lista; vazia dá 0. */
 const soma = (xs: number[]): number => xs.reduce((a, b) => a + b, 0);
 // null só quando nenhuma tem valor: sem preço nenhum o custo é null, nunca 0
+/** Soma ignorando os nulos; `null` só quando nenhum item tem valor. */
 const somaOuNull = (xs: (number | null)[]): number | null => {
   const ok = xs.filter((x): x is number => x !== null);
   return ok.length ? soma(ok) : null;
 };
 
+/** Soma os tokens campo a campo; um campo só é `null` se falta em todas as tentativas. */
 function somaTokens(xs: Tokens[]): Tokens {
   return {
     input: somaOuNull(xs.map((t) => t.input)),
@@ -49,6 +53,7 @@ function somaTokens(xs: Tokens[]): Tokens {
 }
 
 // `contas` em ordem de início: o início é o da primeira, o fim é o da última (null se ela ainda roda)
+/** Junta contas em ordem de início: começo da primeira, fim da última (`null` se ainda roda) e o resto somado. Custo em nano dólar, duração em ms; conta sem preço soma ao menos 1 em `missing`. */
 function somaContas(contas: Conta[]): Conta {
   const primeira = contas[0];
   const ultima = contas[contas.length - 1];
@@ -66,6 +71,7 @@ function somaContas(contas: Conta[]): Conta {
 }
 
 // tentativas em ordem de início; cada uma precisa ter acabado antes de a próxima começar, e nenhuma anterior pode ter concluído
+/** `true` se nenhuma tentativa anterior concluiu e cada uma acabou antes de a próxima começar; anterior sem fim dá `false`. */
 function seguidas(ordem: Item[]): boolean {
   if (ordem.slice(0, -1).some((x) => estadoDaCaixa(x.no).codigo === "concluido")) return false;
   return ordem.every((x, i) => {
@@ -76,12 +82,14 @@ function seguidas(ordem: Item[]): boolean {
 }
 
 // a folha do laço: o taskId sem o número do processo e sem o ciclo (-c2, -d, -e); fora do laço é null, e vale o nome
+/** Nome da folha do laço, sem os sufixos de processo e de ciclo; `null` fora do laço ou sem `taskId`. */
 const folhaDe = (no: No): string | null =>
   no.kind === "main" && (no.cwd ?? "").includes("cvg-wt-") && no.taskId
     ? no.taskId.replace(/-\d+$/, "").replace(/(-(c\d+|[d-h]))+$/, "")
     : null;
 
 // na folha, corta depois de cada tentativa concluída: o que vem depois é outro trabalho
+/** Corta a lista depois de cada tentativa concluída, mantendo a ordem. */
 function pedacosDaFolha(ordem: Item[]): Item[][] {
   const out: Item[][] = [];
   let atual: Item[] = [];
@@ -99,12 +107,14 @@ function pedacosDaFolha(ordem: Item[]): Item[][] {
 const SUBSTITUIDA = "a tentativa foi substituída por outra";
 
 // a última foi substituída por outra: o cartão continua em outro supervisor, e não é erro
+/** Se a tentativa foi substituída por outra, devolve o cartão como continuado, sem resultado; senão, o mesmo cartão. */
 function situa(t: Trabalho): Trabalho {
   if (t.estado.motivo !== SUBSTITUIDA) return t;
   return { ...t, estado: { codigo: "sem-resultado", texto: "Continuou em outro SUPERVISOR", motivo: null, prova: t.estado.prova }, continuou: true };
 }
 
 // identidade (id, externalId) da primeira; o resto da última; as contas somam todas
+/** Um cartão para várias tentativas em ordem: identidade e início da primeira, o resto da última, contas somadas e as anteriores da mais nova para a mais antiga. */
 function cartao(ordem: No[]): Trabalho {
   const primeira = ordem[0];
   const ultima = ordem[ordem.length - 1];

@@ -43,6 +43,7 @@ export function abaDe(rota: string, comRun: boolean): Chave | null {
 
 /** O nome na aba. O `data-nome` reserva no CSS a largura do negrito: escolher a aba não empurra as outras. */
 const textoDaAba = (nome: Chave) => t(nome === "Dashboard" ? "FactoryOps Dashboard" : nome);
+/** O nome da aba, repetido num atributo para reservar a largura do negrito. */
 const nomeDaAba = (nome: Chave) => (
   <span className="aba-nome" data-nome={textoDaAba(nome)}>{textoDaAba(nome)}</span>
 );

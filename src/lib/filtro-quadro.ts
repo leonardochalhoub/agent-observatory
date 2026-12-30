@@ -38,6 +38,7 @@ function normaliza(texto: string): { n: string; ini: number[]; fim: number[] } {
   return { n, ini, fim };
 }
 
+/** O caractere é um algarismo de 0 a 9; ausente, `false`. */
 const digito = (c: string | undefined) => c !== undefined && c >= "0" && c <= "9";
 
 /** Onde o termo está; o que começa por número só vale no começo de um número. */
@@ -87,6 +88,7 @@ export function procura(campos: Campo[], digitado: string): Achado | null {
   return { marcas, linha: [...linha] };
 }
 
+/** Chave do `sessionStorage` para o filtro de uma coluna de um quadro. */
 export const chaveDoFiltro = (quadro: string, coluna: string): string => `obs-filtro:${quadro}:${coluna}`;
 
 /** Sem `sessionStorage` (negado pelo navegador), o filtro funciona e só não é lembrado. */
@@ -98,6 +100,7 @@ export function leTexto(chave: string): string {
   }
 }
 
+/** Grava o texto do filtro; vazio apaga. Armazenamento negado pelo navegador é ignorado. */
 export function guardaTexto(chave: string, texto: string): void {
   try {
     if (texto) sessionStorage.setItem(chave, texto);

@@ -1,5 +1,5 @@
 // Tela da tarefa (F26): estado, situação sem supervisor, ordem e nome dos despachos e o resumo em blocos. Puro: serve no servidor e no cliente.
-import { datas, t } from "./idioma";
+import { datas, relogio, t } from "./idioma";
 import { formatDateTime } from "./period";
 
 export type EstadoDaTarefa = { icone: string; texto: string; cor: string };
@@ -22,7 +22,7 @@ export function estadoDaTarefa(estado: string | null): EstadoDaTarefa {
 /** Data e hora no calendário de São Paulo: "dd/mm/aaaa" e "hh:mm". */
 function partes(quando: string | number): [data: string, hora: string] {
   const s = formatDateTime(new Date(quando));
-  return [s.slice(0, 10), s.slice(11, 16)];
+  return [s.slice(0, 10), relogio(s.slice(11, 16))];
 }
 
 /** O dia (dd/mm/aaaa) de um instante ISO, em São Paulo. */
@@ -46,6 +46,7 @@ function quando(iso: string, agora: number): string {
   return data === partes(agora)[0] ? t("SUPERVISOR chamado às {hora}", { hora }) : t("SUPERVISOR chamado em {dia} às {hora}", { dia: datas(data.slice(0, 5)), hora });
 }
 
+/** Frase que avisa quando a arquitetura vai aparecer. */
 const depois = (): string => t("A arquitetura aparece aqui quando o SUPERVISOR for chamado.");
 
 /** Tarefa sem supervisor: a situação em uma frase e, só quando a arquitetura ainda pode aparecer, o que vai acontecer. */
@@ -75,7 +76,9 @@ export const vivo = (codigo: string | null | undefined): boolean => codigo === "
 type ComEstado = { inicio: string | null; estadoAgente: { codigo: string } | null };
 
 // sem início vai para o fim, nas duas direções
+/** Comparador crescente de instantes em ms; `null` vai para o fim. */
 const cresce = (a: number | null, b: number | null) => (a === null ? (b === null ? 0 : 1) : b === null ? -1 : a - b);
+/** Comparador decrescente de instantes em ms; `null` vai para o fim. */
 const decresce = (a: number | null, b: number | null) => (a === null ? (b === null ? 0 : 1) : b === null ? -1 : b - a);
 
 /**
@@ -83,10 +86,12 @@ const decresce = (a: number | null, b: number | null) => (a === null ? (b === nu
  * A lista de entrada não muda.
  */
 export function ordemDosDespachos<T extends ComEstado>(lista: readonly T[]): { n: number; d: T }[] {
+  /** Início do despacho de índice `i` em ms de época; `null` sem início. */
   const tempo = (i: number) => (lista[i]!.inicio === null ? null : Date.parse(lista[i]!.inicio!));
   const idx = lista.map((_, i) => i);
   const n: number[] = [];
   [...idx].sort((a, b) => cresce(tempo(a), tempo(b)) || a - b).forEach((i, k) => (n[i] = k + 1));
+  /** Ordena no próprio array os índices do mais recente ao mais antigo; empate pelo índice. */
   const porDataDesc = (xs: number[]) => xs.sort((a, b) => decresce(tempo(a), tempo(b)) || a - b);
   const vivos = porDataDesc(idx.filter((i) => vivo(lista[i]!.estadoAgente?.codigo)));
   const demais = porDataDesc(idx.filter((i) => !vivo(lista[i]!.estadoAgente?.codigo)));
@@ -119,6 +124,7 @@ const MARCAS = /\*\*([^*\n]+?)\*\*|`([^`\n]+)`/g;
 export function pedacos(texto: string): Pedaco[] {
   const out: Pedaco[] = [];
   let ultimo = 0;
+  /** Acrescenta um trecho simples sem os `**` sem par; trecho que fica vazio não entra. */
   const solto = (t: string) => {
     const limpo = t.replaceAll("**", "");
     if (limpo !== "") out.push({ tipo: "texto", texto: limpo });

@@ -2,6 +2,7 @@ import type { Node } from "@/server/metrics";
 
 type Input = Pick<Node, "id" | "externalId" | "name" | "role" | "status" | "statusInferred" | "judgment"> & { own: Pick<Node["own"], "startedAt" | "endedAt"> };
 // data ausente ou ilegível é "sem dado", nunca NaN
+/** Data ISO em milissegundos de época; ausente ou ilegível devolve `null`. */
 const ms = (iso: string | null) => {
   const t = iso ? Date.parse(iso) : NaN;
   return Number.isNaN(t) ? null : t;

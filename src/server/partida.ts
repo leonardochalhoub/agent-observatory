@@ -55,7 +55,9 @@ const GRUPOS = new Set(["tela", "dado", "banco", "ferramenta", "texto"].flatMap(
 const MINIMO = 8;
 const ESTADO: Record<string, ReceitaDaLinha["estado"]> = { "em-teste": "em-teste", ajudou: "em-uso", saiu: "saiu", nao_ajudou: "saiu" };
 
+/** Nome da folha sem os sufixos de ciclo (`-cN`). */
 const semCiclo = (folha: string) => folha.replace(/(-c\d+)+$/, "");
+/** Chave única de projeto e nome. */
 const chaveDe = (projeto: string, nome: string) => JSON.stringify([projeto, nome]);
 
 /**
@@ -118,12 +120,14 @@ function receitaDe(receitas: Receita[], doGrupo: Parte[]): ReceitaDaLinha | null
   const depois = doGrupo.filter((p) => Date.parse(p.primeira.inicio) >= desde);
   const com = depois.filter((p) => p.primeira.receita?.lado === "nova" && p.primeira.receita.versao === versao);
   const sem = depois.filter((p) => p.primeira.receita?.lado === "atual");
+  /** Mediana dos minutos das partes, ou `null` sem minutos. */
   const metade = (partes: Parte[]) => posto(partes.flatMap((p) => p.minutos ?? []), 0.5);
   const [antes, agora] = [metade(sem), metade(com)];
   const queda = estado === "em-uso" && antes !== null && agora !== null && antes > agora ? antes - agora : null;
   return { versao, estado, desde: ultimo.hora, com: com.length, sem: sem.length, quedaMin: queda, motivo: ultimo.motivo, licao: ultimo.licao };
 }
 
+/** Por grupo de trabalho, com que modelo se começa e em quanto tempo fica pronto, com o que acabou no período. */
 export function partidaDe(rodadas: Rodada[], receitas: Receita[], { periodo, factory }: { periodo: { from: Date; to: Date }; factory: string | null }): Partida {
   const porParte = new Map<string, Rodada[]>();
   const parteDe = partesDe(rodadas);

@@ -2,6 +2,7 @@
 import type { TokenomicsConfig } from "@/lib/tokenomics";
 import { tk, type ChaveTk } from "../format";
 
+/** Foto `nome` com legenda, autor, licença e link de origem; não mostra nada se a configuração não a tem. */
 export function Foto({ nome, fotos, alt, legenda, classe = "faixaf" }: { nome: "ceu" | "via"; fotos: TokenomicsConfig["fotos"]; alt: ChaveTk; legenda: ChaveTk; classe?: "faixaf" | "grande" }) {
   const f = fotos?.[nome];
   if (!f) return null;

@@ -203,6 +203,11 @@
   .agentes-sessoes .agentes-lista { max-height: calc(60vh - 16px); }
 }
 
+/* 1272x649 com um agente sem dado de custo (a linha embaixo do total): o vão do total ao rodapé sai 5 px menor, só nesta página */
+@media (min-width: 761px) {
+  .shell:has(> .agentes-sessoes) { margin-bottom: 11px; }
+}
+
 /* no cartão, a especialidade tem a linha inteira: o nome curto não quebra */
 .sessoes-cartoes .sessao-ficha, .sessao-detalhe .sessao-ficha { grid-auto-flow: row dense; }
 .sessao-ficha > div:nth-child(2) { grid-column: 1 / -1; }

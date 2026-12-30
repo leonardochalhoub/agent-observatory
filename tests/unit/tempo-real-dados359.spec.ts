@@ -152,6 +152,7 @@ describe("Dados e intervalo: interfaces temporais de produção", () => {
       const comparacao = {
         casos: 8,
         mediana: { trabalhoMs: 4 * min, esperaMs: 16 * min },
+        maior: { trabalhoMs: 4 * min, esperaMs: 16 * min },
         p90: null,
         p99: null,
         href: "/desempenho?periodo=intervalo&from=2026-12-20&to=2026-12-20",
@@ -186,6 +187,7 @@ describe("Dados e intervalo: interfaces temporais de produção", () => {
         expect(await comparaPelaRota(coorte, 359, filtro.intervalo)).toMatchObject({
           casos: n,
           mediana: { trabalhoMs: esperado.mediana, esperaMs: 16 * min },
+          maior: { trabalhoMs: esperado.maior, esperaMs: 16 * min },
           p90: { trabalhoMs: esperado.p90, esperaMs: n >= 10 ? 16 * min : null },
           p99: { trabalhoMs: esperado.p99, esperaMs: n >= 10 ? 16 * min : null },
         });

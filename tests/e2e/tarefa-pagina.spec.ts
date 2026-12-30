@@ -36,8 +36,10 @@ const abre = async (page: Page, start: any, monta: (run: (id: string) => number)
 };
 const comSessao = (run: (id: string) => number, sessao: string, over: Record<string, unknown> = {}) => ({ supervisor: run(sessao), execucoes: [run(sessao)], ...over });
 const PROIBIDOS = ["sem dado", "working", "completed", "**", "0 execuções", "Sem resumo"];
-// o texto da página sem o que está dentro da arquitetura: as caixas têm os testes delas
-const textoFora = (page: Page) => page.evaluate(() => { const c = document.querySelector("main")!.cloneNode(true) as HTMLElement; c.querySelectorAll(".grafo-caixa, .graph-tree").forEach((e) => e.remove()); return c.textContent!; });
+// a nota que a tela mostra depois do grafo enquanto a comparação não tem dado: o único "sem dado" aceito fora dele
+const NOTA = "Comparação com o mesmo grupo: sem dado, o painel ainda não calcula essa comparação.";
+// o texto da página sem o que está dentro da arquitetura (as caixas têm os testes delas) e sem o parágrafo exato da nota
+const textoFora = (page: Page) => page.evaluate((nota) => { const c = document.querySelector("main")!.cloneNode(true) as HTMLElement; c.querySelectorAll(".grafo-caixa, .graph-tree").forEach((e) => e.remove()); c.querySelectorAll(".comparacao-grupo > p").forEach((p) => { if (p.textContent === nota) p.remove(); }); return c.textContent!; }, NOTA);
 const semProibidos = async (page: Page, onde: string) => {
   const texto = await textoFora(page);
   expect(PROIBIDOS.filter((p) => texto.toLowerCase().includes(p.toLowerCase())), onde).toEqual([]);
@@ -58,8 +60,16 @@ test("TP-1: com um despacho a arquitetura começa em y ≤ 190, o supervisor apa
   await expect(page.getByTestId("node").first()).toBeVisible();
   const barra = (await page.locator(".graph-bar").boundingBox())!;
   expect(barra.y, "topo da arquitetura, a partir do título").toBeLessThanOrEqual(await limiteDeTopo(page));
+  // a nota fica depois do grafo e a caixa cede a altura dela: a página não rola, e grafo mais nota (com a margem) somam
   // 540 com título de uma linha; cada linha a mais tira 28 (86 letras: 540 - 28 = 512)
-  expect((await page.locator(".graph").boundingBox())!.height, "altura da arquitetura").toBeGreaterThanOrEqual(540 - ((await limiteDeTopo(page)) - 190));
+  const nota = page.getByTestId("comparacao-grupo");
+  const grafo = (await page.locator(".graph").boundingBox())!;
+  const caixaDaNota = (await nota.boundingBox())!;
+  const margem = await nota.evaluate((e) => parseFloat(getComputedStyle(e).marginTop));
+  expect(caixaDaNota.y, "a nota fica depois do grafo").toBeGreaterThanOrEqual(grafo.y + grafo.height);
+  expect(grafo.height + caixaDaNota.height + margem, "altura da arquitetura com a nota").toBeGreaterThanOrEqual(540 - ((await limiteDeTopo(page)) - 190));
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight), "a página não rola").toBeLessThanOrEqual(0);
+  await expect(nota).toHaveText(NOTA);
   const caixa = page.locator('[data-testid="node"]', { hasText: /supervisor/i }).first();
   await expect(caixa).toBeInViewport({ ratio: 0.99 });
   await expect(page.getByTestId("despacho-cabecalho")).toHaveCount(0);
@@ -99,6 +109,7 @@ test("TP-2: em Ver todos os grupos começam abertos, o que está rodando vem pri
   await page.keyboard.press("Tab");
   expect(await page.evaluate(() => document.activeElement!.tagName)).toBe("SUMMARY");
   await expect(page.getByRole("button", { name: /^(Expandir|Recolher) tudo$/ })).toHaveCount(0);
+  await expect(page.getByTestId("comparacao-grupo")).toHaveText(NOTA);
   await semProibidos(page, "três despachos");
 });
 

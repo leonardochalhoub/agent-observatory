@@ -87,6 +87,7 @@ function alcancados(origens: Iterable<number>, filhos: Map<number, Aresta[]>, so
   return visitados;
 }
 
+/** Os tokens somados das chamadas, separados por categoria. */
 const tokensDe = (list: Call[]): TokensDaLinha => {
   const { input, output, cacheWriteShort, cacheWriteLong, cacheRead } = metric(list).tokens;
   return { input, output, cacheWriteShort, cacheWriteLong, cacheRead };
@@ -94,6 +95,7 @@ const tokensDe = (list: Call[]): TokensDaLinha => {
 
 /** Por modelo: maior custo primeiro, sem custo no fim; empate, mais chamadas e depois o nome. É a ordem da tela e da tabela. */
 function modelosDe(list: Call[]): LinhaDoBot["modelos"] {
+  /** Custo em nano dólar para ordenar; sem custo vale -1 e vai para o fim. */
   const custo = (m: { nanoUsd: number | null }) => m.nanoUsd ?? -1;
   return [...group(list, (c) => c.model)]
     .map(([modelo, g]) => {
@@ -125,9 +127,11 @@ function cadastro(db: Db): string[] | null {
   return bots ? Object.values(bots) : null;
 }
 
+/** Conta dos bots no período e na factory: gasto próprio, o que cada um chamou, tarefas, ferramentas e o total. */
 export function contaDosBots(db: Db, q: PerguntaDaConta, apoio: ApoioDosBots): ContaDosBots {
   const range = periodRange(q.period, q.now, q.from && q.to ? { from: q.from, to: q.to } : undefined);
   const [de, ate] = [range.from.toISOString(), range.to.toISOString()];
+  /** Diz se a data cai no período; sem data, não. */
   const noPeriodo = (iso: string | null) => {
     const ms = iso === null ? NaN : Date.parse(iso);
     return ms >= range.from.getTime() && ms < range.to.getTime();
@@ -145,8 +149,11 @@ export function contaDosBots(db: Db, q: PerguntaDaConta, apoio: ApoioDosBots): C
 
   /** Entra na conta: começou no período ou tem chamada nele; com factory, só as dela. */
   const daFactory = (id: number) => q.factory === undefined || (apoio.dona.get(id) ?? SEM_FACTORY) === q.factory;
+  /** Diz se a sessão entra na conta: é da factory e tem chamada ou começou no período. */
   const entra = (id: number) => daFactory(id) && (doPeriodo.has(id) || noPeriodo(porId.get(id)?.started_at ?? null));
+  /** As chamadas do período das sessões dadas. */
   const chamadasDe = (ids: number[]) => ids.flatMap((id) => doPeriodo.get(id) ?? []);
+  /** Sessões, chamadas, tokens e custo em nano dólar do grupo; tokens `null` sem chamada. */
   const gasto = (ids: number[], quantasSessoes: number): GastoDosBots => {
     const list = chamadasDe(ids);
     const m = metric(list);
@@ -156,6 +163,7 @@ export function contaDosBots(db: Db, q: PerguntaDaConta, apoio: ApoioDosBots): C
   // as sessões próprias de cada bot (de qualquer data): as `bot` dele e os subagentes delas
   const proprias = new Map<string, Set<number>>();
   const botDaSessao = new Map<string, string>();
+  /** O conjunto de sessões próprias do bot, criado se falta. */
   const propriasDe = (nome: string) => {
     let ids = proprias.get(nome);
     if (!ids) proprias.set(nome, (ids = new Set()));
@@ -172,6 +180,7 @@ export function contaDosBots(db: Db, q: PerguntaDaConta, apoio: ApoioDosBots): C
   }
   // sessão própria de qualquer bot nunca é "chamada": senão o total a contaria duas vezes
   const deAlgumBot = new Set([...proprias.values()].flatMap((ids) => [...ids]));
+  /** Diz se a sessão pode contar como chamada por um bot: existe e não é de bot nenhum. */
   const chamavel = (id: number) => !deAlgumBot.has(id) && porId.has(id) && porId.get(id)!.kind !== "bot";
 
   const tarefas = group(
@@ -278,6 +287,7 @@ export function contaDosBots(db: Db, q: PerguntaDaConta, apoio: ApoioDosBots): C
   }
 
   // sem custo (`null`) vai para o fim; o custo nunca é negativo
+  /** Custo próprio em nano dólar para ordenar; sem custo vale -1. */
   const custo = (l: LinhaDoBot) => l.proprio.nanoUsd ?? -1;
   linhas.sort((a, b) => custo(b) - custo(a) || b.proprio.sessoes - a.proprio.sessoes || a.nome.localeCompare(b.nome));
 

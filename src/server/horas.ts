@@ -18,6 +18,7 @@ export function horasDaFactory(db: Db, id: string, declaradas: DeclaradaFactory[
 
 const NOMES = ["horas", "versao", "data"] as const;
 
+/** As horas com duas casas no formato do idioma. */
 function formataHoras(horas: number, idioma: Idioma): string {
   // pt e es usam o mesmo formato; toLocaleString("es") não põe ponto em número de 4 algarismos
   return horas.toLocaleString(idioma === "en" ? "en-US" : "pt-BR", {
@@ -27,6 +28,7 @@ function formataHoras(horas: number, idioma: Idioma): string {
   });
 }
 
+/** A data `AAAA-MM-DD` no formato do idioma; fora do formato, lança. */
 function formataData(data: string, idioma: Idioma): string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) throw new Error(`data fora do formato AAAA-MM-DD: ${data}`);
   if (idioma === "en") return data;

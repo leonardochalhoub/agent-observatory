@@ -16,8 +16,11 @@ export interface Sprint extends SprintRef {
   semanas: number;
 }
 
+/** `AAAA-MM-DD` em ms à meia-noite UTC; texto inválido dá `NaN`. */
 const doTexto = (dia: string): number => Date.parse(`${dia}T00:00:00Z`);
+/** Instante em ms como `AAAA-MM-DD` em UTC. */
 const textoDe = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
+/** Ano, em UTC, do instante em ms. */
 const anoUTC = (ms: number): number => new Date(ms).getUTCFullYear();
 
 /** A segunda da semana 1 do ano ISO: a da semana que tem o dia 4 de janeiro. */

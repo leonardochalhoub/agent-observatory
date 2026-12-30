@@ -2,7 +2,7 @@
 import type { Papel } from "../lib/papel";
 import { temperature } from "../lib/temperature";
 import type { Db } from "./db";
-import { callSpans, metricOfRuns, runTree, type Judgment, type Metric, type TokensPorTipo } from "./metrics";
+import { callSpans, judgments, metricOfRuns, runTree, type Judgment, type Metric, type TokensPorTipo } from "./metrics";
 import { injected } from "./label";
 import { redact, truncate } from "./redact";
 
@@ -64,6 +64,7 @@ export function between(a: string | null, b: string | null | undefined): number 
   return ms >= 0 ? ms : null;
 }
 
+/** Instante em milissegundos desde a época; null sem texto ou com data que não se lê. */
 export function epoch(ts: string | null): number | null {
   const ms = ts ? Date.parse(ts) : NaN;
   return Number.isNaN(ms) ? null : ms;
@@ -81,6 +82,7 @@ export function lastBefore(sorted: number[], at: number): number | undefined {
   return sorted[lo - 1];
 }
 
+/** Passos da árvore de `root`, em ordem de tempo dentro de cada agente; cada agente entra uma vez, e passo sem instante vai ao fim. */
 export function runSpans(db: Db, root: number, tree = runTree(db, root)): Span[] {
   const { nodes, edges } = tree;
   const byId = new Map(nodes.map((n) => [n.id, n]));
@@ -102,6 +104,7 @@ export function runSpans(db: Db, root: number, tree = runTree(db, root)): Span[]
 
   const out: Span[] = [];
   const counted = new Set(tree.totalRuns);
+  /** Acrescenta o passo do agente `runId` e, abaixo dele, chamadas, ferramentas, marcas, decisões, julgamento e filhos. */
   const walk = (runId: number, depth: number) => {
     const run = byId.get(runId);
     if (!run) return;
@@ -114,7 +117,7 @@ export function runSpans(db: Db, root: number, tree = runTree(db, root)): Span[]
       const result = c.ref === null ? undefined : first.get(c.ref);
       const status = result?.error ? "erro" : result && run.source === "claude-code" ? "ok" : null;
       const span: Span = { id: `f${c.id}`, depth: depth + 1, kind: "ferramenta", name: c.name ? redact(c.name) : "nome não registrado", startMs: epoch(c.ts), durationMs: between(c.ts, result?.ts), status, tool: c.name ? redact(c.name) : null, error: !!result?.error };
-      return { at: c.ts, add: () => void out.push(span) };
+      return { at: c.ts, add: /** Acrescenta o passo desta ferramenta. */ () => void out.push(span) };
     });
     const times = (stamps.all(runId) as any[])
       .map((e) => Date.parse(e.ts))
@@ -125,11 +128,12 @@ export function runSpans(db: Db, root: number, tree = runTree(db, root)): Span[]
       const prev = lastBefore(times, at);
       const durationMs = prev === undefined ? null : at - prev;
       const span: Span = { id: `m${c.id}`, depth: depth + 1, kind: "modelo", name: modelName(c), startMs: prev ?? null, durationMs, status: null, tokens: c.tokens, nanoUsd: c.nanoUsd, inferred: true, call: c.id, model: c.model ? redact(c.model) : null, effort: c.effort, temperature: tempText(c.model, run.source), tokensBy: c.tokensBy, fonte: c.fonte, ...hand };
-      items.push({ at: c.ts, add: () => void out.push(span) });
+      items.push({ at: c.ts, add: /** Acrescenta o passo desta chamada de modelo. */ () => void out.push(span) });
     }
+    /** Enfileira um passo pontual (gate, contexto ou decisão), sem duração nem situação. */
     const point = (id: string, kind: Span["kind"], ts: string | null, name: string) => {
       const span: Span = { id, depth: depth + 1, kind, name, startMs: epoch(ts), durationMs: null, status: null };
-      items.push({ at: ts, add: () => void out.push(span) });
+      items.push({ at: ts, add: /** Acrescenta o passo pontual. */ () => void out.push(span) });
     };
     for (const e of marks.all(runId) as any[]) {
       const name = e.name ? redact(e.name) : "nome não registrado";
@@ -140,10 +144,11 @@ export function runSpans(db: Db, root: number, tree = runTree(db, root)): Span[]
     const j = run.judgment; // já redigido em runTree
     if (j) {
       const span: Span = { id: `j${runId}`, depth: depth + 1, kind: "julgamento", name: j.judgeType || "tipo não registrado", startMs: null, durationMs: null, status: null, verdict: j.verdict, temperature: j.judgeTemperature };
-      items.push({ at: null, add: () => void out.push(span) });
+      items.push({ at: null, add: /** Acrescenta o passo do julgamento. */ () => void out.push(span) });
     }
-    for (const id of children.get(runId) ?? []) items.push({ at: byId.get(id)?.startedAt ?? null, add: () => walk(id, depth + 1) });
+    for (const id of children.get(runId) ?? []) items.push({ at: byId.get(id)?.startedAt ?? null, add: /** Percorre o agente filho, um nível abaixo. */ () => walk(id, depth + 1) });
 
+    /** Chave de ordenação do item: o instante em ms; sem instante, o maior número, para ir ao fim. */
     const time = (at: string | null) => (at ? Date.parse(at) : Number.MAX_SAFE_INTEGER); // sem instante vai ao fim
     for (const item of items.sort((a, b) => time(a.at) - time(b.at))) item.add();
   };
@@ -198,11 +203,13 @@ export function spanDetail(db: Db, root: number, passo: string): SpanDetail | un
   if (kind === "f") {
     const result = call.ref === null ? undefined : (db.raw.prepare("SELECT body, truncated FROM event WHERE run_id = ? AND type = 'tool_result' AND ref = ? ORDER BY id LIMIT 1").get(run.id, call.ref) as any);
     // na ferramenta o nome já está no passo: só o corpo
+    /** Corpo redigido do evento e se foi cortado; sem evento ou sem corpo, null. */
     const part = (e: any) => (!e || e.body === null ? null : { text: redact(e.body), truncated: !!e.truncated });
     return { input: part(call), output: part(result) };
   }
 
   const events = db.raw.prepare("SELECT ts, type, name, body, truncated FROM event WHERE run_id = ? AND type IN ('message', 'tool_call', 'tool_result') ORDER BY julianday(ts) NULLS LAST, id").all(run.id) as unknown as Event[];
+  /** Diz se o evento é uma mensagem de um dos nomes dados (user, assistant, thinking). */
   const message = (e: Event, ...names: string[]) => e.type === "message" && names.includes(e.name ?? "");
 
   if (kind === "a") {
@@ -220,6 +227,7 @@ export function spanDetail(db: Db, root: number, passo: string): SpanDetail | un
   if (run.source !== "claude-code" || at === null || times.filter((t) => t === at).length > 1) return { input: null, output: null };
   const prev = Math.max(-Infinity, ...times.filter((t) => t < at));
   const next = Math.min(Infinity, ...times.filter((t) => t > at));
+  /** Cria o filtro dos eventos com instante em [from, to); evento sem instante fica fora. */
   const within = (from: number, to: number) => (e: Event) => {
     const t = epoch(e.ts);
     return t !== null && t >= from && t < to;
@@ -299,6 +307,7 @@ const TAREFA = "=== TASK ===";
  */
 export function separaPedido<E extends IoEvent>(eventos: E[], source: string): { pedido: E | undefined; automatico: Map<E, E> } {
   const automatico = new Map<E, E>();
+  /** Guarda em `automatico` o item de contexto, com `body`, tirado da mensagem `e`. */
   const tira = (e: E, body: string, truncated: number) => automatico.set(e, { ...e, type: "context", name: "context", body, truncated });
   for (const e of eventos) {
     if (e.type !== "message" || e.name !== "user" || e.body === null) continue;
@@ -317,7 +326,27 @@ export function separaPedido<E extends IoEvent>(eventos: E[], source: string): {
   return { pedido: undefined, automatico };
 }
 
+/** Os campos do julgamento que vão na resposta: veredito, passagens e tipo do juiz. */
 const veredito = (j: Judgment): SpanIo["veredito"] => ({ verdict: j.verdict, passes: j.passes, judgeType: j.judgeType });
+
+/**
+ * Execuções de `root` e tudo o que as arestas alcançam, de qualquer tipo e profundidade: o mesmo conjunto de `runTree`,
+ * sem montar a tela. Um Set cresce e não repete, então ciclo não trava. Uma consulta por execução alcançada, pelo índice de `edge`,
+ * como a spec pede; se a árvore ficar grande, a troca é uma CTE recursiva (confira o plano de novo com o SV-1).
+ */
+function alcancadas(db: Db, root: number): Set<number> {
+  const saidas = db.raw.prepare("SELECT to_id FROM edge WHERE from_id = ?");
+  const ids = new Set([root]);
+  for (const id of ids) for (const e of saidas.all(id) as { to_id: number }[]) ids.add(e.to_id);
+  return ids;
+}
+
+/** O run do passo, se está na árvore de `root` e existe em `run`: só `id`, `source` e o julgamento (já redigido por `judgments`). */
+function runDoPasso(db: Db, root: number, runId: number): { id: number; source: string; judgment: Judgment | null } | undefined {
+  if (!alcancadas(db, root).has(runId)) return undefined;
+  const linha = db.raw.prepare("SELECT id, source FROM run WHERE id = ?").get(runId) as { id: number; source: string } | undefined;
+  return linha && { id: linha.id, source: linha.source, judgment: judgments(db, runId).get(runId) ?? null };
+}
 
 /**
  * Entrada e saída literais de um passo de um run da árvore de `root` (agente `a`, modelo `m`, ferramenta `f`,
@@ -331,7 +360,7 @@ export function spanIo(db: Db, root: number, passo: string): SpanIo | undefined 
   const EVENT = "SELECT id, run_id, ref, type, name, body, truncated, src_path, src_line FROM event WHERE id = ? AND type = ?";
   const step = kind === "f" ? (db.raw.prepare(EVENT).get(id, "tool_call") as any) : kind === "e" ? ((db.raw.prepare(EVENT).get(id, "context") ?? db.raw.prepare(EVENT).get(id, "message")) as any) : undefined;
   const runId: number | undefined = kind === "a" || kind === "j" ? id : kind === "m" ? (db.raw.prepare("SELECT run_id FROM usage WHERE id = ?").get(id) as any)?.run_id : step?.run_id;
-  const run = runId === undefined ? undefined : runTree(db, root).nodes.find((n) => n.id === runId);
+  const run = runId === undefined ? undefined : runDoPasso(db, root, runId);
   if (!run) return undefined;
 
   if (kind === "e") {
@@ -347,6 +376,7 @@ export function spanIo(db: Db, root: number, passo: string): SpanIo | undefined 
   }
 
   const events = db.raw.prepare("SELECT ts, type, name, body, truncated, src_path, src_line FROM event WHERE run_id = ? AND type IN ('message', 'tool_call', 'tool_result', 'context') ORDER BY julianday(ts) NULLS LAST, id").all(run.id) as unknown as IoEvent[];
+  /** Diz se o evento é uma mensagem de entrada (user). */
   const isUser = (e: IoEvent) => e.type === "message" && e.name === "user";
 
   if (kind === "a" || kind === "j") {
@@ -369,10 +399,12 @@ export function spanIo(db: Db, root: number, passo: string): SpanIo | undefined 
   const next = Math.min(Infinity, ...times.filter((t) => t > at));
   // Claude: entrada em [anterior, i) e saída em [i, próxima). Codex: o uso vem depois da resposta, então a janela é (anterior, i]
   const claude = run.source === "claude-code";
+  /** Diz se o evento cai na janela de entrada da chamada: [anterior, instante) no Claude, (anterior, instante] no Codex. */
   const entrada = (e: IoEvent) => {
     const t = epoch(e.ts ?? null);
     return t !== null && (claude ? t >= prev && t < at : t > prev && t <= at);
   };
+  /** Diz se o evento cai na janela de saída da chamada: [instante, próxima) no Claude, (anterior, instante] no Codex. */
   const saida = (e: IoEvent) => {
     const t = epoch(e.ts ?? null);
     return t !== null && (claude ? t >= at && t < next : t > prev && t <= at);

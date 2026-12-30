@@ -1,4 +1,5 @@
 // Percurso da pergunta do Teste Simples: os marcos que o registro prova, na ordem, e onde a pergunta está no mapa. Puro: serve na tela e no servidor.
+import { relogio } from "./idioma";
 import type { Etapa, GiroResumo } from "../server/giro";
 import type { RegistroTesteSimples } from "../server/teste-simples";
 
@@ -44,8 +45,8 @@ export interface LinhaDoMapa {
 
 const HORA = new Intl.DateTimeFormat("en-GB", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
 
-/** HH:MM:SS no horário de São Paulo. */
-export const horaDeSaoPaulo = (iso: string): string => HORA.format(new Date(iso));
+/** HH:MM:SS no horário de São Paulo; em inglês, 12 h com AM ou PM. */
+export const horaDeSaoPaulo = (iso: string): string => relogio(HORA.format(new Date(iso)));
 
 /** O pedido sempre é o primeiro passo; cada tempo numérico vira o marco da sua etapa. `null` não entra: zero entra. Em `em` ilegível não há onde pôr o percurso. */
 export function percursoDe(registro: Pick<RegistroTesteSimples, "em" | "tempos">): PassoDaPergunta<EtapaDoPercurso>[] {
@@ -148,10 +149,10 @@ export interface CaixaDoMapa {
 
 type Ponto = [number, number];
 
-// o canto de cima à direita: onde o balão fica
+/** Canto superior direito da caixa, onde o balão fica; em unidades do desenho. */
 const cantoDeCima = (c: CaixaDoMapa): Ponto => [c.x1, c.y];
 
-// o ponto mais perto da borda (um ponto de fora é encaixado na caixa antes)
+/** Ponto da borda mais próximo; um ponto de fora é antes encaixado na caixa. */
 function naBorda(c: CaixaDoMapa, [px, py]: Ponto): Ponto {
   const y1 = c.y + ALTURA_DA_CAIXA;
   const x = Math.min(Math.max(px, c.x0), c.x1);
@@ -165,7 +166,7 @@ function naBorda(c: CaixaDoMapa, [px, py]: Ponto): Ponto {
   return folgas.reduce((a, b) => (b[0] < a[0] ? b : a))[1];
 }
 
-// a distância, andando no sentido horário a partir do canto de cima à esquerda, até um ponto da borda
+/** Distância no sentido horário do canto superior esquerdo até um ponto da borda, em unidades do desenho (de 0 ao perímetro). */
 function distanciaNaBorda(c: CaixaDoMapa, [x, y]: Ponto): number {
   const w = c.x1 - c.x0;
   const h = ALTURA_DA_CAIXA;
@@ -175,7 +176,7 @@ function distanciaNaBorda(c: CaixaDoMapa, [x, y]: Ponto): number {
   return 2 * w + h + (c.y + h - y);
 }
 
-// anda pela borda da caixa de `a` até `b`, pelo lado mais curto; os cantos no caminho entram, na ordem
+/** Caminho pela borda, de `a` até `b`, pelo lado mais curto, com os cantos na ordem. */
 function pelaBorda(c: CaixaDoMapa, a: Ponto, b: Ponto): Ponto[] {
   const ini = naBorda(c, a);
   const fim = naBorda(c, b);

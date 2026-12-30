@@ -30,8 +30,10 @@ export function nomeDoArquivo(titulo: string, quando: string): string {
   return `agent-observatory_${slug}_${ano}-${mes}-${dia}_${hh}${mm}.png`;
 }
 
+/** Limpa o texto e escapa `&`, `<` e `>` para o XML. */
 const escapa = (s: string) => limpa(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 // XML é formato, não texto de tela: vai como argumento de chamada, que a varredura de texto solto não lê
+/** Bloco `rdf:Alt` do XMP, no idioma `x-default`, com o texto escapado. */
 const alt = (s: string) => "".concat('<rdf:Alt><rdf:li xml:lang="x-default">', escapa(s), "</rdf:li></rdf:Alt>");
 
 /** CRC-32 do PNG (o mesmo de zlib): a soma de tipo + dados de cada bloco. */
@@ -40,6 +42,7 @@ const TABELA_CRC = Array.from({ length: 256 }, (_, n) => {
   for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
   return c >>> 0;
 });
+/** CRC-32 dos bytes, como inteiro sem sinal de 32 bits. */
 function crc32(bytes: Uint8Array): number {
   let c = 0xffffffff;
   for (const b of bytes) c = TABELA_CRC[(c ^ b) & 0xff]! ^ (c >>> 8);

@@ -52,15 +52,20 @@ type Linha =
 export type LinhaDeSprint = { v: 1 } & Linha;
 
 const NOME = "sprints.jsonl";
+/** Caminho do arquivo das sprints. */
 const arquivo = (): string => join(pasta(), NOME);
+/** Diz se o valor é um inteiro seguro. */
 const inteiro = (v: unknown): v is number => Number.isSafeInteger(v);
+/** Diz se o valor é um destino válido: "proxima" ou "backlog". */
 const ehDestino = (v: unknown): v is Destino => v === "proxima" || v === "backlog";
 
+/** Valida uma tarefa feita lida do arquivo; `null` se algum campo não servir. */
 function feitaDe(v: unknown): Feita | null {
   if (!objeto(v) || !inteiro(v.numero) || typeof v.titulo !== "string" || (v.pontos !== null && typeof v.pontos !== "number")) return null;
   return { numero: v.numero, titulo: v.titulo, pontos: v.pontos };
 }
 
+/** Valida uma tarefa não terminada, com coluna e destino; `null` se algum campo não servir. */
 function naoTerminadaDe(v: unknown): NaoTerminada | null {
   const feita = feitaDe(v);
   if (feita === null || !objeto(v) || typeof v.coluna !== "string" || !ehDestino(v.destino)) return null;

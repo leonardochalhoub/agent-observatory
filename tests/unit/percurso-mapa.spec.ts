@@ -177,7 +177,7 @@ describe("celular até 599 px: o anel fica na ficha", () => {
     const inicio = css.indexOf("@media (max-width:599px){");
     expect(inicio).toBeGreaterThan(-1);
     const bloco = css.slice(inicio, css.indexOf("\n}", inicio));
-    const regra = bloco.match(/\.fluxo\.fluxo-percurso \.fluxo-no[^{]*\{([^}]*)\}/)?.[1] ?? "";
+    const regra = bloco.match(/\.fluxo \.fluxo-no,[^{]*\{([^}]*)\}/)?.[1] ?? "";
     expect(regra).toContain("position:relative!important");
     expect(regra).not.toContain("position:static");
   });

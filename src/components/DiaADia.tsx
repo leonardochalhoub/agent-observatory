@@ -43,6 +43,7 @@ const COR: Record<string, string> = {
 const PILHA = ["cache_write", "output", "input", "cache_read"];
 const SEM_CUSTO = "custo não calculado";
 
+/** Valor do gráfico para um campo: dólar, chamadas ou tokens; dia sem chamada vale 0 em dólar, e sem dado, null. */
 const chartNumber = (m: Metric, field: string) => {
   if (field === "usd") return m.calls === 0 ? 0 : m.nanoUsd === null ? null : m.nanoUsd / 1e9;
   if (field === "calls") return m.calls;
@@ -73,7 +74,9 @@ const corte = (query: string) =>
 const [assinaEstreito, estreitoAgora] = corte("(max-width: 600px)");
 const [assinaAte984, ate984Agora] = corte("(max-width: 984px)");
 
+/** Custo do dia em dólar, ou "custo não calculado". */
 const custoDoDia = (m: Metric) => (m.nanoUsd === null ? t(SEM_CUSTO) : usd(m.nanoUsd).replace(/ /g, "\u00a0"));
+/** Texto de dia sem nenhuma execução. */
 const semExecucao = () => t("nenhuma execução · {custo}", { custo: dolar(0) });
 
 type Painel = {
@@ -117,6 +120,7 @@ function RotuloDaBarra({ x, y, width, index, linhas, texto }: { x?: number | str
   ) : null;
 }
 
+/** Cartão dos dias: custo, chamadas e tokens por balde, com tabela; dia sem dado aparece como falta, não como zero. */
 export function DiaADia({ buckets, bucket, total, label, source, onDay }: { buckets: Balde[]; bucket: Bucket; total: Metric; label: (k: string) => string; source: (k: string) => Source; onDay: (day: string) => void }) {
   const nome = NOME_DO_BALDE[bucket];
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
@@ -175,8 +179,8 @@ export function DiaADia({ buckets, bucket, total, label, source, onDay }: { buck
   };
 
   const paineis: Painel[] = [
-    { id: "usd", titulo: t(nome.usd), linhas, series: [{ f: "usd", cor: COR.usd! }], tipo: "usd", arredonda: true, rotulo: comRotulo ? (m) => (m.calls === 0 || m.nanoUsd === null ? null : custoDoDia(m)) : undefined },
-    { id: "chamadas", titulo: t(nome.chamadas), linhas, series: [{ f: "calls", cor: COR.calls! }], tipo: "contagem", arredonda: true, rotulo: comRotulo ? (m) => (m.calls === 0 ? null : int(m.calls)) : undefined },
+    { id: "usd", titulo: t(nome.usd), linhas, series: [{ f: "usd", cor: COR.usd! }], tipo: "usd", arredonda: true, rotulo: comRotulo ? /** Valor escrito acima da barra de custo; sem execução ou sem custo, nada. */ (m) => (m.calls === 0 || m.nanoUsd === null ? null : custoDoDia(m)) : undefined },
+    { id: "chamadas", titulo: t(nome.chamadas), linhas, series: [{ f: "calls", cor: COR.calls! }], tipo: "contagem", arredonda: true, rotulo: comRotulo ? /** Valor escrito acima da barra de chamadas; sem execução, nada. */ (m) => (m.calls === 0 ? null : int(m.calls)) : undefined },
     {
       id: "tokens",
       titulo: t(nome.tokens),
@@ -184,6 +188,7 @@ export function DiaADia({ buckets, bucket, total, label, source, onDay }: { buck
       series: ligadas.map((f) => ({ f, cor: COR[f]! })),
       tipo: "contagem",
       x: true,
+      /** Total dos tokens ligados escrito acima da pilha; sem total, nada. */
       rotulo: comRotulo ? (m, serie) => totalDaPilha(m, ligadas, serie) : undefined,
       nota: leitura && <span className="nota" data-testid="finops-nota-leitura">{t("a leitura de cache, {p} dos tokens, começa desligada", { p: leitura })}</span>,
       extra: (
@@ -198,6 +203,7 @@ export function DiaADia({ buckets, bucket, total, label, source, onDay }: { buck
     },
   ];
 
+  /** Monta a tabela dos dias, um balde por linha. */
   const tabela = (list: Linha[]) => (
     <div className="scroll rola-dias">
       <table>
@@ -210,6 +216,7 @@ export function DiaADia({ buckets, bucket, total, label, source, onDay }: { buck
         <tbody>
           {list.map((r) => {
             const m = r.metric;
+            /** Número da tabela com o botão da fonte do balde. */
             const num = (f: string, text: string) => <Num text={text} src={{ ...source(r.key), field: f }} field={f} />;
             return (
               <tr key={r.key}>
@@ -246,6 +253,7 @@ export function DiaADia({ buckets, bucket, total, label, source, onDay }: { buck
   );
 }
 
+/** Um painel de barras; o clique abre o dia, e sem série ligada avisa. */
 function Grafico({ p, uid, estreito, papel, barra, onDay, balao, onFoco, sob, setSob }: { p: Painel; uid: string; estreito: boolean; papel: boolean; barra: number; onDay: (d: string) => void; balao: Balao; onFoco: () => void; sob: number | null; setSob: (i: number | null) => void }) {
   const { rotulo } = p;
   const base = p.x ? MARGEM : MARGEM_SEM_EIXO;
@@ -255,6 +263,7 @@ function Grafico({ p, uid, estreito, papel, barra, onDay, balao, onFoco, sob, se
   const ticks = eixo3(maxTotal, p.tipo);
   const topo = ticks[2];
   // o clique usa o estado do Recharts, o mesmo do balão: a faixa do dia, divisa e bordas inclusive
+  /** Abre o dia da barra clicada. */
   const pick = ({ isTooltipActive, activeIndex }: { isTooltipActive: boolean; activeIndex?: unknown }) => {
     const row = isTooltipActive && activeIndex != null ? p.linhas[Number(activeIndex)] : undefined;
     if (row) onDay(row.key.slice(0, 10)); // baldes de hora trazem "T" na chave
@@ -264,12 +273,14 @@ function Grafico({ p, uid, estreito, papel, barra, onDay, balao, onFoco, sob, se
   useEffect(() => {
     const el = box.current;
     if (!el) return;
+    /** Tira o título vazio de cada SVG, para não haver balão nativo. */
     const strip = () => el.querySelectorAll("svg > title").forEach((t) => !t.textContent && t.remove());
     strip();
     const observer = new MutationObserver(strip);
     observer.observe(el, { childList: true, subtree: true });
     return () => observer.disconnect();
   }, []);
+  /** Identificador da hachura de uma série, usada no balde em curso. */
   const padrao = (f: string) => `${uid}${p.id}${f}`;
   return (
     <div className="painel" data-testid={`finops-grafico-${p.id}`} ref={box} onPointerEnter={onFoco} onPointerDown={onFoco}>

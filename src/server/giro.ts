@@ -105,14 +105,17 @@ interface Passo {
   ok?: boolean;
 }
 
+/** Diz se o valor é um objeto simples (não nulo nem lista). */
 function objeto(valor: unknown): valor is Record<string, unknown> {
   return valor !== null && typeof valor === "object" && !Array.isArray(valor);
 }
 
+/** Campo `chave` do objeto; se o valor não for objeto, `undefined`. */
 function campo(valor: unknown, chave: string): unknown {
   return objeto(valor) ? valor[chave] : undefined;
 }
 
+/** SHA-256 do texto em hexadecimal. */
 const sha256 = (texto: string) => createHash("sha256").update(texto).digest("hex");
 
 /** Palavra única, sem espaço nem controle, de 1 a 40 caracteres; senão null. */
@@ -122,6 +125,7 @@ export function palavraValida(valor: unknown): string | null {
   return PALAVRA.test(palavra) ? palavra : null;
 }
 
+/** Argumentos do `claude -p` para o papel: modelo Haiku, sem ferramentas nem configuração do usuário. */
 export function argsDoClaude(papel: Papel): string[] {
   const nome = `giro-${papel}`;
   return [
@@ -145,6 +149,7 @@ export function usoDoClaude(
   const texto = campo(valor, "result");
   if (campo(valor, "is_error") === true || typeof texto !== "string") throw new Error("o claude respondeu com erro ou sem texto");
 
+  /** O número, se for finito; senão null. */
   const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
   const uso = campo(valor, "usage");
   const escrita = campo(uso, "cache_creation");
@@ -207,6 +212,7 @@ export function agenteClaude(): Agente {
   });
 }
 
+/** Executa uma etapa do giro e devolve a prova; `ok` falso marca a falha e `uso` vem só das etapas com agente. */
 async function passo(etapa: Etapa, op: OpGiro, ctx: Ctx): Promise<Passo> {
   switch (etapa) {
     case "pedido":
@@ -243,6 +249,7 @@ async function passo(etapa: Etapa, op: OpGiro, ctx: Ctx): Promise<Passo> {
 }
 
 // só o código do erro: a mensagem pode citar caminho
+/** Motivo curto de uma falha (tempo limite ou código), sem a mensagem, que pode citar caminho. */
 function motivoDe(erro: unknown): string {
   if (campo(erro, "killed") === true) return "tempo limite";
   const codigo = campo(erro, "code");
@@ -251,6 +258,7 @@ function motivoDe(erro: unknown): string {
 
 /** Roda as nove etapas em ordem, grava cada uma e para na primeira falha. Nunca lança por falha de agente. */
 export async function rodaGiro(op: OpGiro): Promise<void> {
+  /** Relógio do giro: o injetado, ou a hora do sistema. */
   const agora = op.agora ?? (() => new Date());
   const ctx: Ctx = { plano: "", linha: "" };
   for (const etapa of ETAPAS) {
@@ -272,6 +280,7 @@ export async function rodaGiro(op: OpGiro): Promise<void> {
   }
 }
 
+/** Resume os registros de um giro; etapa não gravada fica "sem registro" e custo incompleto vira null. */
 function resumeUm(registros: RegistroDaEtapa[]): GiroResumo {
   const etapas = ETAPAS.map((id): EtapaResumo => {
     const r = registros.filter((x) => x.etapa === id).at(-1);
@@ -306,7 +315,9 @@ export function resumeGiros(registros: RegistroDaEtapa[]): GiroResumo[] {
   return [...grupos.values()].map(resumeUm).sort((a, b) => b.em.localeCompare(a.em));
 }
 
+/** Escapa o texto para HTML. */
 const escapa = (texto: string) => texto.replace(/[&<>"']/g, (c) => ESCAPES[c]!);
+/** Número como texto; null vira "sem registro". */
 const valor = (v: number | null) => (v === null ? SEM_REGISTRO : String(v));
 
 // estado como se lê: o texto da tela tem acento, o valor do registro não
@@ -316,13 +327,16 @@ const ESTADO_TEXTO: Record<GiroResumo["estado"], string> = { "em andamento": "em
 const COLUNAS = ["Estado", "Início", "Tempo (ms)", "Papel e especialista", "Modelo", "Chamadas", "Tokens", "Custo (US$)"] as const;
 
 // os cinco números de tokens de um agente, na ordem da composição
+/** Os cinco contadores de tokens do agente; o não medido é null. */
 const tokensDe = (a: UsoDoAgente): (number | null)[] => [a.tokens.entrada, a.tokens.escritaCurta, a.tokens.escritaLonga, a.tokens.leitura, a.tokens.saida];
 // o total do agente só existe se os cinco foram medidos
+/** Total de tokens do agente; null se algum dos cinco faltar. */
 const totalDeTokens = (a: UsoDoAgente): number | null => {
   const medidos = tokensDe(a).filter((n): n is number => typeof n === "number");
   return medidos.length === tokensDe(a).length ? medidos.reduce((soma, n) => soma + n, 0) : null;
 };
 
+/** Tokens e chamadas somados dos agentes; null se algum faltar ou não houver agente. */
 function somaDosAgentes(giro: GiroResumo): { tokens: number | null; chamadas: number | null } {
   const agentes = giro.etapas.flatMap((e) => (e.agente ? [e.agente] : []));
   if (agentes.length === 0) return { tokens: null, chamadas: null };
@@ -335,6 +349,7 @@ function somaDosAgentes(giro: GiroResumo): { tokens: number | null; chamadas: nu
   return { tokens, chamadas };
 }
 
+/** Valor de uma prova como texto: lista separada por vírgula, objeto em JSON. */
 const escapaValor = (v: unknown): string =>
   Array.isArray(v) ? v.map(String).join(", ") : typeof v === "object" && v !== null ? JSON.stringify(v) : String(v);
 
@@ -345,11 +360,14 @@ function registroDaEtapa(e: EtapaResumo): string {
   return linhas.length > 0 ? linhas.join("<br>") : "sem campos";
 }
 
+/** Duas linhas HTML da etapa: os números e, abaixo, a composição dos tokens e o registro. */
 function linhaDaEtapa(e: EtapaResumo): string {
   const a = e.agente;
   // sem agente: célula vazia, escondida na tela estreita; no plano e na implementação a falta é "sem registro"
   const lacuna = DE_AGENTE.includes(e.id) ? `<td>${SEM_REGISTRO}</td>` : `<td class="vazio"></td>`;
+  /** Célula HTML com o texto escapado. */
   const texto = (t: string) => `<td>${escapa(t)}</td>`;
+  /** Célula HTML numérica com o texto escapado. */
   const numero = (t: string) => `<td class="num">${escapa(t)}</td>`;
   const celulas = [
     `<th scope="row">${escapa(ROTULO[e.id])}</th>`,
@@ -371,12 +389,14 @@ function linhaDaEtapa(e: EtapaResumo): string {
 
 /** O que o PR e o release simulados registraram, escapado; o que não foi registrado aparece como "sem registro". */
 function registrosDoPrERelease(giro: GiroResumo): string {
+  /** Prova da etapa concluída; não feita, null. */
   const prova = (id: Etapa): Prova | null => {
     const etapa = giro.etapas.find((e) => e.id === id);
     return etapa?.estado === "feita" ? etapa.prova : null;
   };
   const pr = prova("pr");
   const release = prova("release");
+  /** Valor da prova escapado (texto ou lista); ausente vira "sem registro". */
   const lido = (origem: Prova | null, chave: string): string => {
     const valor = origem?.[chave];
     if (typeof valor === "string") return escapa(valor);
@@ -463,6 +483,7 @@ tr.total th, tr.total td { border-top: 2px solid var(--texto); border-bottom: 0;
 }
 `;
 
+/** Relatório HTML autônomo do giro; número de giro incompleto sai marcado como parcial. */
 export function htmlDoGiro(giro: GiroResumo): string {
   const verificou = giro.etapas.find((e) => e.id === "verifica")?.estado === "feita";
   const resultado = verificou
@@ -471,6 +492,7 @@ export function htmlDoGiro(giro: GiroResumo): string {
   // giro que não chegou ao fim: cada número é só o que foi medido, e aparece marcado como parcial
   const concluiu = giro.estado === "concluido";
   const parcial = concluiu ? "" : ` <small class="parcial">parcial</small>`;
+  /** Texto escapado, com a marca de parcial se o giro não concluiu; null vira "sem registro". */
   const medido = (texto: string | null) => (texto === null ? SEM_REGISTRO : `${escapa(texto)}${parcial}`);
   const soma = somaDosAgentes(giro);
   const rotuloTotal = concluiu ? "Total" : "Total (parcial)";

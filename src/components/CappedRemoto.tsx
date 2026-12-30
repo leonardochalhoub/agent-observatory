@@ -10,6 +10,7 @@ export function CappedRemoto<T>({ items, total, more, render, shown = 30 }: { it
   const [rest, setRest] = useState<T[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [asked, setAsked] = useState(false);
+  /** Na primeira vez que o recolhido abre, pede o resto ao servidor; se falhar, a tela avisa. */
   const onToggle = (e: SyntheticEvent<HTMLDetailsElement>) => {
     if (!e.currentTarget.open || asked) return;
     setAsked(true);

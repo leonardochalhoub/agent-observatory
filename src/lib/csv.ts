@@ -11,9 +11,12 @@ export type Celula = string | number | null;
 
 export const COBRANCA: Record<string, Chave> = { subscription: "Pela assinatura", api: "Pago por uso", unknown: "Não identificada" };
 
+/** `true` quando o idioma atual é en-US. */
 const ingles = () => localAtual() === "en-US";
+/** Separador de colunas: vírgula em inglês, ponto e vírgula nos outros idiomas. */
 const separador = () => (ingles() ? "," : ";");
 
+/** Formata a célula: vírgula decimal fora do inglês, apóstrofo contra fórmula e aspas quando preciso; `null` sai vazio. */
 export function celulaCsv(valor: Celula): string {
   if (valor === null) return "";
   if (typeof valor === "number") return ingles() ? String(valor) : String(valor).replace(".", ",");
@@ -22,6 +25,7 @@ export function celulaCsv(valor: Celula): string {
   return texto.includes(separador()) || /["\n\r]/.test(texto) ? `"${texto.replaceAll('"', '""')}"` : texto;
 }
 
+/** CSV com BOM, cabeçalho e linhas terminadas em CRLF. */
 export function montaCsv(cabecalho: string[], linhas: Celula[][]): string {
   return `\uFEFF${[cabecalho, ...linhas].map((l) => `${l.map(celulaCsv).join(separador())}\r\n`).join("")}`;
 }
@@ -32,6 +36,7 @@ function quando(iso: string): string {
   return `${d.slice(6, 10)}-${d.slice(3, 5)}-${d.slice(0, 2)} ${d.slice(11, 16)}`;
 }
 
+/** Nome `<base>-AAAA-MM-DD.csv` com o dia de São Paulo. */
 export function nomeDoCsv(base: "finops-operacoes" | "traces", agora: Date): string {
   return `${base}-${quando(agora.toISOString()).slice(0, 10)}.csv`;
 }
@@ -39,6 +44,7 @@ export function nomeDoCsv(base: "finops-operacoes" | "traces", agora: Date): str
 /** US$ com até 6 casas, sem símbolo. */
 const dolares = (nano: number | null) => (nano === null ? null : Math.round(nano / 1000) / 1e6);
 
+/** CSV das operações do FinOps, com custo em US$ (até 6 casas) e horário de São Paulo. Sem custo, as células de US$ e de custo parcial saem vazias. */
 export function csvDasOperacoes(lista: Operacao[], o: { projeto: (k: string) => string; fabricas: Map<string, string>; modelo: string }): string {
   return montaCsv(
     [t("Execução"), t("Quando"), t("Projeto"), t("Factory"), t("Papel"), t("Modelo"), t("Cobrança"), t("Tokens"), t("Equivalente em US$"), t("Custo parcial")],
@@ -57,6 +63,7 @@ export function csvDasOperacoes(lista: Operacao[], o: { projeto: (k: string) => 
   );
 }
 
+/** CSV da lista de Traces, com duração em segundos e custo em US$; início, duração e custo nulos saem vazios. */
 export function csvDosTraces(linhas: TraceRow[], projeto: (x: TraceRow) => string): string {
   return montaCsv(
     [t("Execução"), t("Papel"), t("Especialista"), t("Projeto"), t("Modelo"), t("Esforço"), t("Temperatura"), t("Início"), t("Duração (s)"), t("Tokens"), t("Equivalente em US$"), t("Situação"), t("Erros"), t("Spans"), tk("Ferramentas")],

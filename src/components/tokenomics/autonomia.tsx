@@ -11,6 +11,7 @@ const NIVEIS: readonly [number, ChaveTk, ChaveTk][] = [
   [1, "Você faz", "O agente só obedece."],
 ];
 
+/** Bloco "Quanta autonomia": o nível (1 a 5) da tarefa ou da factory, "sem dado" se não há, e a régua com as tarefas de cada nível; `abre` mostra a fonte. */
 export function Autonomia({ c, abre }: { c: Conta; abre: (j: Janela) => void }) {
   const total = c.nvs.length;
   const um = c.um !== null;

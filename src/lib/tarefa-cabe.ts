@@ -10,6 +10,10 @@ const FOLGA_BARRA = 16;
 
 export type LugarLegenda = "barra" | "pe" | "fora";
 
+/**
+ * Altura em px da caixa da arquitetura e lugar da legenda (`barra`, `pe` ou `fora`). `frase` e `abaixo` omitidos valem 0.
+ * Em `barra` e `fora` a altura não desce do piso (377 menos `frase` e `abaixo`); `pe` exige ao menos 340 px de desenho.
+ */
 export function caixaDaTarefa({
   janela,
   topo,
