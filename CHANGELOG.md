@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.137 — Revisão dos Mestres
+
+- testes do quadro (cabeça e concluídas) trazidos da folha de testes; só testes, nenhum código de produto muda
+
 ## 0.7.136 — Revisão dos Mestres
 
 - Funções de src/server e src/app/api documentadas, parte 9 de 9: só comentários e a lista do verificador.
