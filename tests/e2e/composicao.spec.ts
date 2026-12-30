@@ -123,3 +123,22 @@ for (const [largura, alto] of [[1272, 649], [390, 844]] as const)
       await quadro.getByTestId("composicao-relogio").click();
       await expect(quadro).toBeVisible();
     });
+
+for (const [largura, alto] of [[1272, 649], [984, 662]] as const)
+  test(`CT-4 (${largura} × ${alto}): tarefa sem despacho tem um botão só na faixa, sem somar rolagem`, async ({ page, start }) => {
+    const pedidos = await rota(page);
+    await page.setViewportSize({ width: largura, height: alto });
+    const app = await start();
+    await abreTarefa(page, app, [], {});
+    const botao = page.getByTestId("tarefa-faixa").getByTestId("composicao-abrir");
+    await expect(botao).toBeVisible();
+    await expect(page.getByTestId("composicao-abrir")).toHaveCount(1);
+    const rolagem = () => page.evaluate(() => document.documentElement.scrollHeight);
+    const com = await rolagem();
+    await botao.evaluate((b) => (b.closest("li")!.style.display = "none"));
+    expect(com).toBeLessThanOrEqual(await rolagem());
+    await botao.evaluate((b) => (b.closest("li")!.style.display = ""));
+    expect(pedidos).toHaveLength(0);
+    await botao.click();
+    await expect(page.getByTestId("composicao").getByTestId("composicao-relogio")).toBeVisible();
+  });

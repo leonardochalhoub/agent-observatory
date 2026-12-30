@@ -3,6 +3,7 @@ import "./tarefa.css";
 import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Frase, FraseQuem } from "@/components/Agora";
+import { BotaoComposicao } from "@/components/Composicao";
 import { Conversa } from "@/components/Conversa";
 import { useBatida, useBusca, useLiveCalmo } from "@/components/data";
 import { Detail, type Abrir } from "@/components/Detail";
@@ -441,6 +442,8 @@ export default function Page() {
                 </li>
               )}
               {calls > 0 && tokens !== null && <li className="tarefa-tokens" title={int(tokens)}>{traducao("{n} tokens", { n: compacto(tokens) })}</li>}
+              {/* sem despacho não há janela de tempo onde pôr o botão: fica na faixa (a planejada ainda não tem o que compor) */}
+              {despachos.length === 0 && t.estado !== "planned" && <li><BotaoComposicao tarefa={t.numero} /></li>}
             </ul>
             {varios && atual && aba === "arquitetura" && (
               <SeletorSupervisor

@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.101 — Revisão dos Mestres
+
+- página da tarefa: a tarefa sem despacho também tem o botão "Tempo e custo", na faixa de números
+
 ## 0.7.100 — Revisão dos Mestres
 
 - chamada de terminal que só espera (sleep sozinho ou em laço, `--watch` do gh, `check --wait` e `ask` do Orca) deixa de contar como trabalho na execução, na página da tarefa, na arquitetura, na comparação e no quadro "Tempo e custo"; o comando que também trabalha, ou que não se reconhece, continua contando. Causa: cada chamada e seu resultado formavam um trecho de trabalho, de qualquer duração. "Tempo dos agentes", Desempenho, Agile e Tokenomics têm conta própria e não mudam
