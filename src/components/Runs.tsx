@@ -1,4 +1,5 @@
 "use client";
+import { AoVivo } from "./AoVivo";
 import { Capped } from "./Capped";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -106,7 +107,10 @@ export function Runs() {
   const periodo = paramsDoPeriodo(periodoDaLista.escolhido, periodoDaLista.intervalo);
   if (!lateral) periodo.forEach((valor, chave) => params.set(chave, valor));
   // a troca de factory mostra o dado antigo, marcado, até o novo chegar (`trocando`)
-  const { data, falhou, tentar, trocando } = useBusca<{ runs: ListedRun[]; count: number; all: number; grupos?: GrupoDeSoltos[]; antigos?: GrupoDeSoltos[]; porFactory?: Record<string, number> }>(tarefaInvalida ? null : `/api/runs?${params}`, 0, { trocando: true });
+  const { data, falhou, tentar, trocando, certo } = useBusca<{ runs: ListedRun[]; count: number; all: number; grupos?: GrupoDeSoltos[]; antigos?: GrupoDeSoltos[]; porFactory?: Record<string, number> }>(tarefaInvalida ? null : `/api/runs?${params}`, 0, { trocando: true });
+  // a pílula com a hora da lista só entra depois de montada: no HTML do servidor ela sairia junto da do cabeçalho
+  const [montada, setMontada] = useState(false);
+  useEffect(() => setMontada(true), []);
   // com a factory escolhida, a conta das linhas vem de um pedido sem ela (`limit=1`, com o mesmo período: só a conta); sem factory, da própria lista
   const conta = new URLSearchParams(periodo);
   conta.set("limit", "1");
@@ -219,6 +223,8 @@ export function Runs() {
   const contador = trocando ? "" : contadorDoDado;
   return (
     <>
+      {/* com `tarefa` inválida a lista não pede nada: fica a pílula do cabeçalho */}
+      {montada && !lateral && !tarefaInvalida && <AoVivo dados={certo} />}
       <div className="card run-filtros" data-testid="run-filtros">
         <label className="busca">
           {t("Buscar")}{" "}
