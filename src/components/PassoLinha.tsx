@@ -2,7 +2,7 @@
 import { type KeyboardEvent, useRef } from "react";
 import { localAtual, t, type Chave } from "@/lib/idioma";
 import type { Frase, PassoDoTrace, PassosDoTrace, TipoDeFerramenta } from "@/server/trace-passos";
-import { dateTime, duration, int } from "./format";
+import { dateTime, int } from "./format";
 import { PassoPainel, type Parte } from "./PassoPainel";
 
 /** O marcador que o servidor põe no lugar de um segredo. */
@@ -131,6 +131,10 @@ interface Props {
   abrir: (partes: Parte[]) => void;
 }
 
+/**
+ * Uma linha da lista de passos do trace, com os botões das partes e, no passo escolhido, as relações dele.
+ * Tempos em ms; sem dado, mostra que falta em vez de zero. Devolve o item da lista.
+ */
 export function PassoLinha({ run, p, dados, ordem, nivel, abertas, escolhido, inicioTrace, escala, recolhido, recolher, abrir }: Props) {
   const linha = useRef<HTMLLIElement>(null);
   const pasta = pastaDoPasso(p);
@@ -146,6 +150,7 @@ export function PassoLinha({ run, p, dados, ordem, nivel, abertas, escolhido, in
     const timestamp = offset === null ? Number.NaN : base + offset;
     return Number.isFinite(timestamp) ? dateTime(new Date(timestamp).toISOString()) : t("não registrado");
   };
+  /** Link para o passo que chamou (só o nome) ou que foi chamado ("Chamou: nome"). Devolve o `<a>` da seção de relações. */
   const linkDoPasso = (alvo: PassoDoTrace, relacao: "pai" | "filho") => {
     const nome = fraseDoPasso(alvo);
     const rótulo = t(relacao === "pai" ? "Chamado por {nome} · span {id}" : "Chamou {nome} · span {id}", { nome, id: alvo.id });
@@ -156,7 +161,7 @@ export function PassoLinha({ run, p, dados, ordem, nivel, abertas, escolhido, in
         aria-label={rótulo}
         href={`/traces/${encodeURIComponent(run)}?span=${encodeURIComponent(alvo.id)}`}
       >
-        {relacao === "pai" ? t("Chamado por") : t("Chamou")}: {nome}
+        {relacao === "pai" ? nome : <>{t("Chamou")}: {nome}</>}
       </a>
     );
   };
@@ -225,7 +230,7 @@ export function PassoLinha({ run, p, dados, ordem, nivel, abertas, escolhido, in
             <div><dt>{t("Chamou")}</dt><dd>{n ? p.filhos!.map((filho) => linkDoPasso(filho, "filho")) : t("Nenhum passo chamado")}</dd></div>
             <div><dt>{t("Início")}</dt><dd>{instante(p.inicioMs)}</dd></div>
             <div><dt>{t("Fim")}</dt><dd>{instante(p.inicioMs === null || p.duracaoMs === null ? null : p.inicioMs + p.duracaoMs)}</dd></div>
-            <div><dt>{t("Duração")}</dt><dd>{p.duracaoMs === null ? t("não registrado") : duration(p.duracaoMs)}</dd></div>
+            <div><dt>{t("Duração")}</dt><dd>{p.duracaoMs === null ? t("não registrado") : tempoExato(p.duracaoMs, 3)}</dd></div>
           </dl>
           <a className="tno-span-voltar" data-testid="span-voltar" href={`#passo-${encodeURIComponent(p.id)}`}>{t("Voltar à linha")}</a>
         </section>
