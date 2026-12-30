@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.195 — Revisão dos Mestres
+
+- volta atrás a troca de idioma dos nomes no caminho do topo e na Tokenomics, que mudava o tamanho dos cartões de Traces no celular
+
 ## 0.7.194 — Revisão dos Mestres
 
 - no celular, a lista de Execuções mostra o nome em até duas linhas e o projeto e o modelo na largura toda
