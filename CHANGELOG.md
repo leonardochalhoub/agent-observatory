@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.185 — Revisão dos Mestres
+
+- em inglês, o nome de execução sem título mostra data e hora com AM ou PM
+
 ## 0.7.184 — Revisão dos Mestres
 
 - rota `/api/tarefas/<n>/esperas` devolve a análise guardada, e o preenchimento roda fora da linha principal

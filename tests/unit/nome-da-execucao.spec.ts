@@ -1,6 +1,7 @@
 // Tarefa 328: o passo da execução no caminho diz o número (tirado do href) e, em português, a hora como "16h42".
-import { describe, expect, test } from "vitest";
-import { nomeDaExecucao } from "../../src/lib/nome-da-execucao";
+import { afterEach, describe, expect, test } from "vitest";
+import { define } from "../../src/lib/idioma";
+import { nomeDaExecucao, rotuloNaTela } from "../../src/lib/nome-da-execucao";
 
 describe("nomeDaExecucao", () => {
   test("NE-1 hoje: número antes da hora, no jeito de cada idioma", () => {
@@ -14,5 +15,24 @@ describe("nomeDaExecucao", () => {
   });
   test("NE-3 sem número no href, o texto fica como veio", () => {
     for (const href of [null, "/traces", "/?run=abc", "/?run="]) expect(nomeDaExecucao("das 16:42", href, "pt"), String(href)).toBe("das 16:42");
+  });
+});
+
+describe("rotuloNaTela", () => {
+  afterEach(() => define("pt"));
+  const nome = "Claude · loja-aurora · 21/12/2026 15:55:00";
+  test("em inglês o fim sai mm/dd e 12 h", () => {
+    define("en");
+    expect(rotuloNaTela(nome)).toBe("Claude · loja-aurora · 12/21/2026 03:55:00 PM");
+  });
+  test("português e espanhol ficam iguais", () => {
+    for (const idioma of ["pt", "es"] as const) {
+      define(idioma);
+      expect(rotuloNaTela(nome)).toBe(nome);
+    }
+  });
+  test("data no meio de um título e nome vazio não mudam", () => {
+    define("en");
+    for (const texto of ["Revisar 1/2 do lote de 21/12", ""]) expect(rotuloNaTela(texto)).toBe(texto);
   });
 });
