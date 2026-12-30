@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.205 — Revisão dos Mestres
+
+- o banco ganha o índice `event_registro`, que acha mais rápido as linhas de registro, sem mudar número nenhum; ele é criado uma vez, na primeira subida, e o painel pode demorar mais a abrir nessa vez. Para desfazer, volte à versão anterior e rode no banco: `DROP INDEX event_registro;`
+
 ## 0.7.204 — Revisão dos Mestres
 
 - a página de uma tarefa não espera mais a comparação de todas as tarefas quando ainda não há uma guardada: calcula só a dela e responde mais cedo
