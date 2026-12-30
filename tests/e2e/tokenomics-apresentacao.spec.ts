@@ -218,12 +218,8 @@ const COM_NUMEROS = {
     padaria: { "2026-12-21": HORA(10, 60), "2026-12-22": HORA(10, 60), "2026-12-23": HORA(10, 60) },
     horta: { "2026-12-22": HORA(11, 60) },
   },
-  dias: [
-    ...DADOS.dias.filter((l) => l.factory !== "todas"),
-    { dia: "2026-12-21", factory: "todas", horasAbertas: 4 },
-    { dia: "2026-12-22", factory: "todas", horasAbertas: 2 },
-    { dia: "2026-12-23", factory: "todas", horasAbertas: 3 },
-  ],
+  // as linhas "todas" têm a forma do servidor (usd e horasAgente sempre vêm); aqui só se acrescentam as horas abertas
+  dias: DADOS.dias.map((l) => (l.factory === "todas" ? { ...l, horasAbertas: ({ "2026-12-21": 4, "2026-12-22": 2, "2026-12-23": 3 } as Record<string, number>)[l.dia] ?? null } : l)),
 };
 
 test("TC2-1 (B-18): o slide 4 mostra o total, as conversas com bots e as factories com os números que a aba mostra", async ({ page, start }) => {
