@@ -20,6 +20,7 @@ export interface Pessoas {
 
 const NOME = "pessoas.json";
 
+/** Diz se o valor é um inteiro seguro maior que zero. */
 export const numeroValido = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) > 0;
 /** Texto de 1 a `max` letras, sem espaço nas pontas. */
 export const textoValido = (v: unknown, max: number): v is string => typeof v === "string" && v !== "" && v === v.trim() && [...v].length <= max;

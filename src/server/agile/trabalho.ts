@@ -137,6 +137,7 @@ function eventosDo(db: Db): EventoDaTarefa[] {
   return linhas.map((l) => ({ numero: l.numero, tipo: l.tipo, em: l.em, dados: dadosDe(l.dados) }));
 }
 
+/** Objeto lido de um texto JSON; vazio se não for objeto ou não ler. */
 function dadosDe(texto: string): Record<string, unknown> {
   try {
     const v: unknown = JSON.parse(texto);

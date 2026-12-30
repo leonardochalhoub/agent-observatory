@@ -33,6 +33,7 @@ export interface Listagem {
 /** O código do erro de sistema (ex.: `EEXIST`), ou `erro`. A mensagem pode trazer caminho: não sai daqui. */
 export const codigoDe = (e: unknown): string => (typeof e === "object" && e !== null && "code" in e && typeof e.code === "string" ? e.code : "erro");
 
+/** SHA-256 do texto em hexadecimal. */
 const impressao = (texto: string): string => createHash("sha256").update(texto).digest("hex");
 
 /** Um item com só os campos do plano, na mesma ordem sempre. */
