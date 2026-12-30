@@ -79,6 +79,7 @@ Se o navegador dos testes reclamar de `libasound.so.2`, aponte `LD_LIBRARY_PATH`
 | `linhagem` | Linhagem | menu de três pontos: tabelas do banco, de onde vem cada coluna (com a prova) e para onde vai cada tabela, e o parecer |
 | `execucoes` | Execuções | lista de execuções e detalhe |
 | `factories` | Factories | `factories/[id]` é a página de uma factory |
+| `factory-school` | Factory School | a aula de como um pedido vira entrega e lição, com texto em `lib/factory-school.ts`; abre pelo endereço |
 | `finops` | FinOps | custo estimado, dia a dia, modelo e projeto |
 | `ingestao` | Ingestão | menu de três pontos |
 | `tarefas` | Tarefas | `tarefas/[numero]` é a página de uma tarefa (abas Arquitetura, Spec, Conversa) |
