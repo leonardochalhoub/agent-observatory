@@ -188,11 +188,11 @@
     "When"
   ],
   "falta o custo de {n} chamada": [
-    "falta el coste de {n} llamada",
+    "falta el costo de {n} llamada",
     "the cost of {n} call is missing"
   ],
   "falta o custo de {n} chamadas": [
-    "falta el coste de {n} llamadas",
+    "falta el costo de {n} llamadas",
     "the cost of {n} calls is missing"
   ],
   "Por modelo": [
@@ -272,7 +272,7 @@
     "Billing"
   ],
   "Só com custo calculado": [
-    "Solo con coste calculado",
+    "Solo con costo calculado",
     "With calculated cost only"
   ],
   "Nenhuma operação passa nesses filtros.": [
@@ -300,7 +300,7 @@
     "{x} of {n} · {custo} in the period"
   ],
   "{x} de {n} · {custo} no período ({s} sem custo calculado)": [
-    "{x} de {n} · {custo} en el período ({s} sin coste calculado)",
+    "{x} de {n} · {custo} en el período ({s} sin costo calculado)",
     "{x} of {n} · {custo} in the period ({s} without calculated cost)"
   ],
   "{x} de {n} · {parte} neste filtro · {custo} no período": [
@@ -308,7 +308,7 @@
     "{x} of {n} · {parte} in this filter · {custo} in the period"
   ],
   "{x} de {n} · {parte} neste filtro ({s} sem custo calculado) · {custo} no período": [
-    "{x} de {n} · {parte} en este filtro ({s} sin coste calculado) · {custo} en el período",
+    "{x} de {n} · {parte} en este filtro ({s} sin costo calculado) · {custo} en el período",
     "{x} of {n} · {parte} in this filter ({s} without calculated cost) · {custo} in the period"
   ],
   "Páginas das operações": [
@@ -435,10 +435,10 @@
   "{periodo} · {fabrica} · número grande = típico (metade fica abaixo)": ["{periodo} · {fabrica} · número grande = típico (la mitad queda abajo)", "{periodo} · {fabrica} · big number = typical (half falls below)"],
   "todas as factories": ["todas las factories", "all factories"],
   "Como contamos": ["Cómo contamos", "How we count"],
-  "Tempo = relógio em que algum agente trabalhou na tarefa, com pausas de até 10 minutos; noite e dia parado não entram. Custo em US$ é estimativa em equivalente de API. Barra: de zero até onde ficam 9 em cada 10; círculo: o típico. O número grande e, na tela larga, a quantidade abrem a lista.": ["Tiempo = reloj en que algún agente trabajó en la tarea, con pausas de hasta 10 minutos; la noche y el día parado no entran. Coste en US$ es una estimación en equivalente de API. Barra: de cero hasta donde quedan 9 de cada 10; círculo: el típico. El número grande y, en la pantalla ancha, la cantidad abren la lista.", "Time = clock time in which some agent worked on the task, with pauses of up to 10 minutes; nights and idle days don't count. Cost in US$ is an estimate in API-equivalent terms. Bar: from zero up to where 9 in 10 fall; circle: the typical. The big number and, on wide screens, the count open the list."],
+  "Tempo = relógio em que algum agente trabalhou na tarefa, com pausas de até 10 minutos; noite e dia parado não entram. Custo em US$ é estimativa em equivalente de API. Barra: de zero até onde ficam 9 em cada 10; círculo: o típico. O número grande e, na tela larga, a quantidade abrem a lista.": ["Tiempo = reloj en que algún agente trabajó en la tarea, con pausas de hasta 10 minutos; la noche y el día parado no entran. Costo en US$ es una estimación en equivalente de API. Barra: de cero hasta donde quedan 9 de cada 10; círculo: el típico. El número grande y, en la pantalla ancha, la cantidad abren la lista.", "Time = clock time in which some agent worked on the task, with pauses of up to 10 minutes; nights and idle days don't count. Cost in US$ is an estimate in API-equivalent terms. Bar: from zero up to where 9 in 10 fall; circle: the typical. The big number and, on wide screens, the count open the list."],
   "Tempo de uma tarefa": ["Tiempo de una tarea", "Time for one task"],
   "Quanto leva?": ["¿Cuánto tarda?", "How long does it take?"],
-  "Custo de uma tarefa": ["Coste de una tarea", "Cost of one task"],
+  "Custo de uma tarefa": ["Costo de una tarea", "Cost of one task"],
   "Quanto custa?": ["¿Cuánto cuesta?", "How much does it cost?"],
   "Gasto nas dez mais caras": ["Gasto en las diez más caras", "Spend in the top ten"],
   "Gasto nas {n} mais caras": ["Gasto en las {n} más caras", "Spend in the top {n}"],
@@ -456,9 +456,9 @@
   "a mais antiga há {n} dia": ["la más antigua hace {n} día", "the oldest open for {n} day"],
   "a mais antiga há {n} dias": ["la más antigua hace {n} días", "the oldest open for {n} days"],
   "Uma execução que serviu a duas tarefas conta nas duas.": ["Una ejecución que sirvió a dos tareas cuenta en las dos.", "A run that served two tasks counts in both."],
-  "Custo das mais caras ÷ custo de todas as tarefas concluídas.": ["Coste de las más caras ÷ coste de todas las tareas terminadas.", "Cost of the most expensive ÷ cost of all completed tasks."],
+  "Custo das mais caras ÷ custo de todas as tarefas concluídas.": ["Costo de las más caras ÷ costo de todas las tareas terminadas.", "Cost of the most expensive ÷ cost of all completed tasks."],
   "Concluídas no período. Relógio em que algum agente trabalhou na tarefa; pausas até 10 min.": ["Terminadas en el período. Reloj en que algún agente trabajó en la tarea; pausas de hasta 10 min.", "Completed in the period. Clock time in which some agent worked on the task; pauses up to 10 min."],
-  "Custo inteiro de cada tarefa concluída no período; estimativa em equivalente de API.": ["Coste total de cada tarea terminada en el período; estimación en equivalente de API.", "Full cost of each task completed in the period; API-equivalent estimate."],
+  "Custo inteiro de cada tarefa concluída no período; estimativa em equivalente de API.": ["Costo total de cada tarea terminada en el período; estimación en equivalente de API.", "Full cost of each task completed in the period; API-equivalent estimate."],
   "Execuções cujo último registro caiu no período; pausas até 10 min.": ["Ejecuciones cuyo último registro cayó en el período; pausas de hasta 10 min.", "Runs whose last record fell in the period; pauses up to 10 min."],
   "Sem conclusão registrada. Vale hoje, em qualquer período.": ["Sin cierre registrado. Vale hoy, en cualquier período.", "No completion recorded. Counts today, in any period."],
   "Concluídas sem prova de quando houve trabalho.": ["Terminadas sin prueba de cuándo hubo trabajo.", "Completed without proof of when work happened."],
@@ -470,7 +470,7 @@
   "Típico: metade fica abaixo.": ["Típico: la mitad queda abajo.", "Typical: half falls below."],
   "típico": ["típico", "typical"],
   "Tempo típico": ["Tiempo típico", "Typical time"],
-  "Custo típico": ["Coste típico", "Typical cost"],
+  "Custo típico": ["Costo típico", "Typical cost"],
   "Concluídas": ["Terminadas", "Completed"],
   "Com e sem registro de tempo.": ["Con y sin registro de tiempo.", "With and without a time record."],
   "{nome}: {rotulo}": ["{nome}: {rotulo}", "{nome}: {rotulo}"],

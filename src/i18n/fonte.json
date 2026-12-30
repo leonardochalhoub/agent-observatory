@@ -78,7 +78,7 @@
   "Hora da leitura": ["Hora de lectura", "Read at"],
   "Abrir lista": ["Abrir lista", "Open list"],
   "Fontes dos Dados": ["Fuentes de datos", "Data Sources"],
-  "Custo estimado das chamadas com preços de API.": ["Coste estimado de las llamadas con precios de API.", "Estimated call cost at API prices."],
+  "Custo estimado das chamadas com preços de API.": ["Costo estimado de las llamadas con precios de API.", "Estimated call cost at API prices."],
   "Tarefas concluídas no período.": ["Tareas completadas en el período.", "Tasks completed in the period."],
   "Proporção de etapas aceitas na primeira tentativa.": ["Proporción de etapas aceptadas en el primer intento.", "Share of steps accepted on the first attempt."],
   "Abrir lista de {indicador}": ["Abrir lista de {indicador}", "Open list for {indicador}"],

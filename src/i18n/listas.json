@@ -11,7 +11,7 @@
   "Na fila": ["En la cola", "In the queue"],
   "Esperando a primeira execução": ["Esperando la primera ejecución", "Waiting for the first run"],
   "tempo não medido": ["tiempo sin medir", "time not measured"],
-  "custo não calculado: falta o preço deste modelo": ["coste sin calcular: falta el precio de este modelo", "cost not calculated: the price of this model is missing"],
+  "custo não calculado: falta o preço deste modelo": ["costo sin calcular: falta el precio de este modelo", "cost not calculated: the price of this model is missing"],
   "{n} de {total} tarefa": ["{n} de {total} tarea", "{n} of {total} task"],
   "{n} de {total} tarefas": ["{n} de {total} tareas", "{n} of {total} tasks"],
   "{n} tarefa desta factory": ["{n} tarea de esta factory", "{n} task in this factory"],

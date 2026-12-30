@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.191 — Revisão dos Mestres
+
+- em espanhol, todas as telas usam a mesma palavra para custo: costo
+
 ## 0.7.190 — Revisão dos Mestres
 
 - o eixo de hora do FinOps segue o idioma e Tipos de Tarefas em inglês mostra o mês antes do dia
