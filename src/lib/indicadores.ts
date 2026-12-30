@@ -9,6 +9,7 @@ export interface Contagem {
   total: number;
 }
 
+/** Número formatado no idioma de agora. */
 const num = (n: number) => n.toLocaleString(localAtual());
 
 /** Os períodos da página, com o nome do botão e o nome curto que vai no título do cartão. São chaves da tabela de idiomas. */
