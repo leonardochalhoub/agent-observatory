@@ -5,8 +5,20 @@
 #   bash factory-toolkit/confere.sh                  confere tudo; sai 0 com PRONTO, ou 1 com uma linha por falta
 #   bash factory-toolkit/confere.sh --leitura        mostra o que ler antes de agir; sempre sai 0
 #   bash factory-toolkit/confere.sh --grava-leitura  grava factory-toolkit/leitura.manifesto
+# "aviso:" não reprova (sem orca, sem systemd de usuário).
 set -uo pipefail
-DESTINO="${FACTORY_DIR:-$HOME/fabrica}"
+# Sem FACTORY_DIR, manda a skill ligada: ~/.claude/skills/factory dentro de ~/fabrica-uso confere essa cópia; o resto, ~/fabrica.
+destino_padrao() {
+  local skill uso
+  skill="$(cd -P "$HOME/.claude/skills/factory" 2>/dev/null && pwd -P)"
+  uso="$(cd -P "$HOME/fabrica-uso" 2>/dev/null && pwd -P)"
+  if [ -n "$uso" ] && { [ "$skill" = "$uso" ] || [[ "$skill" == "$uso"/* ]]; }; then
+    echo "$HOME/fabrica-uso"
+  else
+    echo "$HOME/fabrica"
+  fi
+}
+DESTINO="${FACTORY_DIR:-$(destino_padrao)}"
 PY="${FABRICA_PY:-python3}"
 export PATH="$HOME/.local/bin:$PATH"  # o cvg acha o taskspec pelo PATH
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
@@ -24,6 +36,7 @@ ORDEM=(
 
 faltas=0
 falta() { echo "falta: $*" >&2; faltas=$((faltas + 1)); }
+aviso() { echo "aviso: $*" >&2; }
 antes=0
 item() { antes=$faltas; }
 # Diz "ok:" se nada faltou desde o último item.
@@ -76,6 +89,37 @@ mostra_leitura() {
     echo "ATENÇÃO: a leitura não confere; rode bash factory-toolkit/confere.sh"
     printf -- '- %s\n' "${problemas[@]}"
   fi
+  ganchos_sumidos
+}
+
+# Gancho de trava que cita um arquivo que sumiu: a leitura mostra o caminho e segue (sai 0).
+ganchos_sumidos() {
+  local caminho sumidos
+  sumidos="$("$PY" -I -c '
+import json, os, shlex, sys
+
+TRAVAS = ("so_especialista.py", "trava_worker_comando.py")
+try:
+    with open(sys.argv[1], encoding="utf-8") as a:
+        lista = json.load(a)["hooks"]["PreToolUse"]
+    comandos = [h.get("command", "") for item in lista for h in item.get("hooks", [])]
+except Exception:
+    sys.exit(0)
+for comando in comandos:
+    try:
+        partes = shlex.split(comando)
+    except ValueError:
+        continue
+    for p in partes:
+        if os.path.basename(p) in TRAVAS:
+            caminho = os.path.expanduser(os.path.expandvars(p))
+            if not os.path.exists(caminho):
+                print(caminho)
+' "$HOME/.claude/settings.json" 2>/dev/null)" || return 0
+  while IFS= read -r caminho; do
+    [ -n "$caminho" ] && echo "ATENÇÃO: gancho de trava em settings.json aponta para $caminho, que não existe"
+  done <<<"$sumidos"
+  return 0
 }
 
 grava_leitura() {
@@ -131,6 +175,19 @@ elif [ "$(printf '%s\n%s\n' "${pedida#v}" "${instalada#v}" | sort -V | head -n 1
   falta "a Factory na versão $pedida ou mais nova (instalada: $instalada; rode o instala.sh)"
 fi
 feito "Factory na versão $instalada"
+
+# Clone da Factory visível (FACTORY_ORIGEM, ou ~/fabrica com .git): se origin/main tem VERSION mais nova, reprova.
+# Só lê, sem fetch: vale o origin/main já baixado (para a versão da rede, dê git fetch no clone antes).
+item
+clone_visto="${FACTORY_ORIGEM:-$HOME/fabrica}"
+publicada=""
+[ -e "$clone_visto/.git" ] && publicada="$(git -C "$clone_visto" show origin/main:VERSION 2>/dev/null | head -n 1)"
+publicada="${publicada#v}"
+if [ -n "$publicada" ] && [ -n "$pedida" ] && [ "$publicada" != "${pedida#v}" ] &&
+  [ "$(printf '%s\n%s\n' "${pedida#v}" "$publicada" | sort -V | head -n 1)" = "${pedida#v}" ]; then
+  falta "o kit deste clone está na versão $pedida; origin/main do clone da Factory ($clone_visto) está na $publicada: atualize o kit"
+fi
+if [ -n "$publicada" ]; then feito "kit não atrasado em relação ao clone da Factory"; fi
 
 item
 vistas=0
@@ -212,14 +269,24 @@ fi
 feito "taskspec e demo"
 
 item
-"$PY" -B "$DESTINO/bin/servicos.py" estado || falta "os dois serviços ativos (veja acima)"
-feito "serviços ativos"
+if systemctl --user show-environment >/dev/null 2>&1; then
+  "$PY" -B "$DESTINO/bin/servicos.py" estado || falta "os dois serviços ativos (veja acima)"
+  feito "serviços ativos"
+else
+  aviso "sem systemd de usuário: factory-vigia e factory-para-worker não rodam como serviço nesta máquina"
+fi
 
-for programa in claude gh orca; do
+for programa in git gh claude; do
   item
   command -v "$programa" >/dev/null 2>&1 || falta "o programa $programa no PATH"
   feito "programa $programa"
 done
+item
+if command -v orca >/dev/null 2>&1; then
+  feito "programa orca"
+else
+  aviso "sem o orca no PATH: o quadro de tarefas, os WORKERS e os bots não funcionam nesta máquina"
+fi
 
 item
 gh auth status >/dev/null 2>&1 || falta "o login do gh (rode gh auth login)"

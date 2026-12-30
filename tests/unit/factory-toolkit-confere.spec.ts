@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, test } from "vitest";
@@ -67,6 +67,7 @@ function cena() {
   falso(join(bin, "claude"), "exit 0");
   falso(join(bin, "orca"), "exit 0");
   falso(join(bin, "gh"), 'exit "${GH_SAIDA:-0}"');
+  falso(join(bin, "systemctl"), 'exit "${SYSTEMCTL_SAIDA:-0}"');
   falso(join(bin, "python"), `if [[ "$*" == *"import yaml"* ]]; then exit "\${YAML_SAIDA:-0}"; fi\nexec "${pythonReal}" "$@"`);
 
   const ganchos = (dirBin = join(factory, "bin"), matchers = ["Agent|Task", "Bash"]) => {
@@ -91,6 +92,29 @@ function cena() {
 }
 
 type Cena = ReturnType<typeof cena>;
+
+/** Clone da Factory inventado; com `versao`, origin/main aponta para um commit com essa VERSION (sem rede). */
+function cloneComOrigem(pasta: string, versao: string | null, home: string): string {
+  mkdirSync(pasta, { recursive: true });
+  const git = (...args: string[]) =>
+    execFileSync("git", args, { cwd: pasta, encoding: "utf8", stdio: "pipe", env: { PATH: process.env.PATH ?? "", HOME: home } });
+  git("init", "-q");
+  if (versao !== null) {
+    escreve(join(pasta, "VERSION"), `${versao}\n`);
+    git("add", "VERSION");
+    git("-c", "user.email=fixture@example.invalid", "-c", "user.name=Fixture", "-c", "commit.gpgsign=false", "commit", "-qm", "fabrica inventada");
+    git("update-ref", "refs/remotes/origin/main", "HEAD");
+  }
+  return pasta;
+}
+
+/** Muda a Factory de pasta: a instalação vai para `destino`; a skill, os ganchos e o caminho passam a apontar para ela. */
+function instalaEm(c: Cena, destino: string): void {
+  renameSync(c.factory, destino);
+  rmSync(join(c.casa, ".claude", "skills", "factory"));
+  symlinkSync(join(destino, "skills", "factory"), join(c.casa, ".claude", "skills", "factory"));
+  c.ganchos(join(destino, "bin"));
+}
 
 function reprova(r: ReturnType<Cena["roda"]>) {
   expect(r.tudo).toMatch(/^falta: /m);
@@ -127,7 +151,7 @@ describe("factory-toolkit/confere.sh", () => {
     ["clone sem gancho de sessão", (c) => escreve(join(c.clone, ".claude", "settings.json"), "{}")],
     ["sem claude", (c) => rmSync(join(c.bin, "claude"))],
     ["sem gh", (c) => rmSync(join(c.bin, "gh"))],
-    ["sem orca", (c) => rmSync(join(c.bin, "orca"))],
+    ["sem git", (c) => rmSync(join(c.bin, "git"))],
     ["sem node", (c) => rmSync(join(c.bin, "node"))],
     ["sem config", (c) => rmSync(join(c.clone, "config", "observatory.json"))],
     ["config que não é JSON", (c) => escreve(join(c.clone, "config", "observatory.json"), "{")],
@@ -202,5 +226,110 @@ describe("factory-toolkit/confere.sh", () => {
     expect(ruim.saida).toContain("CLAUDE.md [MUDOU]");
     expect(ruim.saida).toContain("ATENÇÃO");
     expect(ruim.codigo).toBe(0);
+  });
+
+  test("B-1 sem FACTORY_DIR, com a skill dentro de ~/fabrica-uso: confere essa cópia", () => {
+    const c = cena();
+    instalaEm(c, join(c.casa, "fabrica-uso"));
+    const r = c.roda([], { FACTORY_DIR: "" });
+    expect(r.tudo).not.toMatch(/falta:/);
+    expect(r.saida).toContain("ok: Factory na versão 2.10.0");
+    expect(r.codigo).toBe(0);
+  });
+
+  test("B-1 sem FACTORY_DIR, com ~/fabrica-uso ali mas a skill em ~/fabrica: confere ~/fabrica", () => {
+    const c = cena();
+    instalaEm(c, join(c.casa, "fabrica"));
+    escreve(join(c.casa, "fabrica-uso", "VERSION"), "2.9.0\n");
+    const r = c.roda([], { FACTORY_DIR: "" });
+    expect(r.tudo).not.toMatch(/falta:/);
+    expect(r.saida).toContain("ok: Factory na versão 2.10.0");
+    expect(r.codigo).toBe(0);
+  });
+
+  test("B-1 com FACTORY_DIR, a skill em ~/fabrica-uso não manda: vale a pasta dada", () => {
+    const c = cena();
+    instalaEm(c, join(c.casa, "fabrica-uso"));
+    const r = c.roda([], { FACTORY_DIR: join(c.casa, "outra") });
+    expect(r.tudo).toContain(join(c.casa, "outra", "VERSION"));
+    expect(r.codigo).toBe(1);
+  });
+
+  test("B-2 sem orca: aviso com o que não funciona, PRONTO e saída 0", () => {
+    const c = cena();
+    rmSync(join(c.bin, "orca"));
+    const r = c.roda();
+    expect(r.tudo).not.toMatch(/falta:/);
+    expect(r.tudo).toMatch(/^aviso: .*quadro de tarefas.*WORKERS.*bots/m);
+    expect(r.saida.trimEnd().endsWith("\nPRONTO")).toBe(true);
+    expect(r.codigo).toBe(0);
+  });
+
+  test.each<Record<string, string>>([
+    { SYSTEMCTL_SAIDA: "1" },
+    { SYSTEMCTL_SAIDA: "1", SERVICOS_SAIDA: "1" },
+  ])("B-3 sem systemd de usuário: aviso dos dois serviços e saída 0 (%o)", (env) => {
+    const r = cena().roda([], env);
+    expect(r.tudo).not.toMatch(/falta:/);
+    expect(r.tudo).toMatch(/^aviso: .*factory-vigia.*factory-para-worker/m);
+    expect(r.saida.trimEnd().endsWith("\nPRONTO")).toBe(true);
+    expect(r.codigo).toBe(0);
+  });
+
+  test("B-3 sem o programa systemctl: também aviso e saída 0", () => {
+    const c = cena();
+    rmSync(join(c.bin, "systemctl"));
+    const r = c.roda();
+    expect(r.tudo).toMatch(/^aviso: .*factory-vigia.*factory-para-worker/m);
+    expect(r.codigo).toBe(0);
+  });
+
+  test("B-4 --leitura com gancho de trava para arquivo sumido: ATENÇÃO com o caminho e saída 0", () => {
+    const c = cena();
+    const sumido = join(c.base, "sumido", "bin");
+    c.ganchos(sumido);
+    const r = c.roda(["--leitura"]);
+    expect(r.saida).toContain("ATENÇÃO");
+    expect(r.saida).toContain(join(sumido, "so_especialista.py"));
+    expect(r.codigo).toBe(0);
+  });
+
+  test("B-4 --leitura sem settings.json: mostra a ordem, sem ATENÇÃO, e sai 0", () => {
+    const c = cena();
+    rmSync(join(c.casa, ".claude", "settings.json"));
+    const r = c.roda(["--leitura"]);
+    expect(r.saida).toContain("1. AGENTS.md [ok]");
+    expect(r.saida).not.toContain("ATENÇÃO");
+    expect(r.codigo).toBe(0);
+  });
+
+  test("B-5 clone da Factory com origin/main mais nova que o kit: falta com as duas versões e saída 1", () => {
+    const c = cena();
+    const visivel = cloneComOrigem(join(c.base, "visivel"), "2.11.0", c.base);
+    const r = c.roda([], { FACTORY_ORIGEM: visivel });
+    expect(r.tudo).toMatch(/^falta: .*2\.10\.0.*2\.11\.0/m);
+    expect(r.codigo).toBe(1);
+  });
+
+  test("B-5 o clone em ~/fabrica com .git também conta, sem FACTORY_ORIGEM", () => {
+    const c = cena();
+    cloneComOrigem(join(c.casa, "fabrica"), "2.11.0", c.base);
+    const r = c.roda();
+    expect(r.tudo).toMatch(/^falta: .*2\.11\.0/m);
+    expect(r.codigo).toBe(1);
+  });
+
+  test.each<[string, (base: string) => string]>([
+    ["sem origin/main", (base) => cloneComOrigem(join(base, "sem-origem"), null, base)],
+    ["origin/main igual ao kit", (base) => cloneComOrigem(join(base, "igual"), "2.10.0", base)],
+    ["pasta sem .git", (base) => {
+      escreve(join(base, "solta", "VERSION"), "2.11.0\n");
+      return join(base, "solta");
+    }],
+  ])("B-5 não reclama: %s", (_nome, faz) => {
+    const c = cena();
+    const r = c.roda([], { FACTORY_ORIGEM: faz(c.base) });
+    expect(r.tudo).not.toMatch(/falta:/);
+    expect(r.codigo).toBe(0);
   });
 });

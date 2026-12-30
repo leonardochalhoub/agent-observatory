@@ -2,7 +2,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { chmodSync, copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join, relative } from "node:path";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { REPO } from "./helpers";
 
 // Os instala.sh rodam com HOME temporário e ambiente montado do zero. A única leitura fora disso é o B-6:
@@ -72,9 +72,13 @@ function cloneVisivel(): string | null {
   return existsSync(join(candidato, ".git")) ? candidato : null;
 }
 
-/** VERSION de origin/main do clone, só leitura. */
-function versaoPublicada(clone: string): string {
-  return execFileSync("git", ["show", "origin/main:VERSION"], { cwd: clone, encoding: "utf8", stdio: "pipe" }).trim();
+/** VERSION de origin/main do clone, só leitura; null se o clone não tem origin/main. */
+function versaoPublicada(clone: string): string | null {
+  try {
+    return execFileSync("git", ["show", "origin/main:VERSION"], { cwd: clone, encoding: "utf8", stdio: "pipe" }).trim();
+  } catch {
+    return null;
+  }
 }
 
 /** Negativo se a < b, zero se igual, positivo se a > b; compara número a número (2.10.0 > 2.9.0). */
@@ -88,10 +92,12 @@ function comparaVersoes(a: string, b: string): number {
   return 0;
 }
 
-/** Reprova (lança) se o kit estiver atrás da VERSION de origin/main do clone. */
-function confereFrescor(versaoKit: string, clone: string): void {
+/** Avisa, não reprova, se o kit estiver atrás da VERSION de origin/main do clone: quem reprova é o confere.sh. */
+function avisaSeAtras(versaoKit: string, clone: string): boolean {
   const publicada = versaoPublicada(clone);
-  if (comparaVersoes(versaoKit, publicada) < 0) throw new Error(`kit ${versaoKit} atrasado: origin/main do clone tem ${publicada}`);
+  if (publicada === null || comparaVersoes(versaoKit, publicada) >= 0) return false;
+  console.warn(`aviso: o kit está na versão ${versaoKit}; origin/main do clone da Factory tem ${publicada} (atualize o kit; o confere.sh reprova)`);
+  return true;
 }
 
 /** Clone inventado: um commit com VERSION, e origin/main apontando para ele (sem rede). */
@@ -243,21 +249,36 @@ describe("factory-toolkit/instala.sh", () => {
     expect(origem.match(/Kit completo \(Factory (\d+(?:\.\d+)*)\)/)?.[1]).toBe(versao);
   });
 
-  test("B-6 com Factory inventada: kit atrasado reprova; kit igual ou mais novo passa", () => {
+  test("B-6 com Factory inventada: kit atrasado avisa com as duas versões; kit igual ou mais novo não avisa; sem origin/main não avisa", () => {
     const publicada = fabricaInventada("2.10.0");
-    expect(() => confereFrescor("2.9.0", publicada)).toThrow(/atrasado/);
-    expect(() => confereFrescor("2.10.0", publicada)).not.toThrow();
-    expect(() => confereFrescor("2.11.0", publicada)).not.toThrow();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      expect(avisaSeAtras("2.9.0", publicada)).toBe(true);
+      expect(warn).toHaveBeenCalledWith(expect.stringMatching(/2\.9\.0.*2\.10\.0/));
+      warn.mockClear();
+      expect(avisaSeAtras("2.10.0", publicada)).toBe(false);
+      expect(avisaSeAtras("2.11.0", publicada)).toBe(false);
+      expect(avisaSeAtras("2.9.0", temporario())).toBe(false);
+      expect(warn).not.toHaveBeenCalled();
+    } finally {
+      warn.mockRestore();
+    }
   });
 
   const clone = cloneVisivel();
   test.skipIf(clone === null)(
     clone === null
-      ? "B-6 kit não está atrás de origin/main do clone da Factory (pulado: sem clone da Factory visível, em FACTORY_ORIGEM ou em ~/fabrica com .git)"
-      : "B-6 kit não está atrás de origin/main do clone da Factory",
+      ? "B-6 kit em relação a origin/main do clone da Factory (pulado: sem clone da Factory visível, em FACTORY_ORIGEM ou em ~/fabrica com .git)"
+      : "B-6 kit em relação a origin/main do clone da Factory: avisa se estiver atrás e nunca reprova",
     () => {
       const versao = readFileSync(join(KIT_REAL, "VERSION"), "utf8").trim();
-      expect(() => confereFrescor(versao, clone as string)).not.toThrow();
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      try {
+        const atras = avisaSeAtras(versao, clone as string);
+        expect(warn).toHaveBeenCalledTimes(atras ? 1 : 0);
+      } finally {
+        warn.mockRestore();
+      }
     },
   );
 });
