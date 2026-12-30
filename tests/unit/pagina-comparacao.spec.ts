@@ -1,5 +1,6 @@
 // O topo da página e a comparação de tempo saem da resposta pronta, com a hora dela; tarefa encerrada já medida não é relida.
 // Nas filas, o servidor e a linha de conta são de mentira; nas contas, o banco é de verdade, com dados inventados.
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { GET as rotaComparacao } from "../../src/app/api/comparacao-tempo/route";
@@ -11,6 +12,9 @@ const cena = vi.hoisted(() => ({
   aquece: vi.fn<(itens: { url: string }[]) => void>(),
   guardadas: [] as { url: string; status: number; corpo: string; em: number }[],
   presas: [] as string[],
+  /** arquivos de verdade, na pasta do banco da cena */
+  disco: false,
+  versao: "v-teste",
 }));
 
 vi.mock("../../src/server/config", async (original) => {
@@ -26,13 +30,16 @@ vi.mock("../../src/server/factories", async (original) => {
   return { ...real, lerDeclaracao: (...a: Parameters<typeof real.lerDeclaracao>) => (cena.falso ? { declaradas: [] } : real.lerDeclaracao(...a)) };
 });
 vi.mock("../../src/server/prontas", async (original) => ({ ...(await original<object>()), aquece: cena.aquece }));
-vi.mock("../../src/server/respostas-arquivo", async (original) => ({
-  ...(await original<object>()),
-  caminhoDoArquivo: () => "loja-aurora.json",
-  versaoDoBuild: () => "v-teste",
-  leArquivo: () => cena.guardadas,
-  gravaArquivo: () => true,
-}));
+vi.mock("../../src/server/respostas-arquivo", async (original) => {
+  const real = await original<Record<string, unknown>>();
+  return {
+  ...real,
+  caminhoDoArquivo: (db: string) => (cena.disco ? join(db, "..", "respostas-prontas.json") : "loja-aurora.json"),
+  versaoDoBuild: () => cena.versao,
+  leArquivo: (...a: unknown[]) => (cena.disco ? (real.leArquivo as (...b: unknown[]) => unknown)(...a) : cena.guardadas),
+  gravaArquivo: (...a: unknown[]) => (cena.disco ? (real.gravaArquivo as (...b: unknown[]) => unknown)(...a) : true),
+  };
+});
 vi.mock("node:worker_threads", () => ({
   Worker: class {
     ouvem = new Map<string, (m?: unknown) => void>();
@@ -62,6 +69,8 @@ beforeEach(() => {
   cena.quebra = false;
   cena.guardadas.length = 0;
   cena.presas = [];
+  cena.disco = false;
+  cena.versao = "v-teste";
 });
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -91,7 +100,7 @@ test("B-2: a comparação guardada há 2 horas atende qualquer tarefa na hora, c
     const r = await logo(pedeComparacao(tarefa));
     expect(r).not.toBe("demorou");
     expect((r as Response).headers.get("x-dados-de")).toBe(new Date(em).toISOString());
-    expect(await (r as Response).json()).toEqual({ comparacao: esperado });
+    expect(await (r as Response).json()).toEqual({ comparacao: esperado, dadosDe: new Date(em).toISOString() });
   }
 });
 
@@ -126,6 +135,51 @@ test("B-1: ao ligar, siglas e comparação não entram no aquecimento; a compara
   } finally {
     vi.useRealTimers();
   }
+});
+
+const DO_TOPO = ["/api/faixa", "/api/siglas", "/api/caminho?tarefa=7"];
+/** Liga o runtime numa pasta nova, com o arquivo do topo que outro build deixou. */
+async function topoGuardado(idade: number, formato = "topo-1") {
+  const dir = tmp();
+  cena.disco = true;
+  cena.versao = "v-novo";
+  cena.presas = ["/api/", "/interno"];
+  process.env.OBS_DB = join(dir, "obs.db");
+  const em = Date.now() - idade;
+  const arquivo = join(dir, "topo-respostas-prontas.json");
+  const guardadas = DO_TOPO.map((a) => ({ url: `http://painel${a}`, status: 200, corpo: JSON.stringify({ de: a }), em }));
+  writeFileSync(arquivo, JSON.stringify({ versao: formato, guardadas }));
+  vi.resetModules();
+  const { reply } = await import("../../src/server/runtime");
+  const pede = (alvo: string) => logo(Promise.resolve(reply(() => ({}), new Request(SITE + alvo)) as Response | Promise<Response>));
+  return { em, arquivo, pede };
+}
+
+test("topo: depois de subir outro build, horas depois, a primeira visita recebe a guardada com a hora dela no cabeçalho e no JSON", async () => {
+  const { em, pede } = await topoGuardado(2 * HORA);
+  for (const alvo of DO_TOPO) {
+    const r = await pede(alvo);
+    expect(r, alvo).not.toBe("demorou");
+    expect((r as Response).headers.get("x-dados-de")).toBe(new Date(em).toISOString());
+    expect(await (r as Response).json()).toEqual({ de: alvo, dadosDe: new Date(em).toISOString() });
+  }
+});
+
+test("topo: a conta nova vai para o arquivo do topo, com o formato e sem a hora dentro do corpo", async () => {
+  const { arquivo, pede } = await topoGuardado(2 * HORA);
+  cena.presas = [];
+  await pede("/api/faixa");
+  await vi.waitFor(() => {
+    const lido = JSON.parse(readFileSync(arquivo, "utf8"));
+    expect(lido.versao).toBe("topo-1");
+    expect(lido.guardadas.find((g: { url: string }) => g.url === "http://painel/api/faixa").corpo).toBe("http://painel/api/faixa");
+  });
+});
+
+test("topo: arquivo de outro formato ou com mais de 24 h não é servido", async () => {
+  expect(await (await topoGuardado(2 * HORA, "topo-0")).pede("/api/faixa")).toBe("demorou");
+  (globalThis as { observatory?: unknown }).observatory = undefined;
+  expect(await (await topoGuardado(25 * HORA)).pede("/api/siglas")).toBe("demorou");
 });
 
 const MIN = 60_000;

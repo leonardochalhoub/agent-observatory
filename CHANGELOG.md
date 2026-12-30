@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.202 — Revisão dos Mestres
+
+- O topo sai guardado de um build para o outro e as quatro respostas levam a hora no JSON
+
 ## 0.7.201 — Revisão dos Mestres
 
 - A faixa do topo faz uma conta de donas só

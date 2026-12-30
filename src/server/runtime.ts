@@ -44,6 +44,12 @@ const FAIXA = "/api/faixa";
 const SIGLAS = "/api/siglas";
 /** O que o topo da página pede. */
 const DO_TOPO = [FAIXA, SIGLAS, "/api/caminho"];
+/** Sobe quando a forma do JSON de faixa, siglas ou caminho muda: o arquivo de outra forma não é lido. */
+const FORMATO_DO_TOPO = "topo-1";
+/** O topo guardado em arquivo vale um dia, também de um build para o outro; a hora dele vai junto na resposta. */
+const VALE_TOPO_MS = 24 * 60 * 60_000;
+/** As rotas cuja resposta leva no JSON, em `dadosDe`, a hora real dela. */
+const COM_HORA = [...DO_TOPO, "/api/comparacao-tempo"];
 /** A conta geral da comparação de tempo: só a linha à parte conhece este endereço. */
 export const COMPARACAO_GERAL = "/interno/comparacao";
 /** Sobe quando a forma ou a regra da conta geral muda: o arquivo de outra forma não é lido. */
@@ -100,8 +106,8 @@ const ehDaPagina = (alvo: string): boolean => /^\/api\/(tarefas\/\d+\/spec|runs\
 const ehDoTopo = (alvo: string): boolean => DO_TOPO.includes(new URL(alvo, BASE).pathname);
 
 /**
- * As sete filas. Cada resposta 200 guardada regrava o arquivo ao lado do banco com as respostas delas; a da comparação tem
- * o arquivo dela, que não muda com a versão do build. `gravou()` diz se a última gravação deu certo.
+ * As sete filas. Cada resposta 200 guardada regrava o arquivo ao lado do banco com as respostas delas; a do topo e a da
+ * comparação têm o arquivo delas, que não muda com a versão do build. `gravou()` diz se a última gravação deu certo.
  */
 function criaFilas(dbPath: string, avisa: () => void) {
   const caminho = caminhoDoArquivo(dbPath);
@@ -109,7 +115,7 @@ function criaFilas(dbPath: string, avisa: () => void) {
   let gravado = false;
   /** Regrava o arquivo com as respostas guardadas das filas, menos a da comparação. */
   const grava = () => {
-    gravado = gravaArquivo(caminho, versao, [...prontas.guardadas(), ...naHora.guardadas(), ...tarefas.guardadas(), ...tokenomics.guardadas(), ...leves.guardadas(), ...topo.guardadas()]);
+    gravado = gravaArquivo(caminho, versao, [...prontas.guardadas(), ...naHora.guardadas(), ...tarefas.guardadas(), ...tokenomics.guardadas(), ...leves.guardadas()]);
   };
   const prontas = criaProntas(linhaPesada(dbPath), avisa, Date.now, false, grava);
   const naHora = criaProntas(linhaPesada(dbPath), avisa, Date.now, true, grava);
@@ -117,13 +123,16 @@ function criaFilas(dbPath: string, avisa: () => void) {
   // responde com a guardada de qualquer idade, como as da hora: a página não espera a conta nova
   const tokenomics = criaProntas(linhaPesada(dbPath), avisa, Date.now, true, grava);
   const leves = criaProntas(linhaPesada(dbPath), avisa, Date.now, false, grava);
-  const topo = criaProntas(linhaPesada(dbPath), avisa, Date.now, true, grava);
+  const arquivoDoTopo = join(dirname(caminho), `topo-${basename(caminho)}`);
+  const topo = criaProntas(linhaPesada(dbPath), avisa, Date.now, true, () => {
+    gravado = gravaArquivo(arquivoDoTopo, FORMATO_DO_TOPO, topo.guardadas());
+  });
   const arquivoDaComparacao = join(dirname(caminho), `comparacao-${basename(caminho)}`);
   // sem aviso às telas: a página pede a comparação uma vez, e a próxima visita leva a conta nova
   const comparacao = criaProntas(linhaPesada(dbPath), () => {}, Date.now, true, () => {
     gravaArquivo(arquivoDaComparacao, FORMATO_DA_COMPARACAO, comparacao.guardadas());
   });
-  return { caminho, versao, arquivoDaComparacao, prontas, naHora, tarefas, tokenomics, leves, topo, comparacao, gravou: () => gravado };
+  return { caminho, versao, arquivoDoTopo, arquivoDaComparacao, prontas, naHora, tarefas, tokenomics, leves, topo, comparacao, gravou: () => gravado };
 }
 
 /**
@@ -159,7 +168,7 @@ export function runtime(): Runtime {
     }
     const listeners = new Set<Listener>();
     const avisa = () => listeners.forEach((l) => l([]));
-    const { caminho, versao, arquivoDaComparacao, prontas, naHora, tarefas, tokenomics, leves, topo, comparacao, gravou } = criaFilas(dbPath, avisa);
+    const { caminho, versao, arquivoDoTopo, arquivoDaComparacao, prontas, naHora, tarefas, tokenomics, leves, topo, comparacao, gravou } = criaFilas(dbPath, avisa);
     store.observatory = { db, config, listeners, prontas, naHora, tarefas, tokenomics, leves, topo, comparacao };
     // as camadas vêm depois das dez de OITO; os ids saem da declaração (`lerDeclaracao`, só o arquivo, sem banco) ao ligar. Se ela lançar, sobe só com OITO
     let camadas: string[] = [];
@@ -179,6 +188,10 @@ export function runtime(): Runtime {
     // o arquivo da mesma versão entra nas filas antes de aquecer: cada resposta vai para a fila que `aquece` usaria
     for (const g of leArquivo(caminho, versao, Date.now())) {
       if (g.url.startsWith(`${BASE}/`)) filaDo(g.url.slice(BASE.length)).semeia([g]);
+    }
+    // o topo vale de uma versão para outra: depois de atualizar o site, a primeira visita não espera a conta
+    for (const g of leArquivo(arquivoDoTopo, FORMATO_DO_TOPO, Date.now(), VALE_TOPO_MS)) {
+      if (g.url.startsWith(`${BASE}/`) && ehDoTopo(g.url)) topo.semeia([g], VALE_TOPO_MS);
     }
     // a comparação vale de uma versão para outra: a conta dela leva minutos, e a guardada sai com a hora dela
     const gerais = leArquivo(arquivoDaComparacao, FORMATO_DA_COMPARACAO, Date.now(), VALE_COMPARACAO_MS);
@@ -300,8 +313,19 @@ function responde(make: (db: Db) => unknown): Response {
   }
 }
 
-const pronta = (p: Pronta): Response =>
-  new Response(p.corpo, { status: p.status, headers: { "content-type": "application/json", "x-dados-de": new Date(p.em).toISOString() } });
+/** A resposta guardada, com a hora dela no cabeçalho; `corpo` troca o texto guardado. */
+const pronta = (p: Pronta, corpo = p.corpo): Response =>
+  new Response(corpo, { status: p.status, headers: { "content-type": "application/json", "x-dados-de": new Date(p.em).toISOString() } });
+
+/** O corpo (um objeto JSON) com a hora dele em `dadosDe`; o que não é objeto sai como está. */
+function comHora(corpo: string, em: number): string {
+  if (!corpo.startsWith("{")) return corpo;
+  const campo = `{"dadosDe":"${new Date(em).toISOString()}"`;
+  return corpo === "{}" ? `${campo}}` : `${campo},${corpo.slice(1)}`;
+}
+
+/** A resposta guardada de uma rota de COM_HORA: a 200 leva a hora também no JSON. */
+const prontaComHora = (p: Pronta): Response => (p.status === 200 ? pronta(p, comHora(p.corpo, p.em)) : pronta(p));
 
 /**
  * Resposta de rota. Com `pesada` (a Request da rota) e respostas prontas, a resposta é a última conta pronta, com a hora dela em `x-dados-de`;
@@ -314,8 +338,10 @@ export function reply(make: (db: Db) => unknown, pesada?: Request): Response | P
   const prontas = daHora ? runtime().naHora : ehDeTarefa(pathname) ? runtime().tarefas : ehDaTokenomics(pathname + search) ? runtime().tokenomics : ehDoTopo(pathname) ? runtime().topo : ehDaPagina(pathname) ? runtime().leves : runtime().prontas;
   if (!prontas) return responde(make);
   const em = Date.now();
-  return prontas.pede(BASE + pathname + search).then(pronta, () => {
-    const r = responde(make);
+  const datada = COM_HORA.includes(pathname);
+  return prontas.pede(BASE + pathname + search).then(datada ? prontaComHora : (p) => pronta(p), async () => {
+    let r = responde(make);
+    if (datada && r.status === 200) r = new Response(comHora(await r.text(), em), r);
     r.headers.set("x-dados-de", new Date(em).toISOString());
     return r;
   });
@@ -329,7 +355,7 @@ export function replyDaPagina(request: Request, fazer: () => Response): Response
   const { leves } = runtime();
   if (!leves) return fazer();
   const { pathname, search } = new URL(request.url);
-  return leves.pede(BASE + pathname + search).then(pronta, fazer);
+  return leves.pede(BASE + pathname + search).then((p) => pronta(p), fazer);
 }
 
 /**
@@ -340,7 +366,7 @@ export function replyDaComparacao(tirar: (corpo: string) => unknown, fazer: () =
   const { comparacao } = runtime();
   if (!comparacao) return fazer();
   return comparacao.pede(BASE + COMPARACAO_GERAL).then(
-    (p) => (p.status === 200 ? Response.json(tirar(p.corpo), { headers: { "x-dados-de": new Date(p.em).toISOString() } }) : pronta(p)),
+    (p) => (p.status === 200 ? pronta(p, comHora(JSON.stringify(tirar(p.corpo)), p.em)) : pronta(p)),
     () => Response.json({ erro: "falha interna" }, { status: 500 }),
   );
 }
