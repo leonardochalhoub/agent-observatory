@@ -2,6 +2,18 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.114 — Revisão dos Mestres
+
+- página do trace: a caixa Duração mostra o mesmo tempo da linha, e o link do chamador diz só o nome do passo
+
+## 0.7.113 — Revisão dos Mestres
+
+- página do trace: no computador, os links "Chamou" ficam separados um do outro
+
+## 0.7.112 — Revisão dos Mestres
+
+- página do trace: abrir Entrada, Saída ou Metadados de um passo lê só o que o passo precisa e não calcula mais a árvore inteira
+
 ## 0.7.111 — Revisão dos Mestres
 
 - funções de src/lib documentadas com JSDoc, parte 5 de 5: só comentários, nenhuma instrução muda; a pasta fica fechada no teste, menos tokenomics.ts

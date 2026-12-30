@@ -2,7 +2,7 @@
 import type { Papel } from "../lib/papel";
 import { temperature } from "../lib/temperature";
 import type { Db } from "./db";
-import { callSpans, metricOfRuns, runTree, type Judgment, type Metric, type TokensPorTipo } from "./metrics";
+import { callSpans, judgments, metricOfRuns, runTree, type Judgment, type Metric, type TokensPorTipo } from "./metrics";
 import { injected } from "./label";
 import { redact, truncate } from "./redact";
 
@@ -320,6 +320,25 @@ export function separaPedido<E extends IoEvent>(eventos: E[], source: string): {
 const veredito = (j: Judgment): SpanIo["veredito"] => ({ verdict: j.verdict, passes: j.passes, judgeType: j.judgeType });
 
 /**
+ * Execuções de `root` e tudo o que as arestas alcançam, de qualquer tipo e profundidade: o mesmo conjunto de `runTree`,
+ * sem montar a tela. Um Set cresce e não repete, então ciclo não trava. Uma consulta por execução alcançada, pelo índice de `edge`,
+ * como a spec pede; se a árvore ficar grande, a troca é uma CTE recursiva (confira o plano de novo com o SV-1).
+ */
+function alcancadas(db: Db, root: number): Set<number> {
+  const saidas = db.raw.prepare("SELECT to_id FROM edge WHERE from_id = ?");
+  const ids = new Set([root]);
+  for (const id of ids) for (const e of saidas.all(id) as { to_id: number }[]) ids.add(e.to_id);
+  return ids;
+}
+
+/** O run do passo, se está na árvore de `root` e existe em `run`: só `id`, `source` e o julgamento (já redigido por `judgments`). */
+function runDoPasso(db: Db, root: number, runId: number): { id: number; source: string; judgment: Judgment | null } | undefined {
+  if (!alcancadas(db, root).has(runId)) return undefined;
+  const linha = db.raw.prepare("SELECT id, source FROM run WHERE id = ?").get(runId) as { id: number; source: string } | undefined;
+  return linha && { id: linha.id, source: linha.source, judgment: judgments(db, runId).get(runId) ?? null };
+}
+
+/**
  * Entrada e saída literais de um passo de um run da árvore de `root` (agente `a`, modelo `m`, ferramenta `f`,
  * contexto `e`, julgamento `j`); passo malformado, inexistente ou de fora da árvore, undefined.
  * A janela do modelo é a de `spanDetail` no Claude; no Codex, (anterior, instante] (ver abaixo).
@@ -331,7 +350,7 @@ export function spanIo(db: Db, root: number, passo: string): SpanIo | undefined 
   const EVENT = "SELECT id, run_id, ref, type, name, body, truncated, src_path, src_line FROM event WHERE id = ? AND type = ?";
   const step = kind === "f" ? (db.raw.prepare(EVENT).get(id, "tool_call") as any) : kind === "e" ? ((db.raw.prepare(EVENT).get(id, "context") ?? db.raw.prepare(EVENT).get(id, "message")) as any) : undefined;
   const runId: number | undefined = kind === "a" || kind === "j" ? id : kind === "m" ? (db.raw.prepare("SELECT run_id FROM usage WHERE id = ?").get(id) as any)?.run_id : step?.run_id;
-  const run = runId === undefined ? undefined : runTree(db, root).nodes.find((n) => n.id === runId);
+  const run = runId === undefined ? undefined : runDoPasso(db, root, runId);
   if (!run) return undefined;
 
   if (kind === "e") {
