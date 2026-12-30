@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.109 — Revisão dos Mestres
+
+- funções de src/lib documentadas com JSDoc, parte 3 de 5: só comentários, nenhuma instrução muda
+
 ## 0.7.108 — Revisão dos Mestres
 
 - funções de src/lib documentadas com JSDoc, parte 2 de 5: só comentários, nenhuma instrução muda

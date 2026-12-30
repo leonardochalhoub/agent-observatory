@@ -148,10 +148,10 @@ export interface CaixaDoMapa {
 
 type Ponto = [number, number];
 
-// o canto de cima à direita: onde o balão fica
+/** Canto superior direito da caixa, onde o balão fica; em unidades do desenho. */
 const cantoDeCima = (c: CaixaDoMapa): Ponto => [c.x1, c.y];
 
-// o ponto mais perto da borda (um ponto de fora é encaixado na caixa antes)
+/** Ponto da borda mais próximo; um ponto de fora é antes encaixado na caixa. */
 function naBorda(c: CaixaDoMapa, [px, py]: Ponto): Ponto {
   const y1 = c.y + ALTURA_DA_CAIXA;
   const x = Math.min(Math.max(px, c.x0), c.x1);
@@ -165,7 +165,7 @@ function naBorda(c: CaixaDoMapa, [px, py]: Ponto): Ponto {
   return folgas.reduce((a, b) => (b[0] < a[0] ? b : a))[1];
 }
 
-// a distância, andando no sentido horário a partir do canto de cima à esquerda, até um ponto da borda
+/** Distância no sentido horário do canto superior esquerdo até um ponto da borda, em unidades do desenho (de 0 ao perímetro). */
 function distanciaNaBorda(c: CaixaDoMapa, [x, y]: Ponto): number {
   const w = c.x1 - c.x0;
   const h = ALTURA_DA_CAIXA;
@@ -175,7 +175,7 @@ function distanciaNaBorda(c: CaixaDoMapa, [x, y]: Ponto): number {
   return 2 * w + h + (c.y + h - y);
 }
 
-// anda pela borda da caixa de `a` até `b`, pelo lado mais curto; os cantos no caminho entram, na ordem
+/** Caminho pela borda, de `a` até `b`, pelo lado mais curto, com os cantos na ordem. */
 function pelaBorda(c: CaixaDoMapa, a: Ponto, b: Ponto): Ponto[] {
   const ini = naBorda(c, a);
   const fim = naBorda(c, b);

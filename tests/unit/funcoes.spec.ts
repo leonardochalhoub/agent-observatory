@@ -9,7 +9,7 @@ import { describe, expect, test } from "vitest";
 import { REPO, walk } from "./helpers";
 
 /** Arquivos, ou pastas terminadas em `/`, em que toda função tem de estar documentada. */
-const FECHADOS: string[] = ["src/lib/apresentacao.ts", "src/lib/equipe.ts", "src/lib/period.ts", "src/lib/conversa.ts", "src/lib/tentativas.ts", "src/lib/graph-layout.ts", "src/lib/csv.ts", "src/lib/relatorios.ts", "src/lib/bots-tela.ts", "src/lib/chamada-legivel.ts", "src/lib/gastos.ts", "src/lib/operacoes.ts", "src/lib/rituais.ts", "src/lib/tarefa.ts", "src/lib/codigo.ts", "src/lib/convite.ts", "src/lib/papel.ts", "src/lib/agora-texto.ts"];
+const FECHADOS: string[] = ["src/lib/apresentacao.ts", "src/lib/equipe.ts", "src/lib/period.ts", "src/lib/conversa.ts", "src/lib/tentativas.ts", "src/lib/graph-layout.ts", "src/lib/csv.ts", "src/lib/relatorios.ts", "src/lib/bots-tela.ts", "src/lib/chamada-legivel.ts", "src/lib/gastos.ts", "src/lib/operacoes.ts", "src/lib/rituais.ts", "src/lib/tarefa.ts", "src/lib/codigo.ts", "src/lib/convite.ts", "src/lib/papel.ts", "src/lib/agora-texto.ts", "src/lib/caixa.ts", "src/lib/dias.ts", "src/lib/papel-quadro.ts", "src/lib/percurso.ts", "src/lib/factories.ts", "src/lib/filtro-quadro.ts", "src/lib/foto.ts", "src/lib/spec.ts", "src/lib/sprint.ts"];
 /** Arquivos de FECHADOS que ainda não precisam; sai daqui quando fica todo documentado. */
 const EXCECOES: string[] = [];
 
