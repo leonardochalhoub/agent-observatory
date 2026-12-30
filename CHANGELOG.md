@@ -2,6 +2,18 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.152 — Revisão dos Mestres
+
+- linha do título do quadro não dobra sem medida da máquina, de 901 a 1199 px
+
+## 0.7.151 — Revisão dos Mestres
+
+- testes da página da tarefa conferem a nota depois do grafo (TP-1, TP-2); só testes
+
+## 0.7.150 — Revisão dos Mestres
+
+- testes do Vigia conferem a faixa com as medidas e a moeda em espanhol depois do número; só testes
+
 ## 0.7.149 — Revisão dos Mestres
 
 - conta nova, ainda sem tela: os indicadores de Como Trabalhamos por factory e período (mediana, p90, p99 e casos, falhas e consertos), com `indicadores=1` na rota; a primeira chamada lê o banco inteiro e demora; só lê
