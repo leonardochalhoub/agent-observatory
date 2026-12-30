@@ -125,7 +125,8 @@ Procure antes de criar outra. Todo arquivo de `src/server` e dos adapters está 
 | `giro.ts` | modo "Giro completo" do Teste Simples: nove etapas registradas, tempo, tokens, chamadas e custo medidos, histórico em `OBS_GIRO_REGISTRO` |
 | `recorte.ts` | recorte (run, tarefa ou factory) das listas e o caminho de um alvo até a factory |
 | `factories.ts` | lê `factories.yaml` e junta as factories achadas no disco (`descoberta.ts`); junta execuções e tarefas a cada factory por prova do banco |
-| `descoberta.ts` | factories achadas no disco: varre `OBS_FACTORY_ROOTS` (até 3 níveis) e lê cada projeto com `factory/factory.yaml` ou `factory/runs.jsonl`; só lê |
+| `descoberta.ts` | factories achadas no disco: varre `OBS_FACTORY_ROOTS` (até 3 níveis) e lê cada projeto com `factory/factory.yaml` ou `factory/runs.jsonl`; só lê. A varredura guardada vale 30 s: vencida, na linha principal, devolve a guardada e refaz na linha à parte; `prepara` espera a primeira ao subir |
+| `descoberta-worker.ts` | linha à parte da varredura de `descoberta.ts`: lê o disco e o git fora da linha principal e devolve a lista por mensagem |
 | `tarefas.ts` | tarefas = itens do Orca; liga cada despacho às execuções pelo `--dispatch-id` |
 | `quadro.ts` | tarefas do Orca em cinco colunas, cada uma uma vez, com motivo e números |
 | `quem-esta.ts` | quem está com a tarefa e desde quando, sem passo gravado, pela mesma conta do quadro |
