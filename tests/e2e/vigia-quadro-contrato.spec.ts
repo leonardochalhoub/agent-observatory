@@ -7,7 +7,12 @@ const dashboardComAvisoDeCusto = (periodo: string) =>
     leitura: { em: AGORA, orcaForaDesde: AGORA, arquivosComErro: 2, arquivos: ["sintetico-a", "sintetico-b"] },
   });
 
-const quadroSintetico = (periodo: string) => quadroFalso(periodo, colunas({ concluida: prontas(3) }));
+// vagas, CPU e RAM inventadas, como a rota manda: sem elas as três viram "não registrado" e a linha do título alarga
+const quadroSintetico = (periodo: string) => ({
+  ...quadroFalso(periodo, colunas({ concluida: prontas(3) })),
+  vagas: { limite: 7, ocupadas: 4, vazias: [] },
+  maquina: { cpuPct: 100, ramPct: 99.9, ramTotalGb: 31.3 },
+});
 const quadroAltoSintetico = (periodo: string) => quadroFalso(periodo, colunas({
   esperando: [cartao(571, `${TITULO_LONGO}. ${TITULO_LONGO}`, "esperando", "Esperando você", 5, {
     esperaVoce: true, motivo: `${PERGUNTA} ${PERGUNTA}`, relato: `${RELATO} ${RELATO}`,
