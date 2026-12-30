@@ -8,9 +8,9 @@
 
 .topo-cartoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin: 0; }
 .topo-cartao { margin: 0; min-width: 0; padding: 12px; background: var(--tk-card); border: 1px solid var(--tk-line); border-radius: 12px; }
-.topo-cartao dt { font-size: 13px; line-height: 18px; color: var(--tk-muted); }
+.topo-cartao dt { font-size: 13.34px; line-height: 18px; color: var(--tk-muted); }
 .topo-cartao dd { margin: 4px 0 0; font-size: 22px; line-height: 28px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.topo-cartao dd.topo-motivo { margin-top: 4px; font-size: 13px; line-height: 18px; font-weight: 400; color: var(--tk-muted); }
+.topo-cartao dd.topo-motivo { margin-top: 4px; font-size: 13.34px; line-height: 18px; font-weight: 400; color: var(--tk-muted); }
 
 .topo-medida { display: flex; flex-wrap: wrap; gap: 6px; }
 /* alvo de toque de 44 px; o escolhido segue o estilo dos botões de período da barra */
@@ -21,12 +21,12 @@
 .topo-dia-valor { text-align: right; }
 .topo-barra { display: block; height: 12px; background: var(--tk-line); border-radius: 6px; overflow: hidden; }
 .topo-barra > span { display: block; height: 100%; background: var(--tk-fact); }
-.topo-nota { font-size: 13px; line-height: 18px; color: var(--tk-muted); }
+.topo-nota { font-size: 13.34px; line-height: 18px; color: var(--tk-muted); }
 
 .topo-origem { display: grid; gap: 2px; padding: 8px 0; border-bottom: 1px solid var(--tk-line); }
 .topo-origem-linha { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-variant-numeric: tabular-nums; }
 .topo-origem-valor { text-align: right; }
-.topo-sem-factory { font-size: 13px; line-height: 18px; color: var(--tk-muted); font-variant-numeric: tabular-nums; }
+.topo-sem-factory { font-size: 13.34px; line-height: 18px; color: var(--tk-muted); font-variant-numeric: tabular-nums; }
 
 @media (max-width: 480px) {
   .topo-dia { grid-template-columns: 44px minmax(0, 1fr) auto; }
