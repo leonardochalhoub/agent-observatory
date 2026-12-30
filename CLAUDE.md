@@ -88,7 +88,7 @@ Se o navegador dos testes reclamar de `libasound.so.2`, aponte `LD_LIBRARY_PATH`
 
 ### Rotas de `src/app/api`
 
-`agentes`; `agile` (`como`, `epicos`, `historias/[n]`, `pessoas`, `rituais`, `sprints`, `subtarefas`, `trabalho`); `bots`; `caminho`; `dashboard`; `desempenho`; `factories` (`fluxo`, `fluxo/leve`); `faixa`; `finops` (`tarefas`); `ingest`; `provenance`; `quadro` (`ordem`, `revisao`); `runs` (`[id]`, `[id]/agentes/[agente]`, `[id]/spans`, `[id]/spans/[passo]`, `[id]/spans/[passo]/io`, `[id]/tree`); `siglas`; `stream`; `tarefas/[n]` (`spec`, `comentarios`); `teste-simples/giro`; `tipos`; `tokenomics` (`camadas`, `chamadas`); `traces/[id]` (`json`, `passos`); `vigia` (`historico`).
+`agentes`; `agile` (`como`, `epicos`, `historias/[n]`, `pessoas`, `rituais`, `sprints`, `subtarefas`, `trabalho`); `bots`; `caminho`; `dashboard`; `desempenho`; `factories` (`fluxo`, `fluxo/leve`); `faixa`; `finops` (`tarefas`); `ingest`; `provenance`; `quadro` (`ordem`, `revisao`); `runs` (`[id]`, `[id]/agentes/[agente]`, `[id]/spans`, `[id]/spans/[passo]`, `[id]/spans/[passo]/io`, `[id]/tree`); `siglas`; `stream`; `tarefas/[n]` (`composicao`, `spec`, `comentarios`); `teste-simples/giro`; `tipos`; `tokenomics` (`camadas`, `chamadas`); `traces/[id]` (`json`, `passos`); `vigia` (`historico`).
 
 ## Como o dado anda
 

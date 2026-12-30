@@ -20,6 +20,7 @@ import { GET as runs } from "@/app/api/runs/route";
 import { GET as siglas } from "@/app/api/siglas/route";
 import { GET as tarefas } from "@/app/api/tarefas/route";
 import { GET as tarefa } from "@/app/api/tarefas/[n]/route";
+import { GET as composicao } from "@/app/api/tarefas/[n]/composicao/route";
 import { GET as tipos } from "@/app/api/tipos/route";
 import { GET as tokenomics } from "@/app/api/tokenomics/route";
 import { GET as camadas } from "@/app/api/tokenomics/camadas/route";
@@ -28,7 +29,7 @@ import { openDb } from "./db";
 import { aquiMesmo, reply } from "./runtime";
 import { tabelaDeTraces } from "./traces";
 
-// o contexto só é usado pela rota dinâmica /api/tarefas/[n]; as outras recebem e ignoram
+// o contexto só é usado pelas rotas dinâmicas de /api/tarefas/[n]; as outras recebem e ignoram
 type Contexto = { params: Promise<{ n: string }> };
 type Rota = (request: Request, contexto: Contexto) => Response | Promise<Response>;
 const ROTAS = new Map<string, Rota>([
@@ -52,6 +53,7 @@ const ROTAS = new Map<string, Rota>([
   ["/api/siglas", siglas],
   ["/api/tarefas", tarefas],
   ["/api/tarefas/[n]", tarefa],
+  ["/api/tarefas/[n]/composicao", composicao],
   ["/api/tipos", tipos],
   ["/api/tokenomics", tokenomics],
   ["/api/tokenomics/camadas", camadas],
@@ -63,8 +65,8 @@ const ROTAS = new Map<string, Rota>([
 const { dbPath } = workerData as { dbPath: string };
 aquiMesmo(openDb(dbPath, { readOnly: true }));
 
-// /api/tarefas/<n> (só dígitos, até 15) cai na entrada /api/tarefas/[n]; o número vai no contexto da rota
-const TAREFA = /^\/api\/tarefas\/(\d{1,15})$/;
+// /api/tarefas/<n> e /api/tarefas/<n>/composicao (só dígitos, até 15) caem nas entradas com [n]; o número vai no contexto da rota
+const TAREFA = /^\/api\/tarefas\/(\d{1,15})(\/composicao)?$/;
 
 parentPort!.on("message", async ({ id, url }: { id: number; url: string }) => {
   let status = 500;
@@ -72,7 +74,7 @@ parentPort!.on("message", async ({ id, url }: { id: number; url: string }) => {
   try {
     const { pathname } = new URL(url);
     const porNumero = TAREFA.exec(pathname);
-    const rota = ROTAS.get(porNumero ? "/api/tarefas/[n]" : pathname);
+    const rota = ROTAS.get(porNumero ? `/api/tarefas/[n]${porNumero[2] ?? ""}` : pathname);
     if (rota === undefined) throw new Error("rota desconhecida");
     const r = await rota(new Request(url), { params: Promise.resolve({ n: porNumero?.[1] ?? "" }) });
     status = r.status;

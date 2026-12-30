@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.95 — Revisão dos Mestres
+
+- rota nova `GET /api/tarefas/<n>/composicao`: entrega a conta de tempo e custo da tarefa, calculada na linha à parte e guardada como as outras telas pesadas; a resposta da página da tarefa não muda
+
 ## 0.7.94 — Revisão dos Mestres
 
 - o servidor passa a ter uma conta única do tempo e do custo de uma tarefa: agentes, conversas de pessoa com bot, de bot com bot, avisos automáticos e tempo parado, com as sobreposições; sem prova, o campo fica sem valor e diz por quê
