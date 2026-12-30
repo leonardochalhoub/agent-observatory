@@ -531,6 +531,10 @@ export function montaContas(db: Db, agora: Date, subiuEm = arranque()) {
     if (porDia.length) horasDoDia[factory] = Object.fromEntries(porDia);
   }
 
+  // horas de agente do dia: os mesmos minutos inteiros do mapa ("todas" soma as factories), sem arredondar de novo
+  const horasDeAgente = (dia: string, factory: string): number =>
+    (factory === "todas" ? Object.values(horasDoDia) : [horasDoDia[factory] ?? {}]).reduce((s, porDia) => s + (porDia[dia]?.reduce((a, m) => a + m, 0) ?? 0), 0) / 60;
+
   const linhaDoDia = (dia: string, factory: string) => {
     const c = celulas.get(`${dia}|${factory}`);
     const aberta = abertas.get(`${dia}|${factory}`);
@@ -538,7 +542,7 @@ export function montaContas(db: Db, agora: Date, subiuEm = arranque()) {
     if (!c?.pedacos.length) return { dia, factory, horasAgente: null, horasRelogio: null, media: null, pico: null, usd: dolar(c?.nano ?? null), horasAbertas };
     const agente = somaMs(c.pedacos);
     const relogio = somaMs(uniao(c.pedacos));
-    return { dia, factory, horasAgente: casas(agente / HORA), horasRelogio: casas(relogio / HORA), media: relogio ? casas(agente / relogio, 2) : null, pico: pico(c.pedacos), usd: dolar(c.nano), horasAbertas };
+    return { dia, factory, horasAgente: horasDeAgente(dia, factory), horasRelogio: casas(relogio / HORA), media: relogio ? casas(agente / relogio, 2) : null, pico: pico(c.pedacos), usd: dolar(c.nano), horasAbertas };
   };
   const porDia = dias.flatMap((dia) => ["todas", ...factories.map((f) => f.id).filter((id) => celulas.has(`${dia}|${id}`))].map((f) => linhaDoDia(dia, f)));
 

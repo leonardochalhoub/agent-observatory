@@ -289,7 +289,8 @@ export default function Page() {
               <button type="button" aria-expanded={grade} aria-controls="factories" onClick={() => setGrade(!grade)}>{tk(grade ? "Ocultar factories" : "Ver factories")}</button>
             </p>
           </div>
-          <Topo diasCivis24h={e.p === "24h"} f={e.f} c={calc(dados, CONFIG, { de, ate, f: e.f, t: null })} r={dados.leitura.topo} tokensDoRecorte={dados.leitura.camadasRaiz} tempos={tresTempos(dados.dias, dados.horasDoDia, e.f, de, ate)} indice={<>
+          {/* enquanto a leitura nova não chega, o topo não recebe a do recorte anterior: diz Carregando */}
+          <Topo diasCivis24h={e.p === "24h"} f={e.f} c={calc(dados, CONFIG, { de, ate, f: e.f, t: null })} r={trocando ? null : dados.leitura.topo} tokensDoRecorte={trocando ? null : dados.leitura.camadasRaiz} carregando={trocando} tempos={tresTempos(dados.dias, dados.horasDoDia, e.f, de, ate)} indice={<>
           {/* depois dos indicadores: acima deles, o campo os empurrava para fora da primeira tela no celular */}
             <label className="busca-tarefa">
               {tk("Tarefa")}
