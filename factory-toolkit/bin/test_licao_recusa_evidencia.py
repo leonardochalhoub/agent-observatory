@@ -9,6 +9,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import licao_do_especialista as licao
+os.environ["FABRICA_FACTORY_ROOTS"] = ""  # sem busca de factories na pasta pessoal (desempenho.py)
 
 RAIZ = Path(__file__).resolve().parents[1]
 FOLHA = RAIZ / "bin" / "folha.py"

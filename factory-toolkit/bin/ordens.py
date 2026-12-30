@@ -412,6 +412,8 @@ def acrescenta_casos(linhas):
 def caso(dados):
     """Grava o caso de uma etapa cobrada e devolve o id (B-1). `dados` não traz id nem hora; campo ausente fica nulo."""
     linha = {"id": uuid.uuid4().hex[:12], "hora": iso(agora_utc()), **{k: dados.get(k) for k in CAMPOS_CASO}}
+    if dados.get("silencio"):
+        linha["silencio"] = True  # a cobrança não virou ordem: mede, e ninguém tem de dizer a causa
     acrescenta_casos([linha])
     return linha["id"]
 
@@ -419,7 +421,7 @@ def caso(dados):
 def casos_abertos(linhas, sessao):
     """Casos desta conversa sem resposta: o que já foi respondido não volta a ficar aberto (A-4)."""
     fechados = {str(l.get("resposta_de")) for l in linhas if "resposta_de" in l}
-    return [l for l in linhas if "resposta_de" not in l and l.get("sessao") == sessao
+    return [l for l in linhas if "resposta_de" not in l and l.get("sessao") == sessao and not l.get("silencio")
             and str(l.get("id")) not in fechados]
 
 

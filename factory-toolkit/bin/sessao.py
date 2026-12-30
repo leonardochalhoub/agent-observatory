@@ -16,7 +16,8 @@ from pathlib import Path
 
 PRECOS = Path(__file__).resolve().with_name("precos.json")
 AVISO_USD = 1.15  # F89 (R-9): acima disto numa parte, o fim avisa (não medido; spec, não a conta)
-TETO_USD = 2.30  # F89 (R-9): acima disto, a parte seguinte espera uma causa gravada depois do fim
+TETO_TAREFA_USD = 5.0  # D2 (30/12): gasto do SUPERVISOR na tarefa; acima disto, a folha nova pede causa depois do fim da parte
+TETO_DOBRO_USD = 10.0  # D3 (30/12): acima disto a tarefa para; nenhuma rodada nova, nem com causa
 UTC = datetime.timezone.utc
 SESSAO = re.compile(r"[A-Za-z0-9_-]{1,100}")
 CLI_SOLTO = (  # claude -p/--print e codex exec: o agente sai sem especialista se não vier com --agent
@@ -162,6 +163,36 @@ def registro(dados):
     """O que o medidor guarda da conta: só estes campos (o teste e o fecha leem esta forma)."""
     return {"usd": round(dados["usd"], 6), "tokens": dados["tokens"], "respostas": dados["respostas"],
             "sem_preco": dados["sem_preco"], "agentes_usd": round(dados["agentes_usd"], 6)}
+
+
+def faixa_da_tarefa(usd):
+    """ok, passou (a partir de US$ 5), dobro (a partir de US$ 10) ou nao_medido, que nunca é zero (B-1)."""
+    if usd is None:
+        return "nao_medido"
+    usd = round(usd, 6)  # soma de centavos em float: 4,9999999 conta como 5
+    if usd >= TETO_DOBRO_USD:
+        return "dobro"
+    return "passou" if usd >= TETO_TAREFA_USD else "ok"
+
+
+def bloqueia_folha_nova(faixa, causa_depois):
+    """A folha nova não abre em dobro, nem em passou sem causa gravada depois do fim da parte que levou a US$ 5 (B-1)."""
+    return faixa == "dobro" or (faixa == "passou" and not causa_depois)
+
+
+def texto_da_faixa(faixa, usd, nao_medidas):
+    """O que o progresso e a rodada dizem da tarefa (B-1, B-4). Vazio quando ok e sem parte não medida."""
+    nota = f"; custo não medido em {nao_medidas} parte(s), que não conta como zero" if nao_medidas else ""
+    if faixa == "passou":
+        return (f"AVISO: a tarefa gastou US$ {dinheiro(usd)} do SUPERVISOR, acima de US$ {TETO_TAREFA_USD:g}: a parte em "
+                f"curso termina e se relata, sem parar; a folha nova pede causa gravada depois do fim da parte que "
+                f"levou a US$ {TETO_TAREFA_USD:g}{nota}")
+    if faixa == "dobro":
+        return (f"FALHA: a tarefa gastou US$ {dinheiro(usd)} do SUPERVISOR, acima de US$ {TETO_DOBRO_USD:g}: parar e "
+                f"avisar o coordenador; nenhuma rodada nova abre, nem com causa{nota}")
+    if faixa == "nao_medido":
+        return f"AVISO: custo não medido em {nao_medidas} parte(s) da tarefa; não conta como zero"
+    return f"AVISO: custo não medido em {nao_medidas} parte(s); não conta como zero" if nao_medidas else ""
 
 
 def _sem_aspas_nem_heredoc(texto):

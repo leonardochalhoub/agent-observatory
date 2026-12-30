@@ -4,6 +4,8 @@ import time
 from pathlib import Path
 
 from test_folha_retomada_evento import EventoDaRetomada as _EventoDaRetomada
+import os
+os.environ["FABRICA_FACTORY_ROOTS"] = ""  # sem busca de factories na pasta pessoal (desempenho.py)
 
 
 class PausaAberta(_EventoDaRetomada):

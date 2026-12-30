@@ -8,6 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from test_folha import Base, BOM  # noqa: E402
+os.environ["FABRICA_FACTORY_ROOTS"] = ""  # sem busca de factories na pasta pessoal (desempenho.py)
 
 RAIZ = Path(__file__).resolve().parent.parent
 VERIFY = RAIZ / ".agents/skills/task-to-runtime-contract/scripts/verify-work.py"

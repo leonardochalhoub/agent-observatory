@@ -10,6 +10,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import licao_do_especialista as licao
 from test_licao_recusa_automatica import LicaoAutomaticaRecusa
+os.environ["FABRICA_FACTORY_ROOTS"] = ""  # sem busca de factories na pasta pessoal (desempenho.py)
 
 
 class LicaoIncidenteE2(unittest.TestCase):

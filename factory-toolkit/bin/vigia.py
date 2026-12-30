@@ -67,6 +67,15 @@ SUBCOMANDOS = ("run", "test", "e2e", "vitest", "playwright", "pytest", "unittest
 TESTES = ("vitest", "playwright", "pytest", "unittest")  # R-14: o modelo julga só teste
 AGENTES = ("claude", "codex", "kimi", "agy")  # B-5 (T-20261225): programa de agente cita teste, não roda teste
 MOTORES_LIDOS = ("claude", "codex")  # B-1, B-2 (T-20261226): motores cuja conversa o Vigia lê; outro motor fica `não lido`
+NOME_DA_FALHA = re.compile(r"^\s*(?:\[fail\]|FAIL:?|ERROR:?)\s+([A-Za-z0-9_][\w./:\[\]-]{0,79})")  # o teste que falhou
+SEM_ALVO = {  # T-20261230 (B-4): por que a cobrança não virou ordem; vai ao silencios.jsonl
+    "tempo": "passou do previsto sem alvo com nome: nada parado nem a cortar",
+    "teste-repetido": "testes diferentes ou comando ilegível: sem o nome do teste repetido",
+    "mesma-falha": "a falha repetida não diz o nome do teste",
+    "parado": "2 min sem nada novo, sem WORKER parado para nomear",
+    "ciclo": "a folha passou do previsto, sem comando, teste, arquivo ou WORKER parado a nomear",
+    "necessario": "o modelo julgou o passo necessário",
+}
 CAMPOS_MEDE = ("tarefa", "sessao", "dona", "sinais", "previsto_s", "gasto_s", "papel", "motor", "parado_s", "executores")
 LEITURA = ("grep", "rg", "cat", "sed", "awk", "head", "tail", "less", "vim", "nano", "git", "ls", "find", "wc",
            "cp", "mv", "rm", "diff", "cmp", "mkdir", "ln", "chmod", "touch", "tar", "rsync")  # B-5; B-4 (25/12): mexe em arquivo
@@ -938,6 +947,8 @@ def _mostra(segmentos):
     toks = _primeiro_comando(segmentos)
     if toks is None:
         return ""
+    if len(toks) > 1 and os.path.basename(toks[0]).startswith("python") and os.path.basename(toks[1]) in TESTES:
+        toks = toks[1:]  # `python .../bin/pytest` é o pytest: "python" não diz o que cortar (T-20261230)
     prog = os.path.basename(toks[0])
     if not PROGRAMA.fullmatch(prog):
         return "(comando)"  # o que não tem cara de programa não se mostra (B-7)
@@ -1689,6 +1700,9 @@ def medicao(agora, mem, nao_lidas=None):
                       "parado_s": max(0, int(agora - ultima)),  # B-1: há quanto tempo nada novo na sessão (conversa, commit)
                       "vencidas": vencidas, "ciclos": ciclos,
                       "mesma_familia": max(mesma)[1] if mesma else None,
+                      "repetido": comando_repetido(mem, sessao) if "teste-repetido" in fatos else None,
+                      "falhas": nomes_da_falha(mem, sessao, max(mesma)[1]) if mesma else [],
+                      "ociosos": workers_ociosos(vivas, agora),
                       "folhas": [(raiz, slug) for raiz, slug, _ in folhas], "comando": comando,
                       "desde": ultima,  # HH:MM do texto sem comando (B-2)
                       "executores": executores,
@@ -1944,8 +1958,102 @@ def trecho_do_sinal(s, t, cobrados):
     return None, None
 
 
+def silencio(t, sinal, fato, motivo, texto, **onde):
+    """Uma linha em silencios.jsonl por cobrança que não virou ordem (B-4). Quem chama grava uma vez por fato, no mesmo
+    ponto em que o fato entra na memória de cobrado. Falha só avisa: o registro não derruba a medição."""
+    linha = {"hora": iso_s(time.time()), "tarefa": t["tarefa"], "sessao": t["sessao"], "sinal": sinal, "fato": fato,
+             "motivo": motivo, "texto": texto, **onde}  # o que deixou de ser dito, para quem audita o silêncio
+    try:
+        base().mkdir(parents=True, exist_ok=True)
+        with (base() / "silencios.jsonl").open("a", encoding="utf-8") as f:
+            f.write(json.dumps(linha, ensure_ascii=False) + "\n")
+    except OSError as e:
+        aviso(f"silencios.jsonl não gravado (tarefa {t['tarefa']}): {e}")
+
+
+def comando_repetido(mem, sessao):
+    """(comando, processos) da mesma prova em PARES_TESTE processos ou mais, ou None. Prova sem linha de comando legível
+    não tem nome; três provas diferentes não são o mesmo teste (B-2)."""
+    melhor = None
+    for chave, v in (mem.get("testes") or {}).items():
+        if not (chave.startswith(f"{sessao}|") and isinstance(v, dict) and isinstance(v.get("provas"), dict)):
+            continue
+        for prova, pids in v["provas"].items():
+            if len(pids) >= PARES_TESTE and prova.startswith("[") and (melhor is None or len(pids) > melhor[1]):
+                nome = texto_do_comando(json.loads(prova))
+                if nome:
+                    melhor = nome, len(pids)
+    return melhor
+
+
+def nomes_da_falha(mem, sessao, fam):
+    """Os testes (ou evals) que as linhas da falha repetida nomeiam, até 3 (B-3)."""
+    rod = (mem.get("rodadas") or {}).get(f"{sessao}|{fam}") or []
+    achados = [NOME_DA_FALHA.match(l) for l in (rod[-1]["linhas"] if rod else [])]
+    return list(dict.fromkeys(a[1] for a in achados if a))[:3]
+
+
+def workers_ociosos(vivas, agora):
+    """[(quem, segundos)] dos WORKERS da ferramenta Agent abertos e sem escrita há PARADO_S ou mais (B-3)."""
+    achados = []
+    for v in vivas:
+        if v["origem"] != "agente":
+            continue
+        try:
+            sem_escrita = agora - os.stat(v["chave"]).st_mtime
+        except OSError:
+            continue
+        if sem_escrita >= PARADO_S:
+            achados.append((v["quem"], sem_escrita))
+    return achados
+
+
+def alvo_parado(quem, segundos):
+    return (f"O {quem} está parado há {int(segundos // 60)} min, sem escrever nada: confira o que ele espera e mande o "
+            "próximo passo.")
+
+
+def alvo_desnecessario(t):
+    """O teste em curso que o modelo julgou desnecessário, pelo nome, ou None."""
+    c = t["comando"]
+    if c is None or not c[2]:
+        return None
+    return f"Corte: `{c[0]}` (há {int(c[1] // 60)} min) não é necessário para o que mudou: tire-o da próxima rodada."
+
+
+def alvo_do_sinal(s, t, desnecessario):
+    """O parágrafo que diz, com nome, o que está parado ou a cortar e o que fazer; None cala o sinal (B-1, B-3)."""
+    if s == "teste-repetido" and t.get("repetido"):
+        nome, n = t["repetido"]
+        return (f"O mesmo comando `{nome}` está em {n} processos sem commit novo: não abra outra rodada dele; espere a "
+                "que roda, corrija e só então repita.")
+    if s == "mesma-falha" and t.get("falhas"):
+        return (f"Falhou de novo na folha {t['mesma_familia']}: {', '.join(t['falhas'])}. Corrija esse teste ou o "
+                "contrato antes de outra rodada.")
+    if s == "parado" and t["comando"] is None and t.get("ociosos"):
+        return "\n\n".join(alvo_parado(q, seg) for q, seg in t["ociosos"])
+    return alvo_desnecessario(t) if desnecessario else None
+
+
+def alvo_da_etapa(t, v, desnecessario, curto):
+    """O mesmo para a etapa vencida: passar do previsto, sozinho, não é alvo (B-1)."""
+    c = t["comando"]
+    if c is not None and str(v["tipo"]).startswith("rodada-testes"):
+        if curto and v["tipo"] == "rodada-testes-tela":
+            return f"Alvo do corte: `{c[0]}`."
+        casos, lidos, escopo = testes_da_etapa(t, v)
+        if c[2] and escopo == "suite":
+            return (f"`{c[0]}` roda {frase_testes(casos, lidos, escopo)}: na próxima rodada, rode só os testes que medem "
+                    "o que mudou.")
+    if c is None and v["origem"] == "agente":
+        ocioso = workers_ociosos([v], time.time())
+        if ocioso:
+            return alvo_parado(*ocioso[0])
+    return alvo_desnecessario(t) if desnecessario else None
+
+
 def texto_do_ciclo(c):
-    """Nível 1 pergunta por commit ou veredito; nível 2 manda estacionar a folha (B-2)."""
+    """Nível 1 pergunta por commit ou veredito; nível 2 manda estacionar a folha (B-2 do ciclo). Só vai ao registro."""
     gasto, previsto = int(c["gasto_s"] // 60), int(c["previsto_s"] // 60)
     if c["nivel"] == 1:
         return f"A folha {c['folha']} está em {gasto} min de {previsto} previstos: há commit ou veredito?\n\n{FIXA}"
@@ -1953,18 +2061,15 @@ def texto_do_ciclo(c):
             f"com o motivo.\n\n{FIXA}")
 
 
-def manda_ciclos(t, cobrados, painel):
-    """Ordem do ciclo que passou do previsto (B-2): uma por nível e folha. Sai com fechamento e sem modelo. O nível 2 é
-    fato novo: sai mesmo com a ordem de nível 1 já respondida."""
+def manda_ciclos(t, cobrados):
+    """O ciclo que passou do previsto não tem comando, teste, arquivo nem WORKER parado a nomear: não vira ordem (B-1).
+    O fato segue cobrado, um por nível e folha, e o silêncio é registrado (B-4)."""
     nivel = cobrados.setdefault("ciclos", {})
     for c in t.get("ciclos") or []:
         if nivel.get(c["chave"], 0) >= c["nivel"]:
             continue
-        ordens.manda(t["sessao"], str(t["tarefa"]), MOTIVO["ciclo"], texto_do_ciclo(c), t["dona"],
-                     fato_novo=c["nivel"] == 2)
-        painel.ordens_periodo += 1
-        painel.acao = f"ordem tarefa {t['tarefa']}"
-        nivel[c["chave"]] = c["nivel"]  # cobrado depois de gravado: se a gravação falhar, o nível segue por cobrar
+        silencio(t, "ciclo", c["nivel"], SEM_ALVO["ciclo"], texto_do_ciclo(c), folha=c["folha"])
+        nivel[c["chave"]] = c["nivel"]
     guarda(nivel)
 
 
@@ -1996,52 +2101,61 @@ def manda(t, agora, painel, parar, mem):
     else:
         nova = not md.exists()
     if not etapas and not novos and not escada:
-        manda_ciclos(t, cobrados, painel)
+        manda_ciclos(t, cobrados)
         # nada de novo: cada fato e cada etapa é cobrado uma vez (R-13, B-2)
         return "fechamento ou entrega em curso" if t.get("fechamento") else "nada novo para cobrar"
     modelo = None
+    desnecessario = passo.get("desnecessario") is True
+    necessarios = False  # o modelo julgou o passo necessário: os outros sinais não saem
     if nova:
         head = head_das_raizes(t["folhas"])
         # um passo, uma análise: o comando que roda, não os sinais, identifica o passo (B-8, R-8)
         rodando = t["comando"][0] if t["comando"] else ""
         chave = "|".join([n, rodando, ",".join(s for _, s in t["folhas"]), head])
         analisado = not lida.exists() and passo.get("chave") == chave  # passo já analisado e sem resposta (R-8, D5)
-        sem_outros = analisado  # analisado: o modelo não roda de novo, e os outros sinais não saem (R-8, D5)
+        sem_outros = analisado and passo.get("necessario") is True  # julgado necessário: os outros não saem (R-8, D5)
         if not analisado:
             escada_da_tarefa = mem.setdefault("escada", {})
             nivel = proximo_nivel(escada_da_tarefa.get(n), head, lida.exists())
             necessario, modelo = decide(t, agora, painel, parar, nivel)
-            mem.setdefault("passos", {})[n] = {"chave": chave, "desnecessario": necessario is False}  # analisado (B-7)
+            desnecessario = necessario is False
+            mem.setdefault("passos", {})[n] = {"chave": chave, "desnecessario": desnecessario,
+                                               "necessario": necessario is True}  # analisado (B-7)
             sem_outros = necessario is True  # passo necessário: sem ordem dos outros (R-8, D5); a etapa segue (A-2)
-            if sem_outros:
-                for s in novos:
-                    cobrados[s] = t["fatos"][s]
-            else:
+            if not sem_outros:
                 escada_da_tarefa[n] = {"nivel": nivel, "head": head}
+        necessarios = sem_outros
         envia = [] if sem_outros or not (novos or escada) else outros_sinais  # ordem nova leva os sinais de agora
-        texto = textos_das_etapas(t, etapas, modelo, corte) if etapas else (
-            f"{ordem_da_tarefa(t, modelo)}\n\n{FIXA}" if envia else "")
         ja = []
     else:
         envia = novos  # ordem ainda sem resposta: só o que é novo entra nela
         cab, _ = ordens.le_ordem(md.read_text(errors="replace"))
-        texto = textos_das_etapas(t, etapas, None, corte) if etapas else ""  # o texto da etapa entra na ordem pendente (B-6)
         ja = ordens.motivos(cab)
+    curto = curto_da_tarefa(n)
+    alvos_etapa = [(v, alvo_da_etapa(t, v, desnecessario, curto)) for v in etapas]  # B-1: sem alvo, a etapa cala
+    falam = [v for v, a in alvos_etapa if a]
+    alvos = {s: alvo_do_sinal(s, t, desnecessario) for s in envia}
+    texto = ""
+    if falam:  # o texto da etapa entra também na ordem pendente (B-6)
+        texto = junta(*dict.fromkeys(a for _, a in alvos_etapa if a), textos_das_etapas(t, falam, modelo, corte))
+    elif nova and any(alvos.values()):
+        texto = f"{ordem_da_tarefa(t, modelo)}\n\n{FIXA}"
     # o texto do modelo que sai na ordem, como textos_das_etapas e ordem_da_tarefa o deixam passar (A-5); a observação o guarda
     entregue = (modelo or "").strip()
     entregue = entregue if entregue and not any(p in entregue.lower() for p in PROIBIDAS) else None
-    if etapas:  # a etapa vencida sai uma vez; a conta do motivo `tempo` é por etapa, não por ordem (B-2, B-6)
-        sug = sugestao_da_etapa(t, etapas, cobrados)  # (lição, chave, texto) ou None (B-4)
+    if falam:  # a etapa vencida sai uma vez; a conta do motivo `tempo` é por etapa, não por ordem (B-2, B-6)
+        sug = sugestao_da_etapa(t, falam, cobrados)  # (lição, chave, texto) ou None (B-4)
         ordens.manda(sessao, n, MOTIVO["tempo"], junta(texto, sug[2] if sug else None), t["dona"], fato_novo=True,
                      sugestao=sug[0] if sug else None, modelo=entregue)
         if sug:
             marca_sugestao(cobrados, sug[1])  # gravada depois da ordem: se a gravação falhar, a sugestão segue por dar
         painel.ordens_periodo += 1
         painel.acao = f"ordem tarefa {n}"
+    calou = None
     for s in envia:
-        if MOTIVO[s] not in ja:  # sinal já mandado e sem resposta não volta a ser mandado (B-6)
+        if alvos[s] and MOTIVO[s] not in ja:  # sinal já mandado e sem resposta não volta a ser mandado (B-6)
             extra, sug = trecho_do_sinal(s, t, cobrados)  # B-1, B-4: o que fazer e a sugestão de lição
-            ordens.manda(sessao, n, MOTIVO[s], junta(texto, extra, sug[2] if sug else None), t["dona"],
+            ordens.manda(sessao, n, MOTIVO[s], junta(alvos[s], texto, extra, sug[2] if sug else None), t["dona"],
                          sugestao=sug[0] if sug else None, modelo=entregue)
             if sug:
                 marca_sugestao(cobrados, sug[1])
@@ -2049,11 +2163,24 @@ def manda(t, agora, painel, parar, mem):
             painel.acao = f"ordem tarefa {n}"
         if s in novos:  # cobrado depois de gravado: se a gravação falhar, o fato segue novo
             cobrados[s] = t["fatos"][s]
-    for v in etapas:  # cobrada depois de gravada: se a gravação falhar, a etapa segue por cobrar
-        ordens.caso(caso_da_etapa(t, v))  # B-1: um caso por etapa cobrada, com ou sem ninguém ler a ordem
+            if not alvos[s]:
+                calou = SEM_ALVO[s]
+                silencio(t, s, t["fatos"][s], calou, junta(ordem_da_tarefa(t, modelo), FIXA))
+    if necessarios:
+        for s in novos:
+            cobrados[s] = t["fatos"][s]
+            silencio(t, s, t["fatos"][s], SEM_ALVO["necessario"], junta(ordem_da_tarefa(t, modelo), FIXA))
+    for v, alvo in alvos_etapa:  # cobrada depois de gravada: se a gravação falhar, a etapa segue por cobrar
+        ordens.caso({**caso_da_etapa(t, v), "silencio": not alvo})  # B-1: um caso por etapa cobrada, com ou sem ordem
         feitas[v["chave"]] = v["s"]  # s da cobrança: a volta conta a partir dele (B-3)
+        if not alvo:
+            calou = SEM_ALVO["tempo"]
+            silencio(t, "tempo", int(v["s"]), calou, textos_das_etapas(t, [v], modelo, corte), folha=v["folha"],
+                     etapa=v["etapa"])
     guarda(feitas)
-    manda_ciclos(t, cobrados, painel)
+    manda_ciclos(t, cobrados)
+    if calou:
+        return calou
     return "passo necessário ou já analisado"  # só vale como motivo se nenhuma ordem saiu
 
 

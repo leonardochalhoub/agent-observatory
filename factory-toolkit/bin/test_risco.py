@@ -6,6 +6,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import test_folha  # noqa: E402 (o módulo, não as classes: importadas, os testes delas rodariam aqui de novo)
 from test_folha import BOM  # noqa: E402
+os.environ["FABRICA_FACTORY_ROOTS"] = ""  # sem busca de factories na pasta pessoal (desempenho.py)
 
 RISCO = Path(__file__).resolve().parent / "risco.py"
 CODIGO = [f"components/tela{n}.tsx" for n in range(6)]

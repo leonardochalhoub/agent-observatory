@@ -4,6 +4,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from test_folha import Base, BOM  # noqa: E402
+os.environ["FABRICA_FACTORY_ROOTS"] = ""  # sem busca de factories na pasta pessoal (desempenho.py)
 
 ESP = "agentspec:architect:genai-architect"
 SESSAO = "aaaaaaaa-0000-0000-0000-000000000001"

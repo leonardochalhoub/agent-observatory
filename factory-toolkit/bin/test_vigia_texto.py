@@ -32,7 +32,7 @@ class Texto(tc.Chama):
     def setUp(self):
         super().setUp()  # tc.Chama: claude falso, ambiente com a chamada ligada e um `sleep` da sessão S (morto no fim)
         self.sessao = "TX" + secrets.token_hex(4)  # sessão única por caso
-        self.md = self.vigia / "ordens" / f"{self.sessao}.md"
+        self.md = tv.Cobrado(self, self.sessao)
         self.lida = self.vigia / "ordens" / f"{self.sessao}.lida"
         self.snap = self.t / "snap.sh"
         self.snap.write_text(":\n")  # o `source` do invólucro do Bash precisa existir
@@ -105,6 +105,10 @@ class Texto(tc.Chama):
         self.assertNotIn("None", texto)
         self.assertNotRegex(texto, r"\bdos 0 previstos|\b0 previstos\b")
         self.assertRegex(texto, r"A tarefa 9 usou \d+ min")
+
+    def test_pytest_rodado_pelo_python_tem_o_nome_pytest(self):
+        import vigia  # o processo filho de `pytest` é `python .../bin/pytest`; sem isto a ordem dizia só "python"
+        self.assertEqual(vigia.texto_do_comando(["/e/bin/python", "/e/bin/pytest"]), "pytest")
 
     def test_bash_mostra_o_comando_e_nao_o_invólucro(self):
         self.tempo(13)

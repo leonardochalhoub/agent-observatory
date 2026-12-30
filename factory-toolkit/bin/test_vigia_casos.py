@@ -306,6 +306,7 @@ class Ligacao(base.Caso):
         arq.write_text(json.dumps(json.loads(arq.read_text()) | {"desde": base.iso(base.ha(minutes=90))}))
         self.conversa(base.ha(seconds=10))
         self.commit(base.ha(minutes=1))
+        self.suite_rodando()
 
     def test_cutucada_de_etapa_grava_um_caso_so_e_a_resposta_o_fecha(self):
         self.etapa_atrasada()

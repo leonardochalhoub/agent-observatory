@@ -7,6 +7,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import test_folha as tf  # noqa: E402 (o módulo, não as classes: os testes delas não rodam de novo aqui)
+import os
+os.environ["FABRICA_FACTORY_ROOTS"] = ""  # sem busca de factories na pasta pessoal (desempenho.py)
 
 SPEC = "cvg/tasks/T-20261213-x.md"
 

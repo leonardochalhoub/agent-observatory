@@ -5,6 +5,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 import test_folha as tf  # noqa: E402
+import os
+os.environ["FABRICA_FACTORY_ROOTS"] = ""  # sem busca de factories na pasta pessoal (desempenho.py)
 
 SPEC = "cvg/tasks/T-20261213-x.md"
 ASSINADA, ANTES, DEPOIS = "2026-12-22T12:00:00Z", 1797940000000, 1797950000000  # 11h46 e 14h33 UTC do mesmo dia

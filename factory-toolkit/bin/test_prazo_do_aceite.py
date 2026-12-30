@@ -6,6 +6,7 @@ variável FABRICA_VAGAS nem FABRICA_VAGAS_PROJETO do ambiente de quem chama.
 """
 import datetime, fcntl, json, os, signal, subprocess, sys, tempfile, time, unittest
 from pathlib import Path
+os.environ["FABRICA_FACTORY_ROOTS"] = ""  # sem busca de factories na pasta pessoal (desempenho.py)
 
 FOLHA = str(Path(__file__).with_name("folha.py"))
 VAGA = str(Path(__file__).with_name("vaga.py"))

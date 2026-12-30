@@ -46,7 +46,7 @@ class Chama(tv.Caso):
         self.argv, self.stdin = self.t / "argv.txt", self.t / "stdin.txt"
         self.chamadas, self.saida = self.t / "claude-chamadas.txt", self.t / "saida.json"
         self.dorme, self.rc = self.t / "dorme", self.t / "rc"
-        self.md = self.vigia / "ordens" / f"{self.SESSAO}.md"
+        self.md = tv.Cobrado(self, self.SESSAO)
         self.lida = self.vigia / "ordens" / f"{self.SESSAO}.lida"
         self.responde()
         self.comando_vivo()
@@ -215,7 +215,7 @@ class Decisao(Chama):
         self.assertTrue(self.espera(lambda: len(self.linhas()) >= 1, 20), "esperava a chamada")  # necessário: não há ordem
         self.espera_ciclos(2)
         self.para(p)
-        self.assertFalse(self.md.exists(), "necessário: nenhuma ordem")
+        self.assertFalse(self.md.arqs[0].exists(), "necessário: nenhuma ordem")
         linha = self.linhas()[0]
         self.assertEqual((linha["necessario"], linha["ordem"], linha["motivo"]),
                          (True, False, "cobre a mudança do passo de agora"))

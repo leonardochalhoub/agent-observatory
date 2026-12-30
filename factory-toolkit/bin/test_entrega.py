@@ -622,5 +622,25 @@ class Skill(unittest.TestCase):
         self.assertIn("--so-spec", t)
 
 
+class IdentidadeDoPasso(unittest.TestCase):
+    """Correção 2.15.5: sem cabeçalho (caminho curto, repo público sem spec no ramo), o merge liga à sessão que roda a
+    entrega; com cabeçalho, vale o supervisor dele."""
+
+    def test_sem_cabecalho_vale_a_sessao_do_ambiente(self):
+        sys.path.insert(0, str(RAIZ / "bin"))
+        import entrega
+        antes = os.environ.get("CLAUDE_CODE_SESSION_ID")
+        os.environ["CLAUDE_CODE_SESSION_ID"] = "sessao-do-merge"
+        try:
+            self.assertEqual(entrega.identidade_do_passo(None), {"supervisor": "sessao-do-merge", "folha": None})
+            cab = {"supervisor": "sessao-do-cabecalho", "folha": "T-20261229-x"}
+            self.assertEqual(entrega.identidade_do_passo(cab), {"supervisor": "sessao-do-cabecalho", "folha": "T-20261229-x"})
+        finally:
+            if antes is None:
+                os.environ.pop("CLAUDE_CODE_SESSION_ID", None)
+            else:
+                os.environ["CLAUDE_CODE_SESSION_ID"] = antes
+
+
 if __name__ == "__main__":
     unittest.main()

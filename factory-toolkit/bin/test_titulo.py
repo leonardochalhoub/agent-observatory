@@ -4,6 +4,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_folha import BOM, Base  # noqa: E402
+import os
+os.environ["FABRICA_FACTORY_ROOTS"] = ""  # sem busca de factories na pasta pessoal (desempenho.py)
 
 RAIZ = Path(__file__).resolve().parent.parent
 SCRIPTS = RAIZ / ".agents/skills/task-loop/scripts"

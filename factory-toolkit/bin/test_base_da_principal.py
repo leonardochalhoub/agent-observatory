@@ -53,6 +53,30 @@ class Copia(Projeto):
         self.commit(".agents/skills/task-loop/SKILL.md", "x")
         self.passa()
 
+    def test_kit_publicado_com_origem_no_git_passa(self):
+        self.commit("factory-toolkit/ORIGEM.md", "origem do kit publicado pelo projeto")  # o kit é produto do projeto, não cópia
+        self.commit("factory-toolkit/skills/factory/SKILL.md", "do kit")
+        self.commit("factory-toolkit/skills/task-spec/SKILL.md", "do kit")
+        self.passa()
+
+    def test_kit_sem_origem_no_git_e_recusado(self):
+        self.commit("factory-toolkit/skills/factory/SKILL.md", "do kit")
+        self.recusa("1 arquivos copiados", "factory-toolkit/skills/factory")
+
+    def test_origem_so_na_pasta_nao_isenta(self):
+        self.commit(".gitignore", "factory-toolkit/ORIGEM.md\n")  # no disco, fora do git: o worktree nasce sem ele
+        Path(self.d, "factory-toolkit").mkdir()
+        Path(self.d, "factory-toolkit/ORIGEM.md").write_text("origem, fora do git")
+        self.commit("factory-toolkit/skills/factory/SKILL.md", "do kit")
+        self.recusa("1 arquivos copiados", "factory-toolkit/skills/factory")
+
+    def test_copia_fora_da_raiz_com_o_kit_presente_e_recusada(self):
+        self.commit("factory-toolkit/ORIGEM.md", "origem do kit publicado pelo projeto")
+        self.commit("factory-toolkit/skills/factory/SKILL.md", "do kit")
+        self.commit("docs/copia/skills/factory/SKILL.md", "copiada à mão")
+        self.commit("outra/factory-toolkit/skills/task-spec/SKILL.md", "kit aninhado, não é o da raiz")
+        self.recusa("2 arquivos copiados", "docs/copia/skills/factory", "outra/factory-toolkit/skills/task-spec")
+
 
 class Catalogo(Projeto):
     def test_regra_de_fluxo_no_catalogo_e_recusada(self):

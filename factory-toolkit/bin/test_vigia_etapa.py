@@ -59,7 +59,8 @@ class Base:
         return self.vigia / "ordens" / f"{self.SESSAO}.md"
 
     def texto(self):
-        return self.arq().read_text() if self.arq().exists() else ""
+        """O que foi cobrado: a ordem e o que foi calado (silencios.jsonl); vazio sem cobrança nenhuma."""
+        return self.ordem() or ""
 
     def tarefa(self, n=81, minutos=10, previsto=60):
         self.estimativa(n, tv.ha(minutes=minutos), previsto=previsto, sessao=self.SESSAO)
@@ -127,6 +128,7 @@ class Base:
         p.wait(timeout=10)
 
     def respondida(self, minutos=3):
+        (self.vigia / "ordens").mkdir(parents=True, exist_ok=True)
         (self.vigia / "ordens" / f"{self.SESSAO}.lida").write_text(tv.iso(tv.ha(minutes=minutos)) + "\nfiz\n")
 
     def sem_tempo(self):
@@ -142,14 +144,14 @@ class Etapa(Base, tv.Caso):
         self.etapa(5)
         self.assertNotIn("tempo", [s for d in self.mede() for s in d["sinais"]])
         self.gira()
-        self.assertFalse(self.arq().exists(), self.texto())
+        self.assertEqual(self.texto(), "", self.texto())
 
     def test_a2_previsto_20_aos_24_nada_aos_26_uma_e_so_uma(self):
         self.tarefa(82)
         self.folha_de(20)
         p = self.etapa(24, tela=True)  # tela: 2 pontos (25 min) na tabela, então vale a folha, o menor
         self.gira()
-        self.assertFalse(self.arq().exists(), "aos 24 de 20 previstos (menos de 25%): nada")
+        self.assertEqual(self.texto(), "", "aos 24 de 20 previstos (menos de 25%): nada")
         self.registro(p.pid, 26, tela=True)
         self.gira()
         primeira = self.texto()
@@ -217,7 +219,7 @@ class Etapa(Base, tv.Caso):
         self.historico("rodada-testes-unidade", [8, 11, 12, 18, 29] + [600] * 5)  # de verdade, o tipo leva 10 min
         p = self.etapa(12)
         self.gira()
-        self.assertFalse(self.arq().exists(), "12 min de 10 são 20% a mais: nada")
+        self.assertEqual(self.texto(), "", "12 min de 10 são 20% a mais: nada")
         self.registro(p.pid, 13)
         self.gira()
         self.assertIn("previsto 10 min (mediana de 5 casos)", self.texto())
@@ -227,7 +229,7 @@ class Etapa(Base, tv.Caso):
         self.folha_de(60)
         p = self.etapa(17)  # rodada de testes de unidade: 1 ponto na tabela, 15 min na régua
         self.gira()
-        self.assertFalse(self.arq().exists(), "17 de 15 min são 13% a mais: nada")
+        self.assertEqual(self.texto(), "", "17 de 15 min são 13% a mais: nada")
         self.registro(p.pid, 19)
         self.gira()
         self.assertRegex(self.texto(), r"(19|20) min; previsto 15 min \(tabela de tipos, 1 ponto\)")
@@ -258,7 +260,7 @@ class Etapa(Base, tv.Caso):
         self.historico("rodada-testes-unidade", [40] * 6)
         p = self.etapa(100 / 60)
         self.gira()
-        self.assertFalse(self.arq().exists(), self.texto())
+        self.assertEqual(self.texto(), "", self.texto())
         self.registro(p.pid, 3)
         self.gira()
         self.assertRegex(self.texto(), r": 3 min; previsto 40 s \(mediana de 6 casos\)")
@@ -429,7 +431,7 @@ class Etapa(Base, tv.Caso):
         dono = self.etapa(60)
         teste = self.comando("pytest tests/test_caixa.py")
         self.gira(3)
-        self.assertTrue(self.arq().exists())
+        self.assertTrue(self.texto())
         self.assertIsNone(dono.poll(), "o processo do passo segue vivo")
         self.assertIsNone(teste.poll(), "o processo do teste segue vivo")
 
@@ -447,17 +449,22 @@ class Etapa(Base, tv.Caso):
                             "--motivo", "2 min ou mais sem nada novo", "--texto", "texto antigo"],
                            env=self.ambiente(), capture_output=True, text=True, timeout=60)
         self.assertEqual(r.returncode, 0, r.stderr)
-        p = self.etapa(30)
+        p = self.etapa(30, tela=True)
+        (self.t / "tests/e2e").mkdir(parents=True)  # a suíte inteira rodando é o alvo com nome
+        (self.t / "tests/e2e/loja.spec.ts").write_text("test('a', f)\n")
+        (self.t / "playwright.config.ts").write_text("export default { testDir: 'tests/e2e' }\n")
+        self.comando("npx playwright test")
         self.gira()
-        texto = self.texto()
+        texto = self.arq().read_text()
         self.assertIn("texto antigo", texto)
         self.assertIn("motivo: passou do previsto", texto)
         self.assertIn("Etapa testando", texto)
-        self.registro(p.pid, 45, etapa="conferindo")  # segunda etapa com o motivo já na ordem sem resposta
+        self.registro(p.pid, 45, etapa="testando", tela=True, desde=tv.iso(tv.ha(minutes=44)))  # segunda etapa, mesmo motivo
         self.gira()
-        self.assertIn("Etapa conferindo", self.texto(), "o texto da etapa nova também entra")
-        self.assertEqual(self.texto().count("motivo: passou do previsto"), 1)
-        self.assertEqual(self.texto().count(FIXA), 1)
+        texto = self.arq().read_text()
+        self.assertEqual(texto.count("Etapa testando"), 2, "o texto da etapa nova também entra")
+        self.assertEqual(texto.count("motivo: passou do previsto"), 1)
+        self.assertEqual(texto.count(FIXA), 1)
 
     def test_teste_solto_vence_mostra_o_comando_e_entra_no_historico(self):
         self.tarefa(89)
@@ -498,7 +505,7 @@ class Etapa(Base, tv.Caso):
         self.comando("cp /tmp/loja/test_caixa.py bin/test_caixa.py")  # mexe no arquivo, não roda o teste
         tv.time.sleep(2.5)
         self.gira(**SEM_PISO)
-        self.assertFalse(self.arq().exists(), "agente e leitura não são rodada de teste")
+        self.assertEqual(self.texto(), "", "agente e leitura não são rodada de teste")
 
     def test_rodada_sem_arquivo_lido_diz_sem_contagem(self):  # sem dado não é zero
         self.tarefa(89)
@@ -531,7 +538,7 @@ class Etapa(Base, tv.Caso):
         fim = self.linha("assistant", 20, [{"type": "text"}], stop="end_turn")
         self.agente("acabou", 25, [fim])
         self.gira()
-        self.assertFalse(self.arq().exists(), "agente que terminou não é etapa viva")
+        self.assertEqual(self.texto(), "", "agente que terminou não é etapa viva")
         arq = self.agente("vivo", 30, [self.linha("assistant", 29, [{"type": "tool_use", "name": "Bash", "id": "t1", "input": {}}], stop="tool_use")])
         self.gira()
         self.assertRegex(self.texto(), r"Etapa agente .*WORKER agentspec:test:test-generator: 3[01] min")
@@ -547,7 +554,7 @@ class Etapa(Base, tv.Caso):
         self.historico("agente", [600] * 6)
         self.agente("anexo", 25, [self.linha("assistant", 24, [{"type": "text"}], stop="end_turn"), ANEXO])
         self.gira()
-        self.assertFalse(self.arq().exists(), "terminado com anexo depois não é etapa viva")
+        self.assertEqual(self.texto(), "", "terminado com anexo depois não é etapa viva")
 
     def test_subagente_terminado_por_devolucao_nao_e_vivo(self):  # (b)
         self.tarefa(90)
@@ -556,7 +563,7 @@ class Etapa(Base, tv.Caso):
             self.linha("assistant", 24, [{"type": "tool_use", "name": "SubagentHandback", "id": "t1", "input": {}}], stop="tool_use"),
             self.linha("user", 23, [{"type": "tool_result", "tool_use_id": "t1", "content": "ok"}])])
         self.gira()
-        self.assertFalse(self.arq().exists(), "terminado por devolução não é etapa viva")
+        self.assertEqual(self.texto(), "", "terminado por devolução não é etapa viva")
 
     def test_subagente_interrompido_nao_e_vivo(self):  # (c)
         self.tarefa(90)
@@ -565,7 +572,7 @@ class Etapa(Base, tv.Caso):
             self.linha("assistant", 24, [{"type": "tool_use", "name": "Bash", "id": "t1", "input": {}}], stop="tool_use"),
             self.linha("user", 23, [{"type": "text", "text": "[Request interrupted by user for tool use]"}])])
         self.gira()
-        self.assertFalse(self.arq().exists(), "interrompido não é etapa viva")
+        self.assertEqual(self.texto(), "", "interrompido não é etapa viva")
 
     def test_subagente_rodando_com_anexo_no_fim_vence(self):  # (d)
         self.tarefa(90)
@@ -586,7 +593,7 @@ class Etapa(Base, tv.Caso):
             self.linha("user", 3, [{"type": "text", "text": "Continue."}]),
             self.linha("assistant", 2, [{"type": "tool_use", "name": "Bash", "id": "t2", "input": {}}], stop="tool_use")])
         self.gira()
-        self.assertFalse(self.arq().exists(), "a etapa nova tem 3 min: menos que 1,25 x 10")
+        self.assertEqual(self.texto(), "", "a etapa nova tem 3 min: menos que 1,25 x 10")
 
     def test_subagente_retomado_ha_30_min_cobra_so_a_etapa_nova(self):  # (f)
         self.tarefa(90)

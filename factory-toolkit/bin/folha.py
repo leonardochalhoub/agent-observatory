@@ -38,6 +38,8 @@ import licao_do_especialista as licao  # F29: a falha de uma folha vira lição 
 import grupo  # F66: o grupo tipo-tamanho da folha, no preflight e no fim (ver grupo.py; nunca recusa)
 import receita  # F66 parte 4: a receita do grupo, no preflight e no inicio (ver receita.py; nunca recusa)
 import agora as passo_agora  # F62: o passo de agora de cada rodada do laço e do aceite (ver agora.py)
+import passagens  # SPEC 442: a passagem de cada etapa da folha (ver passagens.py)
+import spec as registro_spec  # SPEC 442: a tarefa sem spec registrada entra em spec (ver passagem_do_supervisor)
 import ja_passou  # T-20261224-conferir-uma-vez: o registro que a conferência reaproveita (ver aceite_interno)
 import forma  # T-20261224-forma-do-contrato: recusa de forma antes da assinatura e do laço (ver forma.py)
 import tipos  # T-315: o tipo da etapa, gravado no fim (ver tipos.py; falha da tabela dá sem tipo, nunca derruba o fim)
@@ -56,6 +58,8 @@ EM_ANDAMENTO = 75
 PISO_E2E = 45   # minutos: folha com `playwright test` no eval leva preflight RED + tentativa + settlement sob carga (F11: 47 min medidos)
 PARTIDA = {"XS": 10, "S": 20}   # minutos: piso da estimativa; a mediana medida só sobe
 PARADO_MIN = 10
+TELA_TETO_S = float(os.environ.get("FABRICA_TELA_TETO_S") or 180)  # B-2 (30/12): comando de tela sem --tela-longa morre aqui
+TELA = re.compile(r"(?:^|[\s/\"'=])(?:playwright|e2e)(?=$|[\s/\"'])")  # nome do comando ou de pasta, nunca parte de um arquivo
 PISO_ACEITE_S = 600  # segundos: prazo mínimo do aceite quando o laço não gravou o teste da tarefa (sem registro)
 JUIZ_S = 180
 DESLIGADO = "juiz desligado pelo dono"  # decisão do dono, 14/12: juiz só com pedido explícito
@@ -375,7 +379,7 @@ def ledger_de(raiz):
             linhas.append(json.loads(l))
         except ValueError:
             ruins += 1
-    return linhas, ruins
+    return desempenho.sem_corrigidas(linhas), ruins
 
 
 def com_piso_e2e(texto, estimate):
@@ -541,6 +545,147 @@ def arvore_de_processo(pid, nascimento):
     return visita(int(pid), str(nascimento))
 
 
+HARNESS = {"claude", "codex", "kimi", "grok"}
+
+
+def processo_do_agente():
+    """(pid, nascimento) do processo do agente entre os ancestrais: ele vive a sessão toda; o shell, o python e o
+    timeout de um comando não. Sem agente identificado, None: a folha fica sem dono e não se fecha como órfã."""
+    pid = os.getpid()
+    while pid > 1:
+        try:
+            stat = Path(f"/proc/{pid}/stat").read_text()
+            comm = stat[stat.index("(") + 1:stat.rindex(")")]
+            pai = int(stat.rsplit(")", 1)[1].split()[1])
+            argv = [os.path.basename(x.decode("utf-8", "replace"))
+                    for x in Path(f"/proc/{pid}/cmdline").read_bytes().split(b"\0")[:2]]
+        except (OSError, ValueError, IndexError):
+            return None
+        interpretado = argv[1:2] if argv and argv[0].startswith(("node", "python")) else []
+        if HARNESS & {comm, *argv[:1], *interpretado}:
+            nascimento = nascimento_processo(pid)
+            return (pid, nascimento) if nascimento else None
+        pid = pai
+    return None
+
+
+def donos_com_o_atual(donos):
+    agente = processo_do_agente()
+    novo = {"pid": agente[0], "nascimento": agente[1]} if agente else None
+    return [*donos, novo] if novo and novo not in donos else donos
+
+
+def anota_donos(a):
+    """Só o comando que trabalha a folha soma dono (preflight, inicio, fundo, aceite, juiz): quem socorre não vira dono."""
+    try:
+        if a.acao == "fundo":
+            raiz, pasta = raiz_e_pasta()
+            arqs = [arq for arq, e in estados_abertos(pasta) if e.get("raiz") == str(raiz)]
+        else:
+            arqs = [arquivo_estado(a.spec)[0]]
+        for arq in arqs:
+            if arq.exists():
+                anotar(arq, lambda e: e.update(donos=donos_com_o_atual(e.get("donos") or [])))
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError) as erro:  # sem dono gravado, nada afrouxa
+        print(f"AVISO: dono da folha não gravado: {type(erro).__name__}: {erro}", file=sys.stderr)
+
+
+def caminho_recibo(slug):
+    return raiz_e_pasta()[1] / "recibos" / f"{slug}.json"
+
+
+def guarda_recibo(slug, comando, estado):
+    """O estado inteiro, no git comum, antes de qualquer linha no medidor: o fim se repete a partir dele."""
+    arq = caminho_recibo(slug)
+    arq.parent.mkdir(parents=True, exist_ok=True)
+    gravar_json(arq, {"comando": comando, "estado": estado})
+
+
+def ler_recibo(slug):
+    try:
+        recibo = json.loads(caminho_recibo(slug).read_text())
+        return recibo if isinstance(recibo["estado"]["inicio"], str) and isinstance(recibo["estado"]["task"], str) else None
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def estado_para_repetir(slug):
+    """(estado do recibo, linha original) da folha com ACCEPTED=1 fechada como não aceita; senão sai sem gravar."""
+    recibo = ler_recibo(slug)
+    if not recibo:
+        sys.exit("FALHA: folha sem relógio e sem recibo legível; nada a gravar")
+    e = recibo["estado"]
+    if not e.get("aceito"):
+        sys.exit("FALHA: a folha do recibo não teve ACCEPTED=1: o fim não se repete; nada gravado")
+    da = da_folha(ledger_de(Path(e["raiz"]))[0], e["task"])
+    ultima = da[-1] if da else {}
+    if ultima.get("accepted") or ultima.get("corrige"):
+        sys.exit("FALHA: a linha da folha já é aceita ou já é correção: o fim não se repete duas vezes; nada gravado")
+    if (ultima.get("task"), ultima.get("started_at")) != (e["task"], e["inicio"]):
+        sys.exit("FALHA: o recibo é de outro inicio, não o da última linha da folha no medidor; nada gravado")
+    return e, ultima
+
+
+def spec_da_folha(pedido):
+    """`fecha-orfa <spec ou slug>`: o caminho do spec que existe, ou o do slug na árvore atual."""
+    if Path(pedido).is_file():
+        return pedido
+    if not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]*", pedido):
+        sys.exit(f"FALHA: '{pedido}' não é um spec que existe nem o slug de uma folha; nada gravado")
+    slug = re.sub(r"^T-\d{8}-", "", pedido)
+    raiz, pasta = raiz_e_pasta()
+    arq = pasta / f"{slug}.json"
+    dono = Path(json.loads(arq.read_text())["raiz"]) if arq.exists() else raiz
+    for base in (dono, raiz):
+        for sub_pasta in ("cvg/tasks", "tasks"):
+            achado = next(Path(base, sub_pasta).glob(f"T-*-{slug}.md"), None)
+            if achado:
+                return str(achado)
+    sys.exit(f"FALHA: não achei a folha nem o spec de '{slug}': passe o caminho do spec; nada gravado")
+
+
+def prova_de_abandono(e):
+    """A prova de que ninguém trabalha a folha; com processo vivo, ou sem dono gravado e a pasta presente, sai sem gravar."""
+    donos, presente = e.get("donos") or [], Path(e["raiz"]).is_dir()
+    if not donos and presente:
+        sys.exit("FALHA: a folha não tem processo dono gravado e a pasta existe: sem prova de abandono, nada gravado")
+    registrados = [("dono", d) for d in donos] + [("executor do ciclo", e.get("executor_ciclo"))]
+    for papel, p in registrados:
+        if p and nascimento_processo(p["pid"]) == str(p["nascimento"]):
+            sys.exit(f"FALHA: o processo {papel} da folha está vivo (pid {p['pid']}); nada gravado")
+    if (e.get("esperando") or {}).get("pid") and vivo(e["esperando"]["pid"]):
+        sys.exit(f"FALHA: há rodada da folha esperando vaga (pid {e['esperando']['pid']}); nada gravado")
+    arvore = hashlib.sha1(e["raiz"].encode()).hexdigest()[:8]
+    for arq in raiz_e_pasta()[1].glob(f"*-{arvore}/pid"):
+        if not (arq.parent / "rc").exists() and vivo(int(arq.read_text())):
+            sys.exit(f"FALHA: a rodada '{arq.parent.name}' do fundo está viva; nada gravado")
+    mortos = ", ".join(f"pid {d['pid']} nascido em {d['nascimento']}" for d in donos)
+    quem = f"donos mortos ({mortos})" if donos else "sem dono gravado"
+    return f"{quem}; pasta {'presente' if presente else 'sumida'}"
+
+
+def fecha_orfa(a):
+    """Fecha a folha abandonada pelo mesmo caminho do `fim` sem --aceita (mesmas travas e lição), com a prova nas notas."""
+    if not a.motivo.strip():
+        sys.exit("FALHA: --motivo vazio; nada gravado")
+    slug = None
+    if not Path(a.spec).is_file() and re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]*", a.spec):
+        slug = re.sub(r"^T-\d{8}-", "", a.spec)
+    else:
+        a.spec = spec_da_folha(a.spec)
+        slug = arquivo_estado(a.spec)[1]
+    recibo = ler_recibo(slug)
+    if not (raiz_e_pasta()[1] / f"{slug}.json").exists() and recibo and recibo.get("comando") == "fecha-orfa":
+        liberar_caminhos(recibo["estado"]["raiz"], recibo["estado"]["task"], raiz_e_pasta()[0])
+        print(f"FECHA_ORFA: a folha {slug} já estava fechada (recibo)")
+        return 0
+    if not (raiz_e_pasta()[1] / f"{slug}.json").exists():
+        sys.exit(f"FALHA: não há folha aberta nem recibo de '{slug}'; nada gravado")
+    a.spec = spec_da_folha(a.spec)
+    a.orfa = True
+    return fim(a)
+
+
 def pedido_vivo(pedido):
     try:
         pid = int(pedido["pid"])
@@ -692,9 +837,9 @@ def esperar_caminhos(spec, prioridade=False, retomada=None):
                 x.get("pid") == pid and str(x.get("nascimento")) == nascimento)])
 
 
-def liberar_caminhos(raiz, slug):
-    chave = f"{slug}:{Path(raiz)}"
-    editar_fila_caminhos(raiz, lambda fila: [x for x in fila if x.get("chave") != chave])
+def liberar_caminhos(raiz, slug, base=None):
+    chave = f"{slug}:{Path(raiz)}"  # `base`: árvore de onde rodar o git quando a da folha sumiu
+    editar_fila_caminhos(base or raiz, lambda fila: [x for x in fila if x.get("chave") != chave])
 
 
 def liberar_admissao_recusada(raiz, slug, reserva):
@@ -1000,6 +1145,7 @@ def _abrir_reservado(spec, ha=None):
                           "inicio": abertura.isoformat(), "aberta_em": abertura.isoformat(), "vereditos": [],
                           "sessao_evento": desempenho.quem_sou(),
                           "supervisor": supervisor_da_sessao(Path(spec).read_text()),
+                          "donos": donos_com_o_atual([]),
                           "receita": {"versao": r["versao"], "lado": r["lado"]} if r else None})
     e = ler_estado(arq)
     # o tamanho segue o effort do spec: reclassificar XS→S depois de ligar o relógio não deixa o teto preso no XS
@@ -1360,7 +1506,12 @@ def progresso(a):
     tarefa = relogio_da_tarefa(e["raiz"])
     if tarefa:
         print(("FALHA: " if tarefa[0] else "AVISO: ") + tarefa[1])
-    falhou = any(n in ("PARAR", "PARADO") for n, _ in avisos) or bool(tarefa and tarefa[0])
+    teto = teto_da_tarefa(e["raiz"])  # B-4 (30/12): passou avisa; dobro manda parar e avisar o coordenador
+    texto_teto = conta.texto_da_faixa(teto["faixa"], teto["usd"], teto["faltam"]) if teto else ""
+    if texto_teto:
+        print(texto_teto)
+    falhou = (any(n in ("PARAR", "PARADO") for n, _ in avisos) or bool(tarefa and tarefa[0])
+              or bool(teto and teto["faixa"] == "dobro"))
     print("PROGRESSO=" + ("FALHOU" if falhou else "OK"))
     return 1 if falhou else 0
 
@@ -1555,36 +1706,70 @@ def resumo_do_supervisor(dados, avisos, agentes):
     return linhas + [f"AVISO: {a}" for a in avisos]
 
 
-def teto_do_supervisor(raiz, sessao_atual):
-    """B-5: a parte seguinte espera quando a última desta conversa passou de US$ 2,30 e nenhuma causa foi gravada depois."""
-    if not sessao_atual:
+def gasto_da_conversa(sessao_, desde, ate):
+    """US$ do SUPERVISOR (ou de um executor) e dos subagentes dele entre `desde` e `ate`. None quando não se mede: sem sessão ou
+    sem início, conversa não achada, ou modelo sem preço. O valor parcial não sai (B-4)."""
+    if not sessao_ or desde is None:
+        return None
+    dados, _ = conta.custo(conta.conversa(sessao_), desde, ate)
+    if dados is None or dados["sem_preco"]:
+        return None
+    return dados["usd"] + dados["agentes_usd"]
+
+
+def sessoes_dos_executores(partes, raiz):
+    """A sessão de cada executor do cvg loop da tarefa, uma vez (B-3): os das partes fechadas e os da parte em curso, que o fundo grava
+    no estado da folha desta raiz. Worker Orca (motor "orca") fica de fora. Executor sem sessão vira None: conta em faltam."""
+    linhas = [e for p in partes for e in (p.get("executores") or [])]
+    for _, estado in estados_abertos(raiz_e_pasta()[1]):
+        if estado.get("raiz") == str(raiz):
+            linhas += estado.get("executores") or []
+    unicos = {}
+    for e in linhas:
+        if isinstance(e, dict) and e.get("motor") != "orca":
+            sessao_ = e.get("sessao") if isinstance(e.get("sessao"), str) else None
+            unicos.setdefault(sessao_ or e.get("pasta"), sessao_)
+    return list(unicos.values())
+
+
+def teto_da_tarefa(raiz):
+    """B-1..B-4 (30/12): a tarefa desta sessão frente ao teto de US$ 5 e de US$ 10. O gasto é a conversa desta sessão da estimativa
+    até agora (sem a janela de outra tarefa nela), as partes fechadas das outras sessões (usd + agentes_usd) e os executores do cvg
+    loop, uma vez por sessão. O que não se mede conta em `faltam`, nunca como zero. None sem estimativa da sessão."""
+    quem = desempenho.quem_sou()
+    minha = desempenho.da_sessao(quem) if quem else None
+    if not minha:
+        return None
+    n, base = minha
+    fatos_, medidor = desempenho.fatos(), ledger_de(Path(raiz))[0]
+    partes = desempenho.partes_da_tarefa(n, medidor, fatos_)
+    eu, inicio = quem.get("sessao"), desempenho.inicio_da_tarefa(n, fatos_)
+    agora_ = agora()
+    desde = datetime.datetime.fromtimestamp(inicio, datetime.timezone.utc) if inicio is not None else None
+    conversa = gasto_da_conversa(eu, desde, agora_)
+    if conversa is not None:  # a janela de outra tarefa sai pelo gravado dela; sem gravado, a conversa não se separa (B-4)
+        janelas = desempenho.partes_de_outra_tarefa_na_conversa(n, eu, medidor, fatos_, inicio, agora_.timestamp())
+        gravados = [desempenho.custo_usd_da_parte(p) for p in janelas]
+        conversa = None if None in gravados else conversa - sum(gravados)
+    # as partes desta sessão já estão na conversa; sem conversa medida, o gravado delas é que vale
+    somadas = [p for p in partes if conversa is None or desempenho.sessao_da_parte(p) != eu]
+    executores = [gasto_da_conversa(s, desde, agora_) for s in sessoes_dos_executores(partes, raiz)]
+    usd, faltam = desempenho.gasto_da_tarefa(somadas, conversa, executores)
+    causa = desempenho.causa_gravada_depois(fatos_, n, desempenho.fim_da_parte_que_levou(partes, conta.TETO_TAREFA_USD))
+    return {"n": n, "projeto": (base or {}).get("projeto") or "<projeto>", "usd": usd, "faltam": faltam,
+            "faixa": conta.faixa_da_tarefa(usd), "causa": causa}
+
+
+def recusa_do_teto(t):
+    """A FALHA do preflight: dobro recusa sempre; passou recusa sem causa gravada depois da parte que levou a US$ 5 (B-1)."""
+    if not conta.bloqueia_folha_nova(t["faixa"], t["causa"]):
         return ""
-    fins = []
-    for l in ledger_de(raiz)[0]:
-        if not isinstance(l, dict) or not isinstance(l.get("supervisor_sessao"), dict) or not isinstance(l.get("supervisor_custo"), dict):
-            continue
-        if l["supervisor_sessao"].get("claude") != sessao_atual or not isinstance(l.get("ended_at"), str):
-            continue
-        try:
-            fins.append((conta.momento(l["ended_at"]), l["supervisor_custo"].get("usd")))
-        except ValueError:
-            continue
-    if not fins:
-        return ""
-    fim_da_parte, usd = max(fins, key=lambda p: p[0])
-    if type(usd) not in (int, float) or usd <= conta.TETO_USD:
-        return ""
-    for f in desempenho.fatos():
-        if f.get("fato") != "revisao" or not isinstance(f.get("hora"), str):
-            continue
-        try:
-            if conta.momento(f["hora"]) > fim_da_parte:
-                return ""
-        except ValueError:
-            continue
-    return (f"a parte anterior desta conversa gastou US$ {conta.dinheiro(usd)} do SUPERVISOR (acima de "
-            f"US${conta.dinheiro(conta.TETO_USD)}) e não tem causa gravada depois do fim dela: grave com "
-            "`python3 bin/desempenho.py estima <projeto> <tarefa> --revisao \"<o que houve>\" --causa <causa>`")
+    if t["faixa"] == "dobro":
+        return conta.texto_da_faixa("dobro", t["usd"], t["faltam"])
+    eu = f"python3 {shlex.quote(str(Path(desempenho.__file__).resolve()))}"
+    return (f"FALHA: a tarefa {t['n']} gastou US$ {conta.dinheiro(t['usd'])} do SUPERVISOR, acima de US$ {conta.TETO_TAREFA_USD:g}, "
+            f"e não tem causa gravada depois do fim da parte que levou a US$ {conta.TETO_TAREFA_USD:g}; grave com "
+            f"`{eu} estima {t['projeto']} {t['n']} --pontos N --razao '…' --revisao '<o que houve>' --causa <causa>`")
 
 
 def licao_evento(a):
@@ -1629,6 +1814,8 @@ def fim(a):
         arq, _ = arquivo_estado(a.spec)
         if arq.exists() and a.causa and not a.aceita:
             e = ler_estado(arq)
+            if getattr(a, "orfa", False) and not Path(e["raiz"]).is_dir():
+                e["raiz"] = str(raiz_e_pasta()[0])
             if e.get("executores"):
                 texto = Path(a.spec).read_text()
                 tipo = grupo.grupo_da_spec(texto)
@@ -1684,10 +1871,24 @@ def _fim_travado(a):
     if a.aceita and (a.causa or a.regra or a.voltou):
         sys.exit('FALHA: --causa, --regra e --voltou são da falha: com --aceita não valem (a folha aceita não tem lição); '
                  'sem --aceita, rode com --causa <código> --regra "<texto>"')
-    arq, _ = arquivo_estado(a.spec)
-    if not arq.exists():
+    arq, slug = arquivo_estado(a.spec)
+    original, orfa = None, getattr(a, "orfa", False)  # original: a linha que o fim repetido corrige
+    if arq.exists():
+        e, t = ler_estado(arq), agora()
+    elif a.aceita:
+        e, original = estado_para_repetir(slug)
+        t = datetime.datetime.fromisoformat(original["ended_at"])
+    else:
         sys.exit("FALHA: folha sem relógio; nada a gravar")
-    e, t = ler_estado(arq), agora()
+    raiz_da_folha = e["raiz"]  # a chave da reserva, mesmo que a pasta tenha sumido
+    if orfa:
+        prova = prova_de_abandono(e)
+        a.notas = f"folha abandonada: {a.motivo.strip()}; {prova}"
+        # o relógio para no último registro da folha: o tempo morto não infla a estimativa das próximas
+        t = max(datetime.datetime.fromtimestamp(arq.stat().st_mtime).astimezone(),
+                datetime.datetime.fromisoformat(e["inicio"]))
+        if not Path(e["raiz"]).is_dir():
+            e["raiz"] = str(raiz_e_pasta()[0])
     if getattr(a, "_ciclo_preparado", None) and a._ciclo_preparado != (e.get("inicio"), e.get("task")):
         sys.exit("FALHA: ciclo da folha mudou durante a busca da prova; nada gravado, tente novamente")
     incidente = incidente_pendente(e, t)
@@ -1770,7 +1971,7 @@ def _fim_travado(a):
                                           os.environ.get("ORCA_CLI_COMMAND", "orca"), commit)
         except orca_worker.EvidenciaInvalida as err:
             sys.exit(f"FALHA: WORKER Orca sem atribuição verificável ({err}); nada gravado")
-        problema = falha_do_especialista(prova["especialista"])
+        problema = falha_do_especialista(prova["especialista"], e["raiz"], e["aceito"])
         if problema:
             sys.exit(f"FALHA: WORKER Orca sem especialista válido ({problema}); nada gravado")
         executor_orca = {"pasta": prova["pasta"], "branch": "", "modelo": prova["modelo"],
@@ -1790,9 +1991,11 @@ def _fim_travado(a):
         novos = fora_do_commit(Path(e["raiz"]), spec, e["aceito"])
         if novos:
             sys.exit(f"FALHA: mudou depois do aceite, aceite de novo: {novos}")
-        t = datetime.datetime.fromisoformat(e["aceito_em"])  # a folha termina no aceite
+        if not original:
+            t = datetime.datetime.fromisoformat(e["aceito_em"])  # a folha termina no aceite
     linhas = ledger_de(Path(e["raiz"]))[0]
-    if any(r.get("task") == e["task"] and r.get("started_at") == e["inicio"] for r in linhas):
+    if not original and any(r.get("task") == e["task"] and r.get("started_at") == e["inicio"] for r in linhas):
+        liberar_caminhos(raiz_da_folha, e["task"], e["raiz"])
         arq.unlink()  # fim interrompido depois de gravar: repetir não grava de novo
         print("FIM: este ciclo já estava no medidor; relógio fechado")
         return 0
@@ -1841,6 +2044,12 @@ def _fim_travado(a):
     linha["supervisor_custo"] = conta.registro(custo_dados) if custo_dados is not None else None  # F89 B-3: None = não medido
     linha["agentes_soltos"] = agentes  # F89 B-2: None = não medido
     linha["tipo"] = tipos.tipo_da_folha(texto, linha["agentes"])  # T-315: o tipo da etapa (None se não casa)
+    if original:  # linha nova que corrige a antiga, com o fim e as durações originais
+        linha["corrige"] = original["started_at"]
+        for campo_original in ("ended_at", "duration_s", "ciclo_s", "espera_vaga_s", "pausa_s", "espera_fim"):
+            linha[campo_original] = original.get(campo_original)
+    if orfa:  # quem socorre não é o SUPERVISOR da folha: o custo desta conversa não é dela
+        linha.update(supervisor_custo=None, agentes_soltos=None, supervisor_sessao={})
     if a.conferencia is not None:
         if a.conferencia < 0:
             sys.exit("FALHA: --conferencia é um número de minutos, 0 ou mais")
@@ -1866,13 +2075,15 @@ def _fim_travado(a):
                             prova=a._prova_skill, provas_verificadas=a._snapshot_provas_registro)
         if falha:
             sys.exit(falha)
+    if not a.aceita:
+        guarda_recibo(slug, "fecha-orfa" if orfa else "fim", {**e, "raiz": raiz_da_folha})
     ledger = Path(e["raiz"], "factory/runs.jsonl")
     ledger.parent.mkdir(exist_ok=True)
     velho = ledger.read_text() if ledger.exists() else ""
     with ledger.open("a") as f:
         f.write(("\n" if velho and not velho.endswith("\n") else "") + json.dumps(linha, ensure_ascii=False) + "\n")
-    arq.unlink()
-    liberar_caminhos(e["raiz"], e["task"])
+    arq.unlink(missing_ok=True)
+    liberar_caminhos(raiz_da_folha, e["task"], e["raiz"])
     print(f"FIM: {linha['duration_s'] / 60:.0f} min na folha ({ciclo_s / 60:.0f} neste ciclo) "
           f"de {linha['estimate_min']} estimados, gravado em {ledger}")
     for l in resumo_do_supervisor(custo_dados, avisos_custo, agentes):
@@ -1943,9 +2154,19 @@ def origem_de(pasta):
     return r.stdout.strip() if r.returncode == 0 else ""
 
 
+def nome_da_principal(pasta):
+    """Nome da pasta do repositório principal (a worktree vale por ele); "" se a pasta não é de git."""
+    r = git_em(pasta, "rev-parse", "--path-format=absolute", "--git-common-dir")
+    comum = Path(r.stdout.strip()) if r.returncode == 0 else None
+    return comum.parent.name if comum and comum.name == ".git" else ""
+
+
 def projeto_de(raiz, avisa=True):
-    """O id da factory pelo endereço do git, nunca pelo nome da pasta; fora da lista é sem-factory, com AVISO."""
-    nome = re.split(r"[/:]", origem_de(raiz).rstrip("/"))[-1].removesuffix(".git")
+    """O id da factory pelo endereço do git; sem origin, pelo nome da pasta do principal. Fora da lista é
+    sem-factory, com AVISO."""
+    origem = origem_de(raiz)
+    nome = (re.split(r"[/:]", origem.rstrip("/"))[-1].removesuffix(".git") if origem
+            else nome_da_principal(raiz))
     try:
         return desempenho.id_do_projeto(nome)
     except desempenho.Falha as e:
@@ -1993,9 +2214,12 @@ def problemas_da_base(raiz):
     erros = []
     # B-1: skill da principal copiada para o projeto é recusada mesmo igual; a própria Factory fica de fora
     nomes = {p.name for pasta in (PRINCIPAL / ".agents/skills", PRINCIPAL / "skills") if pasta.is_dir() for p in pasta.iterdir() if p.is_dir()}
+    kit_publicado = "factory-toolkit/ORIGEM.md" in arquivos  # kit do projeto na raiz, com ORIGEM.md no git: produto, não cópia
     copias = {}
     if not e_a_propria_factory(raiz):
         for arq in arquivos:
+            if kit_publicado and arq.startswith("factory-toolkit/"):
+                continue
             partes = arq.split("/")
             for i in range(len(partes) - 2):
                 if partes[i] == "skills" and partes[i + 1] in nomes:
@@ -2222,7 +2446,8 @@ def avaliar_preflight(spec, raiz=None):
     erros = contrato + problemas_do_uso() + problemas_da_base(raiz)  # contrato e assinatura primeiro: é a recusa que a lição descreve
     recusa, trava_quebrada = trava_do_contrato(spec, raiz, texto, tipo)
     erros += [recusa] * bool(recusa)
-    teto = teto_do_supervisor(raiz, os.environ.get("CLAUDE_CODE_SESSION_ID", ""))  # F89 B-5: a causa antes da parte seguinte
+    teto_t = teto_da_tarefa(raiz)  # B-1 (30/12): tarefa no teto de US$ 5 sem causa, ou de US$ 10, não abre folha nova
+    teto = recusa_do_teto(teto_t) if teto_t else ""
     erros += [teto] * bool(teto)
     sujo = git(raiz, "status", "--porcelain")
     if sujo:
@@ -2237,6 +2462,8 @@ def avaliar_preflight(spec, raiz=None):
     avisos = aviso_node(raiz) + aviso_nao_rastreado(spec, raiz)  # avisos não reprovam: ficam fora de erros
     avisos += [f"grupo: {aviso_grupo}"] * bool(aviso_grupo)
     avisos += [trava_quebrada] * bool(trava_quebrada)
+    aviso_teto = conta.texto_da_faixa(teto_t["faixa"], teto_t["usd"], teto_t["faltam"]) if teto_t and not teto else ""
+    avisos += [aviso_teto] * bool(aviso_teto)  # B-4: passou só avisa; a recusa, quando há, já está em erros
     dados = frontmatter_de(texto)[0] or {}
     if dados.get("signed_off") is not True and (risco_antes := risco_que_chama(raiz, dados)):
         avisos.append(f"esta folha precisa do ok do dono antes da assinatura: {risco_antes}")  # antes da assinatura só avisa (B-6)
@@ -2268,7 +2495,7 @@ def avaliar_preflight(spec, raiz=None):
     tarefa = relogio_da_tarefa(raiz)
     if tarefa:
         (erros if tarefa[0] else avisos).append(tarefa[1])
-    return {"spec": spec, "raiz": raiz, "texto": texto, "contrato": contrato, "teto": teto,
+    return {"spec": spec, "raiz": raiz, "texto": texto, "contrato": contrato, "teto": teto, "falta": falta,
             "erros": erros, "avisos": avisos}
 
 
@@ -2285,6 +2512,17 @@ def relatar_preflight(avaliacao):
     return 1 if erros else 0
 
 
+def passagem_do_preflight(spec, avaliacao):
+    """SPEC 442: sem o ok que falta, a aprovação espera (humano); preflight ok sai de aprova e entra em plano.
+    passagens.py nunca levanta: falha de gravação só vira AVISO."""
+    sessao, folha = passagens.sessao_do_ambiente(), Path(spec).stem
+    if avaliacao["falta"]:
+        passagens.entra("aprova", supervisor=sessao, folha=folha, modo="humano")
+    elif not avaliacao["erros"]:
+        passagens.sai("aprova", supervisor=sessao, folha=folha)
+        passagens.entra("plano", supervisor=sessao, folha=folha)
+
+
 def preflight(a):
     avaliacao = avaliar_preflight(a.spec)
     erros, avisos = avaliacao["erros"], avaliacao["avisos"]
@@ -2295,6 +2533,7 @@ def preflight(a):
         avisos += [m for n, m in conferido if n == "AVISO"]  # o saldo da revisão aparece no gate
         for l in licoes_do_supervisor(estado, avaliacao["texto"]):  # depois do relógio: o `fim` conta o que entrou desde o início
             print(l)
+    passagem_do_preflight(a.spec, avaliacao)
     return relatar_preflight(avaliacao)
 
 
@@ -2399,9 +2638,29 @@ def registrar_do_spec(spec):
             return
 
 
-def falha_do_especialista(nome):
+def agente_do_projeto(raiz, commit, nome):
+    """O especialista que só o projeto tem: arquivo versionado no commit aceito (`.claude/agents/**/<nome>.md`) ou a
+    `definicao:` do catálogo para `origin: projeto`. A árvore de trabalho e link simbólico não provam."""
+    if normal(nome) in NOMES_GENERICOS | {"explore", "plan", "fork", "readme"}:
+        return False
+    try:
+        arvore = git(raiz, "ls-tree", "-r", "-z", commit)
+        arquivos = {i.split("\t", 1)[1] for i in arvore.split("\0") if i.startswith("100")}
+        if any(p.startswith(".claude/agents/") and p.rsplit("/", 1)[1] == f"{nome}.md" for p in arquivos):
+            return True
+        if "factory/catalog.yaml" not in arquivos:
+            return False
+        import yaml  # só quem tem catálogo próprio precisa (Python da Factory, FABRICA_PY)
+        catalogo = yaml.safe_load(git(raiz, "show", f"{commit}:factory/catalog.yaml"))
+        return any(e.get("origin") == "projeto" and e.get("definicao") in arquivos for e in entradas_do_yaml(catalogo, nome))
+    except Exception:  # sem prova legível: falha fechada
+        return False
+
+
+def falha_do_especialista(nome, raiz=None, commit=None):
     """"" se `nome` é especialista da biblioteca (nome ou alias); senão o motivo, com o comando que resolve.
-    Uma regra só: `supervisor` e `autoriza` (item 137, B-4) chamam esta função."""
+    Uma regra só: `supervisor` e `autoriza` (item 137, B-4) chamam esta função.
+    Com `raiz` e `commit` (o registro do WORKER no `fim`), vale também o especialista do próprio projeto."""
     buscar = f"python3 {Path(__file__).with_name('agentes.py')} buscar <termos>"
     if not nome.strip():
         return f"executor sem especialista: defina CVG_CLAUDE_AGENT com um nome da biblioteca; busque com `{buscar}`"
@@ -2409,7 +2668,7 @@ def falha_do_especialista(nome):
         biblioteca = agentes_da_biblioteca()
     except (OSError, ValueError, KeyError, TypeError) as e:  # índice quebrado: falha fechada, com o motivo
         return f"agentes/indice.jsonl não foi lido: {type(e).__name__}: {e}"
-    if nome not in biblioteca:
+    if nome not in biblioteca and not (raiz and commit and agente_do_projeto(raiz, commit, nome)):
         return f"especialista '{nome}' não está na biblioteca (agentes/indice.jsonl, nome ou alias); busque com `{buscar}`"
     return ""
 
@@ -2439,6 +2698,16 @@ def autoriza(a):
     return 0
 
 
+def passagem_do_supervisor():
+    """SPEC 442: a tarefa da sessão, sem spec registrada, entra em spec. Falha só avisa; o comando segue."""
+    try:
+        da = desempenho.da_sessao(desempenho.quem_sou())  # (tarefa, fato) ou None
+        if da and not registro_spec.versao_mais_nova(registro_spec.raiz() / str(da[0])):
+            passagens.entra("spec", tarefa=da[0], supervisor=passagens.sessao_do_ambiente())
+    except Exception as e:
+        print(f"AVISO passagens: {type(e).__name__}: {e}; o comando segue", file=sys.stderr)
+
+
 def supervisor(a):
     """`supervisor --especialista <nome>`: o especialista tem que estar na biblioteca; fora dela, recusa sem gravar."""
     falha = falha_do_especialista(a.especialista)
@@ -2446,6 +2715,7 @@ def supervisor(a):
         print(f"FALHA: {falha}")
         return 1
     registrar_supervisor(a.especialista, a.nome)
+    passagem_do_supervisor()
     # F29: as regras do supervisor, primeiro as nascidas neste projeto (F66); sem nenhuma, não imprime nada
     regras = licao.texto_do_supervisor(a.especialista, projeto_de(Path.cwd(), avisa=False))
     if regras:
@@ -2614,9 +2884,13 @@ def mortos_por_memoria():
     return 0
 
 
-def fundo(nome, cmd, espera, de_novo, leve=False, trava=None, termina=False, aceite=None, cabecalho=None):
+def fundo(nome, cmd, espera, de_novo, leve=False, trava=None, termina=False, aceite=None, cabecalho=None, tela_longa=None):
     """aceite = (slug da folha, prazo em s): o prazo é o único corte; só a própria folha conta, sem o teto dela.
     cabecalho = o do passo de agora (F62) quando a rodada é o aceite; o laço monta o seu (ver agora.py)."""
+    if tela_longa is not None and not tela_longa.strip():  # B-2 (30/12): o motivo do comando de tela sem limite não pode ser vazio
+        print("FALHA: --tela-longa precisa de um motivo, uma frase (ex.: --tela-longa \"e2e de login: o Chromium leva 4 min\")")
+        return 2
+    tela = TELA.search(" ".join(cmd)) is not None and tela_longa is None  # comando de tela morre no limite, sem --tela-longa
     passo_agora.varre()  # F62: o registro de quem morreu sai antes de qualquer rodada
     e_loop = cmd[:2] == ["cvg", "loop"]
     if e_loop and not os.environ.get("CVG_CLAUDE_AGENT"):  # F12: executor sem especialista nem começa
@@ -2694,6 +2968,15 @@ def fundo(nome, cmd, espera, de_novo, leve=False, trava=None, termina=False, ace
             print(("FALHA: " if barra else "AVISO: ") + tarefa[1])
             if barra:
                 return 2
+        teto = teto_da_tarefa(raiz)  # B-4 (30/12): em dobro a rodada nova não abre, nem com causa; em passou só avisa
+        if teto:
+            texto = conta.texto_da_faixa(teto["faixa"], teto["usd"], teto["faltam"])
+            if teto["faixa"] == "dobro":
+                print(texto)
+                print("FUNDO=PARADO pelo teto da tarefa; nada foi iniciado")
+                return 2
+            if texto:
+                print(texto)
         avisos_antes = estouros()  # B-1: folha no limite duro não começa; o filho nem sai
         parados = [m for n, m in avisos_antes if n == "PARAR"]
         if parados:
@@ -2741,6 +3024,8 @@ def fundo(nome, cmd, espera, de_novo, leve=False, trava=None, termina=False, ace
             sobra = [aceite[1]]
         else:
             sobra = [sobra_da_folha(e, agora()) for _, e in estados_abertos(pasta.parent) if e.get("raiz") == raiz]
+        if tela:  # B-2 (30/12): o comando de tela morre no limite; o `timeout` usa o menor dos limites
+            sobra = [*sobra, TELA_TETO_S]
         if sobra:
             cmd = ["timeout", "--kill-after=10", f"{max(min(sobra), 1):.0f}", *cmd]
         if not leve:  # o timeout fica por dentro: só começa a contar com a vaga na mão
@@ -2803,7 +3088,22 @@ def fundo(nome, cmd, espera, de_novo, leve=False, trava=None, termina=False, ace
         return 69
     if parar(avisos):
         if not rc.exists():
-            os.killpg(int(pid.read_text()), signal.SIGTERM)
+            raiz_pid = int(pid.read_text())
+            arvore = arvore_de_processo(raiz_pid, nascimento_processo(raiz_pid)) or []  # antes do SIGTERM: sem a raiz, os filhos se perdem
+            try:
+                os.killpg(raiz_pid, signal.SIGTERM)  # o timeout tem grupo próprio: o killpg sozinho não chega ao laço (medido 30/12)
+            except ProcessLookupError:
+                pass
+            for alvo, identidade in arvore:
+                try:
+                    if nascimento_processo(alvo) == identidade:
+                        os.kill(alvo, signal.SIGTERM)
+                except ProcessLookupError:
+                    pass
+            limite = time.monotonic() + 10  # tradeoff: laço que ignora SIGTERM perde a cópia depois de 10 s; o próximo fundo a refaz
+            while time.monotonic() < limite and any(nascimento_processo(a) == i and vivo(a) for a, i in arvore):
+                time.sleep(0.2)
+        # a cópia só some com o laço morto: ele lê folha.py dela (30/12: "can't open file" no mesmo segundo da parada)
         shutil.rmtree(pasta / "factory", ignore_errors=True)
         print(f"FUNDO=PARADO pelo teto. log={log}")
         return 1
@@ -2811,6 +3111,9 @@ def fundo(nome, cmd, espera, de_novo, leve=False, trava=None, termina=False, ace
         entregue.write_text(git(raiz, "rev-parse", "HEAD"))
         shutil.rmtree(pasta / "factory", ignore_errors=True)
         codigo = rc.read_text().strip()
+        if tela and codigo == "124":  # B-2: o timeout matou o comando de tela no limite; a rodada já fechou, nada fica aberto
+            print(f"FALHA: comando de tela passou de {TELA_TETO_S:g} s e foi morto. Se ele precisa de mais tempo, rode de novo "
+                  "com --tela-longa \"<motivo>\"")
         if issue:
             prova_do_verde(raiz, issue, slug, codigo, log)  # B-1: só o laço que fechou verde grava a prova
         if faltou_memoria:
@@ -3428,6 +3731,13 @@ def main(argv=None):
     s.add_argument("--worker-commit", default="", metavar="SHA", help="WORKER Orca: SHA citado pelo resultado oficial e incluído no commit aceito")
     s.add_argument("--forma", default="regra", help="F66: regra (padrão) ou receita")
     s.add_argument("--grupo", default="", help="F66: grupo da lição: tela-S, tela ou *; sem ele, o tipo da folha em que a lição nasceu")
+    orfa = sub.add_parser("fecha-orfa", help="fecha a folha abandonada, com prova de que os processos dela morreram")
+    orfa.add_argument("spec", help="o spec ou o slug da folha"); orfa.add_argument("--motivo", required=True)
+    for opcao_da_licao in ("--causa", "--regra", "--onde", "--voltou", "--grupo"):
+        orfa.add_argument(opcao_da_licao, default="")
+    orfa.add_argument("--forma", default="regra")
+    orfa.set_defaults(aceita=False, notas="", sem_juiz="", sem_worker="", agente_solto=None, conferencia=None,
+                      liquidacao=None, orca_worker_dispatch="", worker_commit="")
     s = sub.add_parser("licao", help="registra a regra para a pausa ou atraso medido desta folha")
     s.add_argument("spec"); s.add_argument("--causa", required=True); s.add_argument("--regra", required=True)
     s.add_argument("--onde", required=True, metavar="SKILL", help="skill registrada que contém a regra em revisão Git")
@@ -3436,6 +3746,7 @@ def main(argv=None):
     g.add_argument("--leve", action="store_true", help="rodada leve: não ocupa nem espera vaga")
     g.add_argument("--trava", metavar="ARQUIVO", help="espera também o flock deste arquivo, sem segurar vaga enquanto espera")
     s.add_argument("--espera", type=float, default=100); s.add_argument("--de-novo", action="store_true")
+    s.add_argument("--tela-longa", default=None, metavar="MOTIVO", help="comando de tela (playwright, e2e) sem o limite de 180 s: o motivo, uma frase (B-2, 30/12)")
     for n in ("aceite", "_aceite"):
         s = sub.add_parser(n); s.add_argument("spec"); s.add_argument("--base", required=n == "_aceite")
         s.add_argument("--espera", type=float, default=100); s.add_argument("--de-novo", action="store_true")
@@ -3464,8 +3775,11 @@ def main(argv=None):
     if hasattr(a, "spec"):
         registrar_do_spec(a.spec)  # antes do comando: o supervisor já nasceu registrado mesmo se o comando falhar
     try:
+        if a.acao in ("preflight", "inicio", "fundo", "aceite", "juiz"):
+            anota_donos(a)
         if a.acao == "fundo":
-            return fundo(a.nome, a.cmd, a.espera, a.de_novo, a.leve, a.trava and str(Path(a.trava).resolve()))
+            return fundo(a.nome, a.cmd, a.espera, a.de_novo, a.leve, a.trava and str(Path(a.trava).resolve()),
+                         tela_longa=a.tela_longa)
         if a.acao == "inicio":
             iniciar(a.spec, a.ha)
             return 0
@@ -3473,7 +3787,7 @@ def main(argv=None):
             return operacao_caminho(a)
         if a.acao == "_retoma-caminho":
             return retoma_caminho(a.spec, a.pid, a.nascimento, a.token)
-        return {"progresso": progresso, "juiz": juiz, "fim": fim, "licao": licao_evento, "preflight": preflight, "aceite": aceite, "_aceite": aceite_interno, "previa": previa, "testes": testes, "supervisor": supervisor, "autoriza": autoriza, "ordem": ordem, "teste-corrigido": teste_corrigido, "_guardar": guarda_codigo}[a.acao](a)
+        return {"progresso": progresso, "juiz": juiz, "fim": fim, "licao": licao_evento, "preflight": preflight, "aceite": aceite, "_aceite": aceite_interno, "previa": previa, "testes": testes, "supervisor": supervisor, "autoriza": autoriza, "fecha-orfa": fecha_orfa, "ordem": ordem, "teste-corrigido": teste_corrigido, "_guardar": guarda_codigo}[a.acao](a)
     finally:
         if a.acao not in ("_aceite", "autoriza", "_guardar"):
             imprime_ordem_do_vigia()  # no fim de todo comando, também no que falha ou sai (B-8); só stderr

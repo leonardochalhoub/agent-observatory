@@ -6,6 +6,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import folha  # noqa: E402
 import travas  # noqa: E402
+import os
+os.environ["FABRICA_FACTORY_ROOTS"] = ""  # sem busca de factories na pasta pessoal (desempenho.py)
 
 LE = 'partes = Path(f"/proc/{pid}/cmdline").read_bytes()\n'
 SECAO = "## Formas lidas de /proc\nLidas em 25/12:\n- `/bin/bash -c source snap.sh && eval 'npm test'`\n\n"

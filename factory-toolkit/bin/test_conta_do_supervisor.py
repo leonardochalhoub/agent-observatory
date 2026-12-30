@@ -5,6 +5,7 @@ de teste: nada lê a conta real nem o GitHub. Rode na raiz do projeto: python3 b
 """
 import datetime, json, os, shutil, subprocess, sys, tempfile, unittest
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # também com `python3 -m unittest bin/...`
 from folha import caminho_limites_projeto
 
 BIN = Path(__file__).resolve().parent
@@ -336,13 +337,22 @@ class Parte(unittest.TestCase):
         self.assertEqual(r.returncode, 0, msg(r))
         self.assertEqual(round(self.ledger()[-1]["supervisor_custo"]["usd"], 6), 0.002)
 
-    def test_preflight_recusa_parte_seguinte_acima_do_teto(self):
+    def medidor(self, *partes):
+        """Partes fechadas da tarefa 1 (sessão SID): uma por (US$ do SUPERVISOR, fim). O preflight soma as da tarefa (30/12)."""
         arq = self.repo / "factory/runs.jsonl"
         arq.parent.mkdir(parents=True, exist_ok=True)
-        arq.write_text(json.dumps({"task": "anterior", "supervisor_sessao": {"claude": SID},
-                                   "ended_at": iso(AGORA - datetime.timedelta(hours=1)),
-                                   "supervisor_custo": {"usd": 2.40, "tokens": {}, "respostas": 9, "sem_preco": 0, "agentes_usd": 0.0}}) + "\n")
+        arq.write_text("".join(json.dumps({"task": "anterior", "supervisor_sessao": {"claude": SID}, "ended_at": iso(fim),
+                                           "supervisor_custo": {"usd": usd, "tokens": {}, "respostas": 9, "sem_preco": 0,
+                                                                "agentes_usd": 0.0}}) + "\n" for usd, fim in partes))
         self.git("add", "factory/runs.jsonl"), self.git("commit", "-q", "-m", "medidor")
+
+    def test_parte_de_3_dolares_nao_recusa_a_folha(self):
+        self.medidor((3.0, AGORA - datetime.timedelta(hours=1)))
+        r = self.folha("preflight", "spec.md")
+        self.assertNotIn("--revisao", msg(r))  # US$ 3 da tarefa: abaixo de US$ 5, o teto não recusa
+
+    def test_tarefa_acima_de_5_sem_causa_e_recusada_e_com_causa_passa(self):
+        self.medidor((3.0, AGORA - datetime.timedelta(hours=2)), (2.40, AGORA - datetime.timedelta(hours=1)))  # a tarefa: US$ 5,40
         r = self.folha("preflight", "spec.md")
         self.assertEqual(r.returncode, 1, msg(r))
         self.assertIn("--revisao", msg(r))

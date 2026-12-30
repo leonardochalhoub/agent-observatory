@@ -8,6 +8,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from ambiente_de_teste import com_supervisor  # noqa: E402
 import test_executor_testa as laco  # noqa: E402  a fixture do laço: repositório assinado e ligado
+os.environ["FABRICA_FACTORY_ROOTS"] = ""  # sem busca de factories na pasta pessoal (desempenho.py)
 
 RAIZ = Path(__file__).resolve().parent.parent
 MOTORES = RAIZ / ".agents/skills/task-loop/scripts/engines"

@@ -166,6 +166,9 @@ class Destino(base.Caso):
                         vigia.ciclo(base.AGORA.timestamp(), painel, lambda: False)
                     pasta = self.vigia / "ordens"
                     arquivos = sorted(p.stem for p in pasta.glob("*.md")) if pasta.exists() else []
+                    calados = self.vigia / "silencios.jsonl"  # o destino vale igual para a cobrança sem alvo
+                    if calados.exists():
+                        arquivos = sorted({*arquivos, *(json.loads(l)["sessao"] for l in calados.read_text().splitlines())})
                     if caso == "atual":
                         self.assertEqual(arquivos, [atual])
                         self.assertFalse((pasta / f"{antigo}.md").exists())

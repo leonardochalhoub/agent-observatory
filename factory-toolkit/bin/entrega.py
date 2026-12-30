@@ -57,6 +57,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import agora  # F62: o passo `entregando` desta entrega (ver agora.py)
+import passagens  # SPEC 442: o pr espera e sai no merge; o release entra no merge (ver passagens.py)
 import desempenho  # o fato `entrega` (pedido e merge) que a conta da tarefa usa
 import lanca  # as releases da Factory (bin/lanca.py): as mesmas funções que `lanca.py --faltam` usa
 
@@ -790,6 +791,13 @@ def publica_release(nova):
     print(f"RELEASE=OK v{nova}", flush=True)
 
 
+def identidade_do_passo(cab):
+    """SPEC 442: supervisor e folha do passo desta entrega (os de agora/*.json). Sem cabeçalho (caminho curto, repo
+    público sem spec no ramo), o supervisor é a sessão que roda a entrega: sem ele a passagem não liga a ninguém."""
+    cab = cab or {}
+    return {"supervisor": cab.get("supervisor") or passagens.sessao_do_ambiente(), "folha": cab.get("folha")}
+
+
 def entrega(a):
     a.pedido = hora_iso_z()  # o pedido de entrega é a hora em que a chamada começou
     os.chdir(git("rev-parse", "--show-toplevel").stdout.strip())
@@ -798,7 +806,7 @@ def entrega(a):
     if passo_de_agora:
         passo_de_agora.muda("entregando")
     try:
-        return entrega_com_checagem(a)
+        return entrega_com_checagem(a, cab)
     finally:
         if passo_de_agora:
             passo_de_agora.fecha()
@@ -1120,7 +1128,7 @@ def confere_integracao(origem, antigos):
 
 
 
-def entrega_com_checagem(a):
+def entrega_com_checagem(a, cab=None):
     if a.comentario_entrega is not None:
         erros = comentario_entrega.valida(a.comentario_entrega)
         if erros:
@@ -1233,6 +1241,7 @@ def entrega_com_checagem(a):
             raise Parou(f"PR #{info['number']} conflita com {BASE} sem a {BASE} ter andado; resolva à mão")
         if chamam:  # a parada fica aqui, no lugar do merge
             if liberado is None:
+                passagens.entra("pr", modo="humano", **identidade_do_passo(cab))  # SPEC 442: o gate pr espera a pessoa
                 print(f"ENTREGA=ESPERA pr={info['number']} conteudo={conteudo}: {chamam}. Pergunte ao dono num item e "
                       "rode de novo com --ok-do-dono item-<n>:<evento da resposta>", flush=True)
                 return 3
@@ -1245,6 +1254,7 @@ def entrega_com_checagem(a):
         roda(["gh", "pr", "merge", str(info["number"]), "--squash" if a.squash else "--merge",
               "--match-head-commit", head])
         grava_entrega(a.pedido, hora_iso_z())  # logo depois do merge: a conta da tarefa usa pedido e merge
+        passagens.entrega_concluida(**identidade_do_passo(cab))  # SPEC 442: o merge leva a tarefa até release
         print(f"ENTREGA=OK pr={info['number']} sha={head} versao={nova or '-'}", flush=True)
         if nova and e_da_factory():
             publica_release(nova)
