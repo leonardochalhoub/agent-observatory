@@ -555,7 +555,7 @@ export interface ContasDeDonas {
   tarefas: Tarefa[];
 }
 
-/** Validade da conta guardada, pelo relógio real (não o `OBS_NOW`): aos 10 s ela é refeita mesmo sem mudança no banco. */
+/** Validade da conta guardada, pelo relógio real (não o `OBS_NOW`): 10 s depois de pronta ela é refeita mesmo sem mudança no banco. */
 const VALE_MS = 10_000;
 const CONTAS = new WeakMap<Db, { chave: string; em: number; contas: ContasDeDonas }>();
 
@@ -598,15 +598,17 @@ export function donasDe(db: Db): ContasDeDonas {
   const peloProjeto = donasPeloProjeto(db, declaradas, projetos);
   const tarefas = tarefasDoOrca(db);
   const contas: ContasDeDonas = { peloProjeto, projetos, dona: seguemATarefa(peloProjeto, tarefas), declaradas, tarefas };
-  CONTAS.set(db, { chave, em: agora, contas });
+  // a validade conta do fim: a conta que leva mais que `VALE_MS` não nasce vencida
+  CONTAS.set(db, { chave, em: Date.now(), contas });
   return contas;
 }
 
 /**
  * Factories e "sem factory" do período. Um número por chamada, lida uma vez; execução com chamada conta uma vez, na
  * factory dela. Sem chamada no período, custo e tokens são `null` (não zero).
+ * `contas`: a conta de `donasDe` já feita com a mesma declaração; com ela, projeto, tarefas e donas não são lidos de novo.
  */
-export function factories(db: Db, periodo: Periodo | "intervalo", agora: Date, declaracao: Declaracao = lerDeclaracao(), custom?: { from: string; to: string }): Resposta {
+export function factories(db: Db, periodo: Periodo | "intervalo", agora: Date, declaracao: Declaracao = lerDeclaracao(), custom?: { from: string; to: string }, contas?: ContasDeDonas): Resposta {
   const { from, to, label } = periodRange(periodo, agora, custom);
   const [de, ate] = [from.getTime(), to.getTime()];
   /** Diz se a data cai dentro do período pedido; sem data, não. */
@@ -614,10 +616,10 @@ export function factories(db: Db, periodo: Periodo | "intervalo", agora: Date, d
     const ms = iso === null ? NaN : Date.parse(iso);
     return ms >= de && ms < ate;
   };
-  const repos = repositorios(db);
-  const tarefas = tarefasDoOrca(db); // lidas uma vez: a factory de cada execução e a de cada tarefa saem delas
-  const base = donasPeloProjeto(db, declaracao.declaradas, repos);
-  const dona = seguemATarefa(base, tarefas);
+  const repos = contas?.projetos ?? repositorios(db);
+  const tarefas = contas?.tarefas ?? tarefasDoOrca(db); // lidas uma vez: a factory de cada execução e a de cada tarefa saem delas
+  const base = contas?.peloProjeto ?? donasPeloProjeto(db, declaracao.declaradas, repos);
+  const dona = contas?.dona ?? seguemATarefa(base, tarefas);
   /** Grupo de métricas da execução: a factory dela ou a parte de sem factory. */
   const grupoDe = (id: number): string => {
     const f = dona.get(id) ?? SEM_FACTORY;

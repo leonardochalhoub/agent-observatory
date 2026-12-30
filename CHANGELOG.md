@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.200 — Revisão dos Mestres
+
+- A conta de donas lenta vale a partir do fim, e factories() aceita a conta pronta
+
 ## 0.7.199 — Revisão dos Mestres
 
 - A comparação de tempo só é aquecida 5 minutos depois de ligar
