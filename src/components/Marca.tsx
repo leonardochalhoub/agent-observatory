@@ -9,6 +9,7 @@ import "./marca.css";
 export function Marca({ inicial }: { inicial: boolean }) {
   useIdioma();
   const [acesa, setAcesa] = useState(inicial);
+  /** Acende ou apaga o brilho da marca e guarda a escolha num cookie. */
   const muda = (agora: boolean) => {
     document.cookie = `${COOKIE_LOGO}=1; path=/; max-age=${agora ? 31536000 : 0}; samesite=lax`;
     setAcesa(agora);
