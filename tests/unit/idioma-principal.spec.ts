@@ -19,7 +19,7 @@ describe("IU-1: números e dinheiro na forma do idioma; a moeda continua ≈ US$
   const todos = () => [int(1491), int(1_234_567), int(null), usd(12_873_880_000_000), usd(40_000), usd(null), usd(5_000_000_000, 3), signed(-1.5)];
   test.each([
     ["pt", ["1.491", "1.234.567", "sem dado", "≈ US$ 12.873,88", "≈ US$ 0,00004", "sem dado", "≈ US$ 5,00 parcial (3 sem dado)", "−US$ 1,50"]],
-    ["es", ["1.491", "1.234.567", "sin datos", "≈ US$ 12.873,88", "≈ US$ 0,00004", "sin datos", "≈ US$ 5,00 parcial (3 sin datos)", "−US$ 1,50"]],
+    ["es", ["1491", "1.234.567", "sin datos", "≈ 12.873,88\u00a0US$", "≈ 0,00004\u00a0US$", "sin datos", "≈ 5,00\u00a0US$ parcial (3 sin datos)", "−1,50\u00a0US$"]],
     ["en", ["1,491", "1,234,567", "no data", "≈ US$ 12,873.88", "≈ US$ 0.00004", "no data", "≈ US$ 5.00 partial (3 without data)", "−US$ 1.50"]],
   ] as const)("%s", (i, esperado) => expect(em(i, todos)).toEqual(esperado));
   test("os campos de uma métrica sem valor, ou que ainda não rodou, também", () => {

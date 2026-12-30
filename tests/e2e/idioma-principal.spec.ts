@@ -59,13 +59,13 @@ test("IP-2: cada indicador, aviso e período nos dois idiomas, com os números e
     es: {
       nomes: [/^Equivalente en API.*semana$/, /^Tareas completadas.*semana$/, /^Agentes.*semana$/, /^Aceptadas a la primera.*semana$/],
       faixa: /^Tiempo de los agentes · sin datos$/,
-      valores: [["≈ US$ 12.873,88", "▲ 12% vs. la semana anterior"], ["31", "▲ 11% vs. la semana anterior"], ["1.491", "▲ 66% vs. la semana anterior"], ["81%", "151 de 187 etapas · ▲ 32 puntos"]],
+      valores: [["≈ 12.873,88\u00a0US$", "▲ 12% vs. la semana anterior"], ["31", "▲ 11% vs. la semana anterior"], ["1491", "▲ 66% vs. la semana anterior"], ["81%", "151 de 187 etapas · ▲ 32 puntos"]],
       periodos: ["24 h", "Hoy", "Ayer", "Semana", "Mes", "6 meses", "12 meses", "Todo", "Personalizado"],
       grupo: "Período",
       periodo: "21/12/2026 a 27/12/2026 · datos del 22/12 19:00",
       periodoCartao: "21/12/2026 al 27/12/2026",
       ver: "Ver detalles",
-      avisos: ["⚠ El panel no lee Orca desde el 22/12 18:35","⚠ 2 archivos no se han leído", "⚠ 1.640 llamadas con coste sin calcular"],
+      avisos: ["⚠ El panel no lee Orca desde el 22/12 18:35","⚠ 2 archivos no se han leído", "⚠ 1640 llamadas con coste sin calcular"],
     },
   } as const;
   for (const i of ["en", "es"] as const) {
@@ -166,7 +166,7 @@ test("IP-5: sem resposta do servidor, a mensagem e o botão saem no idioma, e o 
   c!.dashboard = (p) => dashboardFalso(p);
   c!.quadro = (p) => quadroFalso(p, colunas({ planejada: [], andamento: [], esperando: [], concluida: [] }));
   await page.getByRole("button", { name: "Reintentar", exact: true }).click();
-  await expect(numero(page, "execucoes")).toHaveText("1.491");
+  await expect(numero(page, "execucoes")).toHaveText("1491");
   await expect(page.getByText("Actualización del tablero: reintentando")).toHaveCount(0);
   await expect(page.locator(".quadro-vazia").first()).toBeVisible();
   expect(await page.locator(".quadro-vazia").allTextContents()).toEqual(["Nada en la cola.", "Nadie trabajando ahora.", "Nada en espera.", "Ningún error ahora.", "Ninguna tarea completada en el período."]);
