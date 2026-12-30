@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.229 — Revisão dos Mestres
+
+- Factory School: o recorte da Tokenomics aparece em espanhol e em inglês.
+
 ## 0.7.228 — Revisão dos Mestres
 
 - Factory School: recorte da Tokenomics em espanhol e em inglês
