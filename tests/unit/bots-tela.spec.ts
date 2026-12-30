@@ -9,7 +9,7 @@ const ler = (p: string) => (existsSync(join(RAIZ, p)) ? readFileSync(join(RAIZ, 
 describe("aba Bots", () => {
   test("BU-1 o menu tem Bots logo depois de Agentes e antes de Tipos de Tarefas", () => {
     const menu = [...ler("src/components/MaisPaginas.tsx").matchAll(/nome: "([^"]+)", href: "(\/[^"]*)"/g)].map((m) => m[2]);
-    expect(menu).toEqual(["/desempenho", "/ingestao", "/agentes", "/bots", "/tipos-de-tarefas", "/linhagem", "/vigia", "/teste-simples"]);
+    expect(menu).toEqual(["/desempenho", "/ingestao", "/agentes", "/bots", "/tipos-de-tarefas", "/linhagem", "/vigia", "/teste-simples", "/factory-school"]);
   });
   test("BU-2 a página existe e monta a tela dos bots", () => {
     expect(ler("src/app/bots/page.tsx"), "falta src/app/bots/page.tsx").toMatch(/Bots/);

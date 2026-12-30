@@ -422,6 +422,7 @@ No botão de três pontos, no fim da barra, ficam as páginas que não cabem nel
 - 🔗 **Linhagem**: de onde vem cada tabela e coluna, e como se ligam.
 - 👁️ **Vigia**: o que o Vigia fez, analisou e propôs no período, com as ordens observadas, o custo das chamadas e as propostas.
 - 🧪 **Teste Simples**: faça uma pergunta pelo fluxo atual da Factory e veja a resposta e os tempos.
+- 🎓 **Factory School**: a aula de como um pedido vira uma entrega e uma lição para a próxima tarefa.
 
 No Teste Simples, o modo **Giro completo** (o outro é **Pergunta**, o padrão) leva uma palavra de 1 a 40 caracteres, sem espaço, por nove etapas registradas: pedido, spec, aprovação automática, plano, implementação, verificação, evidência, PR simulado e release simulado. Nada é aberto nem publicado. Dois agentes `claude-haiku-5-5` rodam sem ferramentas; tempo, tokens, chamadas e custo são medidos, e o que não tem registro aparece como "sem registro". No fim sai um HTML. O histórico fica fora do repositório, em `~/.local/state/agent-observatory/giro.jsonl`.
 
@@ -539,7 +540,7 @@ A factory segue este fluxo:
 
 _Baseado no material de Luan Moreno._
 
-**<!-- horas -->1.452,09<!-- /horas --> horas** de trabalho dos agentes, até a versão <!-- versao -->0.7.205<!-- /versao --> (<!-- data -->30/12/2026<!-- /data -->).
+**<!-- horas -->1.455,75<!-- /horas --> horas** de trabalho dos agentes, até a versão <!-- versao -->0.7.233<!-- /versao --> (<!-- data -->30/12/2026<!-- /data -->).
 
 A conta: soma o trabalho de cada agente desta factory, que é o tempo dos trechos com sinal de uso; uma espera de mais de 10 min sem sinal fica de fora. Agentes que rodaram juntos contam cada um, por isso o total passa das horas do relógio. Quem decide se o agente é desta factory é a mesma regra da aba Factories (a de quem chamou vale primeiro; sem ela, a do repositório). Não são horas de pessoas. Atualiza sozinho a cada versão nova (`npm run horas`).
 
