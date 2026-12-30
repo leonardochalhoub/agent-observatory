@@ -3,8 +3,10 @@
 
 type Objeto = Record<string, unknown>;
 
+/** Verdadeiro só para objeto que não é `null` nem lista. */
 const ehObjeto = (v: unknown): v is Objeto => v !== null && typeof v === "object" && !Array.isArray(v);
 
+/** Lê o JSON sem lançar, embrulhado em `{ v }`; `null` para texto ausente ou inválido. */
 function leJson(s: string | null): { v: unknown } | null {
   if (s === null) return null;
   try {
@@ -15,6 +17,7 @@ function leJson(s: string | null): { v: unknown } | null {
 }
 
 // cortada no banco: fecha a aspa e a chave; um número ímpar de barras no fim é metade de um escape, sai antes
+/** Tenta fechar um JSON cortado, acrescentando aspa e chave; `null` se o texto não começa com "{". */
 function fechaCorte(texto: string): string | null {
   if (!texto.startsWith("{")) return null;
   const barras = /\\*$/.exec(texto)?.[0].length ?? 0;
@@ -23,16 +26,19 @@ function fechaCorte(texto: string): string | null {
 }
 
 // sem JSON: o texto fica como veio; só sem nenhuma quebra de verdade os escapes viram quebra e aspas
+/** Texto sem nenhuma quebra de linha tem os `\n` e `\"` literais trocados; com quebra, volta como veio. */
 function semJson(texto: string): string {
   return texto.includes("\n") ? texto : texto.replace(/\\n/g, "\n").replace(/\\"/g, '"');
 }
 
+/** Linha "nome: valor"; texto de várias linhas e objeto (em JSON recuado) vão na linha de baixo. */
 function campo(nome: string, valor: unknown): string {
   if (typeof valor === "string") return valor.includes("\n") ? `${nome}:\n${valor}` : `${nome}: ${valor}`;
   if (valor !== null && typeof valor === "object") return `${nome}:\n${JSON.stringify(valor, null, 2)}`;
   return `${nome}: ${String(valor)}`;
 }
 
+/** Chamada de ferramenta legível: o comando primeiro, os outros campos depois. Sem JSON, o texto com os escapes trocados; lista, escalar ou `{}` volta como veio. */
 export function chamadaLegivel(texto: string): string {
   const lido = leJson(texto) ?? leJson(fechaCorte(texto));
   if (lido === null) return semJson(texto);

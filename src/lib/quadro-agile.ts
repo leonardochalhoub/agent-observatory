@@ -52,6 +52,7 @@ export function faixasDoQuadro<H extends Historia>(hs: H[], epicos: { chave: str
   if (por === "bot") {
     const pessoas = [...new Set(hs.map((h) => h.bot))];
     const faixas: FaixaDoQuadro<H>[] = pessoas.map((bot) => ({ chave: bot, tipo: "bot", hs: hs.filter((h) => h.bot === bot) }));
+    /** Texto do desempate por nome: a chave da faixa, ou vazio sem chave. */
     const nome = (f: FaixaDoQuadro<H>) => f.chave ?? "";
     return faixas.sort((a, b) => quantasAbertas(b.hs) - quantasAbertas(a.hs) || (nome(a) < nome(b) ? -1 : nome(a) > nome(b) ? 1 : 0));
   }

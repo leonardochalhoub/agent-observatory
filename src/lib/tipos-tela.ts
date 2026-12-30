@@ -8,6 +8,7 @@ export type Lingua = "pt" | "es" | "en";
 export function ordenaTipos(linhas: Linha[], ordem: Ordem): Linha[] {
   if (ordem === "tabela") return [...linhas];
   if (ordem === "casos") return [...linhas].sort((a, b) => b.casos - a.casos);
+  /** Mediana de tempo ou de custo do tipo, conforme a ordem pedida; `null` sem medida. */
   const mediana = (l: Linha): number | null => (ordem === "tempo" ? l.tempo : l.custo)?.mediana ?? null;
   return [...linhas].sort((a, b) => {
     const x = mediana(a);

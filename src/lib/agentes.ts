@@ -7,6 +7,7 @@ export type Campo = (typeof CAMPOS)[number];
 
 /** Campos de texto começam em "A a Z"; os de número, em "maior primeiro". */
 const TEXTO: ReadonlySet<Campo> = new Set<Campo>(["nome", "papel", "catalogo"]);
+/** Diz se o campo ordena como texto ("A a Z" primeiro) e não como número (maior primeiro). */
 export const ehTexto = (campo: Campo): boolean => TEXTO.has(campo);
 
 /** Campos de chamada: sem chamada, mostram "nunca chamado" (zero provado), e não "sem dado". */

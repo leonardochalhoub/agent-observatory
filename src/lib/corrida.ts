@@ -50,6 +50,7 @@ export function diasParaTerminar(
   uteisNoDia = (dia: number) => uteisAte(a.uteisDoPeriodo, dia),
 ): number | null {
   if (!(a.bruto > 0)) return null;
+  /** Diz se a equipe entregou 100% até o dia corrido `dia` depois do período. */
   const terminou = (dia: number) => ponto({ ...a, u: uteisNoDia(dia) }).parte >= 1;
   let inicio = 0;
   let fim = 3650;

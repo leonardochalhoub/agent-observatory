@@ -62,6 +62,7 @@ let atual: Idioma = "pt";
 export function define(idioma: Idioma): void {
   atual = idioma;
 }
+/** Código de localidade do idioma de agora, para formatar números e datas. */
 export function localAtual(): string {
   return IDIOMAS[atual].lang;
 }
@@ -93,6 +94,7 @@ export function datas(texto: string): string {
     .replace(/(\d) a (?=\d)/g, "$1 to ");
 }
 
+/** Protege os metacaracteres para o texto casar literalmente numa expressão regular. */
 const escapa = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /** Cada texto da tabela como expressão: o fixo casa inteiro e cada lugar casa qualquer coisa. */
 const FORMAS = (Object.keys(TEXTOS) as Chave[]).map((chave) => {

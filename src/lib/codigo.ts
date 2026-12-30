@@ -30,6 +30,7 @@ function linhasDeUma(fins: Record<string, [number, number]>, de: string, ate: st
   return { codigo: Math.max(0, fim[0] - inicio[0]), teste: Math.max(0, fim[1] - inicio[1]) };
 }
 
+/** Linhas de código e de teste (≥ 0) prontas entre `de` e `ate` (AAAA-MM-DD), por factory; `null` na que não tem os dois fins do período. */
 export function linhasPorFactory(dias: DiasCodigo, de: string, ate: string): Record<string, Linhas | null> {
   return Object.fromEntries(Object.entries(dias).map(([factory, fins]) => [factory, linhasDeUma(fins, de, ate)]));
 }
@@ -57,6 +58,7 @@ export function pessoasMes(codigo: number, cfg: CodigoCfg, cenario: Cenario): nu
   return cfg.pessoasMes * E * (cfg.fator * (codigo / 1000)) ** B;
 }
 
+/** Horas (baixo, provável, alto) e N pelo tamanho do código. `null` sem dados; `horas` é `null` se alguma factory não tem o período; `N` é `null` sem horas ou com hora pessoal ausente ou ≤ 0. */
 export function contaDoCodigo(
   dias: DiasCodigo | null,
   cfg: CodigoCfg,
@@ -68,6 +70,7 @@ export function contaDoCodigo(
   const porFactory = Object.values(linhasPorFactory(dias, filtro.de, filtro.ate));
 
   // as horas são de todas as factories: uma só sem o fim do período deixa o total sem dado
+  /** Soma das pessoas-mês de todas as factories no cenário; `null` se alguma não tem dado. */
   const pessoas = (cenario: Cenario): number | null => {
     let soma = 0;
     for (const l of porFactory) {
@@ -76,6 +79,7 @@ export function contaDoCodigo(
     }
     return soma;
   };
+  /** Horas do cenário (pessoas-mês × horas por mês); `null` sem as pessoas-mês. */
   const horaDe = (cenario: Cenario): number | null => {
     const p = pessoas(cenario);
     return p === null ? null : p * filtro.horasPorMes;
@@ -85,6 +89,7 @@ export function contaDoCodigo(
 
   // N cruzado como a conta principal: a equipe baixa ÷ suas horas altas, a provável ÷ provável, a alta ÷ baixa
   const [d0, d1, d2] = [filtro.dono[0], filtro.dono[1], filtro.dono[2]];
+  /** Verdadeiro só para número maior que zero. */
   const positivo = (d: number | null | undefined): d is number => typeof d === "number" && d > 0;
   let N: [number, number, number] | null = null;
   if (horas && positivo(d0) && positivo(d1) && positivo(d2)) N = [horas[0] / d2, horas[1] / d1, horas[2] / d0];
