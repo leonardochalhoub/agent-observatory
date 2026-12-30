@@ -218,6 +218,16 @@ const FECHADOS: string[] = [
   "src/components/MoverCartao.tsx",
   "src/components/QuadroAgile.tsx",
   "src/components/Runs.tsx",
+  "src/components/SeletorSupervisor.tsx",
+  "src/components/TempoECusto.tsx",
+  "src/components/TextoDoItem.tsx",
+  "src/components/ThemeButton.tsx",
+  "src/components/TiposDeTarefas.tsx",
+  "src/components/TirarCartao.tsx",
+  "src/components/TraceNaOrdem.tsx",
+  "src/components/arrasto.ts",
+  "src/components/revisao.ts",
+  "src/components/sprint-quadro.tsx",
 ];
 /** Arquivos de FECHADOS que ainda não precisam; sai daqui quando fica todo documentado. */
 const EXCECOES: string[] = [];

@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef } from "react";
 import { t } from "@/lib/idioma";
 
+/** O botão de tirar o cartão do quadro. */
 export function BotaoTirar({ titulo, onClick }: { titulo: string; onClick: () => void }) {
   return (
     <div className="quadro-tirar" data-testid="cartao-controle">
@@ -39,6 +40,7 @@ export function ConfirmaTirar({ gravando, tira, cancela }: { gravando: boolean; 
   );
 }
 
+/** Aviso de que não deu para tirar, com o botão de tentar de novo. */
 export function FalhaTirar({ titulo, tentar }: { titulo: string; tentar: () => void }) {
   return (
     <div className="quadro-falha" data-testid="quadro-falha" role="alert">

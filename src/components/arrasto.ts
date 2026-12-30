@@ -8,6 +8,7 @@ interface Ponto {
 }
 
 // o ponteiro tem coordenadas quebradas: a folga evita que 5 px virem 4,99999
+/** Diz se o ponteiro andou o bastante para ser arrasto, e não clique. */
 export const arrastou = (inicio: Ponto, atual: Ponto): boolean => Math.hypot(atual.x - inicio.x, atual.y - inicio.y) >= ARRASTE_MINIMO - 0.01;
 
 /** Do topo até `movido`, já no lugar novo (antes de `abaixoDe`, ou no fim); `null` se a ordem não mudou. */
