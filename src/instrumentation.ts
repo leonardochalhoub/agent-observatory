@@ -4,5 +4,7 @@ export async function register() {
     // a primeira varredura das factories roda na linha à parte, e o servidor só liga depois dela
     await (await import("./server/descoberta")).prepara();
     (await import("./server/runtime")).runtime();
+    // as análises de esperas das tarefas encerradas, na linha à parte
+    (await import("./server/esperas-worker")).pedeEsperas();
   }
 }

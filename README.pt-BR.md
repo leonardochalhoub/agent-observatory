@@ -363,7 +363,7 @@ O Quadro Kanban diz quantas vagas da fila estão ocupadas e, para cada vaga livr
 - 👀 **Só leitura.** Os arquivos das fontes são abertos para ler, nunca para alterar.
 - 🏠 **Só no seu computador.** O servidor escuta em `127.0.0.1`.
 - 🙅 **Sem conta e sem telemetria.** Os comandos também desligam a telemetria do Next.js.
-- 💾 **O que fica gravado:** o banco `data/obs.db` (mude com `OBS_DB`), legível só pelo seu usuário. Ele guarda trechos das conversas e das ferramentas, além de caminhos de pastas. O `npm run reconcile` grava `data/reconcile.json`.
+- 💾 **O que fica gravado:** o banco `data/obs.db` (mude com `OBS_DB`), legível só pelo seu usuário. Ele guarda trechos das conversas e das ferramentas, além de caminhos de pastas. O `npm run reconcile` grava `data/reconcile.json`. `esperas.jsonl`, na pasta de `OBS_AGILE`, guarda por que cada tarefa encerrada levou o tempo que levou (só números, horas e listas fechadas); `OBS_GRAVAR_ESPERAS=0` desliga. `OBS_ESPERAS_CARGA` define a carga da máquina a partir da qual as tarefas antigas esperam para ser analisadas (padrão `8`).
 - 🧽 **Limpeza antes de gravar:** chaves e tokens conhecidos, senhas em URL ou em campos `password`, chaves privadas, CPF e número de cartão são trocados por `[REDIGIDO:...]`.
 
 A limpeza segue padrões e **não é garantia**. Um segredo em outro formato, um nome ou um e-mail podem passar. Trate a pasta `data/` como sensível: não envie nem versione.
@@ -539,7 +539,7 @@ A factory segue este fluxo:
 
 _Baseado no material de Luan Moreno._
 
-**<!-- horas -->1.436,69<!-- /horas --> horas** de trabalho dos agentes, até a versão <!-- versao -->0.7.182<!-- /versao --> (<!-- data -->30/12/2026<!-- /data -->).
+**<!-- horas -->1.441,28<!-- /horas --> horas** de trabalho dos agentes, até a versão <!-- versao -->0.7.184<!-- /versao --> (<!-- data -->30/12/2026<!-- /data -->).
 
 A conta: soma o trabalho de cada agente desta factory, que é o tempo dos trechos com sinal de uso; uma espera de mais de 10 min sem sinal fica de fora. Agentes que rodaram juntos contam cada um, por isso o total passa das horas do relógio. Quem decide se o agente é desta factory é a mesma regra da aba Factories (a de quem chamou vale primeiro; sem ela, a do repositório). Não são horas de pessoas. Atualiza sozinho a cada versão nova (`npm run horas`).
 

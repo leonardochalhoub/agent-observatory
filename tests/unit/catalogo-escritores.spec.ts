@@ -17,6 +17,7 @@ const ESCRITORES: Record<string, number> = {
   "src/server/agile/sprints.ts": 1, // sprints.jsonl
   "src/server/agile/subtarefas.ts": 1, // subtarefas.jsonl
   "src/server/db.ts": 1, // cria o banco
+  "src/server/esperas-guardadas.ts": 1, // esperas.jsonl
   "src/server/painel-arquivo.ts": 1, // painel.jsonl
   "src/server/respostas-arquivo.ts": 1, // cache respostas-prontas.json autorizada pela folha (B-2)
   "src/server/vigia.ts": 1, // ligado.json

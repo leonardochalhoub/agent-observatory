@@ -363,7 +363,7 @@ El tablero Kanban dice cuántos puestos de la cola están ocupados y, por cada p
 - 👀 **Solo lectura.** Los archivos de las fuentes se abren para leer, nunca para modificarlos.
 - 🏠 **Solo en tu ordenador.** El servidor escucha en `127.0.0.1`.
 - 🙅 **Sin cuenta y sin telemetría.** Los comandos también desactivan la telemetría de Next.js.
-- 💾 **Lo que queda guardado:** la base de datos `data/obs.db` (cámbiala con `OBS_DB`), que solo tu usuario puede leer. Guarda fragmentos de las conversaciones y de las herramientas, además de rutas de carpetas. `npm run reconcile` guarda `data/reconcile.json`.
+- 💾 **Lo que queda guardado:** la base de datos `data/obs.db` (cámbiala con `OBS_DB`), que solo tu usuario puede leer. Guarda fragmentos de las conversaciones y de las herramientas, además de rutas de carpetas. `npm run reconcile` guarda `data/reconcile.json`. `esperas.jsonl`, en la carpeta de `OBS_AGILE`, guarda por qué cada tarea cerrada tardó lo que tardó (solo números, horas y listas cerradas); `OBS_GRAVAR_ESPERAS=0` lo desactiva. `OBS_ESPERAS_CARGA` fija la carga de la máquina a partir de la cual las tareas antiguas esperan para ser analizadas (predeterminado `8`).
 - 🧽 **Limpieza antes de guardar:** claves y tokens conocidos, contraseñas en URL o en campos `password`, claves privadas, CPF (documento fiscal de Brasil) y número de tarjeta se cambian por `[REDIGIDO:...]`.
 
 La limpieza sigue patrones y **no es una garantía**. Un secreto con otro formato, un nombre o un correo pueden pasar. Trata la carpeta `data/` como sensible: no la envíes ni la versiones.
@@ -539,7 +539,7 @@ La factory sigue este flujo:
 
 _Basado en el material de Luan Moreno._
 
-**<!-- horas -->1.436,69<!-- /horas --> horas** de trabajo de los agentes, hasta la versión <!-- versao -->0.7.182<!-- /versao --> (<!-- data -->30/12/2026<!-- /data -->).
+**<!-- horas -->1.441,28<!-- /horas --> horas** de trabajo de los agentes, hasta la versión <!-- versao -->0.7.184<!-- /versao --> (<!-- data -->30/12/2026<!-- /data -->).
 
 La cuenta: suma el trabajo de cada agente de esta factory, que es el tiempo de los tramos con señal de uso; una espera de más de 10 min sin señal queda fuera. Los agentes que trabajaron a la vez cuentan cada uno, por eso el total supera las horas del reloj. Quien decide si un agente es de esta factory es la misma regla de la pestaña Factories (primero vale la de quien lo llamó; si no la hay, la del repositorio). No son horas de personas. Se actualiza solo con cada versión nueva (`npm run horas`).
 

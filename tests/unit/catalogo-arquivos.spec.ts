@@ -16,6 +16,8 @@ import { openDb } from "../../src/server/db";
 import { gravaComentario, gravaDecisao, gravaEpico, gravaEpicoDaTarefa, gravaOrdem, gravaPontos, gravaRascunho, gravaRevisao, type LinhaDoPainel } from "../../src/server/painel-arquivo";
 import { gravaLigado, type Ligado } from "../../src/server/vigia";
 import type { Campos } from "../../src/lib/rituais";
+import type { LinhaDeEsperas } from "../../src/server/esperas-guardadas";
+import type { Intervalo, Motivo } from "../../src/server/esperas";
 import { campoBom, textoBom } from "./catalogo-comum";
 import { expected, fixtures, ingest, reconcile, REPO, tmp } from "./helpers";
 
@@ -53,7 +55,8 @@ export function presoAosTipos(c: typeof CATALOGO) {
   const v: Texto<Chave<Ligado>> = c.arquivos["ligado.json"].tipos.linha;
   const e: Texto<Chave<Relatorio> | `diffs[].${Chave<Divergencia>}` | `external[].${Chave<Conferido>}` | `checked[].${Chave<Conferido>}`> = c.arquivos["reconcile.json"].tipos.linha;
   const h: Texto<Chave<Horas>> = c.arquivos["horas.json"].tipos.linha;
-  return [p0, p1, p2, p3, p4, p5, p6, p7, p8, s0, s1, s2, s3, s4, r0, r1, r2, r3, r4, r5, u, g, v, e, h];
+  const w: Texto<Chave<LinhaDeEsperas> | `porMotivo.${Motivo}` | `intervalos[].${Chave<Intervalo>}`> = c.arquivos["esperas.jsonl"].tipos.linha;
+  return [w, p0, p1, p2, p3, p4, p5, p6, p7, p8, s0, s1, s2, s3, s4, r0, r1, r2, r3, r4, r5, u, g, v, e, h];
 }
 
 type Arquivo = { porque: string; tipos: Record<string, Record<string, Campo>> };
@@ -100,6 +103,7 @@ const DERIVADOS: Record<string, Record<string, string>> = {
   "sprints.jsonl": { "sprint-iniciou": "ano numero em", "historia-entrou": "ano numero em", "historia-saiu": "ano numero em", "sprint-fechou": "ano numero em feitas naoTerminadas" },
   "rituais.jsonl": Object.fromEntries(["aceito", "cancelado", "apagado", "desfeito", "editado"].map((t) => [`ritual-${t}`, "ano numero chave em"])),
   "subtarefas.jsonl": { linha: "id" },
+  "esperas.jsonl": { linha: "conta fechadaEm em totalMs porMotivo causaMaior melhoriaMs intervalos" },
   "pessoas.json": { linha: "proximo pessoas[].id" },
   "ligado.json": { linha: "desde" },
   "reconcile.json": { linha: "ok diffs external checked checked[].diff" },
@@ -109,7 +113,7 @@ const DERIVADOS: Record<string, Record<string, string>> = {
 };
 
 describe("catálogo dos arquivos", () => {
-  test("CA-1 são os 10 arquivos e diretórios, todos com texto em cada campo; o derivado diz de onde vem e para onde vai", () => {
+  test("CA-1 são os 11 arquivos e diretórios, todos com texto em cada campo; o derivado diz de onde vem e para onde vai", () => {
     expect(Object.keys(arquivos).sort()).toEqual(Object.keys(DERIVADOS).sort());
     for (const [nome, { porque, tipos }] of Object.entries(arquivos)) {
       textoBom(porque, nome);
