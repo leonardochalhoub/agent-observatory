@@ -73,6 +73,10 @@ header.top button.tema { margin-left: 0; }
 @media (min-width: 1200px) and (max-width: 1320px) {
   header.top nav:has(.aba-n) a { padding: 0 5px; }
 }
+/* com o nome longo de uma página dos três pontos na barra (Tipos de Tarefas), o botão do tema saía da tela a 1272 px */
+@media (min-width: 1200px) and (max-width: 1320px) {
+  header.top:has(button.mais[data-pagina]) nav a { padding: 0 3px; }
+}
 @media (max-width: 1199px) {
   header.top { gap: 12px; }
   header.top nav a { padding: 0 5px; }

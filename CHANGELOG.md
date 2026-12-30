@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.165 — Revisão dos Mestres
+
+- fluxo em pé no celular e botão do tema dentro da barra
+
 ## 0.7.164 — Revisão dos Mestres
 
 - Tokenomics com faixa e singular de uma hora no idioma escolhido
