@@ -50,12 +50,13 @@ export const COMPARACAO_GERAL = "/interno/comparacao";
 const FORMATO_DA_COMPARACAO = "comparacao-1";
 /** A comparação guardada em arquivo vale um dia; a hora dela vai junto na resposta. */
 const VALE_COMPARACAO_MS = 24 * 60 * 60_000;
+/** Ao ligar, a conta da comparação espera este tempo: ela leva minutos, e as telas vêm primeiro. */
+const ESPERA_DA_COMPARACAO_MS = 5 * 60_000;
 /** O que a página da Tokenomics pede: o recorte e as factories de cada período. Vêm primeiro no aquecimento e na volta. */
 const DA_PAGINA = ["semana", "dia", "mes"].flatMap((periodo) => [`/api/tokenomics?periodo=${periodo}&recorte=1`, `/api/factories?periodo=${periodo}`]);
 const OITO = [
   ...DA_PAGINA,
   FAIXA,
-  SIGLAS,
   "/api/dashboard?periodo=semana",
   TRACES,
   "/api/quadro?periodo=semana",
@@ -216,8 +217,8 @@ export function runtime(): Runtime {
     // o mesmo para a spec: sem isto a 1ª spec de uma tarefa paga a leitura fria da linha das leves
     leves.atualiza(`${BASE}/api/tarefas/0/spec`).catch(() => {});
     aquece(alvos.map((alvo) => ({ fila: filaDo(alvo), url: BASE + alvo })));
-    // à parte: a comparação leva minutos e não pode segurar o aquecimento das telas
-    aquece([{ fila: comparacao, url: BASE + COMPARACAO_GERAL }]);
+    // à parte e depois: a comparação não disputa a máquina com o aquecimento das telas
+    setTimeout(() => aquece([{ fila: comparacao, url: BASE + COMPARACAO_GERAL }]), ESPERA_DA_COMPARACAO_MS).unref();
   }
   return store.observatory;
 }

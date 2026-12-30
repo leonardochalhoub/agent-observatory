@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.199 — Revisão dos Mestres
+
+- A comparação de tempo só é aquecida 5 minutos depois de ligar
+
 ## 0.7.198 — Revisão dos Mestres
 
 - Faixa, siglas, caminho e comparação de tempo saem da resposta pronta, com a hora dela

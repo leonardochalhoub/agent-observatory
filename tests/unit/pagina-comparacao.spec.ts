@@ -8,6 +8,7 @@ import { tmp } from "./helpers";
 const cena = vi.hoisted(() => ({
   falso: true,
   quebra: false,
+  aquece: vi.fn<(itens: { url: string }[]) => void>(),
   guardadas: [] as { url: string; status: number; corpo: string; em: number }[],
   presas: [] as string[],
 }));
@@ -24,7 +25,7 @@ vi.mock("../../src/server/factories", async (original) => {
   const real = await original<typeof import("../../src/server/factories")>();
   return { ...real, lerDeclaracao: (...a: Parameters<typeof real.lerDeclaracao>) => (cena.falso ? { declaradas: [] } : real.lerDeclaracao(...a)) };
 });
-vi.mock("../../src/server/prontas", async (original) => ({ ...(await original<object>()), aquece: () => {} }));
+vi.mock("../../src/server/prontas", async (original) => ({ ...(await original<object>()), aquece: cena.aquece }));
 vi.mock("../../src/server/respostas-arquivo", async (original) => ({
   ...(await original<object>()),
   caminhoDoArquivo: () => "loja-aurora.json",
@@ -109,6 +110,22 @@ test("falha: a linha da comparação cai sem nada guardado e a rota responde 500
   const r = await logo(pedeComparacao(205));
   expect(r).not.toBe("demorou");
   expect((r as Response).status).toBe(500);
+});
+
+test("B-1: ao ligar, siglas e comparação não entram no aquecimento; a comparação entra 5 min depois", async () => {
+  vi.useFakeTimers();
+  try {
+    const { runtime } = await import("../../src/server/runtime");
+    cena.aquece.mockClear();
+    runtime();
+    const aquecidas = () => cena.aquece.mock.calls.flatMap(([itens]) => itens.map((i) => i.url));
+    expect(aquecidas()).not.toContain("http://painel/api/siglas");
+    expect(aquecidas()).not.toContain(GERAL);
+    await vi.advanceTimersByTimeAsync(5 * 60_000);
+    expect(aquecidas()).toContain(GERAL);
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 const MIN = 60_000;
