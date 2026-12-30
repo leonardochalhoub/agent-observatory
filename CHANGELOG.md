@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.225 — Revisão dos Mestres
+
+- Factory School: dois testes antigos do menu contam a linha nova.
+
 ## 0.7.224 — Revisão dos Mestres
 
 - Factory School: testes antigos do menu contam a linha nova
