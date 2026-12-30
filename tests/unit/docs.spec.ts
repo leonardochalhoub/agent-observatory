@@ -172,4 +172,16 @@ describe("documentação", () => {
       expect(citada, `CLAUDE.md: falta a página ${rota} (src/app/${pasta})`).toBe(true);
     }
   });
+
+  test("E-DOC-ONBOARDING o passo npm run onboarding vem depois de npm ci e antes de npm run ingest, com SQLite e Node 22.13; a falta de banco aparece na tabela de erros; o CLAUDE.md traz o comando", () => {
+    for (const nome of NOMES) {
+      const texto = ler(nome);
+      const passo = /^### 3\. [\s\S]*?(?=^### 4\. )/m.exec(texto)?.[0] ?? "";
+      for (const marca of ["npm run onboarding", "SQLite", "22.13"]) expect(passo, `${nome}: passo 3 sem ${marca}`).toContain(marca);
+      expect(texto.indexOf("npm ci"), `${nome}: npm ci antes de npm run onboarding`).toBeLessThan(texto.indexOf("npm run onboarding"));
+      expect(texto.indexOf("npm run onboarding"), `${nome}: npm run onboarding antes de npm run ingest`).toBeLessThan(texto.indexOf("npm run ingest"));
+      expect(texto, `${nome}: sem a linha da falta de banco`).toContain("`Falta escolher onde gravar os registros`");
+    }
+    expect(ler("CLAUDE.md"), "CLAUDE.md: sem a linha do comando de onboarding").toMatch(/^\| escolher onde gravar .*\| `npm run onboarding` \|$/m);
+  });
 });

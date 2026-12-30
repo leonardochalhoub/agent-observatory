@@ -115,6 +115,7 @@ _Cada columna es un estado de la tarea. Toca la imagen para ampliarla._
 
 - 🔀 **Git** (para descargar el proyecto): `git --version`
 - 🟢 **Node.js 22.13 o más nuevo** (para ejecutar el panel; la base de datos usa `node:sqlite`, que viene dentro de Node): `node --version`
+- 💾 **SQLite** (donde se guardan los registros, en `data/obs.db`): viene dentro de Node 22.13 o más nuevo. No hay otra opción de base de datos.
 - 📦 **npm** (para instalar las dependencias; viene con Node): `npm --version`
 - 🤖 **Claude Code o Codex** (son las fuentes; sin sus sesiones, el panel se abre vacío): `claude --version` o `codex --version`
 - 🎛️ **Orca** (opcional; tareas, tablero y relaciones entre agentes): `orca --help`
@@ -122,7 +123,7 @@ _Cada columna es un estado de la tarea. Toca la imagen para ampliarla._
 
 ## Cómo ejecutarlo
 
-Son cinco pasos. Ejecuta un comando cada vez.
+Son seis pasos. Ejecuta un comando cada vez.
 
 > [!WARNING]
 > **Sistemas:** se ha usado en Linux (WSL2). Los comandos de `package.json` usan la sintaxis de shell de Linux y macOS. No se ha probado en macOS. En Windows, usa WSL; la terminal normal de Windows no entiende estos comandos.
@@ -164,7 +165,33 @@ Una línea que empieza por `added` y dice cuántos paquetes entraron. El número
 - Error de red: revisa tu conexión y ejecuta de nuevo.
 - Aviso `EBADENGINE` o error de versión: actualiza Node a la 22.13 o una más nueva.
 
-### 3. Leer las fuentes 📥
+### 3. Elegir dónde guardar 💾
+
+Los registros se guardan en una base de datos **SQLite** local, en este ordenador, en el archivo `data/obs.db`. Es la única opción. SQLite viene dentro de Node, así que instalar SQLite es tener **Node 22.13 o más nuevo**. El comando de abajo te pide confirmación antes de leer las fuentes.
+
+```bash
+npm run onboarding
+```
+
+El comando hace esta pregunta. Se queda en portugués a propósito: el comando muestra los mismos mensajes con cualquier README.
+
+```text
+Os registros do painel ficam num banco SQLite local, neste computador, em data/obs.db (recomendado; é a única opção). Confirma? [s/N]
+```
+
+Responde `s` (sí). El comando graba, lee de vuelta y dice `Pronto`.
+
+**✅ Qué debe aparecer**
+
+El comando termina con `Pronto`.
+
+Si ya tienes `data/obs.db`, o usas la variable `OBS_DB`, el comando sigue sin preguntar. No se borra, no se mueve ni se sobrescribe nada. `OBS_DB` cambia el lugar donde se guarda el archivo.
+
+**🛠️ Si no aparece**
+
+- Node más antiguo que 22.13: instala un Node 22 con `nvm install 22 && nvm use 22`, o desde https://nodejs.org. Después ejecuta `npm ci` y este paso de nuevo. El comando no instala nada por sí mismo.
+
+### 4. Leer las fuentes 📥
 
 ```bash
 npm run ingest
@@ -197,6 +224,7 @@ Tus números serán otros. `ignoradas` son líneas que el panel no entendió; la
 | `configuração inválida em ...: factory_repos` | El campo citado al final tiene un tipo incorrecto. Mira la sección Usar otras carpetas |
 | `No such built-in module: node:sqlite` | Tu Node es antiguo. Actualízalo |
 | Todo en cero | Las carpetas no tienen sesiones o la ruta está mal. Revisa `claude_projects` y `codex_roots` en la sección Usar otras carpetas |
+| `Falta escolher onde gravar os registros` | Todavía no hay base de datos elegida: `ingest`, `start` y `dev` se detienen. Ejecuta `npm run onboarding` (paso 3), responde `s` y vuelve a intentarlo |
 
 💡 **¿Quieres ver el panel lleno sin usar tus datos?** Genera las sesiones inventadas en una carpeta nueva y lee solo esas. En el paso 5, repite `OBS_CONFIG`, `OBS_DB` y `OBS_AGILE` delante del comando.
 
@@ -205,7 +233,7 @@ npx tsx tests/fixtures/make.ts /tmp/loja-aurora
 OBS_CONFIG=/tmp/loja-aurora/observatory.json OBS_DB=/tmp/loja-aurora/obs.db OBS_AGILE=/tmp/loja-aurora/agile npm run ingest
 ```
 
-### 4. Compilar 🧱
+### 5. Compilar 🧱
 
 ```bash
 npm run build
@@ -228,7 +256,7 @@ El tiempo cambia. Los avisos en medio (`warnings`, `deprecated`, `agentUpgrade`)
 - `next: not found`: vuelve al paso 2.
 - Error de memoria o proceso terminado: cierra otros programas pesados y ejecuta de nuevo.
 
-### 5. Abrir 🚀
+### 6. Abrir 🚀
 
 ```bash
 npm run start
@@ -511,7 +539,7 @@ La factory sigue este flujo:
 
 _Basado en el material de Luan Moreno._
 
-**<!-- horas -->1.436,46<!-- /horas --> horas** de trabajo de los agentes, hasta la versión <!-- versao -->0.7.179<!-- /versao --> (<!-- data -->30/12/2026<!-- /data -->).
+**<!-- horas -->1.436,46<!-- /horas --> horas** de trabajo de los agentes, hasta la versión <!-- versao -->0.7.180<!-- /versao --> (<!-- data -->30/12/2026<!-- /data -->).
 
 La cuenta: suma el trabajo de cada agente de esta factory, que es el tiempo de los tramos con señal de uso; una espera de más de 10 min sin señal queda fuera. Los agentes que trabajaron a la vez cuentan cada uno, por eso el total supera las horas del reloj. Quien decide si un agente es de esta factory es la misma regla de la pestaña Factories (primero vale la de quien lo llamó; si no la hay, la del repositorio). No son horas de personas. Se actualiza solo con cada versión nueva (`npm run horas`).
 
@@ -569,8 +597,11 @@ Crea un bot Líder Técnico de Ingeniería de Software y pídele que estudie el 
 ```bash
 bash factory-toolkit/engines/task-spec/3.8.0/bin/taskspec demo
 npm ci
+npm run onboarding
 npm run dev
 ```
+
+La pregunta de `npm run onboarding` es para ti: respóndela tú mismo, con `s`. El bot no la responde por ti.
 
 El paquete incluye licencia MIT para contenido propio, 122/122 lecciones y 444 de 522 agentes; se excluyeron 78 durante la curación. La procedencia y las licencias de terceros están en `factory-toolkit/ORIGEM.md` y `LICENCAS-DE-TERCEIROS.md`. Task-spec 3.8.0 está incluido en `factory-toolkit/engines/task-spec/3.8.0/`; el ejecutable está en `bin/taskspec`. El inventario de agentes está en `factory-toolkit/agentes/INVENTARIO.md`; CVG se incluye como snapshot versionado. Bash, Python 3, Git y ShellCheck son herramientas explícitas del flujo. Esta Factory es un prototipo: las lecciones vienen de demandas específicas y se ajustaron durante las ejecuciones. A veces el SUPERVISOR trabajó sin especialista. Ejemplo explícitamente ficticio: coste estimado de US$ 9,87 frente a resultado real inventado de US$ 12,34; ningún valor es un dato medido del proyecto.
 

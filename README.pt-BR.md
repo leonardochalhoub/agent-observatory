@@ -115,6 +115,7 @@ _Cada coluna é um estado da tarefa. Toque na imagem para ampliar._
 
 - 🔀 **Git** (para baixar o projeto): `git --version`
 - 🟢 **Node.js 22.13 ou mais novo** (para rodar o painel; o banco usa `node:sqlite`, que vem dentro do Node): `node --version`
+- 💾 **SQLite** (onde ficam os registros, em `data/obs.db`): vem dentro do Node 22.13 ou mais novo. Não há outra opção de banco.
 - 📦 **npm** (para instalar as dependências; vem com o Node): `npm --version`
 - 🤖 **Claude Code ou Codex** (são as fontes; sem as sessões deles, o painel abre vazio): `claude --version` ou `codex --version`
 - 🎛️ **Orca** (opcional; tarefas, quadro e ligações entre agentes): `orca --help`
@@ -122,7 +123,7 @@ _Cada coluna é um estado da tarefa. Toque na imagem para ampliar._
 
 ## Como rodar
 
-São cinco passos. Rode um comando por vez.
+São seis passos. Rode um comando por vez.
 
 > [!WARNING]
 > **Sistemas:** foi usado em Linux (WSL2). Os comandos do `package.json` usam a sintaxe de shell do Linux e do macOS. O macOS não foi testado. No Windows, use o WSL; o terminal comum do Windows não entende esses comandos.
@@ -164,7 +165,33 @@ Uma linha que começa com `added` e diz quantos pacotes entraram. O número muda
 - Erro de rede: confira a internet e rode de novo.
 - Aviso `EBADENGINE` ou erro de versão: atualize o Node para 22.13 ou mais novo.
 
-### 3. Ler as fontes 📥
+### 3. Escolher onde gravar 💾
+
+Os registros ficam num banco **SQLite** local, neste computador, no arquivo `data/obs.db`. É a única opção. O SQLite vem dentro do Node, então instalar o SQLite é ter o **Node 22.13 ou mais novo**. O comando abaixo pede a sua confirmação antes de ler as fontes.
+
+```bash
+npm run onboarding
+```
+
+O comando faz esta pergunta. Ela fica em português de propósito: o comando mostra as mesmas mensagens em qualquer README.
+
+```text
+Os registros do painel ficam num banco SQLite local, neste computador, em data/obs.db (recomendado; é a única opção). Confirma? [s/N]
+```
+
+Responda `s` (sim). O comando grava, lê de volta e diz `Pronto`.
+
+**✅ O que deve aparecer**
+
+O comando termina com `Pronto`.
+
+Se você já tem `data/obs.db`, ou usa a variável `OBS_DB`, o comando segue sem perguntar. Nada é apagado, movido ou sobrescrito. `OBS_DB` troca o lugar onde o arquivo fica.
+
+**🛠️ Se não aparecer**
+
+- Node mais antigo que 22.13: instale um Node 22 com `nvm install 22 && nvm use 22`, ou pelo https://nodejs.org. Depois rode `npm ci` e este passo de novo. O comando não instala nada sozinho.
+
+### 4. Ler as fontes 📥
 
 ```bash
 npm run ingest
@@ -197,6 +224,7 @@ Os seus números serão outros. `ignoradas` são linhas que o painel não entend
 | `configuração inválida em ...: factory_repos` | O campo citado no fim está com o tipo errado. Veja a seção Usar outras pastas |
 | `No such built-in module: node:sqlite` | O Node é antigo. Atualize |
 | Tudo zero | As pastas não têm sessões ou o caminho está errado. Confira `claude_projects` e `codex_roots` na seção Usar outras pastas |
+| `Falta escolher onde gravar os registros` | Ainda não há banco escolhido: `ingest`, `start` e `dev` param. Rode `npm run onboarding` (passo 3), responda `s` e tente de novo |
 
 💡 **Quer ver o painel cheio sem usar os seus dados?** Gere as sessões inventadas numa pasta nova e leia só elas. No passo 5, repita `OBS_CONFIG`, `OBS_DB` e `OBS_AGILE` na frente do comando.
 
@@ -205,7 +233,7 @@ npx tsx tests/fixtures/make.ts /tmp/loja-aurora
 OBS_CONFIG=/tmp/loja-aurora/observatory.json OBS_DB=/tmp/loja-aurora/obs.db OBS_AGILE=/tmp/loja-aurora/agile npm run ingest
 ```
 
-### 4. Compilar 🧱
+### 5. Compilar 🧱
 
 ```bash
 npm run build
@@ -228,7 +256,7 @@ O tempo muda. Avisos no meio (`warnings`, `deprecated`, `agentUpgrade`) são esp
 - `next: not found`: volte ao passo 2.
 - Erro de memória ou processo encerrado: feche outros programas pesados e rode de novo.
 
-### 5. Abrir 🚀
+### 6. Abrir 🚀
 
 ```bash
 npm run start
@@ -511,7 +539,7 @@ A factory segue este fluxo:
 
 _Baseado no material de Luan Moreno._
 
-**<!-- horas -->1.436,46<!-- /horas --> horas** de trabalho dos agentes, até a versão <!-- versao -->0.7.179<!-- /versao --> (<!-- data -->30/12/2026<!-- /data -->).
+**<!-- horas -->1.436,46<!-- /horas --> horas** de trabalho dos agentes, até a versão <!-- versao -->0.7.180<!-- /versao --> (<!-- data -->30/12/2026<!-- /data -->).
 
 A conta: soma o trabalho de cada agente desta factory, que é o tempo dos trechos com sinal de uso; uma espera de mais de 10 min sem sinal fica de fora. Agentes que rodaram juntos contam cada um, por isso o total passa das horas do relógio. Quem decide se o agente é desta factory é a mesma regra da aba Factories (a de quem chamou vale primeiro; sem ela, a do repositório). Não são horas de pessoas. Atualiza sozinho a cada versão nova (`npm run horas`).
 
@@ -569,8 +597,11 @@ Crie um Bot Líder Técnico de Engenharia de Software e peça que estude o repos
 ```bash
 bash factory-toolkit/engines/task-spec/3.8.0/bin/taskspec demo
 npm ci
+npm run onboarding
 npm run dev
 ```
+
+A pergunta do `npm run onboarding` é sua: responda você mesmo, com `s`. O bot não responde por você.
 
 O pacote inclui licença MIT para conteúdo próprio, 122/122 lições e 444 de 522 agentes; 78 foram excluídos na curadoria. A proveniência e as licenças de terceiros estão em `factory-toolkit/ORIGEM.md` e `LICENCAS-DE-TERCEIROS.md`. O task-spec 3.8.0 está incluído em `factory-toolkit/engines/task-spec/3.8.0/`; o executável fica em `bin/taskspec`. O inventário de agentes está em `factory-toolkit/agentes/INVENTARIO.md`; o CVG entra como snapshot versionado. Bash, Python 3, Git e ShellCheck são ferramentas explícitas do fluxo. Esta Factory é um protótipo: as lições vêm de demandas específicas e foram afinadas durante as execuções. Às vezes o SUPERVISOR trabalhou sem especialista. Exemplo explicitamente fictício: custo estimado de US$ 9,87 versus resultado real inventado de US$ 12,34; nenhum valor é dado medido do projeto.
 
