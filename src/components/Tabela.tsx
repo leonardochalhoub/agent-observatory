@@ -52,6 +52,7 @@ const CAMPO: Partial<Record<ColunaId, string>> = {
 };
 
 const EM_ANDAMENTO: Chave = "em andamento";
+/** Data ISO em milissegundos; sem data, devolve null. */
 const ms = (iso: string | null) => (iso ? Date.parse(iso) : null);
 
 /**
@@ -139,6 +140,7 @@ export function Tabela({ nodes, sort, abrir }: { nodes: Node[]; sort?: Ordenacao
   useLayoutEffect(() => {
     const el = caixa.current;
     if (!el) return;
+    /** Guarda no CSS a distância da caixa ao topo do documento, para a altura da tabela caber na janela. */
     const medir = () => el.style.setProperty("--tabela-topo", `${el.getBoundingClientRect().top + window.scrollY}px`);
     medir();
     window.addEventListener("resize", medir);

@@ -27,6 +27,7 @@ export const PRAZO: Chave[] = ["até 30 min", "até 4 h", "até 2 dias úteis", 
 const VOCE: Record<Classe, Chave> = { acima: "Você subestimou", abaixo: "Você superestimou", dentro: "Você acertou a faixa" };
 const NOS: Record<Classe, Chave> = { abaixo: "Nós superestimamos", acima: "Nós subestimamos", dentro: "Nós acertamos a faixa" };
 
+/** Ícone de traço a partir do caminho dado. */
 export const Desenho = ({ d }: { d: string }) => (
   <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d={d} />
@@ -42,6 +43,7 @@ interface Pedido<V> { valor: V; corpo: Record<string, unknown>; versao: number |
 export function useEscolha<V>(numero: number, lida: number, reler: () => void) {
   const [pedido, setPedido] = useState<Pedido<V> | null>(null);
   const vez = useRef(0);
+  /** Mostra a escolha na hora e a grava; só a última vale, e falha fica marcada. */
   const grava = async (valor: V, corpo: Record<string, unknown>) => {
     const minha = ++vez.current;
     setPedido({ valor, corpo, versao: null, falhou: false });
@@ -70,10 +72,12 @@ export function useEscolha<V>(numero: number, lida: number, reler: () => void) {
     falhou: pedido?.falhou === true,
     guardado: pedido !== null && pedido.versao !== null ? pedido : null,
     grava,
+    /** Tenta de novo a última gravação. */
     repete: () => pedido && grava(pedido.valor, pedido.corpo),
   };
 }
 
+/** Aviso de gravação que falhou, com botão para repetir. */
 export const Falha = ({ texto, repete }: { texto: string; repete: () => void }) => (
   <div className="campo-falha" role="alert">
     <span>{texto}</span>
@@ -87,6 +91,7 @@ function Campo({ nome, cab, cor, valor, children }: { nome: string; cab: string;
   const [aberta, setAberta] = useState(false);
   const botao = useRef<HTMLButtonElement>(null);
   const lista = useRef<HTMLDivElement>(null);
+  /** Fecha a lista do campo e devolve o foco ao botão. */
   const fecha = () => {
     lista.current?.hidePopover();
     botao.current?.focus();
@@ -114,6 +119,7 @@ function Campo({ nome, cab, cor, valor, children }: { nome: string; cab: string;
     Object.assign(el.style, { left: `${esquerda}px`, top: alto, bottom: pe, width: `${largo}px`, maxHeight: `${teto}px` });
   };
   // a setinha da escala (`data-escala`) não entra nas setas: só os valores andam
+  /** Setas, Home e End andam pelos valores da lista. */
   const setas = (e: KeyboardEvent<HTMLDivElement>) => {
     const botoes = [...e.currentTarget.querySelectorAll<HTMLButtonElement>("button:not(.fecha):not(:disabled):not([data-escala])")];
     const i = botoes.indexOf(document.activeElement as HTMLButtonElement);
@@ -206,6 +212,7 @@ export function Medicao({ medido, comparacao, dono, nosso, faixas }: { medido: n
 /** O que a gravação leva: o valor e a escala em que foi dado. Cancelar é os dois nulos. */
 export type Dono = { valor: number | null; escala: Escala | null };
 
+/** Campo Pontos da tarefa: escolhe o valor por escala, comparando com uma pronta; sem valor mostra traço. */
 export function CampoPontos({ numero, dados, item, reler }: Comum) {
   const escolha = useEscolha<Dono>(numero, dados.ordem.versao, reler);
   // a escala que a lista mostra: a que a pessoa escolheu, ou a do valor dado, ou a atual
@@ -227,6 +234,7 @@ export function CampoPontos({ numero, dados, item, reler }: Comum) {
       .sort((a, b) => (Date.parse(b.terminadaEm ?? "") || 0) - (Date.parse(a.terminadaEm ?? "") || 0));
     return prontas.find((h) => h.factory === item?.factory) ?? prontas[0];
   };
+  /** O número formatado, ou traço sem valor. */
   const numeroOuTraco = (v: number | null) => (v === null ? "–" : int(v));
   return (
     <>
@@ -321,6 +329,7 @@ function prende(e: KeyboardEvent<HTMLDivElement>) {
   para?.focus();
 }
 
+/** Campo Épico da tarefa: escolhe o épico da factory ou cria um; sem a factory, diz "Ainda sem épico". */
 export function CampoEpico({ numero, dados, item, reler }: Comum) {
   const escolha = useEscolha<string | null>(numero, dados.ordem.versao, reler);
   const [criando, setCriando] = useState(false);
@@ -333,6 +342,7 @@ export function CampoEpico({ numero, dados, item, reler }: Comum) {
   const nomeDaFactory = factory.id === "sem-factory" ? t("Sem factory") : factory.nome;
   const titulo = t("Épicos de {factory}", { factory: nomeDaFactory.replace(/^Factory /, "") });
   const mudado = escolha.vale ? undefined : item?.epicoMudado;
+  /** Devolve o foco ao botão do campo. */
   const voltaAoCampo = () => caixa.current?.querySelector<HTMLButtonElement>("button.campo")?.focus();
   return (
     <div ref={caixa}>

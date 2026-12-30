@@ -64,12 +64,15 @@ const DIZ_DA_CAUSA: Record<Causa, Chave> = {
 /** Linhas à vista antes do "Ver todas". */
 const PRIMEIRAS = 4;
 
+/** Fração escrita em %; acima de zero que arredonda para 0 vira "<1%". */
 const porCento = (parte: number) => {
   const pct = Math.round(parte * 100);
   return pct === 0 && parte > 0 ? "<1%" : `${pct}%`;
 };
+/** Minutos escritos por extenso curto. */
 const duracao = (minutos: number) => curto(minutos * 60_000);
 
+/** Situação da lição de uma causa: sem lição, ou a leitura dela; "nada" mostra traço. */
 function Licao({ l }: { l: LinhaDaCausa }) {
   if (l.causa === "nada") return "—";
   if (!l.licao) return <b>{t("sem lição")}</b>;
@@ -82,6 +85,7 @@ function Licao({ l }: { l: LinhaDaCausa }) {
   );
 }
 
+/** Tabela "Por que demorou": minutos por causa, com a lição; sem causa, diz que nada passou do previsto. */
 export function DesempenhoCausas({
   linhas,
   siglas,
@@ -101,17 +105,20 @@ export function DesempenhoCausas({
   const raiz = useRef<HTMLElement>(null);
   const [todas, setTodas] = useState(() => linhas.findIndex((l) => l.causa === aberta) >= PRIMEIRAS);
   const maior = Math.max(0, ...linhas.map((l) => l.minutos));
+  /** Botão de abrir da linha de uma causa. */
   const seta = (causa: ChaveDaCausa) => raiz.current?.querySelector<HTMLElement>(`[data-causa="${causa}"] .dc-seta`);
   // só ao montar: quem chega com uma causa aberta cai na seta dela
   useEffect(() => {
     if (aberta !== null) seta(aberta)?.focus();
   }, []);
+  /** Endereço da visão Tarefas já na tarefa pedida. */
   const destino = (tarefa: number) => {
     const novo = new URLSearchParams(params.toString());
     novo.delete("visao");
     novo.set("tarefa", String(tarefa));
     return `/desempenho?${novo}`;
   };
+  /** Esc fecha a causa aberta e devolve o foco. */
   const tecla = (e: React.KeyboardEvent) => {
     if (e.key !== "Escape" || aberta === null) return;
     e.preventDefault();

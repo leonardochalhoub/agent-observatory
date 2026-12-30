@@ -28,6 +28,7 @@ function Cabecalho({ run }: { run: string }) {
   // execução inexistente não tem cabeçalho de dados: o painel abaixo já diz que não foi encontrada; a pílula segue
   if (lista.data && !known) return <AoVivo />;
   if (!known || !arvore.data) {
+    /** Refaz os pedidos da lista e da árvore. */
     const tentar = () => {
       lista.tentar();
       arvore.tentar();
@@ -50,6 +51,7 @@ function Cabecalho({ run }: { run: string }) {
   // o tempo do grupo: o resumo do servidor, ou os nós somados só sem resumo (a mesma conta da foto)
   const somados = nodes.filter((n) => totalRuns.includes(n.id));
   const { inicio, fim, ms } = janelaDoGrupo(tempo, somados);
+  /** Número do cabeçalho com o botão da fonte; sem valor, só o texto. */
   const num = (field: string, valor: unknown, text: string) => (valor === null ? text : <Num text={text} field={field} src={{ field, runs: totalRuns.join(",") }} />);
   return (
     <>
@@ -101,6 +103,7 @@ export function ResumoDoTempo({ tempo }: { tempo: TempoDoGrupo }) {
   const devolvendo = useRef(false);
   useEffect(() => {
     if (quem === null) return;
+    /** Esc fecha o cartão do tempo e devolve o foco ao "i" que o abriu. */
     const tecla = (e: globalThis.KeyboardEvent) => {
       if (e.key !== "Escape") return;
       const botao = botoes.current[quem];
@@ -113,22 +116,29 @@ export function ResumoDoTempo({ tempo }: { tempo: TempoDoGrupo }) {
     document.addEventListener("keydown", tecla);
     return () => document.removeEventListener("keydown", tecla);
   }, [quem]);
+  /** Propriedades do botão "i": mouse e foco abrem o cartão, o clique fixa. */
   const gatilho = (q: Quem) => ({
+    /** Guarda o botão, para devolver o foco a ele. */
     ref: (el: HTMLButtonElement | null) => {
       botoes.current[q] = el;
     },
+    /** Abre o cartão ao passar o mouse, se nenhum está fixado. */
     onMouseEnter: () => {
       if (!fixo) setQuem(q);
     },
+    /** Fecha ao tirar o mouse, se não está fixado nem com foco. */
     onMouseLeave: () => {
       if (!fixo && document.activeElement !== botoes.current[q]) setQuem(null);
     },
+    /** Abre o cartão ao focar, menos quando o foco só está sendo devolvido. */
     onFocus: () => {
       if (!devolvendo.current) setQuem(q);
     },
+    /** Fecha ao perder o foco, se não está fixado. */
     onBlur: () => {
       if (!fixo) setQuem(null);
     },
+    /** Fixa o cartão ou, se já fixado neste botão, fecha. */
     onClick: () => {
       if (fixo && quem === q) {
         setQuem(null);
@@ -201,6 +211,7 @@ function TabelaDaExecucao({ run, abrir }: { run: string; abrir: Abrir }) {
   const lista = useBusca<{ runs: ListedRun[] }>(`/api/runs?id=${encodeURIComponent(run)}&limit=1`);
   const known = lista.data?.runs.some((r) => String(r.id) === run && abre(r));
   const arvore = useBusca<ReturnType<typeof runTree>>(known ? `/api/runs/${run}/tree` : null);
+  /** Refaz os pedidos da lista e da árvore. */
   const tentar = () => {
     lista.tentar();
     arvore.tentar();
@@ -222,13 +233,16 @@ export const TABS: { id: string; label: Chave; Panel: (props: { run: string; abr
   { id: "tabela", label: "Tabela", Panel: TabelaDaExecucao },
 ];
 
+/** Página de uma execução: lista, cabeçalho, abas (arquitetura, linha do tempo, tabela) e o painel de detalhe. */
 export function RunTabs({ run }: { run: string }) {
   useIdioma();
   const [active, setActive] = useState(0);
   // o painel detail: o agente aberto, o elemento que recebe o foco ao fechar (só desta execução) e a vez, que soma a cada abertura
   const [aberto, setAberto] = useState<{ run: string; agente: string; voltar: HTMLElement; vez: number } | null>(null);
+  /** Abre o detalhe de um agente e guarda para onde o foco volta. */
   const abrir: Abrir = (agente, voltar) => setAberto((prev) => ({ run, agente, voltar, vez: (prev?.vez ?? 0) + 1 }));
   const detalhe = aberto?.run === run ? aberto : null;
+  /** Setas, Home e End trocam de aba e levam o foco. */
   const key = (e: KeyboardEvent<HTMLDivElement>) => {
     const to: Record<string, number> = { ArrowLeft: active - 1, ArrowRight: active + 1, Home: 0, End: TABS.length - 1 };
     const next = to[e.key];

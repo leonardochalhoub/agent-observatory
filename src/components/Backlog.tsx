@@ -56,6 +56,7 @@ function resumo(hs: HistoriaDoQuadro[]): string {
   return partes.join(" · ");
 }
 
+/** Visão Backlog do Agile: a fila de planejadas por épico, que se reordena por botão ou arraste; mostra esqueleto, erro ou "Nada na fila". */
 export function Backlog({ cab, dados, falhou, tentar, factory, q }: { cab: ReactNode; dados: DadosDoQuadro | null; falhou: boolean; tentar: () => void; factory: string | null; q: string }) {
   useIdioma();
   const params = useSearchParams();
@@ -73,6 +74,7 @@ export function Backlog({ cab, dados, falhou, tentar, factory, q }: { cab: React
   const { fala, anuncia } = useFala();
 
   useEffect(() => {
+    /** Guarda a posição do ponteiro durante o arraste. */
     const ponto = (e: PointerEvent) => {
       ponteiro.current = { x: e.clientX, y: e.clientY };
     };
@@ -106,7 +108,9 @@ export function Backlog({ cab, dados, falhou, tentar, factory, q }: { cab: React
 
   // o que a página deixa ver: factory e busca; as contas da lista ao lado saem daqui, sem o épico escolhido
   const nomeDo = new Map(epicos.map((e) => [e.chave, e.nome] as const));
+  /** Diz se o texto, sem acento, contém a busca. */
   const acha = (x: string) => semAcento(x).includes(q);
+  /** Diz se a história casa com a busca, pelo épico, chave, título ou bot. */
   const casa = (h: HistoriaDoQuadro): boolean => {
     if (!q) return true;
     const nome = h.epico ? (nomeDo.get(h.epico) ?? "") : "";
@@ -119,6 +123,7 @@ export function Backlog({ cab, dados, falhou, tentar, factory, q }: { cab: React
   const grupos = agrupa(visiveis, epicos);
 
   // o endereço: a escolha vai para a URL com `replaceState`, sem mexer nos outros parâmetros
+  /** Filtra pelo épico e grava a escolha no endereço. */
   const escolhe = (chave: string) => {
     setEscolhido(chave);
     const url = new URL(window.location.href);
@@ -127,8 +132,10 @@ export function Backlog({ cab, dados, falhou, tentar, factory, q }: { cab: React
     window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
   };
 
+  /** Manda a nova ordem do trecho movido. */
   const mudaOrdem = (numero: number, trecho: number[]) =>
     aoMover(COLUNA, { numero, titulo: porNumero.get(numero)?.titulo ?? "", trecho, ordem: [...trecho, ...numeros.filter((n) => !trecho.includes(n))] });
+  /** Move a história pelos botões de posição, dentro do grupo, e mantém o foco nela. */
   const pelaPosicao = (numero: number, acao: Acao, grupo: HistoriaDoQuadro[]) => {
     const trecho = trechoDoBotao(numeros, grupo.map((h) => h.numero), numero, acao);
     if (!trecho) return;
@@ -137,6 +144,7 @@ export function Backlog({ cab, dados, falhou, tentar, factory, q }: { cab: React
   };
 
   // o arrasto: a célula é o épico (a seção do grupo); soltar fora dela não manda nada
+  /** Número da história acima da qual soltar; fora do grupo de origem, null. */
   const alvoDoArraste = (numero: number, y: number): number | null => {
     const h = porNumero.get(numero);
     const x = ponteiro.current.x;
@@ -171,6 +179,7 @@ export function Backlog({ cab, dados, falhou, tentar, factory, q }: { cab: React
     },
   );
 
+  /** Cartão de uma história na fila, com o lugar, os pontos, o bot e quando foi pedida; sem dado, diz isso. */
   const cartao = (h: HistoriaDoQuadro, grupo: HistoriaDoQuadro[]) => {
     const naMao = mao?.numero === h.numero ? mao : null;
     const pedida = pedidaDe(h);
@@ -214,6 +223,7 @@ export function Backlog({ cab, dados, falhou, tentar, factory, q }: { cab: React
     );
   };
 
+  /** Seção de um épico, com o resumo e as histórias dele. */
   const painel = (g: Grupo) => (
     <section key={g.chave} className="bl-grupo" data-grupo={g.chave} data-cor-epico={g.epico?.cor} data-sem={g.epico ? undefined : true}>
       <div className="bl-cab">

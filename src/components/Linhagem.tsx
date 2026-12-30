@@ -9,6 +9,7 @@ import "./linhagem.css";
 
 // Os textos desta tela ficam na sua tabela (src/i18n/linhagem.json). `src/lib/idioma.ts` está fora do contrato, então o resto vem da tabela geral.
 const DAQUI = linhagem as Record<string, string[]>;
+/** Traduz pelos textos desta tela; o que não está neles vem da tabela geral. */
 function t(chave: string, valores: Record<string, string | number> = {}): string {
   if (!Object.hasOwn(DAQUI, chave)) return geral(chave as Chave, valores);
   const [es, en] = DAQUI[chave]!;
@@ -17,6 +18,7 @@ function t(chave: string, valores: Record<string, string | number> = {}): string
   return texto.replace(/\{(\w+)\}/g, (lugar, nome: string) => String(valores[nome] ?? lugar));
 }
 
+/** Texto do mapa no idioma atual. */
 const lingua = (f: Lingua): string => {
   const atual = localAtual().slice(0, 2);
   return atual === "es" ? f.es : atual === "en" ? f.en : f.pt;
@@ -138,6 +140,7 @@ const LIMITES = [
   "Não li o código que lê cada fonte nem os arquivos que o painel guarda fora do banco.",
 ];
 
+/** Tela Linhagem: grafo da tabela em foco, lista de tabelas, colunas e parecer; sem esquema, avisa e oferece tentar de novo. */
 export function Linhagem({ dados }: { dados: DadosLinhagem | null }) {
   useIdioma();
   const tabelas = dados?.tabelas ?? [];
@@ -145,6 +148,7 @@ export function Linhagem({ dados }: { dados: DadosLinhagem | null }) {
   const nomes = new Set(tabelas.map((x) => x.nome));
   const inicio = caminhoInicial(tabelas, relacoes);
   const tabelaInicio = inicio?.tabela ?? (tabelas.some((x) => x.nome === INICIAL) ? INICIAL : (tabelas[0]?.nome ?? ""));
+  /** Índice da tabela pelo nome; não achando, a primeira. */
   const posicao = (nome: string) => Math.max(0, tabelas.findIndex((x) => x.nome === nome));
   const [escolhida, setEscolhida] = useState(() => posicao(tabelaInicio));
   const [coluna, setColuna] = useState<string | null>(inicio?.coluna ?? null);
@@ -194,19 +198,24 @@ export function Linhagem({ dados }: { dados: DadosLinhagem | null }) {
 
   const fontes: Fonte[] = dados.fontes;
   const ligs = ligacoes(tabelas, relacoes);
+  /** Nome de tela de uma fonte de fora, ou o próprio nome da tabela. */
   const nomeDe = (nome: string): string => {
     const f = fontes.find((x) => x.id === nome);
     return f ? lingua(f.nome) : nome;
   };
+  /** Diz se o nome é de uma fonte de fora do banco. */
   const ehFonte = (nome: string): boolean => fontes.some((x) => x.id === nome);
+  /** Selo "tabela" ou "de fora do banco". */
   const selo = (tipo: Tipo) => <span className="selo">{t(tipo === "tabela" ? "tabela" : "de fora do banco")}</span>;
   // Tabela é botão que troca o foco; fonte de fora do banco é só texto.
+  /** Muda o foco para a tabela e a coluna pedidas; nome que não é tabela é ignorado. */
   const irPara = (nome: string, colunaNova: string | null = null) => {
     const i = tabelas.findIndex((x) => x.nome === nome);
     if (i < 0) return;
     setEscolhida(i);
     setColuna(colunaNova);
   };
+  /** Nome de um nó: botão se for tabela, texto se for fonte de fora. */
   const nomeNo = (no: { nome: string; tipo: Tipo }): ReactNode =>
     no.tipo === "tabela" ? (
       <button type="button" className="no-nome tab" data-node-id={no.nome} onClick={() => irPara(no.nome)}>
@@ -222,6 +231,7 @@ export function Linhagem({ dados }: { dados: DadosLinhagem | null }) {
   const setas: { entra: Seta | null; sai: Seta[] } = colEscolhida ? setasDaColuna(tab, colEscolhida, relacoes, nomes) : { entra: null, sai: [] };
   const origem = colEscolhida?.origem ?? null;
   const termo = filtro.trim().toLowerCase();
+  /** Diz se a coluna passa no filtro. */
   const visivel = (nome: string) => termo === "" || nome.toLowerCase().includes(termo);
   const visiveis = tab.colunas.filter((c) => visivel(c.nome)).length;
   const textoEscolha = colEscolhida
@@ -235,6 +245,7 @@ export function Linhagem({ dados }: { dados: DadosLinhagem | null }) {
     : t("Escolha uma coluna para ver de onde ela vem.");
   const funcao = tab.funcao ? lingua(tab.funcao) : t("sem descrição no mapa");
 
+  /** Desenha a árvore de ligações em listas aninhadas. */
   const renderNos = (lista: No[]): ReactNode => (
     <ul className="arvore" onKeyDown={andaComSetas}>
       {lista.map((no) => (
@@ -251,6 +262,7 @@ export function Linhagem({ dados }: { dados: DadosLinhagem | null }) {
   );
 
   // Com coluna escolhida, cada lado mostra só o caminho dela: a origem comprovada e os destinos comprovados, ou a falta de prova. Sem coluna, a árvore da tabela.
+  /** Coluna de origem ou de destino: o caminho da coluna escolhida, ou a árvore da tabela; sem prova, diz isso. */
   const lado = (l: "o" | "d") => {
     const abre = aberto[l];
     const nos = arvore(tab.nome, l, ligs, nomes);

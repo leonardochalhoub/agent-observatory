@@ -14,6 +14,7 @@ import { useCaminho } from "./Caminho";
 
 // A tabela desta aba é lida aqui porque `src/lib/idioma.ts` ficou fora do contrato; somá-la lá tira este `t` local.
 type Chave = ChaveGeral | keyof typeof TEXTOS_DAQUI;
+/** Traduz pelos textos desta aba; o que não está neles vem da tabela geral. */
 function t(chave: Chave, valores: Record<string, string | number> = {}): string {
   if (!Object.hasOwn(TEXTOS_DAQUI, chave)) return geral(chave as ChaveGeral, valores);
   const [es, en] = TEXTOS_DAQUI[chave as keyof typeof TEXTOS_DAQUI];
@@ -46,6 +47,7 @@ const PASSOS: Chave[] = [
 
 type Marca = "ok" | "alerta" | "espera" | "nota";
 const SINAL: Record<Marca, string> = { ok: "✓", alerta: "⚠", espera: "◐", nota: "○" };
+/** Símbolo da marca de estado, escondido do leitor de tela. */
 const Icone = ({ marca }: { marca: Marca }) => (
   <span className="fontes-icone" data-marca={marca} aria-hidden="true">{SINAL[marca]}</span>
 );
@@ -56,7 +58,9 @@ function haQuanto(iso: string, agora: number): string {
   const [n, unidade] = s < 60 ? [s, "second" as const] : s < 3600 ? [s / 60, "minute" as const] : s < 86_400 ? [s / 3600, "hour" as const] : [s / 86_400, "day" as const];
   return new Intl.RelativeTimeFormat(localAtual(), { numeric: "always" }).format(-Math.floor(n), unidade);
 }
+/** Hora e minuto de um instante ISO. */
 const hora = (iso: string) => dataCurta(iso).slice(-5);
+/** Data de um instante ISO. */
 const dia = (iso: string) => dateTime(iso).slice(0, 10);
 
 /** "18.540 linhas" ou "1,3 milhão de linhas". */
@@ -67,6 +71,7 @@ function linhas(n: number): string {
   const texto = milhoes.toLocaleString(localAtual());
   return milhoes < 2 ? t("{n} milhão de linhas", { n: texto }) : t("{n} milhões de linhas", { n: texto });
 }
+/** "1 arquivo" ou "N arquivos". */
 const arquivos = (n: number) => (n === 1 ? t("1 arquivo") : t("{n} arquivos", { n: int(n) }));
 
 /** A frase de cima: o que está acontecendo com a leitura, e a marca dela. */
@@ -85,6 +90,7 @@ function fala(s: Situacao, agora: number): { marca: Marca; texto: string } {
 const nomeDa = (id: FonteId): string => (id === "claude" ? t("Claude Code") : NOME[id]);
 
 const HORA_MS = 3_600_000;
+/** Estado de uma fonte: pasta sumida, leitura parada, Orca sem resposta, nada encontrado, sem novidade há mais de 1 h ou em dia. */
 function estadoDa(f: Fonte, s: Situacao, agora: number, orcaAusente: boolean): { marca: Marca; texto: Chave } {
   if (f.sumiu) return { marca: "alerta", texto: "Pasta não encontrada" };
   if (s.tipo === "parada") return { marca: "alerta", texto: "Leitura parada" };
@@ -107,8 +113,10 @@ function Liga({ alturas, saida = false }: { alturas: number[]; saida?: boolean }
   );
 }
 
+/** Quantidade de uma parte, com as linhas quando há contagem. */
 const contagem = (p: Parte): string => (p.linhas === null ? int(p.quantos) : `${int(p.quantos)} · ${linhas(p.linhas)}`);
 
+/** Linha recolhível de uma fonte: estado, quantidade, última novidade e partes; sem data, diz isso. */
 function LinhaDaFonte({ f, s, agora, orcaAusente }: { f: Fonte; s: Situacao; agora: number; orcaAusente: boolean }) {
   const e = estadoDa(f, s, agora, orcaAusente);
   return (
@@ -140,6 +148,7 @@ const AVISO: Record<AvisoTipo, { marca: Marca; titulo: Chave }> = {
 };
 // a ordem das chaves de AVISO é a de gravidade (a mesma do servidor)
 const GRAVIDADE = Object.keys(AVISO);
+/** Ordena os avisos pela gravidade. */
 const porGravidade = (a: Aviso, b: Aviso) => GRAVIDADE.indexOf(a.tipo) - GRAVIDADE.indexOf(b.tipo);
 const EFEITO: Record<Efeito, Chave> = {
   mexe: "Entra nos números das outras abas.",
@@ -152,6 +161,7 @@ const Copiar = ({ texto }: { texto: string }) => (
   <button type="button" className="fontes-copiar" onClick={() => void navigator.clipboard?.writeText(texto).catch(() => {})}>{t("Copiar")}</button>
 );
 
+/** Aviso da leitura, com o efeito nos números e os exemplos de arquivo e linha. */
 function LinhaDoAviso({ a }: { a: Aviso }) {
   const [aberto, setAberto] = useState(false);
   // no celular a lista mostra três (CSS); `todos` abre o resto
@@ -186,6 +196,7 @@ function LinhaDoAviso({ a }: { a: Aviso }) {
   );
 }
 
+/** Aba Ingestão: de onde vêm os dados e o estado da leitura; mostra carregando ou erro enquanto não há dado. */
 export function Fontes() {
   useIdioma();
   // o nome da aba mora na faixa, fora da linha do conteúdo
@@ -213,6 +224,7 @@ export function Fontes() {
   );
 }
 
+/** Conteúdo da aba com a leitura: situação, caminho dos dados, fontes e detalhes. */
 function Corpo({ l }: { l: Leitura }) {
   const agora = Date.parse(l.agora);
   const { marca, texto } = fala(l.situacao, agora);

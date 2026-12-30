@@ -37,6 +37,7 @@ function deGravado(avisado: boolean, motivo: Motivo | null): Resposta {
   return { tom: "aviso", texto: "Guardado, não avisado: {motivo}.", motivo: MOTIVO[motivo] };
 }
 
+/** Formulário de comentário numa tarefa, com a opção de avisar o bot; mostra o resultado do envio ou o motivo de o aviso não ter saído. */
 export function ComentarioDono({ numero, recarrega }: { numero: number; recarrega: () => void }) {
   useIdioma();
   const id = useId();
@@ -47,6 +48,7 @@ export function ComentarioDono({ numero, recarrega }: { numero: number; recarreg
   // a trava vale antes do próximo render: duas tentativas seguidas são um envio só
   const voando = useRef(false);
 
+  /** Envia o comentário uma vez só, mesmo com dois cliques seguidos, e limpa apenas o texto que foi enviado. */
   const envia = async (ev: FormEvent) => {
     ev.preventDefault();
     if (voando.current) return;

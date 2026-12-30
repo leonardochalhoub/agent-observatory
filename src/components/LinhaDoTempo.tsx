@@ -47,16 +47,21 @@ interface Aberta {
 
 /** Meia-noite de Brasília do dia de `ms`. */
 const meiaNoite = (ms: number) => Math.floor((ms - FUSO) / DIA) * DIA + FUSO;
+/** Instante em ms no formato ISO. */
 const iso = (ms: number) => new Date(ms).toISOString();
 /** "dd/mm" de Brasília, de um instante. */
 const dia = (ms: number) => dataCurta(iso(ms)).slice(0, 5);
+/** Nome curto do dia da semana, em Brasília. */
 const semana = (ms: number) => new Date(ms).toLocaleDateString(localAtual(), { weekday: "short", timeZone: "America/Sao_Paulo" }).replace(".", "");
+/** Diz se o dia é sábado ou domingo. */
 const folga = (ms: number) => [0, 6].includes(new Date(ms - FUSO).getUTCDay());
 /** Posição, em %, de um instante na janela (0 a 100). */
 const posicao = (ms: number, ini: number, fim: number) => Math.max(0, Math.min(100, ((ms - ini) / (fim - ini)) * 100));
+/** Duração em ms escrita no idioma atual. */
 const duracao = (ms: number) => tempo(ms, int, (u) => t(u));
 /** "agora" quando o trecho ainda não acabou, senão a data. */
 const ate = (b: number, agora: number) => (b >= agora - 1000 ? t("agora") : dataCurta(iso(b)));
+/** Frase "de, até, tempo" de um trecho. */
 const quando = (a: number, b: number, agora: number) => t("{de} → {ate} · {tempo}", { de: dataCurta(iso(a)), ate: ate(b, agora), tempo: duracao(b - a) });
 /** Começo e fim do trabalho de um grupo: fim nulo = ainda não acabou; nulo = não começou. */
 function periodoDe(hs: Historia[]): [number, number | null] | null {
@@ -115,6 +120,7 @@ function BarraDaLista({ historias }: { historias: Historia[] }) {
   );
 }
 
+/** Aviso de falha na carga, com botão para tentar de novo. */
 const erro = (tenta: () => void) => (
   <div className="agile-vazio" role="alert">
     <p>{t("Não foi possível carregar os dados.")}</p>
@@ -122,6 +128,7 @@ const erro = (tenta: () => void) => (
   </div>
 );
 
+/** Visão Linha do tempo do Agile: uma faixa por épico, dia a dia; mostra esqueleto, erro ou aviso quando não há dado ou história. */
 export function LinhaDoTempo({ cab, dados, falhou, tentar, factory }: { cab: ReactNode; dados: DadosDaTempo | null; falhou: boolean; tentar: () => void; factory: string | null }) {
   useIdioma();
   const params = useSearchParams();
@@ -149,6 +156,7 @@ export function LinhaDoTempo({ cab, dados, falhou, tentar, factory }: { cab: Rea
   const cada = pxDoDia > 0 ? Math.max(1, Math.ceil(PX_DO_NOME / pxDoDia)) : 1;
 
   const escolhida = dados?.factories.find((f) => f.id === factory) ?? null;
+  /** Diz se a factory passa pelo filtro escolhido. */
   const filtra = (f: FactoryDaLinha) => !escolhida || f.factory === escolhida.id;
   const pronto = dados !== null && trab.data !== null;
   const janela = dados && pronto ? linhas(dados, passagens, agora, ini).filter(filtra) : [];
@@ -160,6 +168,7 @@ export function LinhaDoTempo({ cab, dados, falhou, tentar, factory }: { cab: Rea
   const mapa = new Map<string, { nome: string; numero?: number; chave: string | undefined; trechos: Trecho[] }>();
 
   useEffect(() => {
+    /** Mede a largura de um dia na grade, em px. */
     const mede = () => setPxDoDia((diasRef.current?.clientWidth ?? 0) / n);
     mede();
     window.addEventListener("resize", mede);
@@ -181,6 +190,7 @@ export function LinhaDoTempo({ cab, dados, falhou, tentar, factory }: { cab: Rea
   // fechado pelo próprio navegador (clique fora): o estado acompanha
   useEffect(() => {
     const el = popover.current;
+    /** Limpa a faixa aberta quando o navegador fecha o popover. */
     const fechou = () => {
       if (!el?.matches(":popover-open")) setAberta(null);
     };
@@ -191,6 +201,7 @@ export function LinhaDoTempo({ cab, dados, falhou, tentar, factory }: { cab: Rea
   // Esc fecha e devolve o foco a quem abriu
   useEffect(() => {
     if (!aberta) return;
+    /** Esc fecha o popover e devolve o foco à faixa. */
     const esc = (ev: KeyboardEvent) => {
       if (ev.key !== "Escape") return;
       ev.preventDefault();
@@ -201,13 +212,16 @@ export function LinhaDoTempo({ cab, dados, falhou, tentar, factory }: { cab: Rea
     return () => document.removeEventListener("keydown", esc);
   }, [aberta]);
 
+  /** Abre as passagens de uma faixa. */
   const abre = (id: string, nome: string, botao: HTMLButtonElement) => setAberta({ id, nome, botao });
+  /** Abre ou recolhe as histórias de um épico. */
   const alterna = (k: string) =>
     setAbertos((antes) => {
       const novo = new Set(antes);
       if (!novo.delete(k)) novo.add(k);
       return novo;
     });
+  /** Põe no endereço o período escolhido (7 dias ou tudo). */
   const muda = (valor: string) => {
     const novo = new URLSearchParams(window.location.search);
     if (valor) novo.set("dias", valor);
@@ -215,15 +229,19 @@ export function LinhaDoTempo({ cab, dados, falhou, tentar, factory }: { cab: Rea
     const texto = novo.toString();
     window.history.pushState(null, "", texto ? `${window.location.pathname}?${texto}` : window.location.pathname);
   };
+  /** Nome da factory sem o prefixo, ou "Sem factory". */
   const nomeDe = (id: string) => (id === SEM_FACTORY ? t("Sem factory") : (dados?.factories.find((f) => f.id === id)?.nome ?? id).replace(/^Factory /, ""));
   // a ordem das histórias de um épico é a da primeira passagem de cada uma (o pedido)
+  /** Instante da primeira passagem da história; sem passagem, vai para o fim. */
   const primeiroMs = (num: number) => passagens[String(num)]?.[0]?.[0] ?? Number.POSITIVE_INFINITY;
+  /** Histórias do épico, pela ordem da primeira passagem. */
   const historiasDo = (l: LinhaDoEpico) =>
     l.historias
       .map((num) => porNumero.get(num))
       .filter((h): h is Historia => h !== undefined)
       .sort((a, b) => primeiroMs(a.numero) - primeiroMs(b.numero));
 
+  /** Linha do épico na grade e, se aberto, uma por história. */
   const linhaDoEpico = (f: FactoryDaLinha, l: LinhaDoEpico) => {
     const e = dados?.epicos.find((x) => x.chave === l.epico);
     const k = l.epico ?? `sem:${f.factory}`;
@@ -265,6 +283,7 @@ export function LinhaDoTempo({ cab, dados, falhou, tentar, factory }: { cab: Rea
     );
   };
 
+  /** Cartão do épico na lista do celular: período, histórias prontas e barra de situações. */
   const cartao = (f: FactoryDaLinha, l: LinhaDoEpico) => {
     const e = dados?.epicos.find((x) => x.chave === l.epico);
     const nome = l.epico === null ? t("Ainda sem épico") : (e?.nome ?? l.epico);

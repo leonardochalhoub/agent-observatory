@@ -13,11 +13,14 @@ type Search = { url: string; data: unknown; revision: number; failed: boolean; w
 // o único store: a tela lê o seu registro e o aviso global sai dos mesmos registros
 const records = new Map<string, Search>();
 const listeners = new Set<() => void>();
+/** Inscreve um ouvinte do armazém de buscas e devolve a função que o tira. */
 const subscribe = (l: () => void) => {
   listeners.add(l);
   return () => void listeners.delete(l);
 };
+/** Avisa todos os ouvintes de que o armazém mudou. */
 const emit = () => listeners.forEach((l) => l());
+/** Atualiza campos do registro de uma busca e avisa os ouvintes. */
 const patch = (key: string, next: Partial<Search>) => {
   records.set(key, { ...records.get(key)!, ...next });
   emit();
@@ -43,10 +46,12 @@ export function tempoDoAtualizar(valor: string | null): number {
   return TEMPOS_ATUALIZAR_S.find((s) => String(s) === valor) ?? 2;
 }
 
+/** Janela em ms: a maior entre a mínima da tela e o tempo escolhido em segundos. */
 export function intervaloEfetivo(ms: number, segundos: number): number {
   return Math.max(ms, segundos * 1000);
 }
 
+/** Tempo de atualizar guardado no navegador, em segundos; sem armazenamento, o padrão. */
 function tempoAtual(): number {
   try {
     return tempoDoAtualizar(localStorage.getItem(CHAVE_DO_TEMPO));
@@ -60,6 +65,7 @@ const janela = (ms: number) => (pilulas > 0 ? intervaloEfetivo(ms, tempoAtual())
 
 export type EstadoDaPilula = "vivo" | "buscando" | "pausado" | "recente" | "parado" | "velho" | "sem-conexao" | "atrasado";
 
+/** Decide o que a pílula mostra, pela pausa, conexão, falhas, idade do dado e leitura parada. */
 export function estadoDaPilula(e: { pausada: boolean; online: boolean; falhas: number; dadosMs: number | null; pedidoDesdeMs: number | null; agora: number; parada?: number | null }): EstadoDaPilula {
   if (e.pausada) return "pausado";
   if (!e.online) return "sem-conexao";
@@ -86,8 +92,10 @@ export function registraPilula(): () => void {
   };
 }
 
+/** Resume as buscas montadas para a pílula: falhas, horas em ms e próxima tentativa; sem dado, null. */
 export function leituraDaPilula(): { pausada: boolean; tempo: number; falhas: number; certo: number | null; ultimoMs: number | null; pedidoDesdeMs: number | null; proxima: number | null; parada: number | null } {
   const buscas = [...records.values()];
+  /** Menor valor não nulo da lista, ou null se não houver. */
   const menor = (v: (number | null)[]) => {
     const n = v.filter((x): x is number => x !== null);
     return n.length ? Math.min(...n) : null;
@@ -106,8 +114,10 @@ export function leituraDaPilula(): { pausada: boolean; tempo: number; falhas: nu
   };
 }
 
+/** Diz se o ao vivo está pausado. */
 export const pausadaAgora = (): boolean => pausada;
 
+/** Pausa o ao vivo (solta a conexão e descarta respostas no ar) ou retoma, pedindo de novo na hora. */
 export function pausaAoVivo(sim: boolean): void {
   if (pausada === sim) return;
   pausada = sim;
@@ -128,6 +138,7 @@ export function pausaAoVivo(sim: boolean): void {
   ouvintesDaPausa.forEach((l) => l());
 }
 
+/** Guarda no navegador o tempo de atualizar escolhido; sem armazenamento, não faz nada. */
 export function escolheTempo(segundos: number): void {
   try {
     localStorage.setItem(CHAVE_DO_TEMPO, String(segundos));
@@ -136,11 +147,13 @@ export function escolheTempo(segundos: number): void {
   }
 }
 
+/** Inscreve um ouvinte da pausa e devolve a função que o tira. */
 export function ouveAPausa(l: () => void): () => void {
   ouvintesDaPausa.add(l);
   return () => void ouvintesDaPausa.delete(l);
 }
 
+/** Reconecta e refaz agora as buscas sem pedido no ar; pausado, não faz nada. */
 export function tentaAgora(): void {
   if (pausada) return;
   reconecta();
@@ -179,6 +192,7 @@ let vigia: ReturnType<typeof setTimeout> | undefined;
 let ultimoAviso: string | null = null;
 let proximaConexao: number | null = null;
 
+/** Aplica mudança parcial ao estado da conexão ao vivo. */
 const mudaEstado = (parcial: Partial<typeof estado>) => {
   estado = { ...estado, ...parcial };
 };
@@ -248,6 +262,7 @@ function cai(s: EventSource) {
   pausa = setTimeout(abre, espera);
 }
 
+/** Abre a conexão de avisos do servidor e liga os tratadores de abertura, mudança, sinal de vida e erro. */
 function abre() {
   proximaConexao = null;
   const s = new EventSource("/api/stream");
@@ -302,11 +317,13 @@ function solta() {
   proximaConexao = null;
 }
 
+/** Passa a observar a troca de aba e abre a conexão se a página está à vista e sem pausa. */
 function liga() {
   document.addEventListener("visibilitychange", aoTrocarDeAba);
   if (!pausada && document.visibilityState !== "hidden") abre();
 }
 
+/** Fecha a conexão com a saída do último assinante e zera o estado dela. */
 function desliga() {
   document.removeEventListener("visibilitychange", aoTrocarDeAba);
   solta();
@@ -335,7 +352,7 @@ export function assina(a: Assinante): () => void {
 export function useLive(run?: string): number {
   const alvo = run === undefined ? null : Number(run);
   const [contador, setContador] = useState(0);
-  useEffect(() => assina({ run: alvo, sobe: () => setContador((c) => c + 1) }), [alvo]);
+  useEffect(() => assina({ run: alvo, sobe: /** Soma um ao contador de avisos desta execução. */ () => setContador((c) => c + 1) }), [alvo]);
   return contador;
 }
 
@@ -344,6 +361,7 @@ function comJanela(ms: number, sobe: () => void) {
   const aberta = Date.now();
   let ultimo = -Infinity;
   let pendente: ReturnType<typeof setTimeout> | undefined;
+  /** Entrega o aviso agora e marca a hora; pausado, descarta. */
   const dispara = () => {
     clearTimeout(pendente);
     pendente = undefined;
@@ -352,6 +370,7 @@ function comJanela(ms: number, sobe: () => void) {
     sobe();
   };
   return {
+    /** Entrega o aviso ou o agenda para o fim da janela; com um já agendado, ignora. */
     aviso: (jaJa?: boolean) => {
       if (jaJa) return dispara();
       if (pendente !== undefined) return;
@@ -361,6 +380,7 @@ function comJanela(ms: number, sobe: () => void) {
       if (espera <= 0) dispara();
       else pendente = setTimeout(dispara, espera);
     },
+    /** Cancela o aviso agendado. */
     fim: () => clearTimeout(pendente),
   };
 }
@@ -428,6 +448,7 @@ export function useBusca<T>(url: string | null, version = 0, opcoes: { minimo?: 
   }, [alvo, minimo]);
   const efetiva = version + avisos;
   // a janela conta da última busca (`ultima`), de qualquer causa: relógio e aviso que chegam antes do fim dela esperam
+  /** Diz se já passou a janela mínima desde o último pedido desta busca. */
   const pode = (r: Search) => minimo === 0 || Date.now() - r.ultima >= janela(minimo) - 100;
 
   useEffect(() => {
@@ -435,6 +456,7 @@ export function useBusca<T>(url: string | null, version = 0, opcoes: { minimo?: 
     let dropped = false;
     let request: AbortController;
     let retry: ReturnType<typeof setTimeout>;
+    /** Faz o pedido e guarda a resposta; 404 é final, e falha marca nova tentativa. */
     const run = async () => {
       // pedido manual ou automático: a espera pendente não dispara outro
       clearTimeout(retry);
@@ -443,6 +465,7 @@ export function useBusca<T>(url: string | null, version = 0, opcoes: { minimo?: 
       const minha = geracao;
       patch(key, { waiting: true, saiu, proxima: null, ultima: saiu });
       // saiu antes da pausa: não troca a tela; se já retomou, pede de novo
+      /** Descarta a resposta de pedido anterior a uma pausa e, se já retomou, pede de novo. */
       const descarta = () => {
         if (minha === geracao) return false;
         patch(key, { waiting: false, saiu: null });
@@ -519,5 +542,5 @@ export function useBusca<T>(url: string | null, version = 0, opcoes: { minimo?: 
   if (dado !== null) ultimo.current = dado;
   const falhou = !!atual?.failed;
   const antigo = opcoes.trocando && dado === null && !falhou && url !== null ? ultimo.current : null;
-  return { data: dado ?? antigo, falhou, nao: !!atual?.nao, tentar: () => records.get(key)?.run(), certo: atual?.certo ?? null, trocando: antigo !== null };
+  return { data: dado ?? antigo, falhou, nao: !!atual?.nao, tentar: /** Pede a busca de novo agora. */ () => records.get(key)?.run(), certo: atual?.certo ?? null, trocando: antigo !== null };
 }

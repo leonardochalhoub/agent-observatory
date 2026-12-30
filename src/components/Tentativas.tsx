@@ -25,7 +25,7 @@ export function useLista(): Lista {
 }
 
 // contexto, e não propriedade: abrir a lista não pode recriar os nós do React Flow (nó recriado é remedido e pisca)
-export const ListaContexto = createContext<Lista>({ id: "", aberta: null, setAberta: () => {} });
+export const ListaContexto = createContext<Lista>({ id: "", aberta: null, setAberta: /** Sem provedor, abrir a lista não faz nada. */ () => {} });
 
 /** O pé do cartão: abre a lista das anteriores. */
 export function Faixa({ cartao, anteriores }: { cartao: number; anteriores: number }) {
@@ -56,6 +56,7 @@ export function Faixa({ cartao, anteriores }: { cartao: number; anteriores: numb
 /** Abre um trabalho em um cartão por tentativa, ou junta de novo. `total` conta todas as tentativas. */
 export const AlternarContexto = createContext<(cartao: number, total: number) => void>(() => {});
 
+/** Botão que abre um trabalho em um cartão por tentativa, ou junta de novo. */
 export function Desaninhar({ cartao, nome, total, aberto }: { cartao: number; nome: string; total: number; aberto: boolean }) {
   useIdioma();
   const alternar = useContext(AlternarContexto);
@@ -154,6 +155,7 @@ export function ListaTentativas({ lista, trabalho, comFilhos, desenho, abrir }: 
     const topo = pe - h;
     const [dir, esq] = [c.right + 8, c.left - 8 - w];
     const chefe = faixa.current.closest(".grafo-area")!.querySelector(".rotulo-supervisor")?.closest(".react-flow__node")?.getBoundingClientRect();
+    /** Diz se a lista, naquela posição, taparia o cartão do SUPERVISOR. */
     const cobre = (x: number) => !!chefe && x < chefe.right && x + w > chefe.left && topo < chefe.bottom && topo + h > chefe.top;
     const cabeD = dir + w <= a.right - 8;
     const cabeE = esq >= a.left + 8;
@@ -184,11 +186,13 @@ export function ListaTentativas({ lista, trabalho, comFilhos, desenho, abrir }: 
   useEffect(() => {
     if (aberta === null) return;
     // um quadro depois: o desenho se reenquadra no mesmo resize
+    /** Reposiciona a lista no quadro seguinte ao redimensionar. */
     const refaz = () => requestAnimationFrame(posiciona);
     window.addEventListener("resize", refaz);
     return () => window.removeEventListener("resize", refaz);
   }, [aberta]);
 
+  /** Teclado da lista de tentativas; o Esc não chega ao painel de detalhe. */
   const teclas = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key === "Escape") {
       // o navegador fecha a lista; sem isto o mesmo Esc fecharia também o painel de detalhe
