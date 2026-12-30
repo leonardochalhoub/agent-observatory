@@ -133,7 +133,8 @@ export function AoVivo({ dados }: { dados?: number | null }) {
     // `le` só lê o estado de fora e grava com `setL`
   }, []);
 
-  const dadosMs = l ? (dados ?? l.certo ?? l.ultimoMs) : null;
+  // a tela que passa `dados` (mesmo nulo) diz só a hora dos seus números, nunca a de outra busca
+  const dadosMs = l ? (dados !== undefined ? dados : (l.certo ?? l.ultimoMs)) : null;
   const estado = l ? estadoDaPilula({ ...l, dadosMs }) : "vivo";
 
   // o leitor de tela só ouve ao entrar em falha e ao voltar

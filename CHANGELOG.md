@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.82 — Revisão dos Mestres
+
+- a tela de Execuções mostra uma só indicação ao vivo, com a hora dos números da tela
+
 ## 0.7.81 — Revisão dos Mestres
 
 - histórico de versões da 0.7.0 para trás: cada entrada com data e pull request, ou sem registro
