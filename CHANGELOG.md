@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.99 — Revisão dos Mestres
+
+- quadro "Tempo e custo": no Desempenho, o estilo da tabela não vaza mais para o quadro; no celular, o número não se separa da unidade
+
 ## 0.7.98 — Revisão dos Mestres
 
 - página da tarefa e Desempenho: o botão "Tempo e custo" abre a composição da tarefa inteira (relógio do pedido ao fim, agentes especialistas, conversas com bots e entre bots, avisos, conversas que citam várias tarefas, tempo parado sem custo e sobreposições), com "não registrado" onde falta prova

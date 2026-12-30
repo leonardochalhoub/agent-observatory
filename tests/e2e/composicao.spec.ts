@@ -1,6 +1,6 @@
 // Tarefa 413: o botão "Tempo e custo" na página da tarefa e no Desempenho. Dados inventados (Loja Aurora).
 import { join } from "node:path";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import type { Composicao, Parte } from "../../src/server/composicao";
 import { expect, node, test } from "./app";
 import { RESPOSTA } from "./desempenho-tela-cena";
@@ -31,6 +31,19 @@ const rota = async (page: Page, status = 200) => {
     return r.fulfill({ status, json: status === 200 ? DADOS : { erro: "falha interna" } });
   });
   return pedidos;
+};
+/** O defeito que o CSS da tabela do Desempenho causava: rolagem lateral no quadro, cabeçalhos encavalados e célula para fora. */
+const semDefeito = async (quadro: Locator) => {
+  expect(await quadro.evaluate((e) => e.scrollWidth - e.clientWidth), "sem rolagem para o lado").toBeLessThanOrEqual(0);
+  const falhas = await quadro.evaluate((d) => {
+    const caixa = (e: Element) => e.getBoundingClientRect();
+    const fora = [...d.querySelectorAll("th, td")].filter((c) => caixa(c).right > caixa(d).right + 0.5 || caixa(c).left < caixa(d).left - 0.5).length;
+    const cab = [...d.querySelectorAll("thead th")].map(caixa);
+    const encavalados = cab.filter((a, i) => cab.slice(i + 1).some((b) => a.left < b.right - 0.5 && b.left < a.right - 0.5)).length;
+    const desalinhados = cab.filter((c) => Math.abs(c.top - cab[0]!.top) > 0.5).length;
+    return { fora, encavalados, desalinhados };
+  });
+  expect(falhas).toEqual({ fora: 0, encavalados: 0, desalinhados: 0 });
 };
 const altura = (page: Page) => page.evaluate(() => [document.documentElement.scrollHeight, Math.round(document.querySelector('[data-testid="tarefa-tempo-grupo"]')!.getBoundingClientRect().height)]);
 const tarefa = async (page: Page, start: any) => {
@@ -69,7 +82,7 @@ for (const [largura, alto] of [[1272, 649], [390, 844]] as const)
       expect(pedidos).toHaveLength(1);
       const c = (await quadro.boundingBox())!;
       expect(c.x >= 0 && c.y >= 0 && c.x + c.width <= largura && c.y + c.height <= alto, "o quadro cabe na janela").toBe(true);
-      expect(await quadro.evaluate((e) => e.scrollWidth - e.clientWidth), "sem rolagem para o lado").toBeLessThanOrEqual(0);
+      await semDefeito(quadro);
       expect(await altura(page)).toEqual(antes);
       if (FOTOS) await page.screenshot({ path: join(FOTOS, `tarefa-${largura}-${tema}.png`) });
       await page.keyboard.press("Escape");
@@ -84,21 +97,29 @@ test("CT-2: a rota com erro mostra o estado dentro do quadro", async ({ page, st
   await expect(page.getByTestId("composicao").getByRole("alert")).toBeVisible();
 });
 
-test("CT-3: no Desempenho, a linha aberta leva ao mesmo quadro, pela mesma rota", async ({ page, start }) => {
-  const app = await start();
-  await caminho(page);
-  const n = 312;
-  await page.route("**/api/desempenho?*", (r) => r.fulfill({ json: RESPOSTA }));
-  const pedidos: string[] = [];
-  await page.route("**/api/tarefas/*/composicao", (r) => {
-    pedidos.push(new URL(r.request().url()).pathname);
-    return r.fulfill({ json: { ...DADOS, tarefa: n } });
-  });
-  await page.setViewportSize({ width: 1272, height: 649 });
-  await page.goto(app.url("/desempenho?visao=tarefas"));
-  await page.locator(`tr[data-tarefa="${n}"] .desempenho-abre`).click();
-  await page.getByTestId("composicao-abrir").click();
-  await expect(page.getByTestId("composicao").getByTestId("composicao-relogio")).toBeVisible();
-  expect(pedidos).toEqual([`/api/tarefas/${n}/composicao`]);
-  if (FOTOS) await page.screenshot({ path: join(FOTOS, "desempenho-1272-light.png") });
-});
+for (const [largura, alto] of [[1272, 649], [390, 844]] as const)
+  for (const tema of ["light", "dark"] as const)
+    test(`CT-3 (${largura} × ${alto}, ${tema}): no Desempenho, a linha aberta leva ao mesmo quadro, pela mesma rota, sem o CSS da tabela`, async ({ page, start }) => {
+      const app = await start();
+      await caminho(page);
+      const n = 312;
+      await page.route("**/api/desempenho?*", (r) => r.fulfill({ json: RESPOSTA }));
+      const pedidos: string[] = [];
+      await page.route("**/api/tarefas/*/composicao", (r) => {
+        pedidos.push(new URL(r.request().url()).pathname);
+        return r.fulfill({ json: { ...DADOS, tarefa: n } });
+      });
+      await page.setViewportSize({ width: largura, height: alto });
+      await page.emulateMedia({ colorScheme: tema });
+      await page.goto(app.url("/desempenho?visao=tarefas"));
+      await page.locator(`tr[data-tarefa="${n}"] .desempenho-abre`).click();
+      await page.getByTestId("composicao-abrir").click();
+      const quadro = page.getByTestId("composicao");
+      await expect(quadro.getByTestId("composicao-relogio")).toBeVisible();
+      expect(pedidos).toEqual([`/api/tarefas/${n}/composicao`]);
+      if (FOTOS) await page.screenshot({ path: join(FOTOS, `desempenho-${largura}-${tema}.png`) });
+      await semDefeito(quadro);
+      // um clique dentro do quadro não fecha a linha da tabela por baixo
+      await quadro.getByTestId("composicao-relogio").click();
+      await expect(quadro).toBeVisible();
+    });

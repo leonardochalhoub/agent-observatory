@@ -1,6 +1,7 @@
 "use client";
 import "./composicao.css";
 import { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { t, type Chave } from "@/lib/idioma";
 import type { Categoria, Composicao, Parte } from "@/server/composicao";
 import { useBusca } from "./data";
@@ -25,8 +26,10 @@ const MOTIVOS: Record<string, Chave> = {
 };
 const ORDEM: Categoria[] = ["agentes", "comBots", "entreBots", "avisos", "ambiguos"];
 
+/** O número não se separa da unidade na quebra de linha. */
+const dur = (ms: number) => duration(ms).replace(/(\d) /g, "$1\u00a0");
 /** `null` é falta de prova, nunca zero. */
-const tempo = (ms: number | null) => (ms === null ? t("não registrado") : duration(ms));
+const tempo = (ms: number | null) => (ms === null ? t("não registrado") : dur(ms));
 
 function custo(p: Parte): string {
   if (p.nanoUsd !== null) return usd(p.nanoUsd, p.semPreco);
@@ -64,7 +67,7 @@ export function QuadroDaComposicao({ dados }: { dados: Composicao }) {
                 <th scope="row">
                   {t(NOMES[c])}
                   <span className="composicao-nota">
-                    {p.motivo ? t(MOTIVOS[p.motivo]!) : p.somaMs !== null && p.ms !== null && p.somaMs > p.ms ? t("{tempo} somando as sessões", { tempo: duration(p.somaMs) }) : null}
+                    {p.motivo ? t(MOTIVOS[p.motivo]!) : p.somaMs !== null && p.ms !== null && p.somaMs > p.ms ? t("{tempo} somando as sessões", { tempo: dur(p.somaMs) }) : null}
                   </span>
                 </th>
                 <td>{tempo(p.ms)}</td>
@@ -107,12 +110,12 @@ export function QuadroDaComposicao({ dados }: { dados: Composicao }) {
         <ul>
           {dados.sobreposicoes.map(({ partes: [a, b], ms }) => (
             <li key={`${a}-${b}`}>
-              {t(NOMES[a])} + {t(NOMES[b])}: {duration(ms)}
+              {t(NOMES[a])} + {t(NOMES[b])}: {dur(ms)}
             </li>
           ))}
         </ul>
       )}
-      {!!dados.depoisDoFimMs && <p>{t("Trabalho depois da conclusão, fora do relógio: {tempo}. O tempo dos agentes especialistas é o mesmo da arquitetura e conta o que passou do fim.", { tempo: duration(dados.depoisDoFimMs) })}</p>}
+      {!!dados.depoisDoFimMs && <p>{t("Trabalho depois da conclusão, fora do relógio: {tempo}. O tempo dos agentes especialistas é o mesmo da arquitetura e conta o que passou do fim.", { tempo: dur(dados.depoisDoFimMs) })}</p>}
       <p className="composicao-nota">{t("US$ é estimativa em equivalente de API, não é cobrança.")}</p>
     </>
   );
@@ -141,7 +144,9 @@ export function BotaoComposicao({ tarefa }: { tarefa: number }) {
       <button type="button" className="composicao-abrir" data-testid="composicao-abrir" aria-haspopup="dialog" onClick={() => setAberto(true)}>
         {t("Tempo e custo ›")}
       </button>
-      {aberto && (
+      {/* no body: dentro da tabela do Desempenho o CSS dela valia também para o quadro */}
+      {aberto &&
+        createPortal(
         <dialog ref={dialogo} className="composicao" data-testid="composicao" aria-labelledby={titulo} onClose={() => setAberto(false)} onClick={(e) => e.stopPropagation()}>
           <div className="composicao-topo">
             <h2 id={titulo}>{t("Tempo e custo da tarefa {n}", { n: tarefa })}</h2>
@@ -150,8 +155,9 @@ export function BotaoComposicao({ tarefa }: { tarefa: number }) {
             </button>
           </div>
           <Carga tarefa={tarefa} />
-        </dialog>
-      )}
+        </dialog>,
+          document.body,
+        )}
     </>
   );
 }

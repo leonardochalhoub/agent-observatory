@@ -21,7 +21,7 @@ const DADOS: Composicao = {
   turnosAmbiguos: 0,
   depoisDoFimMs: 0,
 };
-const desenha = (dados: Composicao) => renderToStaticMarkup(createElement(QuadroDaComposicao, { dados }));
+const desenha = (dados: Composicao) => renderToStaticMarkup(createElement(QuadroDaComposicao, { dados })).replaceAll("\u00a0", " ");
 const linha = (html: string, parte: string) => new RegExp(`<tr data-parte="${parte}">.*?</tr>`).exec(html)![0].replace(/<[^>]+>/g, "|");
 
 afterEach(() => define("pt"));
