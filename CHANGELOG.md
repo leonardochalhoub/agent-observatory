@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.81 — Revisão dos Mestres
+
+- histórico de versões da 0.7.0 para trás: cada entrada com data e pull request, ou sem registro
+
 ## 0.7.80 — Revisão dos Mestres
 
 - resposta que só está demorando não vira mensagem de erro: a tela segue carregando e tenta de novo
@@ -347,27 +351,38 @@ Mantém a edição `0.7 - Revisão dos Mestres` e a medição publicada de 967,7
 
 ## 0.7.0 — Revisão dos Mestres
 
-O rodapé mostra `v0.7.0 · 0.7 - Revisão dos Mestres` em português, espanhol e inglês (`Revisión de los Maestros`, `Masters' Review`).
+A versão entrou em três pull requests:
 
+- #624 (27/12/2026), no `painel-v1`: primeira 0.7.0 (commit `d6970ee34`).
+- #713 (28/12/2026), no `painel-v1`: volta de 0.8.0 para 0.7.0 (commit `c0cdfef97`).
+- #712 (28/12/2026), na `main`: primeira versão da `main` (commit `d6ff0622e`).
+
+O que mudou:
+
+- O rodapé mostra `v0.7.0 · 0.7 - Revisão dos Mestres` em português, espanhol e inglês (`Revisión de los Maestros`, `Masters' Review`).
 - `package.json` e `package-lock.json` em 0.7.0.
-- `README.md`, `README.pt-BR.md` e `README.es.md` com a versão 0.7.0 e o total de horas de `docs/horas.json` (967,79 h, 2026-12-27).
-- `docs/horas.json` marcava 0.8.0 e foi corrigido para 0.7.0; as horas e a data não mudaram.
-- Commit de preparação: `ac5b46255`.
+- `README.md`, `README.pt-BR.md` e `README.es.md` com a versão 0.7.0 e o total de horas de `docs/horas.json` (967,79 h, 27/12/2026).
+- No #713, `docs/horas.json` marcava 0.8.0 e foi corrigido para 0.7.0; as horas e a data não mudaram.
+
+Tag e release da 0.7.0: sem registro.
 
 ## 0.8.0 — registro histórico (PR #708)
 
 A PR #708, "Teste Simples: giro completo de uma palavra, do pedido ao release simulado", foi mesclada com a versão 0.8.0 (commit `9cb9ea775`, mesclagem `3d3c9f418`, 27/12/2026). O painel ganhou o modo "Giro completo" do Teste Simples: uma palavra percorre nove etapas registradas, com tempo, tokens, chamadas e custo medidos.
 
-O rótulo 0.8.0 não é a versão atual: o painel segue como 0.7.0. O 0.8.0 continua no histórico: o commit `9cb9ea775`, a mesclagem da PR e a linha de `docs/horas.json` antes da correção.
+No `painel-v1`, a ordem foi 0.7.0 (#624), 0.7.1 a 0.7.5, 0.8.0 (#708) e de volta a 0.7.0 (#713). A `main` recebeu sua primeira 0.7.0 (#712) depois do 0.8.0. Por isso existe um 0.8.0 anterior, no tempo, à 0.7.0 que a main publicou. Motivo de o #708 ter usado 0.8.0: sem registro.
 
 ## Versões anteriores (commits)
 
-| Versão | Commit | Data |
-|---|---|---|
-| 0.8.0 | `9cb9ea775` | 27/12/2026 |
-| 0.7.5 | `2d67b299d` | 27/12/2026 |
-| 0.7.4 | `332a021a0` | 27/12/2026 |
-| 0.7.3 | `076cd4d6f` | 27/12/2026 |
-| 0.7.2 | `4416dcbf9` | 27/12/2026 |
-| 0.7.1 | `0ac4c9e57` | 27/12/2026 |
-| 0.7.0 | `d6970ee34` | 27/12/2026 |
+| Versão | Data da junção | Pull request | Commit | Ramo |
+|---|---|---|---|---|
+| 0.8.0 | 27/12/2026 | #708 | `9cb9ea775` | `painel-v1` |
+| 0.7.5 | 27/12/2026 | #706 | `2d67b299d` | `painel-v1` |
+| 0.7.4 | 27/12/2026 | #704 | `332a021a0` | `painel-v1` |
+| 0.7.3 | 27/12/2026 | #698 | `076cd4d6f` | `painel-v1` |
+| 0.7.2 | 27/12/2026 | #697 | `4416dcbf9` | `painel-v1` |
+| 0.7.1 | 27/12/2026 | #696 | `0ac4c9e57` | `painel-v1` |
+| 0.7.0 | 27/12/2026 | #624 | `d6970ee34` | `painel-v1` |
+| 0.1.0 | 12/12/2026 (data do commit) | sem registro | `8dddc09a2` | `painel-v1` |
+
+Nenhuma entrega desta tabela tem tag ou release; a tag `v0.7.2` é de outra entrega, na `main` (#721).
