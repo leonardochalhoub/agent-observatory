@@ -10,6 +10,11 @@ export const nomeDoProjeto = (repo: string): string => (repo === process.cwd() ?
 /** `factory/runs.jsonl` de uma pasta, se existir e ficar dentro dela (a guarda é a de `filesIn`). */
 export const registroDaPasta = (pasta: string): string | null => filesIn(join(pasta, "factory"), pasta, /^runs\.jsonl$/)[0] ?? null;
 
+/** Campos do registro que vão ao corpo JSON do evento `gate`; `corrige`, `desfaz` e `started_at` são os da correção e do alvo (correcao.ts). */
+const CAMPOS_DO_GATE = ["state", "verify", "passes", "lane", "eval_score", "accepted", "notes", "corrige", "desfaz", "started_at"] as const;
+/** O corpo JSON do evento `gate` de uma linha do registro; campo que a linha não traz não aparece. */
+const corpoDoGate = (r: Record<string, unknown>): string => JSON.stringify(Object.fromEntries(CAMPOS_DO_GATE.map((k) => [k, r[k]])));
+
 /** Os arquivos que a leitura da Factory acompanha: registros, specs, aceites, recibos, lições e ADRs dos repositórios e os registros dos worktrees. */
 function files(config: Config): string[] {
   const dosRepos = config.factory_repos.flatMap((repo) => {
@@ -80,6 +85,9 @@ function parseLine(content: string, ctx: ParseCtx): Row[] {
       .prepare("SELECT src_path, ts FROM event WHERE key = ?")
       .get(redact(`fabrica:${scope}${ref}:${sha(content)}:${task}`)) as { src_path: string; ts: string | null } | undefined;
     if (lida && lida.src_path !== redact(ctx.path) && existsSync(lida.src_path) && (lida.ts !== null || at === null)) return [];
+    // correção (`corrige`): não é folha, tentativa nem etapa, e não cria execução. Vira só o evento do supervisor da folha,
+    // e os leitores o aplicam ao alvo (correcao.ts). Sem alvo, o evento fica sem efeito nos leitores.
+    if (r.corrige !== undefined && r.corrige !== null) return [note(task, "gate", "run", corpoDoGate(r), at, sha(content))];
     // cada linha é uma tentativa, identificada pelo conteúdo e não pela posição (sobrevive à rotação do arquivo).
     // A primeira vista da tarefa fica com o id curto, gravado no banco; as outras levam o hash.
     const attempt = sha(JSON.stringify([r.started_at, r.ts, r.agent_id, r.executor, r.judge, r.wo]));
@@ -121,8 +129,7 @@ function parseLine(content: string, ctx: ParseCtx): Row[] {
     const origem = join(repo, "factory", "runs.jsonl");
     if (verify)
       out.push({ kind: "decision", runExternalId: id(task, judge ? "judge" : "executor", n), who: judge ?? "gate", what: verify, why: text(r.notes) ?? null, evidenceRef: ref, at, taskId: task, origem });
-    const gate = Object.fromEntries(["state", "verify", "passes", "lane", "eval_score", "accepted", "notes"].map((k) => [k, r[k]]));
-    out.push(note(task, "gate", "run", JSON.stringify(gate), at, sha(content)));
+    out.push(note(task, "gate", "run", corpoDoGate(r), at, sha(content)));
     // quem lançou os executores (folha registro-liga): sem supervisor ou sem executor, nada liga
     // o mesmo evento leva o `agentes` da folha: o supervisor leva o especialista por ele, mesmo sem executor
     const executores = Array.isArray(r.executores) ? r.executores : [];

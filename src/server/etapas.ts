@@ -4,6 +4,7 @@ import { dirname } from "node:path";
 import { nomeDoProjeto } from "./adapters/fabrica";
 import type { OrcaState } from "./adapters/orca";
 import { instant, obj, text } from "./adapters/types";
+import { aplicaCorrecoes, type LinhaDeGate } from "./correcao";
 import type { Db } from "./db";
 import { principalDe } from "./ingest";
 import { idDoDespacho, primeirosPedidos } from "./metrics";
@@ -37,6 +38,9 @@ interface Despacho {
   fim: number;
 }
 
+/** Por que uma etapa recusada foi recusada: o juiz refutou ou o ciclo esgotou (`codigo`); senão, o preparo. */
+const recusaDe = (linha: Record<string, unknown>): "codigo" | "preparo" => (linha.verify === "REFUTED" || linha.state === "EXHAUSTED" ? "codigo" : "preparo");
+
 /** A linha como ciclo; sem folha, sem fim ou sem como saber o início, null. */
 function cicloDe(linha: Record<string, unknown>, projeto: string): CicloDoMedidor | null {
   const folha = text(linha.task_id) ?? text(linha.task);
@@ -56,7 +60,7 @@ function cicloDe(linha: Record<string, unknown>, projeto: string): CicloDoMedido
       aceita,
       inicio,
       fim,
-      recusa: aceita ? null : linha.verify === "REFUTED" || linha.state === "EXHAUSTED" ? "codigo" : "preparo",
+      recusa: aceita ? null : recusaDe(linha),
     },
     tamanho: linha.size,
     campos: Object.keys(linha).length,
@@ -146,12 +150,35 @@ export function ciclosDoMedidor(db: Db): CicloDoMedidor[] {
   const chave = JSON.stringify(vistos.map(({ path, sig, principal, projeto }) => [path, sig, principal, projeto]));
   if (cache.ultima?.chave === chave) return [...cache.ultima.ciclos];
   const comGit = new Set<string>();
+  const comGitCorrecao = new Set<string>();
   const ciclos = new Map<string, CicloDoMedidor>();
+  // a correção (`corrige`) não vira ciclo: é guardada e aplicada ao ciclo do alvo depois de ler tudo
+  const correcoes: LinhaDeGate[] = [];
+  const vistasCorrecao = new Set<Record<string, unknown>>();
   for (const { principal, projeto, linhas } of vistos) {
     for (const { linha } of linhas) {
       if (!linha) continue; // linha quebrada
+      const folha = text(linha.task_id) ?? text(linha.task);
+      if (linha.corrige !== undefined && linha.corrige !== null) {
+        // a cópia sem git não repete a correção que um repositório trouxe, nem a mesma linha duas vezes
+        const chave = JSON.stringify([folha, text(linha.corrige) ?? null, instant(linha.ended_at ?? linha.ts)]);
+        if (principal !== null) comGitCorrecao.add(chave);
+        else if (comGitCorrecao.has(chave)) continue;
+        if (vistasCorrecao.has(linha)) continue;
+        vistasCorrecao.add(linha);
+        correcoes.push({
+          ordem: correcoes.length,
+          execucao: JSON.stringify([projeto, folha]),
+          fim: instant(linha.ended_at ?? linha.ts),
+          inicio: null,
+          corrige: text(linha.corrige) ?? null,
+          correcao: true,
+          aceita: typeof linha.accepted === "boolean" ? linha.accepted : null,
+        });
+        continue;
+      }
       const hora = text(linha.started_at) ?? text(linha.ts) ?? text(linha.ended_at);
-      const daFolha = JSON.stringify([text(linha.task_id) ?? text(linha.task), hora]);
+      const daFolha = JSON.stringify([folha, hora]);
       if (principal !== null) comGit.add(daFolha);
       else if (comGit.has(daFolha)) continue;
       const novo = cicloDe(linha, projeto);
@@ -164,7 +191,22 @@ export function ciclosDoMedidor(db: Db): CicloDoMedidor[] {
   // poda: linha canônica que nenhum arquivo atual referencia sai do cache, com a sua cópia do texto
   const usadas = new Set(vistos.flatMap((v) => v.linhas));
   for (const [copia, entrada] of cache.medidas) if (!usadas.has(entrada)) cache.medidas.delete(copia);
-  const resposta = [...ciclos.values()];
+  // o alvo de uma correção é o ciclo (a chave dele é projeto, folha e início): ele leva o `aceita` da última correção
+  const todos = [...ciclos.values()];
+  const alvos: LinhaDeGate[] = todos.map((c, i) => ({
+    ordem: i,
+    execucao: JSON.stringify([c.projeto, c.etapa.folha]),
+    fim: c.etapa.fim,
+    inicio: text(c.linha.started_at) ?? null,
+    corrige: null,
+    correcao: false,
+    aceita: c.etapa.aceita,
+  }));
+  const finais = new Map(aplicaCorrecoes([...alvos, ...correcoes.map((c) => ({ ...c, ordem: todos.length + c.ordem }))]).map((l): [number, boolean] => [l.ordem, l.aceita === true]));
+  const resposta = todos.map((c, i) => {
+    const aceita = finais.get(i) ?? c.etapa.aceita;
+    return aceita === c.etapa.aceita ? c : { ...c, etapa: { ...c.etapa, aceita, recusa: aceita ? null : recusaDe(c.linha) } };
+  });
   cache.ultima = { chave, ciclos: resposta };
   return [...resposta];
 }
