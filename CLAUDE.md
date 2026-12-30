@@ -176,7 +176,7 @@ Procure antes de criar outra. Todo arquivo de `src/server` e dos adapters está 
 | `agile/pessoas.ts` | pessoas das histórias em `pessoas.json` (0600), reescrito inteiro a cada gravação |
 | `agile/subtarefas.ts` | subtarefas das histórias em `subtarefas.jsonl` (só cresce); os pontos delas não somam no épico |
 | `agile/indicadores.ts` | indicadores de Como Trabalhamos por factory e período: `casosDeIndicadores` lê uma vez, `recorta` tira o recorte; percentis de `lib/medidas.ts` |
-| `indicadores-worker.ts` | linha à parte de `GET /api/agile/como?indicadores=1`: nasce no primeiro pedido, guarda os casos por 10 min |
+| `indicadores-worker.ts` | linha à parte de `GET /api/agile/como?indicadores=1`: nasce no primeiro pedido, lê os casos e grava a última conta ao lado do banco; a rota responde com ela enquanto a nova corre (releitura a cada 10 min) |
 | `painel-arquivo.ts` | ordem do quadro, tag Revisão, pontos e épicos guardados pelo painel em `painel.jsonl` |
 | `comentarios.ts` | comentário da pessoa responsável pelo projeto numa tarefa: guarda no painel e, se pedido e ligado, avisa o bot responsável pelo Orca (até 10 avisos por hora) |
 
