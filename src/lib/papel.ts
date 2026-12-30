@@ -89,6 +89,7 @@ export function papelDaPosicao({ juiz, executor, raiz, comFilhos, pai, entregue 
 
 /** Contagem sobre os mesmos papéis dos nós; `demais` são todos menos a raiz. Executor conta como worker. */
 export function cabecalho(raiz: Papel, demais: Papel[]): string {
+  /** Contagem dos agentes dos papéis dados, com o nome no singular ou no plural. */
   const count = (papeis: Papel[], um: string, varios: string) => {
     const n = demais.filter((p) => papeis.includes(p)).length;
     return `${n} ${n === 1 ? um : varios}`;
@@ -162,7 +163,9 @@ export const especialistaDoServidor = (valor: string | null | undefined, doCatal
 /** papel do medidor (factory/runs.jsonl) que corresponde a cada papel da execução */
 const DECLARADO_PAPEL: Record<string, string> = { supervisor: "supervisor", executor: "worker", judge: "juiz" };
 
+/** Primeira letra em maiúscula. */
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+/** O próprio texto; `null` se ausente, vazio ou só espaços. */
 const filled = (v: string | null) => (v !== null && v.trim() !== "" ? v : null);
 
 /** Catálogo de origem: pelo nome, ou pela fonte quando a fonte já diz (avaliador da Fábrica). */
@@ -215,6 +218,7 @@ function porTipo(entradas: Declarado[], tipo: Tipo | undefined): Declarado[] {
   return [entradas[tipo === "codigo" ? 0 : 1]!];
 }
 
+/** Valor e fonte da fonte de menor número presente ("0" a "6"); `undefined` se nenhuma tem valor. */
 const first = <V>(m: Partial<Record<Fonte, V>>): { valor: V; fonte: Fonte } | undefined => {
   const fonte = FONTES.find((f) => m[f] !== undefined);
   return fonte === undefined ? undefined : { valor: m[fonte] as V, fonte };
@@ -255,6 +259,7 @@ export const classeDaAbertura = (abertura: Abertura | null | undefined): string 
 
 /** Nome da origem na tela: a Fábrica sai "Factory" nos três idiomas; o resto passa pela tabela. Origem que a tabela não conhece sai como veio. */
 const NA_TELA = new Map<string, string>([["Fábrica", "Factory"], ["Converge/Fábrica", "Converge/Factory"]]);
+/** Origem como a tela mostra, traduzida ("Fábrica" vira "Factory"); origem desconhecida sai como veio. */
 export const catalogoNaTela = (catalogo: string): string => traduz(NA_TELA.get(catalogo) ?? catalogo);
 
 /** Nome na tela do especialista: o que vem depois do último `:`, com a origem entre parênteses; o texto de não declarada sai sem origem. */

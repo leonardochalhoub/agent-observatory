@@ -80,9 +80,12 @@ export function centavosDe(partes: number[], total: number): number[] {
 
 /** O recorte: as linhas do período e, com uma factory escolhida, só as dela (a linha de bots não entra). */
 export function resumo(gastos: Gastos, { de, ate, factory }: Recorte): Resumo {
+  /** Diz se a linha entra pela factory escolhida: `null` são todas, "sem-factory" as sem factory; uma factory deixa os bots fora. */
   const noRecorte = (l: Linha) => factory === null || (factory === "sem-factory" ? l.factory === null : l.factory === factory && l.papel !== "bot");
   const linhas = gastos.linhas.filter((l) => l.dia >= de && l.dia <= ate && noRecorte(l));
+  /** Nano dólar somado das linhas do recorte que passam no filtro; nenhuma dá 0. */
   const soma = (f: (l: Linha) => boolean) => linhas.filter(f).reduce((s, l) => s + l.nano, 0);
+  /** Nano dólar de um papel dentro das factories. */
   const dentroDe = (papel: Papel) => soma((l) => l.factory !== null && l.papel === papel);
   const dentro = soma((l) => l.factory !== null && l.papel !== "bot");
   const bots = soma((l) => l.papel === "bot");
@@ -99,6 +102,7 @@ export function resumo(gastos: Gastos, { de, ate, factory }: Recorte): Resumo {
   };
 }
 
+/** Nano dólar de juízes e agentes dentro das factories. */
 const outrosDe = (r: Resumo): number => r.porPapel.juiz + r.porPapel.agente;
 
 /**
@@ -196,7 +200,9 @@ function repartidos(r: Resumo, pai: string[]): Repartida[] {
   return filhos.map((f, i) => ({ chave: f.chave, nano: f.nano, cents: cents[i] ?? 0 }));
 }
 
+/** Total das fatias em nano dólar ou em centavos, conforme `campo`; lista vazia dá 0. */
 const soma = (xs: Repartida[], campo: "nano" | "cents") => xs.reduce((s, f) => s + f[campo], 0);
+/** Compara dois textos por código de caractere: -1, 0 ou 1. */
 const ordemDoNome = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 /**
