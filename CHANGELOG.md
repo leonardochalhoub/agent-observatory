@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.87 — Revisão dos Mestres
+
+- testes de tela da Tokenomics: barra do gráfico e rótulo de custo mensal
+
 ## 0.7.86 — Revisão dos Mestres
 
 - os indicadores do topo da Tokenomics têm o estado Carregando no lugar de "sem dado"; a página ainda não liga esse estado
