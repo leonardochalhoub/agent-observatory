@@ -19,6 +19,8 @@ interface Runtime {
   tarefas?: Prontas;
   /** a Tokenomics com recorte e as factories com período, com fila e linha próprias: uma conta presa na fila comum não as segura */
   tokenomics?: Prontas;
+  /** os pedidos leves da página (spec e árvore), com fila e linha próprias: não esperam conta pesada nem travam a linha principal */
+  leves?: Prontas;
 }
 
 const store = globalThis as typeof globalThis & { observatory?: Runtime };
@@ -72,23 +74,28 @@ const ehDaTokenomics = (alvo: string): boolean => {
   return (pathname === "/api/tokenomics" && searchParams.has("recorte")) || (pathname === "/api/factories" && searchParams.has("periodo"));
 };
 
+/** Os pedidos leves da página de uma tarefa ou de uma execução: a spec e a árvore. */
+const ehDaPagina = (alvo: string): boolean => /^\/api\/(tarefas\/\d+\/spec|runs\/\d+\/tree)(\?|$)/.test(alvo);
+
 /**
- * As quatro filas. Cada resposta 200 guardada regrava o arquivo ao lado do banco com as respostas das quatro;
+ * As cinco filas. Cada resposta 200 guardada regrava o arquivo ao lado do banco com as respostas das cinco;
  * `gravou()` diz se a última gravação deu certo.
  */
 function criaFilas(dbPath: string, avisa: () => void) {
   const caminho = caminhoDoArquivo(dbPath);
   const versao = versaoDoBuild(process.cwd());
   let gravado = false;
+  /** Regrava o arquivo com as respostas guardadas das cinco filas. */
   const grava = () => {
-    gravado = gravaArquivo(caminho, versao, [...prontas.guardadas(), ...naHora.guardadas(), ...tarefas.guardadas(), ...tokenomics.guardadas()]);
+    gravado = gravaArquivo(caminho, versao, [...prontas.guardadas(), ...naHora.guardadas(), ...tarefas.guardadas(), ...tokenomics.guardadas(), ...leves.guardadas()]);
   };
   const prontas = criaProntas(linhaPesada(dbPath), avisa, Date.now, false, grava);
   const naHora = criaProntas(linhaPesada(dbPath), avisa, Date.now, true, grava);
   const tarefas = criaProntas(linhaPesada(dbPath), avisa, Date.now, false, grava);
   // responde com a guardada de qualquer idade, como as da hora: a página não espera a conta nova
   const tokenomics = criaProntas(linhaPesada(dbPath), avisa, Date.now, true, grava);
-  return { caminho, versao, prontas, naHora, tarefas, tokenomics, gravou: () => gravado };
+  const leves = criaProntas(linhaPesada(dbPath), avisa, Date.now, false, grava);
+  return { caminho, versao, prontas, naHora, tarefas, tokenomics, leves, gravou: () => gravado };
 }
 
 /**
@@ -107,6 +114,7 @@ async function voltaDasContas(alvos: string[], filaDo: (alvo: string) => Prontas
   process.exit(saiu > 0 && gravou() ? 0 : 1);
 }
 
+/** O banco, as filas e o vigia do processo, criados na primeira chamada. */
 export function runtime(): Runtime {
   if (!store.observatory) {
     const volta = process.env.OBS_SO_CONTAS === "1";
@@ -123,8 +131,8 @@ export function runtime(): Runtime {
     }
     const listeners = new Set<Listener>();
     const avisa = () => listeners.forEach((l) => l([]));
-    const { caminho, versao, prontas, naHora, tarefas, tokenomics, gravou } = criaFilas(dbPath, avisa);
-    store.observatory = { db, config, listeners, prontas, naHora, tarefas, tokenomics };
+    const { caminho, versao, prontas, naHora, tarefas, tokenomics, leves, gravou } = criaFilas(dbPath, avisa);
+    store.observatory = { db, config, listeners, prontas, naHora, tarefas, tokenomics, leves };
     // as camadas vêm depois das dez de OITO; os ids saem da declaração (`lerDeclaracao`, só o arquivo, sem banco) ao ligar. Se ela lançar, sobe só com OITO
     let camadas: string[] = [];
     try {
@@ -134,7 +142,8 @@ export function runtime(): Runtime {
       camadas = [];
     }
     const alvos = [...OITO, ...camadas];
-    const filaDo = (alvo: string): Prontas => (ehDaHora(alvo) ? naHora : ehDeTarefa(alvo) ? tarefas : ehDaTokenomics(alvo) ? tokenomics : prontas);
+    /** A fila de cada endereço, a mesma que o pedido e o aquecimento usam. */
+    const filaDo = (alvo: string): Prontas => (ehDaHora(alvo) ? naHora : ehDeTarefa(alvo) ? tarefas : ehDaTokenomics(alvo) ? tokenomics : ehDaPagina(alvo) ? leves : prontas);
     if (volta) {
       void voltaDasContas(alvos, filaDo, gravou);
       return store.observatory;
@@ -145,6 +154,7 @@ export function runtime(): Runtime {
     }
     let ending = false;
     process.once("exit", () => (ending = true));
+    /** Liga a linha da ingestão, que envelhece as respostas a cada mudança e religa se cair. */
     const start = () => {
       const worker = new Worker(new URL("./ingest-worker.ts", import.meta.url), { workerData: { dbPath, config } });
       worker.on("message", (ids: number[]) => {
@@ -153,6 +163,7 @@ export function runtime(): Runtime {
         naHora.mudou();
         tarefas.mudou();
         tokenomics.mudou();
+        leves.mudou();
         listeners.forEach((l) => l(ids));
       });
       worker.unref();
@@ -229,11 +240,12 @@ function linhaPesada(dbPath: string): (url: string) => Promise<Corpo> {
 
 /** A ordem ou a Revisão foi gravada: as respostas prontas ficam velhas e cada tela aberta é avisada. */
 export function avisaGravacao(): void {
-  const { prontas, naHora, tarefas, tokenomics, listeners } = runtime();
+  const { prontas, naHora, tarefas, tokenomics, leves, listeners } = runtime();
   prontas?.mudou();
   naHora?.mudou();
   tarefas?.mudou();
   tokenomics?.mudou();
+  leves?.mudou();
   listeners.forEach((l) => l([]));
 }
 
@@ -260,7 +272,7 @@ export function reply(make: (db: Db) => unknown, pesada?: Request): Response | P
   if (!pesada) return responde(make);
   const { pathname, search } = new URL(pesada.url);
   const daHora = DA_HORA.includes(pathname);
-  const prontas = daHora ? runtime().naHora : ehDeTarefa(pathname) ? runtime().tarefas : ehDaTokenomics(pathname + search) ? runtime().tokenomics : runtime().prontas;
+  const prontas = daHora ? runtime().naHora : ehDeTarefa(pathname) ? runtime().tarefas : ehDaTokenomics(pathname + search) ? runtime().tokenomics : ehDaPagina(pathname) ? runtime().leves : runtime().prontas;
   if (!prontas) return responde(make);
   const em = Date.now();
   return prontas.pede(BASE + pathname + search).then(pronta, () => {
@@ -268,6 +280,17 @@ export function reply(make: (db: Db) => unknown, pesada?: Request): Response | P
     r.headers.set("x-dados-de", new Date(em).toISOString());
     return r;
   });
+}
+
+/**
+ * Rota que monta a própria resposta (status e corpo dela): vai para a linha das leves da página quando há uma; sem ela
+ * (dentro da própria linha, ou em teste) ou se a linha falha, `fazer` roda aqui mesmo.
+ */
+export function replyDaPagina(request: Request, fazer: () => Response): Response | Promise<Response> {
+  const { leves } = runtime();
+  if (!leves) return fazer();
+  const { pathname, search } = new URL(request.url);
+  return leves.pede(BASE + pathname + search).then(pronta, fazer);
 }
 
 export const badRequest = () => Response.json({ erro: "parâmetro inválido" }, { status: 400 });

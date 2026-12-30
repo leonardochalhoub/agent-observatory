@@ -22,6 +22,8 @@ import { GET as tarefas } from "@/app/api/tarefas/route";
 import { GET as tarefa } from "@/app/api/tarefas/[n]/route";
 import { GET as composicao } from "@/app/api/tarefas/[n]/composicao/route";
 import { GET as tipos } from "@/app/api/tipos/route";
+import { GET as spec } from "@/app/api/tarefas/[n]/spec/route";
+import { GET as arvoreDaExecucao } from "@/app/api/runs/[id]/tree/route";
 import { GET as tokenomics } from "@/app/api/tokenomics/route";
 import { GET as camadas } from "@/app/api/tokenomics/camadas/route";
 import { GET as traces } from "@/app/api/traces/route";
@@ -29,8 +31,8 @@ import { openDb } from "./db";
 import { aquiMesmo, reply } from "./runtime";
 import { tabelaDeTraces } from "./traces";
 
-// o contexto só é usado pelas rotas dinâmicas de /api/tarefas/[n]; as outras recebem e ignoram
-type Contexto = { params: Promise<{ n: string }> };
+// o contexto só é usado pelas rotas dinâmicas ([n] da tarefa, [id] da execução); as outras recebem e ignoram
+type Contexto = { params: Promise<{ n: string; id: string }> };
 type Rota = (request: Request, contexto: Contexto) => Response | Promise<Response>;
 const ROTAS = new Map<string, Rota>([
   ["/api/agentes", agentes],
@@ -54,6 +56,8 @@ const ROTAS = new Map<string, Rota>([
   ["/api/tarefas", tarefas],
   ["/api/tarefas/[n]", tarefa],
   ["/api/tarefas/[n]/composicao", composicao],
+  ["/api/tarefas/[n]/spec", spec],
+  ["/api/runs/[id]/tree", arvoreDaExecucao],
   ["/api/tipos", tipos],
   ["/api/tokenomics", tokenomics],
   ["/api/tokenomics/camadas", camadas],
@@ -65,8 +69,9 @@ const ROTAS = new Map<string, Rota>([
 const { dbPath } = workerData as { dbPath: string };
 aquiMesmo(openDb(dbPath, { readOnly: true }));
 
-// /api/tarefas/<n> e /api/tarefas/<n>/composicao (só dígitos, até 15) caem nas entradas com [n]; o número vai no contexto da rota
-const TAREFA = /^\/api\/tarefas\/(\d{1,15})(\/composicao)?$/;
+// /api/tarefas/<n> (e /composicao, /spec) e /api/runs/<id>/tree (só dígitos, até 15) caem nas entradas com [n] e [id]; o número vai no contexto da rota
+const TAREFA = /^\/api\/tarefas\/(\d{1,15})(\/composicao|\/spec)?$/;
+const ARVORE = /^\/api\/runs\/(\d{1,15})\/tree$/;
 
 parentPort!.on("message", async ({ id, url }: { id: number; url: string }) => {
   let status = 500;
@@ -74,9 +79,10 @@ parentPort!.on("message", async ({ id, url }: { id: number; url: string }) => {
   try {
     const { pathname } = new URL(url);
     const porNumero = TAREFA.exec(pathname);
-    const rota = ROTAS.get(porNumero ? `/api/tarefas/[n]${porNumero[2] ?? ""}` : pathname);
+    const daExecucao = ARVORE.exec(pathname);
+    const rota = ROTAS.get(porNumero ? `/api/tarefas/[n]${porNumero[2] ?? ""}` : daExecucao ? "/api/runs/[id]/tree" : pathname);
     if (rota === undefined) throw new Error("rota desconhecida");
-    const r = await rota(new Request(url), { params: Promise.resolve({ n: porNumero?.[1] ?? "" }) });
+    const r = await rota(new Request(url), { params: Promise.resolve({ n: porNumero?.[1] ?? "", id: daExecucao?.[1] ?? "" }) });
     status = r.status;
     corpo = await r.text();
   } catch {
