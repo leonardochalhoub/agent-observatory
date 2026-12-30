@@ -4,6 +4,7 @@ import { openDb, type Db } from "./db";
 import { lerDeclaracao } from "./factories";
 import { aquece, BASE, criaProntas, type Corpo, type Prontas, type Pronta } from "./prontas";
 import { caminhoDoArquivo, gravaArquivo, leArquivo, versaoDoBuild } from "./respostas-arquivo";
+import { basename, dirname, join } from "node:path";
 import { Worker } from "node:worker_threads";
 
 type Listener = (runIds: number[]) => void;
@@ -19,8 +20,12 @@ interface Runtime {
   tarefas?: Prontas;
   /** a Tokenomics com recorte e as factories com período, com fila e linha próprias: uma conta presa na fila comum não as segura */
   tokenomics?: Prontas;
-  /** os pedidos leves da página (spec, árvore e caminho), com fila e linha próprias: não esperam conta pesada nem travam a linha principal */
+  /** os pedidos leves da página (spec e árvore), com fila e linha próprias: não esperam conta pesada nem travam a linha principal */
   leves?: Prontas;
+  /** faixa, siglas e caminho, do topo de toda página: fila e linha próprias, e a guardada sai na hora */
+  topo?: Prontas;
+  /** a comparação de tempo de todas as tarefas: fila e linha próprias, guardada também num arquivo que sobrevive à troca de versão */
+  comparacao?: Prontas;
 }
 
 const store = globalThis as typeof globalThis & { observatory?: Runtime };
@@ -36,11 +41,21 @@ const DA_HORA = [DESEMPENHO, AGILE, AGILE_TRABALHO, CAMADAS];
 const TRACES = "/interno/traces";
 /** Quem trabalha agora, no topo de toda página. */
 const FAIXA = "/api/faixa";
+const SIGLAS = "/api/siglas";
+/** O que o topo da página pede. */
+const DO_TOPO = [FAIXA, SIGLAS, "/api/caminho"];
+/** A conta geral da comparação de tempo: só a linha à parte conhece este endereço. */
+export const COMPARACAO_GERAL = "/interno/comparacao";
+/** Sobe quando a forma ou a regra da conta geral muda: o arquivo de outra forma não é lido. */
+const FORMATO_DA_COMPARACAO = "comparacao-1";
+/** A comparação guardada em arquivo vale um dia; a hora dela vai junto na resposta. */
+const VALE_COMPARACAO_MS = 24 * 60 * 60_000;
 /** O que a página da Tokenomics pede: o recorte e as factories de cada período. Vêm primeiro no aquecimento e na volta. */
 const DA_PAGINA = ["semana", "dia", "mes"].flatMap((periodo) => [`/api/tokenomics?periodo=${periodo}&recorte=1`, `/api/factories?periodo=${periodo}`]);
 const OITO = [
   ...DA_PAGINA,
   FAIXA,
+  SIGLAS,
   "/api/dashboard?periodo=semana",
   TRACES,
   "/api/quadro?periodo=semana",
@@ -71,26 +86,29 @@ const ehDeTarefa = (alvo: string): boolean => /^\/api\/tarefas\/\d+(\/composicao
 
 /** A fila que `aquece` usa para um endereço: a da hora (Traces e as de DA_HORA), a das tarefas, a da Tokenomics ou a normal. */
 const ehDaHora = (alvo: string): boolean => alvo === TRACES || DA_HORA.some((p) => alvo.startsWith(p));
-/** A Tokenomics com `recorte` (a rota só vê se o parâmetro existe), as factories com `periodo` e a faixa: fila própria que responde a guardada na hora. */
+/** A Tokenomics com `recorte` (a rota só vê se o parâmetro existe) e as factories com `periodo`: fila própria que responde a guardada na hora. */
 const ehDaTokenomics = (alvo: string): boolean => {
   const { pathname, searchParams } = new URL(alvo, BASE);
-  return pathname === FAIXA || (pathname === "/api/tokenomics" && searchParams.has("recorte")) || (pathname === "/api/factories" && searchParams.has("periodo"));
+  return (pathname === "/api/tokenomics" && searchParams.has("recorte")) || (pathname === "/api/factories" && searchParams.has("periodo"));
 };
 
-/** Os pedidos leves da página de uma tarefa ou de uma execução: spec, árvore e caminho. A comparação de tempo é conta pesada e fica fora. */
-const ehDaPagina = (alvo: string): boolean => /^\/api\/(tarefas\/\d+\/spec|runs\/\d+\/tree|caminho)(\?|$)/.test(alvo);
+/** Os pedidos leves da página de uma tarefa ou de uma execução: spec e árvore. A comparação de tempo é conta pesada e fica fora. */
+const ehDaPagina = (alvo: string): boolean => /^\/api\/(tarefas\/\d+\/spec|runs\/\d+\/tree)(\?|$)/.test(alvo);
+
+/** Faixa, siglas e caminho: a fila do topo, que responde a guardada na hora. */
+const ehDoTopo = (alvo: string): boolean => DO_TOPO.includes(new URL(alvo, BASE).pathname);
 
 /**
- * As cinco filas. Cada resposta 200 guardada regrava o arquivo ao lado do banco com as respostas das cinco;
- * `gravou()` diz se a última gravação deu certo.
+ * As sete filas. Cada resposta 200 guardada regrava o arquivo ao lado do banco com as respostas delas; a da comparação tem
+ * o arquivo dela, que não muda com a versão do build. `gravou()` diz se a última gravação deu certo.
  */
 function criaFilas(dbPath: string, avisa: () => void) {
   const caminho = caminhoDoArquivo(dbPath);
   const versao = versaoDoBuild(process.cwd());
   let gravado = false;
-  /** Regrava o arquivo com as respostas guardadas das cinco filas. */
+  /** Regrava o arquivo com as respostas guardadas das filas, menos a da comparação. */
   const grava = () => {
-    gravado = gravaArquivo(caminho, versao, [...prontas.guardadas(), ...naHora.guardadas(), ...tarefas.guardadas(), ...tokenomics.guardadas(), ...leves.guardadas()]);
+    gravado = gravaArquivo(caminho, versao, [...prontas.guardadas(), ...naHora.guardadas(), ...tarefas.guardadas(), ...tokenomics.guardadas(), ...leves.guardadas(), ...topo.guardadas()]);
   };
   const prontas = criaProntas(linhaPesada(dbPath), avisa, Date.now, false, grava);
   const naHora = criaProntas(linhaPesada(dbPath), avisa, Date.now, true, grava);
@@ -98,7 +116,13 @@ function criaFilas(dbPath: string, avisa: () => void) {
   // responde com a guardada de qualquer idade, como as da hora: a página não espera a conta nova
   const tokenomics = criaProntas(linhaPesada(dbPath), avisa, Date.now, true, grava);
   const leves = criaProntas(linhaPesada(dbPath), avisa, Date.now, false, grava);
-  return { caminho, versao, prontas, naHora, tarefas, tokenomics, leves, gravou: () => gravado };
+  const topo = criaProntas(linhaPesada(dbPath), avisa, Date.now, true, grava);
+  const arquivoDaComparacao = join(dirname(caminho), `comparacao-${basename(caminho)}`);
+  // sem aviso às telas: a página pede a comparação uma vez, e a próxima visita leva a conta nova
+  const comparacao = criaProntas(linhaPesada(dbPath), () => {}, Date.now, true, () => {
+    gravaArquivo(arquivoDaComparacao, FORMATO_DA_COMPARACAO, comparacao.guardadas());
+  });
+  return { caminho, versao, arquivoDaComparacao, prontas, naHora, tarefas, tokenomics, leves, topo, comparacao, gravou: () => gravado };
 }
 
 /**
@@ -134,8 +158,8 @@ export function runtime(): Runtime {
     }
     const listeners = new Set<Listener>();
     const avisa = () => listeners.forEach((l) => l([]));
-    const { caminho, versao, prontas, naHora, tarefas, tokenomics, leves, gravou } = criaFilas(dbPath, avisa);
-    store.observatory = { db, config, listeners, prontas, naHora, tarefas, tokenomics, leves };
+    const { caminho, versao, arquivoDaComparacao, prontas, naHora, tarefas, tokenomics, leves, topo, comparacao, gravou } = criaFilas(dbPath, avisa);
+    store.observatory = { db, config, listeners, prontas, naHora, tarefas, tokenomics, leves, topo, comparacao };
     // as camadas vêm depois das dez de OITO; os ids saem da declaração (`lerDeclaracao`, só o arquivo, sem banco) ao ligar. Se ela lançar, sobe só com OITO
     let camadas: string[] = [];
     try {
@@ -146,7 +170,7 @@ export function runtime(): Runtime {
     }
     const alvos = [...OITO, ...camadas];
     /** A fila de cada endereço, a mesma que o pedido e o aquecimento usam. */
-    const filaDo = (alvo: string): Prontas => (ehDaHora(alvo) ? naHora : ehDeTarefa(alvo) ? tarefas : ehDaTokenomics(alvo) ? tokenomics : ehDaPagina(alvo) ? leves : prontas);
+    const filaDo = (alvo: string): Prontas => (ehDaHora(alvo) ? naHora : ehDeTarefa(alvo) ? tarefas : ehDaTokenomics(alvo) ? tokenomics : ehDoTopo(alvo) ? topo : ehDaPagina(alvo) ? leves : prontas);
     if (volta) {
       void voltaDasContas(alvos, filaDo, gravou);
       return store.observatory;
@@ -155,6 +179,9 @@ export function runtime(): Runtime {
     for (const g of leArquivo(caminho, versao, Date.now())) {
       if (g.url.startsWith(`${BASE}/`)) filaDo(g.url.slice(BASE.length)).semeia([g]);
     }
+    // a comparação vale de uma versão para outra: a conta dela leva minutos, e a guardada sai com a hora dela
+    const gerais = leArquivo(arquivoDaComparacao, FORMATO_DA_COMPARACAO, Date.now(), VALE_COMPARACAO_MS);
+    comparacao.semeia(gerais.filter((g) => g.url === BASE + COMPARACAO_GERAL), VALE_COMPARACAO_MS);
     let ending = false;
     process.once("exit", () => (ending = true));
     /** Liga a linha da ingestão, que envelhece as respostas a cada mudança e religa se cair. */
@@ -167,6 +194,8 @@ export function runtime(): Runtime {
         tarefas.mudou();
         tokenomics.mudou();
         leves.mudou();
+        topo.mudou();
+        comparacao.mudou();
         listeners.forEach((l) => l(ids));
       });
       worker.unref();
@@ -184,7 +213,11 @@ export function runtime(): Runtime {
     start();
     // já ao ligar: a 1ª conta de tarefa de uma linha lê os pedidos de todas as execuções. A tarefa 0 não existe (404, nada é guardado)
     tarefas.atualiza(`${BASE}/api/tarefas/0`).catch(() => {});
+    // o mesmo para a spec: sem isto a 1ª spec de uma tarefa paga a leitura fria da linha das leves
+    leves.atualiza(`${BASE}/api/tarefas/0/spec`).catch(() => {});
     aquece(alvos.map((alvo) => ({ fila: filaDo(alvo), url: BASE + alvo })));
+    // à parte: a comparação leva minutos e não pode segurar o aquecimento das telas
+    aquece([{ fila: comparacao, url: BASE + COMPARACAO_GERAL }]);
   }
   return store.observatory;
 }
@@ -243,12 +276,14 @@ function linhaPesada(dbPath: string): (url: string) => Promise<Corpo> {
 
 /** A ordem ou a Revisão foi gravada: as respostas prontas ficam velhas e cada tela aberta é avisada. */
 export function avisaGravacao(): void {
-  const { prontas, naHora, tarefas, tokenomics, leves, listeners } = runtime();
+  const { prontas, naHora, tarefas, tokenomics, leves, topo, comparacao, listeners } = runtime();
   prontas?.mudou();
   naHora?.mudou();
   tarefas?.mudou();
   tokenomics?.mudou();
   leves?.mudou();
+  topo?.mudou();
+  comparacao?.mudou();
   listeners.forEach((l) => l([]));
 }
 
@@ -275,7 +310,7 @@ export function reply(make: (db: Db) => unknown, pesada?: Request): Response | P
   if (!pesada) return responde(make);
   const { pathname, search } = new URL(pesada.url);
   const daHora = DA_HORA.includes(pathname);
-  const prontas = daHora ? runtime().naHora : ehDeTarefa(pathname) ? runtime().tarefas : ehDaTokenomics(pathname + search) ? runtime().tokenomics : ehDaPagina(pathname) ? runtime().leves : runtime().prontas;
+  const prontas = daHora ? runtime().naHora : ehDeTarefa(pathname) ? runtime().tarefas : ehDaTokenomics(pathname + search) ? runtime().tokenomics : ehDoTopo(pathname) ? runtime().topo : ehDaPagina(pathname) ? runtime().leves : runtime().prontas;
   if (!prontas) return responde(make);
   const em = Date.now();
   return prontas.pede(BASE + pathname + search).then(pronta, () => {
@@ -294,6 +329,19 @@ export function replyDaPagina(request: Request, fazer: () => Response): Response
   if (!leves) return fazer();
   const { pathname, search } = new URL(request.url);
   return leves.pede(BASE + pathname + search).then(pronta, fazer);
+}
+
+/**
+ * Resposta tirada da conta geral da comparação, com a hora dela em `x-dados-de`; a conta nova corre na fila dela. Sem a fila
+ * (dentro da linha à parte, ou em teste), `fazer` roda aqui. Se a conta falha, responde a falha: ela não se refaz na linha principal.
+ */
+export function replyDaComparacao(tirar: (corpo: string) => unknown, fazer: () => Response | Promise<Response>): Response | Promise<Response> {
+  const { comparacao } = runtime();
+  if (!comparacao) return fazer();
+  return comparacao.pede(BASE + COMPARACAO_GERAL).then(
+    (p) => (p.status === 200 ? Response.json(tirar(p.corpo), { headers: { "x-dados-de": new Date(p.em).toISOString() } }) : pronta(p)),
+    () => Response.json({ erro: "falha interna" }, { status: 500 }),
+  );
 }
 
 export const badRequest = () => Response.json({ erro: "parâmetro inválido" }, { status: 400 });

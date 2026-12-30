@@ -28,7 +28,8 @@ import { GET as tokenomics } from "@/app/api/tokenomics/route";
 import { GET as camadas } from "@/app/api/tokenomics/camadas/route";
 import { GET as traces } from "@/app/api/traces/route";
 import { openDb } from "./db";
-import { aquiMesmo, reply } from "./runtime";
+import { comparacoesDeTempo } from "./metrics";
+import { aquiMesmo, COMPARACAO_GERAL, reply } from "./runtime";
 import { tabelaDeTraces } from "./traces";
 
 // o contexto só é usado pelas rotas dinâmicas ([n] da tarefa, [id] da execução); as outras recebem e ignoram
@@ -64,6 +65,8 @@ const ROTAS = new Map<string, Rota>([
   ["/api/traces", traces],
   // a tabela da lista de Traces: só a linha à parte conhece este endereço, o site não o publica
   ["/interno/traces", () => reply(tabelaDeTraces)],
+  // a comparação de todas as tarefas numa conta: a rota do site tira dela a da tarefa pedida
+  [COMPARACAO_GERAL, () => reply(comparacoesDeTempo)],
 ]);
 
 const { dbPath } = workerData as { dbPath: string };

@@ -958,10 +958,9 @@ export function comparacaoTempo(db: Db, numero: number, filtro: FiltroComparacao
     cache = { versao, coortes: new Map() };
     cacheComparacao.set(db, cache);
   }
-  const todas = tarefasDoOrca(db);
+  const { peloProjeto: dona, tarefas: todas } = donasDe(db);
   const referencia = todas.find((t) => t.numero === numero);
   if (!referencia) return null;
-  const { peloProjeto: dona } = donasDe(db);
   const factory = factoryDaTarefa(referencia, dona);
   const factoryFiltro = filtro.factory ?? (factory === SEM_FACTORY ? null : factory);
   const agora = new Date(clock());
@@ -976,24 +975,90 @@ export function comparacaoTempo(db: Db, numero: number, filtro: FiltroComparacao
   const relogios = relogioPorTarefa(db, agora.getTime(), comecosDe(lerFatos().fatos));
   const linhas = linhasDaCoorte(recorteDaCoorte(todas, factoryFiltro, (t) => factoryDaTarefa(t, dona)), relogios, janela, agora);
   const membros = new Set(linhas.map((l) => l.numero));
-  const comparacao = medeComparacao(db, linhas, filtro, factoryFiltro);
+  const comparacao = medeComparacao(db, linhas, filtro, factoryFiltro, marcasDasExecucoes(db));
   cache.coortes.delete(chave);
   cache.coortes.set(chave, { membros, comparacao, expira: Date.now() + 60_000 });
   if (cache.coortes.size > 64) cache.coortes.delete(cache.coortes.keys().next().value!);
   return membros.has(numero) ? comparacao : null;
 }
 
+export interface ComparacoesDeTempo {
+  /** a comparação de cada grupo do recorte padrão: o id da factory, ou `""` para todas (tarefa sem factory) */
+  grupos: Record<string, Comparacao | null>;
+  /** o grupo de cada tarefa que está na coorte dele; fora daqui, a tarefa não tem comparação */
+  tarefas: Record<string, string>;
+}
+
+/** A comparação do recorte padrão (6 meses, factory da tarefa) de todas as tarefas numa conta só; o número de cada uma é o de `comparacaoTempo`. */
+export function comparacoesDeTempo(db: Db): ComparacoesDeTempo {
+  const filtro: FiltroComparacaoTempo = { periodo: "6meses", factory: null };
+  const { peloProjeto: dona, tarefas: todas } = donasDe(db);
+  const agora = new Date(clock());
+  const janela = periodRange("6meses", agora);
+  const relogios = relogioPorTarefa(db, agora.getTime(), comecosDe(lerFatos().fatos));
+  const marcas = marcasDasExecucoes(db);
+  const membros = new Map<string, Set<number>>();
+  const saida: ComparacoesDeTempo = { grupos: {}, tarefas: {} };
+  for (const tarefa of todas) {
+    const factory = factoryDaTarefa(tarefa, dona);
+    const grupo = factory === SEM_FACTORY ? "" : factory;
+    let dele = membros.get(grupo);
+    if (!dele) {
+      const linhas = linhasDaCoorte(recorteDaCoorte(todas, grupo || null, (t) => factoryDaTarefa(t, dona)), relogios, janela, agora);
+      membros.set(grupo, (dele = new Set(linhas.map((l) => l.numero))));
+      saida.grupos[grupo] = medeComparacao(db, linhas, filtro, grupo || null, marcas);
+    }
+    if (dele.has(tarefa.numero)) saida.tarefas[tarefa.numero] = grupo;
+  }
+  return saida;
+}
+
+/** A comparação de uma tarefa dentro da conta geral; `null` se ela não está na coorte do grupo. */
+export function comparacaoDaTarefa(geral: ComparacoesDeTempo, numero: number): Comparacao | null {
+  const grupo = geral.tarefas[numero];
+  return grupo === undefined ? null : (geral.grupos[grupo] ?? null);
+}
+
+type Par = { trabalhoMs: number; esperaMs: number };
+/** Tarefa encerrada já medida: a marca dos registros dela e o par; na memória de quem conta, por banco. */
+const paresGuardados = new WeakMap<Db, Map<number, { marca: string; par: Par | null }>>();
+
+/** Por execução: se já acabou e a marca dela (começo, fim, último registro e quantos são), que muda quando um registro entra ou sai. */
+function marcasDasExecucoes(db: Db): Map<number, { acabou: boolean; marca: string }> {
+  const registros = new Map<number, string>();
+  for (const tabela of ["event", "usage"])
+    for (const r of rows(db, `SELECT run_id, max(id) AS ultimo, count(*) AS n FROM ${tabela} GROUP BY run_id`))
+      registros.set(r.run_id, `${registros.get(r.run_id) ?? ""}|${tabela}:${r.ultimo}:${r.n}`);
+  return new Map(rows(db, "SELECT id, started_at, ended_at FROM run").map((r) => [r.id, { acabou: r.ended_at !== null, marca: `${r.id}|${r.started_at}|${r.ended_at}${registros.get(r.id) ?? ""}` }]));
+}
+
+/** Trabalho e espera de uma tarefa. Com todas as execuções acabadas o par fica guardado, e só é refeito se a marca mudar. */
+function parDaTarefa(db: Db, tarefa: Tarefa, marcas: Map<number, { acabou: boolean; marca: string }>): Par | null {
+  const ids = tarefa.execucoes;
+  if (!ids.length) return null;
+  const encerrada = ids.every((id) => marcas.get(id)?.acabou);
+  const marca = ids.map((id) => marcas.get(id)?.marca).join(";");
+  let guardados = paresGuardados.get(db);
+  if (!guardados) paresGuardados.set(db, (guardados = new Map()));
+  const guardado = guardados.get(tarefa.numero);
+  if (encerrada && guardado?.marca === marca) return guardado.par;
+  const par = medePar(db, ids);
+  if (encerrada) guardados.set(tarefa.numero, { marca, par });
+  return par;
+}
+
+/** Lê os registros das execuções e mede o trabalho e a espera; sem um dos dois, `null`. */
+function medePar(db: Db, runsDaTarefa: number[]): Par | null {
+  const fins = rows(db, `SELECT ended_at FROM run WHERE id IN (${marks(runsDaTarefa)})`, ...runsDaTarefa);
+  const fim = fins.some((r) => r.ended_at === null) ? clock() : Math.max(...fins.map((r) => Date.parse(r.ended_at ?? "")).filter(Number.isFinite));
+  if (!Number.isFinite(fim)) return null;
+  const tempo = tempoDoGrupo(trechosDasExecucoes(db, runsDaTarefa), { inicio: null, fim }, vidasDasExecucoes(db, runsDaTarefa, clock()), perguntasDasExecucoes(db, runsDaTarefa));
+  return tempo.trabalhoMs !== null && tempo.trabalhoMs > 0 && tempo.esperaMs !== null ? { trabalhoMs: tempo.trabalhoMs, esperaMs: tempo.esperaMs } : null;
+}
+
 /** Trabalho e espera das tarefas do grupo, com mediana, maior, p90 e p99; `null` com menos de 8 casos. */
-function medeComparacao(db: Db, linhas: Tarefa[], filtro: FiltroComparacaoTempo, factoryFiltro: string | null): Comparacao | null {
-  const pares = linhas.flatMap((tarefa) => {
-    const runsDaTarefa = tarefa.execucoes;
-    if (!runsDaTarefa.length) return [];
-    const fins = rows(db, `SELECT ended_at FROM run WHERE id IN (${marks(runsDaTarefa)})`, ...runsDaTarefa);
-    const fim = fins.some((r) => r.ended_at === null) ? clock() : Math.max(...fins.map((r) => Date.parse(r.ended_at ?? "")).filter(Number.isFinite));
-    if (!Number.isFinite(fim)) return [];
-    const tempo = tempoDoGrupo(trechosDasExecucoes(db, runsDaTarefa), { inicio: null, fim }, vidasDasExecucoes(db, runsDaTarefa, clock()), perguntasDasExecucoes(db, runsDaTarefa));
-    return tempo.trabalhoMs !== null && tempo.trabalhoMs > 0 && tempo.esperaMs !== null ? [{ trabalhoMs: tempo.trabalhoMs, esperaMs: tempo.esperaMs }] : [];
-  });
+function medeComparacao(db: Db, linhas: Tarefa[], filtro: FiltroComparacaoTempo, factoryFiltro: string | null, marcas: Map<number, { acabou: boolean; marca: string }>): Comparacao | null {
+  const pares = linhas.flatMap((tarefa) => parDaTarefa(db, tarefa, marcas) ?? []);
   if (pares.length < 8) return null;
   const trabalho = medidas(pares.map((p) => p.trabalhoMs));
   const espera = medidas(pares.map((p) => p.esperaMs));
