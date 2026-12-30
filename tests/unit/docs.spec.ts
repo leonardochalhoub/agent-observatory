@@ -104,6 +104,19 @@ describe("documentação", () => {
     }
   });
 
+  test("E-DOC-IDIOMAS a linha de idiomas vem depois do logo e antes do primeiro título de nível 2, nos três README", () => {
+    for (const nome of NOMES) {
+      const texto = ler(nome);
+      const idiomas = [...texto.matchAll(/<p align="center">\n[\s\S]*?<\/p>\n/g)].filter((m) => m[0].includes("docs/img/bandeira-en.svg"));
+      expect(idiomas, `${nome}: uma linha de idiomas`).toHaveLength(1);
+      const logo = texto.indexOf("docs/img/logo-claro.svg");
+      const primeiroTitulo = texto.search(/^## /m);
+      expect(logo, `${nome}: sem o logo`).toBeGreaterThanOrEqual(0);
+      expect(idiomas[0]!.index, `${nome}: a linha de idiomas não vem depois do logo`).toBeGreaterThan(logo);
+      expect(idiomas[0]!.index, `${nome}: a linha de idiomas não vem antes do primeiro título de nível 2`).toBeLessThan(primeiroTitulo);
+    }
+  });
+
   test("E-DOC-HORAS horas, versão e data uma vez em cada README, iguais ao docs/horas.json", () => {
     const { horas, versao, data } = JSON.parse(ler("docs/horas.json")) as { horas: number; versao: string; data: string };
     for (const nome of NOMES) {

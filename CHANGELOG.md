@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.178 — Revisão dos Mestres
+
+- README: a escolha de idioma fica acima das palavras do primeiro autor
+
 ## 0.7.177 — Revisão dos Mestres
 
 - testes: o caso de entrada ruim da Tokenomics usa um período que não existe; só testes

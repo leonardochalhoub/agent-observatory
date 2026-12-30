@@ -9,6 +9,14 @@
   </picture>
 </p>
 
+<p align="center">
+  <img src="docs/img/bandeira-en.svg" alt="United States flag" width="28" height="20"> <strong>English</strong>
+  &nbsp;&nbsp;
+  <a href="README.pt-BR.md"><img src="docs/img/bandeira-pt.svg" alt="Brazil flag" width="28" height="20"></a> <a href="README.pt-BR.md">Português</a>
+  &nbsp;&nbsp;
+  <a href="README.es.md"><img src="docs/img/bandeira-es.svg" alt="Spain flag" width="28" height="20"></a> <a href="README.es.md">Español</a>
+</p>
+
 ## A Word from the First Author
 
 Hi, community! I'm Léo, the first author of this project.
@@ -73,14 +81,6 @@ One of the books behind this conversation is *21 Lessons for the 21st Century*, 
 > "In a world deluged by irrelevant information, clarity is power." (Harari, 2018, p. ix)
 
 **Reference:** Harari, Yuval Noah. *21 Lessons for the 21st Century*. London: Jonathan Cape, 2018. E-book: Vintage, ISBN 978-1-4735-5471-9. Page numbers are those of the printed English edition, as marked in the e-book. Quotes are in the original English.
-
-<p align="center">
-  <img src="docs/img/bandeira-en.svg" alt="United States flag" width="28" height="20"> <strong>English</strong>
-  &nbsp;&nbsp;
-  <a href="README.pt-BR.md"><img src="docs/img/bandeira-pt.svg" alt="Brazil flag" width="28" height="20"></a> <a href="README.pt-BR.md">Português</a>
-  &nbsp;&nbsp;
-  <a href="README.es.md"><img src="docs/img/bandeira-es.svg" alt="Spain flag" width="28" height="20"></a> <a href="README.es.md">Español</a>
-</p>
 
 <p align="center">
   <a href="#how-to-run">🚀 Run it on your computer</a><br>
@@ -511,7 +511,7 @@ The factory follows this flow:
 
 _Based on material by Luan Moreno._
 
-**<!-- horas -->1,413.99<!-- /horas --> hours** of agent work, up to version <!-- versao -->0.7.177<!-- /versao --> (<!-- data -->2026-12-30<!-- /data -->).
+**<!-- horas -->1,426.83<!-- /horas --> hours** of agent work, up to version <!-- versao -->0.7.178<!-- /versao --> (<!-- data -->2026-12-30<!-- /data -->).
 
 How it is counted: the work of each agent of this factory, that is, the stretches with a usage signal, all added up; a wait of more than 10 min with no signal is left out. Agents that ran together each count, so the total is higher than the hours on the clock. The rule that decides whether an agent belongs to this factory is the same as in the Factories tab (the caller's factory comes first; without it, the repository's). These are not people's hours. It updates on its own with each new version (`npm run horas`).
 
