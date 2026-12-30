@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.85 — Revisão dos Mestres
+
+- lista de traces: indicadores, modelo e título da tarefa ficam legíveis; o título cortado abre inteiro num toque ou no foco
+
 ## 0.7.84 — Revisão dos Mestres
 
 - página de um trace: com o passo aberto, o nome segue visível e os botões "Ocultar …" ficam inteiros em linha própria; no computador, a coluna da seta deixou de tirar largura do nome
