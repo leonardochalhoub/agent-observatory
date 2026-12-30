@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.98 — Revisão dos Mestres
+
+- página da tarefa e Desempenho: o botão "Tempo e custo" abre a composição da tarefa inteira (relógio do pedido ao fim, agentes especialistas, conversas com bots e entre bots, avisos, conversas que citam várias tarefas, tempo parado sem custo e sobreposições), com "não registrado" onde falta prova
+
 ## 0.7.97 — Revisão dos Mestres
 
 - composição de tempo e custo: tarefa sem histórico na cópia do Orca tem o tempo parado dividido pelos eventos de situação gravados, que também dão a hora de fim

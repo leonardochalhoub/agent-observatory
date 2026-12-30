@@ -2,6 +2,7 @@
 import "./desempenho.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { BotaoComposicao } from "./Composicao";
 import { RecorteDaLista, useCaminho, type Numeros } from "./Caminho";
 import { useBusca, useLiveCalmo } from "./data";
 import { AoVivo } from "./AoVivo";
@@ -361,6 +362,7 @@ function Detalhe({ l }: { l: Linha }) {
             );
           })}
           {soma("Relógio: {tempo}", tempo(l.relogioMin))}
+          <BotaoComposicao tarefa={l.tarefa} />
         </section>
         <section className="causas">
           <h3>{t("Causas")}</h3>
