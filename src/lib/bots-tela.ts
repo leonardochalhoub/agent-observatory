@@ -26,14 +26,17 @@ const ACOES: Record<string, Chave> = {
   search_docs: "buscar na documentação",
   get_doc: "ver documento",
 };
+/** Troca "_" por espaço. */
 const espacos = (s: string) => s.replace(/_/g, " ");
 
+/** Nome legível do servidor MCP, sem prefixos técnicos e com inicial maiúscula. */
 function servidor(bruto: string): string {
   const nome = bruto.startsWith("claude_ai_") ? bruto.slice("claude_ai_".length).split("-")[0]! : (/^plugin_[^_]+_(.+)$/.exec(bruto)?.[1] ?? bruto);
   const limpo = espacos(nome);
   return limpo.charAt(0).toUpperCase() + limpo.slice(1);
 }
 
+/** Nome humano da ferramenta; MCP vira "Servidor: ação" e nome desconhecido sai como veio. */
 export function nomeDaFerramenta(nome: string): string {
   if (Object.hasOwn(FERRAMENTAS, nome)) return t(FERRAMENTAS[nome]!);
   const mcp = /^mcp__(.+?)__(.+)$/.exec(nome);
@@ -62,8 +65,11 @@ export type Ordem = { campo: "custo" | "sessoes" | "ultima"; sentido: "ascending
 type Ordenavel = { nome: string; proprio: { nanoUsd: number | null; sessoes: number; chamadasModelo: number }; ultimaVez: string | null };
 
 const VALOR: Record<Ordem["campo"], (l: Ordenavel) => number | null> = {
+  /** Custo próprio em nano dólar; `null` sem custo calculado. */
   custo: (l) => l.proprio.nanoUsd,
+  /** Sessões próprias; `null` se não há sessão nem chamada de modelo. */
   sessoes: (l) => (l.proprio.sessoes === 0 && l.proprio.chamadasModelo === 0 ? null : l.proprio.sessoes),
+  /** Última vez em ms; `null` sem registro. */
   ultima: (l) => (l.ultimaVez === null ? null : Date.parse(l.ultimaVez)),
 };
 

@@ -43,6 +43,7 @@ const IDIOMAS_DO_ARQUIVO: Idioma[] = ["pt", "en", "es"];
 const UI_ARQUIVO = ["Grade", "Tela cheia", "Mais", "Baixar", "Guardar como PDF pelo diálogo de impressão", "Escuro", "Claro", "Anterior", "Próximo", "Ir para", "Grade de slides", "Fechar", "Idioma"];
 const ROTULO_PERIODO: Record<Exclude<Periodo, "intervalo">, ChaveTk> = { "24h": "Últimas 24 horas", dia: "Hoje", ontem: "Ontem", semana: "Semana", mes: "Mês", "6meses": "6 meses", "12meses": "12 meses", geral: "Geral" };
 
+/** Escapa & < > e aspas para o texto entrar em HTML, inclusive em atributo. */
 export function escapa(texto: string): string {
   return texto.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
@@ -65,6 +66,7 @@ function textoPeriodo(e: EntradaApresentacao): string {
 
 /** Índice do dia da semana, segunda = 0. Conta ao meio-dia UTC: o dia não muda com o fuso. */
 const indiceSemana = (iso: string): number => (new Date(`${iso}T12:00:00Z`).getUTCDay() + 6) % 7;
+/** Filtro de tipo: `true` quando o valor é número, `false` quando é `null`. */
 const numeroOuNulo = (v: number | null): v is number => v !== null;
 /** Soma de uma lista; `null` quando nenhum valor existe (nunca zero para dado que falta). */
 const somaOuNulo = (vs: (number | null)[]): number | null => (vs.some(numeroOuNulo) ? vs.reduce<number>((s, v) => s + (v ?? 0), 0) : null);
@@ -74,15 +76,25 @@ const pctDe = (v: number, max: number): string => `${max > 0 ? ((100 * v) / max)
 /** Os dez slides de um idioma. `define` troca o idioma de `numero`, `horas` e `dolar`; quem chama restaura. */
 function secoes(e: EntradaApresentacao, L: Idioma): string[] {
   define(L);
+  /** Texto da tabela da apresentação no idioma do slide, já escapado para HTML. */
   const T = (c: ChaveApr, v?: Record<string, string | number>) => escapa(tr(c, v));
+  /** Texto da tabela da Tokenomics, já escapado para HTML. */
   const K = (c: ChaveTk, v?: Record<string, string | number>) => escapa(tk(c, v));
+  /** Texto da tabela geral, já escapado para HTML. */
   const S = (c: Chave, v?: Record<string, string | number>) => escapa(t(c, v));
+  /** "Sem dado" no idioma do slide, escapado. */
   const sem = () => S("sem dado");
+  /** Horas formatadas e escapadas; `null` vira "sem dado". */
   const hv = (v: number | null) => (v === null ? sem() : escapa(horas(v)));
+  /** Valor em US$ formatado e escapado; `null` vira "sem dado". */
   const uv = (v: number | null) => (v === null ? sem() : escapa(dolar(v)));
+  /** Nome curto do dia da semana no idioma do slide, sem ponto final; `i` vai de 0 (segunda) a 6 (domingo). */
   const nomeDia = (i: number) => escapa(new Intl.DateTimeFormat(IDIOMAS[L].lang, { weekday: "short", timeZone: "UTC" }).format(new Date(Date.UTC(2026, 0, 5 + i))).replace(/\.$/, ""));
+  /** Envolve o corpo na `section` de um slide, marcada com o idioma; `titulo` é o rótulo acessível. */
   const slide = (titulo: string, corpo: string) => `<section class="slide" data-l="${L}" aria-label="${titulo}">${corpo}</section>`;
+  /** Barra vertical com altura de 0 a 100% de `max` (mesma unidade de `v`); `v` nulo não desenha nada. */
   const barra = (cls: string, cor: string, v: number | null, max: number) => (v === null ? "" : `<i class="b ${cls}" style="--c:${cor};height:${pctDe(v, max)}"></i>`);
+  /** Barra horizontal com largura de 0 a 100% de `max`; `max` zero dá 0%. */
   const trilho = (cor: string, v: number, max: number) => `<div class="trilho"><i style="--c:${cor};left:0;width:${pctDe(v, max)}"></i></div>`;
   const geradoBR = dataBR(diaSP(e.geradoEm));
   const periodo = textoPeriodo(e);
@@ -135,6 +147,7 @@ function secoes(e: EntradaApresentacao, L: Idioma): string[] {
   // 3. os três tempos: o de agente tem número; o que a aba não mede sai como "sem dado", com o motivo
   const tempos = [e.tres.agentes, e.tres.bots, e.tres.aberto];
   const maxTempo = Math.max(0, ...tempos.map((v) => v ?? 0));
+  /** Linha do slide de tempo, em horas, proporcional ao maior dos três tempos; `v` nulo mostra "sem dado" e trilho hachurado. */
   const linhaTempo = (nome: string, v: number | null, sub: string, cor: string) =>
     `<div class="linha tempo"><span class="nome">${nome}</span>${v === null ? `<span class="val sem" data-testid="tempo-sem-dado">${sem()}</span>` : `<span class="val">${hv(v)}</span>`}<span class="sub">${sub}</span>${v === null ? `<div class="trilho"><i class="vazio" style="left:0;width:100%"></i></div>` : trilho(cor, v, maxTempo)}</div>`;
   const naoMedido = T("não medido neste recorte: a aba não tem esta conta");
@@ -150,6 +163,7 @@ function secoes(e: EntradaApresentacao, L: Idioma): string[] {
   const motivoSemGastos = T("custo não medido neste recorte: a aba não trouxe os gastos");
   const motivoSepara = c.total === null ? motivoSemGastos : T("custo não separado dos bots neste recorte");
   const motivoBots = e.factory !== null ? T("conversas com os bots não são desta factory") : motivoSepara;
+  /** Linha do slide de custo em US$, com a parte inteira em % do total. `v` nulo mostra "sem dado", o motivo e hachura; total nulo ou zero fica sem %. */
   const linhaCusto = (nome: string, v: number | null, motivo: string, sub: string) => {
     const tot = c.total;
     const parte = v !== null && tot !== null && tot > 0 ? v : null;
@@ -170,6 +184,7 @@ function secoes(e: EntradaApresentacao, L: Idioma): string[] {
     ? [...ordem.slice(0, 5), { nome: t("Outros ({n})" as Chave, { n: resto.length }), horas: somaOuNulo(resto.map((x) => x.horas)), custo: somaOuNulo(resto.map((x) => x.custo)), tarefas: resto.reduce((s, x) => s + x.tarefas, 0) }]
     : ordem;
   const maxF = Math.max(0, ...linhasF.map((x) => x.horas ?? 0));
+  /** Legenda de uma factory: custo em US$ e número de tarefas. Sem horas diz que não há dado; sem custo diz que não foi calculado. */
   const detalheF = (x: { horas: number | null; custo: number | null; tarefas: number }) =>
     x.horas === null
       ? T("sem dado: nenhuma hora medida no recorte")
@@ -185,6 +200,7 @@ function secoes(e: EntradaApresentacao, L: Idioma): string[] {
   const medias = porDiaSemana.map((v) => (v.length ? v.reduce((s, x) => s + x, 0) / v.length : null));
   const maxMedia = Math.max(0, ...medias.map((m) => m ?? 0));
   // dia com dado é uma coluna; dias seguidos sem dado viram uma faixa só ("qui a dom: sem dado"), para o rótulo caber
+  /** `true` quando o dia da semana `i` (0 a 6) não tem média. */
   const semDado = (i: number) => (medias[i] ?? null) === null;
   // o rótulo visível leva só o número (o título do gráfico já diz "horas"); o aria-label mantém a unidade
   let colunasSemana = "";
@@ -216,6 +232,7 @@ function secoes(e: EntradaApresentacao, L: Idioma): string[] {
 
   // 7. equipe: três tamanhos, sempre "conta em revisão" (a tarefa 295 não está aceita)
   const escalaEq = Math.max(0, ...e.equipe.map((q) => (q.faixa ? q.faixa[1] : (q.provavel ?? 0))));
+  /** Posição em % na escala comum das equipes, a partir de dias úteis; só vale com escala maior que zero. */
   const pctEq = (v: number) => `${((100 * v) / escalaEq).toFixed(2)}%`;
   const linhasEq = e.equipe
     .map((q) => {
@@ -261,6 +278,7 @@ function interfaceDo(L: Idioma): Record<string, string> {
 
 /** As cores e o tamanho do formato: o `:root` do tema claro, e o `escuro` por cima. */
 function cssDasCores(tokens: { claro: Tokens; escuro: Tokens }, W: number, H: number, orientacao: Orientacao): string {
+  /** Converte os tokens de cor em declarações de variáveis CSS; sem `card`, usa `paper`. */
   const variaveis = (c: Tokens) => {
     const card = c.card ?? c.paper;
     return `--bg:${c.paper};--card:${card};--ink:${c.ink};--mut:${c.muted};--ag:${c.fact};--bots:${c.me};--ab:${c.team};--rel:${c.muted};--eixo:${c.muted};--faixa:${c.line};--trilho:${c.line};--foco:${c.ink};--fora:${c.fora}`;

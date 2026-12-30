@@ -19,6 +19,7 @@ export const LARGURA_ESTREITA = 900;
 // Enquadramento de abertura: juízes (até 12, todas as fileiras; acima disso, a mais próxima), supervisor e a primeira
 // fileira de workers, no topo, com o supervisor (x=0) no centro e nenhuma fileira cortada na horizontal.
 // Se nem o zoom mínimo basta, corta: o texto não pode sumir. Estreito: zoom fixo, supervisor centrado, de cima para baixo.
+/** Deslocamento (px) e zoom (de 0,48 a 1) de abertura do grafo; na tela estreita o zoom é fixo em 0,7. Altura sem medida usa 250 px; `positions` não pode ser vazia. */
 export function openView(
   positions: { id?: number; layer: number; x: number; y: number }[],
   width: number,
@@ -53,6 +54,7 @@ export function openView(
 type Pos = { id?: number; layer: number; x: number; y: number };
 // Reenquadra ao abrir, trocar ou fechar o detalhe e ao mudar a janela: a abertura se todos cabem com texto legível;
 // senão o escolhido com o supervisor (ambos inteiros); se nem os dois cabem, só o escolhido, centrado.
+/** Deslocamento (px) e zoom ao mudar o detalhe ou a janela: a abertura, ou o supervisor com o escolhido, ou só o escolhido. */
 export function reenquadra(
   positions: Pos[],
   width: number,
@@ -67,10 +69,12 @@ export function reenquadra(
   const alvo = escolhido === null ? undefined : positions.find((p) => p.id === escolhido);
   // o SUPERVISOR (camada 1) já está na abertura, no alto, com a primeira fileira de workers
   if (!alvo || alvo.layer === 1) return abertura;
+  /** Altura do cartão em px; sem medida, 250. */
   const h = (p: Pos) => heights.get(p.id ?? -1) ?? DEFAULT_H;
   const { x, y, zoom } = abertura;
   const cabem = positions.every((p) => p.x * zoom + x >= 0 && p.x * zoom + x + CARD_W * zoom <= width && p.y * zoom + y >= 0 && p.y * zoom + y + h(p) * zoom <= height);
   if (zoom >= MIN_ZOOM && cabem) return abertura;
+  /** Centra o conjunto de cartões na caixa, com zoom até `teto`. */
   const enquadra = (nos: Pos[], teto = 1) => {
     const x0 = Math.min(...nos.map((p) => p.x));
     const x1 = Math.max(...nos.map((p) => p.x + CARD_W));
@@ -114,18 +118,22 @@ export function cantoLivre(cartoes: Cartao[], vista: Vista, aviso: { w: number; 
   return livre?.[0] ?? "alto-dir";
 }
 
+/** `true` se algum par de cartões se cruza (px); altura sem medida conta 250. */
 export function sobrepoe(nodes: { id: number; x: number; y: number }[], heights: Map<number, number>): boolean {
+  /** Altura do cartão pelo id, em px; sem medida, 250. */
   const h = (id: number) => heights.get(id) ?? DEFAULT_H;
   return nodes.some((a, i) => nodes.slice(i + 1).some((b) => Math.abs(a.x - b.x) < CARD_W && a.y < b.y + h(b.id) && b.y < a.y + h(a.id)));
 }
 
 // altura da caixa (estreita) para o grafo inteiro caber no zoom fixo: a altura de um nó é a maior medida da fileira dele
+/** Altura em px da caixa para o grafo inteiro caber no zoom 0,7 da tela estreita. */
 export function alturaEstreita(positions: { id?: number; y: number }[], heights: Map<number, number>): number {
   const fileira = new Map<number, number>();
   for (const p of positions) {
     const medida = heights.get(p.id ?? -1);
     if (medida !== undefined) fileira.set(p.y, Math.max(fileira.get(p.y) ?? 0, medida));
   }
+  /** Maior altura medida na fileira, em px; sem medida, 250. */
   const altura = (p: { y: number }) => fileira.get(p.y) ?? DEFAULT_H;
   const topo = Math.min(...positions.map((p) => p.y));
   const fundo = Math.max(...positions.map((p) => p.y + altura(p)));
@@ -140,6 +148,7 @@ export function porFileiraDaJanela(janela: number): number {
 // x é a borda esquerda do cartão; o supervisor fica em x=0, então a fileira inteira é centrada nele
 // porFileira (2 na tela estreita; na larga, o que cabe na janela): corta os cartões por fileira, sem passar do que já era.
 // A fileira de juízes só é cortada na tela estreita
+/** Posiciona os nós em camadas (0 juízes, 1 supervisor, 2 ou mais workers) e cria as arestas de avaliação; `x` e `y` em px, supervisor em `x` 0. Juiz sem ligação com agente, ou sem a raiz entre os agentes, fica fora. */
 export function layoutGraph<N extends InputNode, E extends InputEdge>(
   root: number,
   nodes: N[],

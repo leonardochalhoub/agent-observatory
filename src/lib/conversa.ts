@@ -13,12 +13,14 @@ export type Trecho = { tipo: "texto"; texto: string } | { tipo: "link"; texto: s
 const LINHAS = 20;
 const JANELA_MS = 300_000;
 
+/** Nome exibido do autor; bot sem nome aparece como "Bot que saiu". */
 export function nomeDoAutor(a: Ac["autor"]): string {
   if (a.tipo === "dono") return t("Você");
   if (a.tipo === "orca") return "Orca";
   return a.nome ?? t("Bot que saiu");
 }
 
+/** Acontecimentos da vista pedida. Com `soDono`, ficam só os comentários da pessoa usuária e a vista é ignorada. */
 export function filtrar(ev: Ac[], { vista, soDono }: Filtro): Ac[] {
   if (soDono) return ev.filter((a) => a.tipo === "comentario" && a.autor.tipo === "dono");
   if (vista === "tudo") return ev;
@@ -62,6 +64,7 @@ function dobra(texto: string): { dobrado: string; de: number[] } {
   return { dobrado, de };
 }
 
+/** Parte o texto em trechos, marcando onde o termo aparece sem olhar acento nem caixa. Termo vazio dá um trecho sem marca; texto vazio, lista vazia. */
 export function marcas(texto: string, termo: string): { texto: string; marca: boolean }[] {
   const q = dobra(termo.trim()).dobrado;
   const { dobrado, de } = dobra(texto);
@@ -110,6 +113,7 @@ function lido(a: Ac): string[] {
   }
 }
 
+/** Acontecimentos cujo texto legível contém o termo; termo vazio devolve a própria lista. */
 export function buscar(ev: Ac[], termo: string): Ac[] {
   const q = dobra(termo.trim()).dobrado;
   return q ? ev.filter((a) => lido(a).some((x) => dobra(x).dobrado.includes(q))) : ev;
@@ -136,9 +140,11 @@ function apara(url: string): string {
   }
 }
 
+/** Separa do texto os links http(s), soltos ou em markdown. Texto vazio dá lista vazia. */
 export function acharLinks(texto: string): Trecho[] {
   const out: Trecho[] = [];
   let ate = 0;
+  /** Acrescenta como texto o que há entre o último link e a posição `fim`. */
   const solto = (fim: number) => {
     if (fim > ate) out.push({ tipo: "texto", texto: texto.slice(ate, fim) });
   };
@@ -164,13 +170,17 @@ export function textoDosPontos(p: Pontos | null): string {
   }
   if (!p.etapas) return "";
   const n = p.etapas.xs + p.etapas.s;
+  /** Número com separador de milhar no idioma atual. */
   const num = (x: number) => x.toLocaleString(localAtual(), { useGrouping: "always" });
   return t(n === 1 ? "medido: 1 parte, {m} min" : "medido: {n} partes, {m} min cada, em média", { n: num(n), m: num(Math.round(p.etapas.minutos)) });
 }
 
+/** Os primeiros itens até o limite (20 por padrão). */
 export const visiveis = <T>(itens: T[], limite = LINHAS): T[] => itens.slice(0, limite);
+/** Rótulo "Mostrar mais {n} de {total}", com `n` de no máximo 20; espera total maior que o limite. */
 export const rotuloMais = (total: number, limite = LINHAS): string =>
   t("Mostrar mais {n} de {total}", { n: Math.min(LINHAS, total - limite).toLocaleString(localAtual(), { useGrouping: "always" }), total: total.toLocaleString(localAtual(), { useGrouping: "always" }) });
+/** Sobe o limite pelo número de itens novos; número negativo não o diminui. */
 export const limiteAoVivo = (limite: number, novos: number): number => limite + Math.max(0, novos);
 /** O corte é de 10 linhas: o botão só vale com mais de duas escondidas. */
 export const temMais = (altura: number, limite: number): boolean => altura - limite > limite / 5;

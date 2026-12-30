@@ -23,12 +23,15 @@ const TAMANHOS = [1, 2, 3, 5, 8, 13, 21] as const;
 const inicioDoDia = (ms: number): number => periodRange("dia", new Date(ms)).from.getTime();
 /** Meia-noite do dia de Brasília seguinte ao que começa em `f`. 25 h sempre caem nesse dia, com dia de 23, 24 ou 25 h. */
 const diaSeguinte = (f: number): number => inicioDoDia(f + 25 * HORA);
+/** Chave AAAA-MM-DD do dia de São Paulo do instante em ms. */
 const chaveDoDia = (ms: number): string => bucketKey(new Date(ms), "day");
 
 /** Menor valor de uma lista não vazia (quem chama checa o vazio antes). */
 const minimo = (v: readonly number[]): number => v.reduce((m, x) => Math.min(m, x), Infinity);
 
+/** Hora do pedido (ms): início da primeira passagem; `null` sem passagens. */
 const pedida = (p: readonly Passagem[] | undefined): number | null => p?.[0]?.[0] ?? null;
+/** Situação no instante `x` (ms), em intervalos [de, até); `null` fora de todos. */
 const estadoEm = (p: readonly Passagem[], x: number): Passagem[2] | null =>
   p.find(([de, ate]) => x >= de && (ate === null || x < ate))?.[2] ?? null;
 /** Hora do fim da pronta; `null` se não tem, ou se a data não se lê. */
@@ -37,7 +40,9 @@ function fimDe(h: Historia): number | null {
   const t = Date.parse(h.terminadaEm);
   return Number.isNaN(t) ? null : t;
 }
+/** Pontos da história; sem pontos conta 0. */
 const pontosDe = (h: Historia): number => h.pontos?.valor ?? 0;
+/** Soma dos pontos das histórias; a sem pontos conta 0. */
 const somaPontos = (hs: readonly Historia[]): number => hs.reduce((s, h) => s + pontosDe(h), 0);
 /** O número do épico (`EP-7` → 7), para desempate. */
 const numeroDo = (chave: string): number => Number(/(\d+)$/.exec(chave)?.[1] ?? 0);
@@ -56,6 +61,7 @@ export function porSituacao(
   if (!pedidas.length) return { inicio: null, amostras: [], dias: [] };
   const inicio = minimo(pedidas.map((x) => x.de));
   const ps = pedidas.map((x) => x.p);
+  /** Contagem de histórias por situação no instante `x` (ms), sem as canceladas. */
   const em = (x: number): Contagem => {
     const r: Contagem = { concluida: 0, andamento: 0, esperando: 0, planejada: 0 };
     for (const p of ps) {
@@ -143,6 +149,7 @@ export function abertas(
     const de = pedida(passagens[h.numero]);
     return h.coluna !== "concluida" && de !== null ? [{ numero: h.numero, idade: agora - de }] : [];
   });
+  /** Idade em dias, com fração. */
   const d = (x: { idade: number }) => x.idade / DIA;
   return {
     n: v.length,
