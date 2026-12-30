@@ -10,6 +10,7 @@ import type { ContaExecucao } from "@/server/agile/arvore";
 
 const CADEADO = "M4.5 7.5h7v5.5h-7z M6 7.5V5.5a2 2 0 0 1 4 0v2";
 
+/** O número, ou traço sem valor. */
 const numeroOuTraco = (v: number | null) => (v === null ? "–" : int(v));
 /** A conta somada em uma linha: quantas execuções entraram (cada uma uma só vez) e o custo; sem custo, diz que não foi calculado. */
 const somaDe = (c: ContaExecucao) => {
@@ -19,6 +20,7 @@ const somaDe = (c: ContaExecucao) => {
   return `${soma} · ${custo}`;
 };
 
+/** Painel de pontos da tarefa: cartas para dar o valor e, depois, a comparação com o tempo medido; sem execução comprovada, não mostra zero. */
 export function PainelPontos({ numero, dados, item, reler }: Comum) {
   const escolha = useEscolha<Dono>(numero, dados.ordem.versao, reler);
   const titulo = useId();
@@ -43,6 +45,7 @@ export function PainelPontos({ numero, dados, item, reler }: Comum) {
   // B-3: ponto dado depois do fecho; sem o valor do dono, o rótulo do quadro Você diz isso
   const posterior = !escolha.vale && p?.depoisDoFecho === true;
 
+  /** Troca a escala, limpa a carta e fecha a lista. */
   const escolheEscala = (e: Escala) => {
     setEscalaEscolhida(e);
     setCarta(null);
@@ -50,6 +53,7 @@ export function PainelPontos({ numero, dados, item, reler }: Comum) {
     botaoEscala.current?.focus();
   };
   // Esc fecha a lista de escalas e devolve o foco ao botão que a abriu
+  /** Esc fecha a lista de escalas e devolve o foco. */
   const fechaEscalas = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key !== "Escape") return;
     e.preventDefault();
@@ -57,6 +61,7 @@ export function PainelPontos({ numero, dados, item, reler }: Comum) {
     botaoEscala.current?.focus();
   };
   // as setas andam pelas cartas (Home e End vão às pontas)
+  /** Setas, Home e End andam pelas cartas. */
   const setas = (e: KeyboardEvent<HTMLDivElement>) => {
     const cartas = [...e.currentTarget.querySelectorAll<HTMLButtonElement>("button.carta")];
     const i = cartas.indexOf(document.activeElement as HTMLButtonElement);
@@ -69,6 +74,7 @@ export function PainelPontos({ numero, dados, item, reler }: Comum) {
     e.preventDefault();
     cartas[Math.min(cartas.length - 1, Math.max(0, proximo))]?.focus();
   };
+  /** Grava a carta escolhida. */
   const dar = () => {
     if (carta === null) return;
     escolha.grava({ valor: carta, escala: esc }, { pontos: carta, escala: esc, antes: null, depois: carta });

@@ -5,7 +5,7 @@ import { local } from "@/lib/endereco";
 import "./idioma.css";
 
 type Valor = { idioma: Idioma; muda: (idioma: Idioma) => void };
-const Contexto = createContext<Valor>({ idioma: "pt", muda: () => {} });
+const Contexto = createContext<Valor>({ idioma: "pt", muda: /** Sem provedor, trocar o idioma não faz nada. */ () => {} });
 /** O idioma de agora e a troca. Quem mostra texto chama isto na primeira linha: ao trocar, redesenha no lugar (sem `key`, que recomeçaria a página). */
 export const useIdioma = (): Valor => useContext(Contexto);
 
@@ -21,6 +21,7 @@ function naBarra(url: string | URL): string {
   return u.origin === window.location.origin ? local(`${u.pathname}${u.search}${u.hash}`, dosEnderecos) : String(url);
 }
 
+/** Reescreve o endereço da barra no idioma escolhido. */
 const acertaBarra = () => window.history.replaceState(window.history.state, "", window.location.href);
 
 /** Troca, uma vez, `pushState` e `replaceState` (o Next e as telas passam por eles) e acerta o voltar. Não se desfaz: o Next embrulha estas funções. */
@@ -29,6 +30,7 @@ function trocaHistorico() {
   historicoTrocado = true;
   for (const nome of ["pushState", "replaceState"] as const) {
     const original = window.history[nome].bind(window.history);
+    /** Grava no histórico o endereço já traduzido. */
     window.history[nome] = (estado, sobra, url) => original(estado, sobra, url == null ? url : naBarra(url));
   }
   window.addEventListener("popstate", acertaBarra);
@@ -41,6 +43,7 @@ function acertaLink(a: Element) {
   const novo = local(href, dosEnderecos);
   if (novo !== href) a.setAttribute("href", novo);
 }
+/** Traduz os links de um trecho que entrou na página. */
 function acertaDentro(raiz: Element) {
   if (raiz.matches("a")) acertaLink(raiz);
   raiz.querySelectorAll("a[href]").forEach(acertaLink);
@@ -73,6 +76,7 @@ export function IdiomaProvider({ inicial, children }: { inicial: Idioma; childre
   const valor = useMemo<Valor>(
     () => ({
       idioma,
+      /** Troca o idioma: atributo da página, cookie de um ano e estado. */
       muda: (escolhido) => {
         document.documentElement.lang = IDIOMAS[escolhido].lang;
         document.cookie = `${COOKIE_IDIOMA}=${escolhido}; path=/; max-age=31536000; samesite=lax`;
@@ -130,11 +134,13 @@ export function SeletorDeIdioma() {
     const relogio = setTimeout(() => setSigla({ aberta: false }), SIGLA_MS);
     return () => clearTimeout(relogio);
   }, [sigla]);
+  /** Deixa a sigla do idioma à vista por um tempo. */
   const mostra = () => setSigla({ aberta: true });
   const classeDaSigla = sigla === null ? "idioma-sigla" : `idioma-sigla ${sigla.aberta ? "aberta" : "fechada"}`;
   const lista = useRef<HTMLDivElement>(null);
   const botao = useRef<HTMLButtonElement>(null);
   const agora = IDIOMAS[idioma];
+  /** Escolhe um idioma na lista. */
   const escolhe = (i: Idioma) => {
     muda(i);
     setTrocado(i);
