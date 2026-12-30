@@ -160,12 +160,12 @@ export function criaProntas(
     return espera(conta.pronta, g);
   };
 
-  /** Põe como anteriores as respostas 200 lidas do arquivo e de até VALE_ARQUIVO_MS. Não avisa, não muda a versão e não grava de novo. */
-  const semeia = (entradas: Guardada[]): void => {
+  /** Põe como anteriores as respostas 200 lidas do arquivo e de até `vale` ms. Não avisa, não muda a versão e não grava de novo. */
+  const semeia = (entradas: Guardada[], vale = VALE_ARQUIVO_MS): void => {
     const agora = relogio();
     for (const e of entradas) {
       const idade = agora - e.em;
-      if (e.status !== 200 || !(idade >= 0 && idade <= VALE_ARQUIVO_MS)) continue;
+      if (e.status !== 200 || !(idade >= 0 && idade <= vale)) continue;
       const p: Pronta = { status: e.status, corpo: e.corpo, em: e.em, versao };
       semeadas.add(p);
       guarda(e.url, p);

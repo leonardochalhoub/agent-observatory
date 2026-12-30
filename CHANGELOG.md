@@ -2,6 +2,42 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.204 — Revisão dos Mestres
+
+- a página de uma tarefa não espera mais a comparação de todas as tarefas quando ainda não há uma guardada: calcula só a dela e responde mais cedo
+
+## 0.7.203 — Revisão dos Mestres
+
+- painel mais leve ao abrir uma tarefa: faixa do topo, siglas, caminho e comparação de tempo saem de uma resposta já pronta, com a hora dela, e os números não mudam
+
+## 0.7.202 — Revisão dos Mestres
+
+- O topo sai guardado de um build para o outro e as quatro respostas levam a hora no JSON
+
+## 0.7.201 — Revisão dos Mestres
+
+- A faixa do topo faz uma conta de donas só
+
+## 0.7.200 — Revisão dos Mestres
+
+- A conta de donas lenta vale a partir do fim, e factories() aceita a conta pronta
+
+## 0.7.199 — Revisão dos Mestres
+
+- A comparação de tempo só é aquecida 5 minutos depois de ligar
+
+## 0.7.198 — Revisão dos Mestres
+
+- Faixa, siglas, caminho e comparação de tempo saem da resposta pronta, com a hora dela
+
+## 0.7.197 — Revisão dos Mestres
+
+- Caminho na fila das leves; faixa guardada sai na hora (folha 2)
+
+## 0.7.196 — Revisão dos Mestres
+
+- Spec e árvore correm na linha das leves da página (folha 1)
+
 ## 0.7.195 — Revisão dos Mestres
 
 - volta atrás a troca de idioma dos nomes no caminho do topo e na Tokenomics, que mudava o tamanho dos cartões de Traces no celular

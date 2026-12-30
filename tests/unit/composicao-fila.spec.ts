@@ -95,17 +95,16 @@ test("B-2: a Tempo e custo e a página da mesma tarefa fazem uma conta por vez n
 test.each([
   ["/api/tarefas/205", "tarefas"],
   ["/api/tarefas/205/composicao", "tarefas"],
-  ["/api/tarefas/205/spec", "comum"],
+  ["/api/tarefas/205/spec", "leves"],
   ["/api/tarefas/205/comentarios", "comum"],
   ["/api/tarefas", "comum"],
 ])("B-2 roteamento: %s vai para a fila %s", async (caminho, fila) => {
   const { reply, runtime } = await import("../../src/server/runtime");
-  const { prontas, tarefas } = runtime();
-  const naTarefas = vi.spyOn(tarefas!, "pede");
-  const naComum = vi.spyOn(prontas!, "pede");
+  const { prontas, tarefas, leves } = runtime();
+  const filas = { tarefas: vi.spyOn(tarefas!, "pede"), comum: vi.spyOn(prontas!, "pede"), leves: vi.spyOn(leves!, "pede") };
   await reply(() => ({}), new Request(SITE + caminho));
-  const esperada = fila === "tarefas" ? naTarefas : naComum;
-  const outra = fila === "tarefas" ? naComum : naTarefas;
-  expect(esperada).toHaveBeenCalledWith(BASE + caminho);
-  expect(outra).not.toHaveBeenCalled();
+  for (const [nome, pedida] of Object.entries(filas)) {
+    if (nome === fila) expect(pedida).toHaveBeenCalledWith(BASE + caminho);
+    else expect(pedida).not.toHaveBeenCalled();
+  }
 });

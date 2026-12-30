@@ -1,11 +1,14 @@
 import { PERIODOS } from "@/server/dashboard";
 import { intervaloDoPedido } from "@/server/factories";
-import { comparacaoTempo, type FiltroComparacaoTempo } from "@/server/metrics";
+import { comparacaoDaTarefa, comparacaoTempo, type ComparacoesDeTempo, type FiltroComparacaoTempo } from "@/server/metrics";
 import { lerRecorte } from "@/server/recorte";
 import { replyComparacao } from "@/server/contas-tarefas";
-import { badRequest, runId } from "@/server/runtime";
+import { badRequest, replyDaComparacao, runId } from "@/server/runtime";
 
-/** Compara o tempo da tarefa pedida com o das outras no período (seis meses, se não vier). Sem factory=, compara com as tarefas da mesma factory dela (sem factory, com todas); com factory=, com as da factory pedida. Parâmetro inválido dá 400. */
+/**
+ * Compara o tempo da tarefa pedida com o das outras no período (seis meses, se não vier). Sem factory=, compara com as tarefas da mesma factory dela (sem factory, com todas); com factory=, com as da factory pedida.
+ * No recorte padrão sai da conta geral guardada, com a hora dela. Parâmetro inválido dá 400.
+ */
 export function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const tarefa = runId(params.get("tarefa"));
@@ -24,5 +27,8 @@ export function GET(request: Request) {
     if (!periodo) return badRequest();
     filtro = { periodo, factory };
   }
-  return replyComparacao((db) => ({ comparacao: comparacaoTempo(db, tarefa, filtro) }), request);
+  /** A conta só desta tarefa e deste filtro. */
+  const sob = () => replyComparacao((db) => ({ comparacao: comparacaoTempo(db, tarefa, filtro) }), request);
+  if (filtro.factory !== null || filtro.periodo !== "6meses") return sob();
+  return replyDaComparacao((corpo) => ({ comparacao: comparacaoDaTarefa(JSON.parse(corpo) as ComparacoesDeTempo, tarefa) }), sob);
 }
