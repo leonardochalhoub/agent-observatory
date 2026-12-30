@@ -7,6 +7,7 @@ import { alturaEstreita, cantoLivre, CARD_W, foraDaVista, LARGURA_ESTREITA, layo
 import { caixaDaTarefa, type LugarLegenda } from "@/lib/tarefa-cabe";
 import { esforcoTexto } from "@/lib/esforco";
 import { catalogoNaTela, classeDaAbertura, especialistaRotulo, rotuloPapel, tipoDoJuiz, tiposDoGrupo } from "@/lib/papel";
+import { rotuloNaTela } from "@/lib/nome-da-execucao";
 import { comHora, tituloDoNo } from "@/lib/titulo";
 import { estadoDaCaixa, giram, vereditoTexto } from "@/lib/caixa";
 import { ICONE_ESTADO } from "@/lib/estado";
@@ -830,7 +831,7 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
     const { tokens, nanoUsd, missing } = tree.total;
     return {
       acima: linhaAcima(passosDoCaminho, ...(tarefa ? [["Tarefa {n}", { n: tarefa.nome }] as Rotulo] : []), ["Execução"]),
-      titulo: known.label,
+      titulo: rotuloNaTela(known.label),
       situacao: { icone: ICONE_ESTADO[estado.codigo], texto: estado.texto, cor: estado.codigo },
       dados: [
         ["Projeto", known.repo || null],

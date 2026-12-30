@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.189 — Revisão dos Mestres
+
+- em inglês, a lista, o cabeçalho e a foto da execução mostram o nome com data e hora com AM ou PM
+
 ## 0.7.188 — Revisão dos Mestres
 
 - o caminho do topo e a Tokenomics mostram o mesmo nome no idioma escolhido
