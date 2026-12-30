@@ -3,6 +3,7 @@
 import type { EstadoAgente } from "../lib/estado";
 import type { Papel } from "../lib/papel";
 import type { OrcaState } from "./adapters/orca";
+import { aplicaCorrecoes, camposDoGate, type LinhaDeGate } from "./correcao";
 import type { Db } from "./db";
 import { calcularEstado, type EntradaEstado, pastaDoLaco, saidasDoCodex, terminouNaPasta } from "./estado";
 import { esperasDoGithub } from "./espera-github";
@@ -88,25 +89,24 @@ const turnoAberto = (r: Execucao): boolean => r.outcome === null && r.source !==
 /** Última escrita: o `mtime`; sem ele, o fim registrado. */
 const escritaDe = (r: Execucao): number | null => r.mtime ?? instante(r.ended_at);
 
-/** `accepted` do corpo do gate. Corpo que não é JSON, ou sem `accepted` booleano, não conta. */
-function aceitoDoGate(corpo: string | null): boolean | null {
-  if (corpo === null) return null;
-  let valor: unknown;
-  try {
-    valor = JSON.parse(corpo);
-  } catch {
-    return null;
-  }
-  if (typeof valor !== "object" || valor === null || !("accepted" in valor)) return null;
-  return typeof valor.accepted === "boolean" ? valor.accepted : null;
-}
-
-/** Resultado da folha pelo registro: algum gate `true` aceita; senão algum `false` recusa; senão, nada. */
-function resultadoDaFolha(corpos: (string | null)[]): boolean | null {
-  const aceitos = corpos.map((c) => aceitoDoGate(c));
+/** Resultado da folha pelo registro, com as correções já aplicadas (`aplicaCorrecoes`): algum `accepted` `true` aceita; senão algum `false` recusa; senão, nada. */
+function resultadoDaFolha(corrigidas: LinhaDeGate[]): boolean | null {
+  const aceitos = corrigidas.map((l) => l.aceita);
   if (aceitos.includes(true)) return true;
   if (aceitos.includes(false)) return false;
   return null;
+}
+
+/**
+ * A linha do registro que conta a tentativa do executor: a mesma hora de fim e, quando a linha traz `started_at`, o mesmo
+ * início (evento gravado antes do `started_at` vale só a hora). Sem uma linha única para ela, `undefined`.
+ */
+function linhaDaTentativa(t: Tentativa, corrigidas: LinhaDeGate[]): LinhaDeGate | undefined {
+  if (t.fim === undefined || t.fim === null) return undefined;
+  const mesmaHora = corrigidas.filter((l) => instante(l.fim) === t.fim);
+  const exatas = mesmaHora.filter((l) => l.inicio !== null && instante(l.inicio) === t.inicio);
+  const candidatas = exatas.length > 0 ? exatas : mesmaHora.filter((l) => l.inicio === null);
+  return candidatas.length === 1 ? candidatas[0] : undefined;
 }
 
 /** Despacho do Orca como o estado o lê: a situação e o fim (`settledAt`; estado gravado antes pode não ter). */
@@ -151,11 +151,12 @@ function resultadosDasChamadas(db: Db, refs: string[]): Map<string, Chamada> {
   return primeiro;
 }
 
-/** Uma tentativa de uma folha; `feita` é a linha do registro marcada `done` (executor não tem: fica `false`). */
+/** Uma tentativa de uma folha; `feita` é a linha do registro marcada `done` (executor não tem: fica `false`); `fim` é a hora de fim, só na linha do registro. */
 interface Tentativa {
   id: number;
   inicio: number;
   feita: boolean;
+  fim?: number | null;
 }
 interface Decisao {
   aceita: boolean | null;
@@ -226,34 +227,42 @@ function decisoesDasFolhas(db: Db, visiveis: Execucao[]): Map<number, Decisao> {
          AND NOT EXISTS (SELECT 1 FROM event e WHERE e.run_id = run.id AND e.type = 'gate' AND e.name = 'run')`,
       folhasLinha,
     );
-    for (const r of linhas) if (r.task_id !== null) agrupa(tentativasLinha, r.task_id, { id: r.id, inicio: instante(r.started_at) ?? 0, feita: r.outcome === "done" });
+    for (const r of linhas) if (r.task_id !== null) agrupa(tentativasLinha, r.task_id, { id: r.id, inicio: instante(r.started_at) ?? 0, feita: r.outcome === "done", fim: instante(r.ended_at) });
   }
 
   // gate: linha `run` da execução `fabrica` com o mesmo `task_id` (a folha); `titulares` são os registros que o guardam
   const folhas = [...new Set([...tentativasExec.keys(), ...tentativasLinha.keys(), ...folhasLinha])];
-  const corposDoGate = new Map<string, (string | null)[]>();
+  const linhasDoGate = new Map<string, LinhaDeGate[]>();
   const titulares = new Map<number, string>();
   if (folhas.length > 0) {
-    const gates = consulta<{ id: number; folha: string; corpo: string | null }>(
+    const gates = consulta<{ id: number; folha: string; corpo: string | null; fim: string | null; ordem: number }>(
       db,
-      `SELECT r.id AS id, r.task_id AS folha, e.body AS corpo FROM event e JOIN run r ON r.id = e.run_id
+      `SELECT r.id AS id, r.task_id AS folha, e.body AS corpo, e.ts AS fim, e.id AS ordem FROM event e JOIN run r ON r.id = e.run_id
         WHERE r.source = 'fabrica' AND e.type = 'gate' AND e.name = 'run' AND r.task_id IN (${marcas(folhas.length)}) ORDER BY e.id`,
       folhas,
     );
     for (const g of gates) {
-      agrupa(corposDoGate, g.folha, g.corpo);
+      agrupa(linhasDoGate, g.folha, { ordem: g.ordem, execucao: String(g.id), fim: g.fim, ...camposDoGate(g.corpo) });
       titulares.set(g.id, g.folha);
     }
   }
-  /** Desfecho da folha pelo gate: verdadeiro, falso ou `null` sem prova. */
-  const resultado = (folha: string): boolean | null => resultadoDaFolha(corposDoGate.get(folha) ?? []);
+  // as linhas de cada folha já com as correções: a correção sai da lista e troca o `aceita` do alvo
+  const corrigidas = new Map<string, LinhaDeGate[]>([...linhasDoGate].map(([folha, linhas]): [string, LinhaDeGate[]] => [folha, aplicaCorrecoes(linhas)]));
+  /** Folha com alguma correção: o desfecho vem da linha corrigida, e não do `outcome` da execução (que a correção não reescreve). */
+  const comCorrecao = (folha: string): boolean => (linhasDoGate.get(folha) ?? []).some((l) => l.correcao);
+  /** Desfecho da folha pelo gate, com as correções: verdadeiro, falso ou `null` sem prova. */
+  const resultado = (folha: string): boolean | null => resultadoDaFolha(corrigidas.get(folha) ?? []);
 
   for (const [folha, tentativas] of tentativasExec) decidirExecutores(tentativas, resultado(folha), decisao);
-  for (const [folha, linhas] of tentativasLinha) decidirLinhas(linhas, resultado(folha), decisao);
+  for (const [folha, linhas] of tentativasLinha) {
+    // folha com correção: cada linha do registro vale o `aceita` corrigido da linha que a registrou
+    const porLinha = comCorrecao(folha) ? linhas.map((t) => ({ ...t, feita: linhaDaTentativa(t, corrigidas.get(folha) ?? [])?.aceita === true })) : linhas;
+    decidirLinhas(porLinha, resultado(folha), decisao);
+  }
   // o registro que guarda o `gate` leva o mesmo critério da vencedora: `done` aceita; senão, o resultado da folha
   for (const r of visiveis) {
     const folha = titulares.get(r.id);
-    if (folha !== undefined) decisao.set(r.id, { aceita: r.outcome === "done" ? true : resultado(folha), superada: false });
+    if (folha !== undefined) decisao.set(r.id, { aceita: r.outcome === "done" && !comCorrecao(folha) ? true : resultado(folha), superada: false });
   }
   return decisao;
 }

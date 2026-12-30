@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.236 — Revisão dos Mestres
+
+- a correção de uma folha gravada no registro da Factory passa a valer no painel: muda o resultado da folha corrigida sem contar folha ou tentativa nova, e pode ser desfeita
+
 ## 0.7.235 — Revisão dos Mestres
 
 - o “i” do Tempo parado abre `/tarefas/<n>/tempo`; o tempo sem motivo registrado aparece fora de Trabalho e Espera; o teste de 1 s mede só a página, com o cache do navegador.
