@@ -1,5 +1,5 @@
 import type { ListedRun, Metric } from "@/server/metrics";
-import { datas, localAtual, t, TEXTOS, traduz, type Chave } from "@/lib/idioma";
+import { datas, localAtual, relogio, t, TEXTOS, traduz, type Chave } from "@/lib/idioma";
 import { formatDateTime, formatDuration } from "@/lib/period";
 import tokenomics from "../i18n/tokenomics.json";
 
@@ -189,8 +189,13 @@ export const diaInteiro = (iso: string): string =>
 export const numeroAte = (v: number, casas: number) => v.toLocaleString(localAtual(), { maximumFractionDigits: casas });
 /** "2026-12-20" vira "20/12": o dia do grupo, sem mudar o fuso (ele já vem calculado). */
 export const diaCurto = (iso: string) => (/^\d{4}-\d{2}-\d{2}$/.test(iso) ? datas(`${iso.slice(8)}/${iso.slice(5, 7)}`) : t(NO_DATA));
-/** A hora de um minuto do dia: 600 é "10:00". É a única formatação de hora da agenda da sprint. */
-export const horaDoDia = (min: number): string => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+/** A hora de um minuto do dia no idioma: 600 é "10:00" ("10:00 AM" em inglês). É a única formatação de hora da agenda da sprint. */
+export const horaDoDia = (min: number): string => relogio(`${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`);
+/** Data e hora de São Paulo de um instante, separadas e no idioma da tela: é o `dateTime` partido no primeiro espaço. */
+export function diaEHora(iso: string): { data: string; hora: string } {
+  const [data, ...hora] = dateTime(iso).split(" ");
+  return { data: data!, hora: hora.join(" ") };
+}
 /** "2026-12-14" vira "seg", "lun" ou "Mon", pelo idioma da tela. Conta ao meio-dia: o dia da semana não muda com o fuso. */
 export const diaDaSemana = (iso: string): string => new Intl.DateTimeFormat(localAtual(), { weekday: "short" }).format(new Date(`${iso}T12:00:00`)).replace(/\.$/, "");
 

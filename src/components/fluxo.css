@@ -133,13 +133,17 @@
 /* "Só este teste": o trecho provado fica em destaque; os outros ficam fracos */
 .fluxo.fluxo-percurso .fluxo-linhas line[data-provado="sim"]{stroke-width:3}
 .fluxo.fluxo-so-teste .fluxo-linhas line[data-provado="nao"],.fluxo.fluxo-so-teste .fluxo-ligacao[data-provado="nao"]{opacity:.25}
-/* em celular o percurso fica em pé: uma etapa embaixo da outra, com o traço entre elas e o balão logo depois da etapa de agora; sem as linhas, as raias nem a roda */
+/* em celular o mapa fica em pé: uma etapa embaixo da outra, sem as linhas nem as raias (no percurso, também sem portões, selo e roda, com o traço entre as etapas e o balão logo depois da etapa de agora) */
 @media (max-width:599px){
-  .fluxo.fluxo-percurso .fluxo-rola{overflow:visible}
-  .fluxo.fluxo-percurso .fluxo-palco{min-width:0;height:auto;display:flex;flex-direction:column;gap:8px}
-  .fluxo.fluxo-percurso .fluxo-faixa,.fluxo.fluxo-percurso .fluxo-linhas,.fluxo.fluxo-percurso .fluxo-portao,.fluxo.fluxo-percurso .fluxo-selo,.fluxo.fluxo-percurso .fluxo-roda{display:none}
+  .fluxo .fluxo-rola{overflow:visible}
+  .fluxo .fluxo-palco{min-width:0;height:auto;display:flex;flex-direction:column;gap:8px}
+  .fluxo .fluxo-faixa,.fluxo .fluxo-linhas,.fluxo.fluxo-percurso .fluxo-portao,.fluxo.fluxo-percurso .fluxo-selo,.fluxo.fluxo-percurso .fluxo-roda{display:none}
   /* a ficha é o bloco que contém o próprio anel: relativa, não estática, para o anel (absolute) não crescer até o palco */
-  .fluxo.fluxo-percurso .fluxo-no,.fluxo.fluxo-percurso .fluxo-volta{position:relative!important;left:auto!important;top:auto!important;width:100%!important;transform:none!important;height:auto;min-height:56px;white-space:normal}
+  .fluxo .fluxo-no,.fluxo .fluxo-volta{position:relative!important;left:auto!important;top:auto!important;width:100%!important;transform:none!important;height:auto;min-height:56px;white-space:normal}
+  .fluxo .fluxo-portao,.fluxo .fluxo-selo{position:static;align-self:center}
+  .fluxo .fluxo-roda{position:static;width:100%!important;box-sizing:border-box;height:auto;grid-template-columns:1fr 1fr}
+  .fluxo .fluxo-roda>i{grid-column:1/-1;max-width:none}
+  .fluxo .fluxo-roda div{height:auto}
   /* o balão cai sobre o canto de cima à direita da caixa atual (o centro na borda de cima; a coluna não cresce), e fica por cima */
   .fluxo.fluxo-percurso .fluxo-balao{position:relative!important;left:auto!important;top:auto!important;transform:none;align-self:flex-end;margin:-11px -6px -19px 0;z-index:2}
   .fluxo.fluxo-percurso .fluxo-faisca{display:none}

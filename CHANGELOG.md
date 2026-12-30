@@ -2,6 +2,34 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.167 — Revisão dos Mestres
+
+- em inglês, a data com hora cabe na coluna em Traces e nas últimas operações do FinOps
+
+## 0.7.166 — Revisão dos Mestres
+
+- testes atualizados para os formatos novos e funções documentadas
+
+## 0.7.165 — Revisão dos Mestres
+
+- fluxo em pé no celular e botão do tema dentro da barra
+
+## 0.7.164 — Revisão dos Mestres
+
+- Tokenomics com faixa e singular de uma hora no idioma escolhido
+
+## 0.7.163 — Revisão dos Mestres
+
+- agenda, gaveta do ritual e leitura da Tokenomics mostram a hora no idioma escolhido
+
+## 0.7.162 — Revisão dos Mestres
+
+- em inglês, datas com hora usam AM/PM; em espanhol, número de 4 dígitos sai sem ponto
+
+## 0.7.161 — Revisão dos Mestres
+
+- em espanhol, três textos que saíam iguais ao português ganham tradução
+
 ## 0.7.160 — Revisão dos Mestres
 
 - Três comentários de função corrigidos para dizer o que o código faz; só comentários.

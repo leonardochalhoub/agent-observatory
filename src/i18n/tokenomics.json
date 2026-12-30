@@ -342,6 +342,7 @@
   "Pelo tamanho do código": ["Por el tamaño del código", "By code size"],
   "Suas horas, pelo custo de um Lead": ["Tus horas, por el costo de un Lead", "Your hours, at the cost of a Lead"],
   "As suas {h} horas valem {r} no período, pelo custo de um Lead.": ["Tus {h} horas valen {r} en el período, por el costo de un Lead.", "Your {h} hours are worth {r} for the period, at the cost of a Lead."],
+  "A sua {h} hora vale {r} no período, pelo custo de um Lead.": ["Tu {h} hora vale {r} en el período, por el costo de un Lead.", "Your {h} hour is worth {r} for the period, at the cost of a Lead."],
   "Prazo da equipe = horas de pessoa ÷ (o que a equipe rende × horas úteis por dia), com férias, contratação e rampa.": ["Plazo del equipo = horas de persona ÷ (lo que rinde el equipo × horas útiles por día), con vacaciones, contratación y rampa.", "Team time = person-hours ÷ (what the team delivers × working hours per day), with vacation, hiring and ramp-up."],
   "Custo por mês = salário, encargos e benefícios de cada pessoa. Custo do período = prazo em meses × custo por mês.": ["Coste por mes = salario, cargas y beneficios de cada persona. Coste del período = plazo en meses × coste por mes.", "Cost per month = salary, charges and benefits of each person. Cost of the period = time in months × cost per month."],
   "Cada dia de trabalho tem {h} horas úteis; o mês tem 21 dias úteis.": ["Cada día de trabajo tiene {h} horas útiles; el mes tiene 21 días hábiles.", "Each working day has {h} working hours; the month has 21 working days."],

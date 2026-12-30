@@ -123,13 +123,13 @@ export function formatDateTime(at: Date): string {
   return `${w.d}/${w.m}/${w.y} ${w.h}:${w.min}:${w.s}`;
 }
 
-/** Horas com o separador do `local` (sempre, também em 4 dígitos: "1.234 h"). Sem `local`, português. */
+/** Horas com o milhar do `local` ("1.234 h" em português, "1234 h" em espanhol). Sem `local`, português. */
 export function formatDuration(ms: number, local = "pt-BR"): string {
   const total = Math.round(ms / 1000);
   /** Número com pelo menos dois dígitos, com zero à esquerda. */
   const pad = (n: number) => String(n).padStart(2, "0");
   const h = Math.floor(total / 3600);
   const min = Math.floor(total / 60) % 60;
-  if (h) return `${h.toLocaleString(local, { useGrouping: "always" })} h ${pad(min)} min`;
+  if (h) return `${h.toLocaleString(local, { useGrouping: "auto" })} h ${pad(min)} min`;
   return min ? `${min} min ${pad(total % 60)} s` : `${total} s`;
 }

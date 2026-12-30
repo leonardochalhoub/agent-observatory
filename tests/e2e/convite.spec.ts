@@ -124,7 +124,7 @@ test("CV-4 a caixa do convite tem ícone e explicação, e o aviso diz o dia e a
   const casos = [
     { idioma: "pt", botao: "Baixar convite (.ics)", dica: "Baixa um arquivo de agenda. Nada é enviado.", aviso: "Convite baixado: ter, 15/12/2026, 15:00 (horário de São Paulo)." },
     { idioma: "es", botao: "Descargar invitación (.ics)", dica: "Descarga un archivo de calendario. No se envía nada.", aviso: "Invitación descargada: mar, 15/12/2026, 15:00 (hora de São Paulo)." },
-    { idioma: "en", botao: "Download invite (.ics)", dica: "Downloads a calendar file. Nothing is sent.", aviso: "Invite downloaded: Tue, 12/15/2026, 15:00 (São Paulo time)." },
+    { idioma: "en", botao: "Download invite (.ics)", dica: "Downloads a calendar file. Nothing is sent.", aviso: "Invite downloaded: Tue, 12/15/2026, 03:00 PM (São Paulo time)." },
   ];
   await page.setViewportSize({ width: 1272, height: 649 });
   for (const c of casos) {

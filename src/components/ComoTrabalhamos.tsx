@@ -7,11 +7,11 @@ import { Fragment } from "react";
 import { useSearchParams } from "next/navigation";
 import { AoVivo } from "./AoVivo";
 import { useBatida, useBusca } from "./data";
-import { dataCurta, dateTime, diaCurto, int, tk, usd } from "./format";
+import { dataCurta, dateTime, diaCurto, int, numeroAte, tk, usd } from "./format";
 import { useIdioma } from "./Idioma";
 import { PdfBotao } from "./tokenomics/pdf";
 import { selos, type Medida, type Numero, type RespostaComo, type Selo } from "@/lib/como";
-import { datas, localAtual, t, type Chave } from "@/lib/idioma";
+import { datas, relogio, t, type Chave } from "@/lib/idioma";
 import manifesto from "@/lib/manifesto.json";
 
 // nomes próprios, iguais nos três idiomas
@@ -32,7 +32,8 @@ const FONTES: [string, Chave | null][] = [
 ];
 const NOME_DO_SELO: Record<Selo, Chave> = { sim: "cumprido", parte: "em parte", nao: "ainda não" };
 
-const num = (v: number) => v.toLocaleString(localAtual(), { useGrouping: "always", maximumFractionDigits: 1 });
+/** Número com até uma casa, no idioma da tela. */
+const num = (v: number) => numeroAte(v, 1);
 const porCento = (v: number) => `${num(v)}%`;
 
 /** O selo tem forma além da cor: cheio com visto, meio cheio ou tracejado. */
@@ -270,9 +271,11 @@ function Placar({ valores, principios }: { valores: Ideia[]; principios: Ideia[]
   );
 }
 
+/** A história contada em cenas, cada uma com o dia e a hora. */
 function Historia({ h }: { h: NonNullable<Medida["historia"]> }) {
   const { idioma } = useIdioma();
-  const hora = (em: string) => (idioma === "pt" ? em.slice(11, 16).replace(":", "h") : em.slice(11, 16));
+  /** A hora de uma cena: "14h07" em português, 24 h em espanhol, AM/PM em inglês. */
+  const hora = (em: string) => (idioma === "pt" ? em.slice(11, 16).replace(":", "h") : relogio(em.slice(11, 16)));
   return (
     <section id="historia" className="ct-bloco">
       <h2>{t("Primeiro, uma história de verdade")}</h2>

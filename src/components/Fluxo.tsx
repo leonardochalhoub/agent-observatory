@@ -752,7 +752,8 @@ export function Fluxo({ factory, percurso }: { factory?: string; percurso?: Perc
   });
   const nomeDaEtapa = (id: IdEtapa) => t(FICHAS.find((f) => f.id === id)?.nome ?? "Lições");
   // no celular o percurso fica em pé: a ordem põe cada ligação e o balão logo depois da sua caixa (só no percurso)
-  const ordem = (n: number): CSSProperties => (percurso ? { order: n } : {});
+  /** A posição da peça na coluna do mapa em pé. */
+  const ordem = (n: number): CSSProperties => ({ order: n }); // só vale com o mapa em pé (celular); no desenho as peças são absolutas
 
   let desenho;
   if (!etapas) {
@@ -856,17 +857,17 @@ export function Fluxo({ factory, percurso }: { factory?: string; percurso?: Perc
                 style={ordem(ORDEM * IMPLEMENTA + 3)}
               />
             )}
-            <span className="fluxo-portao" style={{ left: horizontal(490) }}>
+            <span className="fluxo-portao" style={{ left: horizontal(490), ...ordem(ORDEM * 2 - 1) }}>
               {t(doGiro ? "Gate 1 automático" : "Gate humano 1")}
             </span>
             {/* encostado à direita: o texto traduzido não passa da borda */}
-            <span className="fluxo-portao" style={{ right: 0 }}>
+            <span className="fluxo-portao" style={{ right: 0, ...ordem(ORDEM * 7 - 1) }}>
               {t(doGiro ? "Gate 2 automático" : "Gate humano 2")}
             </span>
-            <span className="fluxo-selo" style={{ left: horizontal(985), top: 294 }}>
+            <span className="fluxo-selo" style={{ left: horizontal(985), top: 294, ...ordem(ORDEM * 6 + 1) }}>
               {t("risco: sem dado")}
             </span>
-            <div data-testid="fluxo-roda" className="fluxo-roda" style={{ left: horizontal(351), width: largura(351, 1103), top: 330 }}>
+            <div data-testid="fluxo-roda" className="fluxo-roda" style={{ left: horizontal(351), width: largura(351, 1103), top: 330, ...ordem(ORDEM * FICHAS.length + 1) }}>
               <i>{t("Roda em")}</i>
               {RODA.map(([nome, texto]) => (
                 <div key={nome}>

@@ -13,7 +13,7 @@ import type { quadro } from "@/server/quadro";
 import { AoVivo } from "@/components/AoVivo";
 import { useBatida, useBusca, useLiveCalmo } from "@/components/data";
 import { useFactory, usePeriodo } from "@/components/FactoryNoTopo";
-import { diaCurto, tk } from "@/components/format";
+import { diaCurto, diaEHora, tk } from "@/components/format";
 import { useIdioma } from "@/components/Idioma";
 import { Quadro } from "@/components/Quadro";
 import { Autonomia } from "@/components/tokenomics/autonomia";
@@ -91,12 +91,7 @@ function CampoData({ id, valor, muda }: { id: string; valor: string; muda: (iso:
 
 /** A hora da leitura, no relógio de Brasília. */
 function leituraEm(iso: string): string {
-  const quando = new Date(iso);
-  const fuso = { timeZone: "America/Sao_Paulo" } as const;
-  return tk("{data} às {hora} (Brasília)", {
-    data: quando.toLocaleDateString("pt-BR", { ...fuso, day: "2-digit", month: "2-digit", year: "numeric" }),
-    hora: quando.toLocaleTimeString("pt-BR", { ...fuso, hourCycle: "h23" }),
-  });
+  return tk("{data} às {hora} (Brasília)", diaEHora(iso));
 }
 
 const INDICE: [string, () => string][] = [
