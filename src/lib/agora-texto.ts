@@ -2,7 +2,7 @@
 import { int } from "../components/format";
 import type { Agora } from "../server/agora";
 import type { QuemEsta, SituacaoQuem } from "../server/quem-esta";
-import type { Chave } from "./idioma";
+import { relogio, type Chave } from "./idioma";
 
 export type PassoDaTela = Pick<Agora, "etapa" | "desde" | "worker" | "especialista" | "naFrente">;
 type Tradutor = (chave: Chave, valores?: Record<string, string | number>) => string;
@@ -90,7 +90,7 @@ const UM_WORKER: Chave = "O WORKER trabalha desde **{hora}**, há **{tempo}**.";
 /** Quem está com a tarefa sem passo gravado: a hora de São Paulo e o tempo desde ela (o relógio é `agoraMs`). Com `**`, o negrito. */
 export function fraseDoQuem(quem: QuemEsta, agoraMs: number, t: Tradutor): string {
   const chave = quem.situacao === "trabalhando" && quem.workers === 1 ? UM_WORKER : FRASES_QUEM[quem.situacao];
-  const hora = HORA_SP.format(Date.parse(quem.desde));
+  const hora = relogio(HORA_SP.format(Date.parse(quem.desde)));
   return t(chave, { n: int(quem.workers), hora, tempo: tempoDoPasso(quem.desde, agoraMs, t) });
 }
 

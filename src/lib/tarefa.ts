@@ -1,5 +1,5 @@
 // Tela da tarefa (F26): estado, situação sem supervisor, ordem e nome dos despachos e o resumo em blocos. Puro: serve no servidor e no cliente.
-import { datas, t } from "./idioma";
+import { datas, relogio, t } from "./idioma";
 import { formatDateTime } from "./period";
 
 export type EstadoDaTarefa = { icone: string; texto: string; cor: string };
@@ -22,7 +22,7 @@ export function estadoDaTarefa(estado: string | null): EstadoDaTarefa {
 /** Data e hora no calendário de São Paulo: "dd/mm/aaaa" e "hh:mm". */
 function partes(quando: string | number): [data: string, hora: string] {
   const s = formatDateTime(new Date(quando));
-  return [s.slice(0, 10), s.slice(11, 16)];
+  return [s.slice(0, 10), relogio(s.slice(11, 16))];
 }
 
 /** O dia (dd/mm/aaaa) de um instante ISO, em São Paulo. */

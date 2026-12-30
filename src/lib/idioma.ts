@@ -83,12 +83,22 @@ export function t(chave: Chave, valores: Record<string, string | number> = {}): 
 }
 
 /**
- * Datas de texto na ordem do idioma. Só inglês muda: "21/12/2026 a 27/12/2026" vira "12/21/2026 to 12/27/2026";
+ * Relógio de texto no idioma: em inglês, cada "14:07" ou "14:07:09" vira "02:07 PM" ou "02:07:09 PM"; nos outros fica em 24 h.
+ * Instante ISO ("…T14:07") não é tocado.
+ */
+export function relogio(texto: string): string {
+  if (atual !== "en") return texto;
+  return texto.replace(/(?<![\d:T])([01]\d|2[0-3])(:[0-5]\d(?::[0-5]\d)?)(?![\d:])/g, (_, h: string, resto: string) =>
+    `${String(Number(h) % 12 || 12).padStart(2, "0")}${resto} ${Number(h) < 12 ? "AM" : "PM"}`);
+}
+
+/**
+ * Datas de texto na ordem do idioma. Só inglês muda: a hora passa por `relogio`, "21/12/2026 a 27/12/2026" vira "12/21/2026 to 12/27/2026";
  * "1 a 22/11" vira "11/1 to 11/22" (o dia sem mês pega o mês da outra data). O resto fica como veio.
  */
 export function datas(texto: string): string {
   if (atual !== "en") return texto;
-  return texto
+  return relogio(texto)
     .replace(/(\d{1,2})\/(\d{1,2})/g, "$2/$1")
     .replace(/(?<![\d:/])(\d{1,2}) a (\d{1,2})\/(\d{1,2})(?![\d:/])/g, "$2/$1 to $2/$3")
     .replace(/(\d) a (?=\d)/g, "$1 to ");

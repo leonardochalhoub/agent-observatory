@@ -26,8 +26,8 @@ export function eixo3(max: number, tipo: "usd" | "contagem"): [number, number, n
   return [0, limpa(topo / 2), topo];
 }
 
-/** Número no idioma atual, com separador de milhar e de `min` a `max` casas decimais. */
-const casas = (n: number, min: number, max: number) => n.toLocaleString(localAtual(), { useGrouping: "always", minimumFractionDigits: min, maximumFractionDigits: max });
+/** Número no idioma atual, com o milhar do idioma (em espanhol, só de 5 dígitos em diante) e de `min` a `max` casas decimais. */
+const casas = (n: number, min: number, max: number) => n.toLocaleString(localAtual(), { useGrouping: "auto", minimumFractionDigits: min, maximumFractionDigits: max });
 
 /** US$ do eixo: 0 é "US$ 0"; 1 milhão ou mais, curto; sem casas se topo e metade são inteiros; senão 2 casas ou as necessárias. */
 export function rotuloUsd(v: number, topo: number): string {
