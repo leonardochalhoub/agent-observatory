@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.79 — Revisão dos Mestres
+
+- a Tokenomics tem fila própria e já vem calculada ao abrir: não espera as contas das outras telas
+
 ## 0.7.78 — Revisão dos Mestres
 
 - na página da tarefa, a comparação com o mesmo grupo fica depois do grafo, dentro da lista; sem dado, a nota aparece no lugar dela
