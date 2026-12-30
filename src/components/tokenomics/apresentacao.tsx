@@ -28,6 +28,7 @@ type Props = {
 function lerTokens(): { claro: Tokens; escuro: Tokens } {
   const raiz = document.documentElement;
   const antes = raiz.getAttribute("data-theme");
+  /** Põe o tema dado na raiz da página e devolve as cores `--tk-*` dele, lidas de um elemento oculto que é removido em seguida. */
   const ler = (tema: "light" | "dark"): Tokens => {
     raiz.setAttribute("data-theme", tema);
     const probe = document.createElement("div");
@@ -37,6 +38,7 @@ function lerTokens(): { claro: Tokens; escuro: Tokens } {
     probe.style.visibility = "hidden";
     document.body.appendChild(probe);
     const estilo = getComputedStyle(probe);
+    /** Valor, sem espaços nas pontas, da cor `--tk-<nome>`; texto vazio se não definida. */
     const v = (nome: string) => estilo.getPropertyValue(`--tk-${nome}`).trim();
     const cores: Tokens = { paper: v("paper"), card: v("card"), ink: v("ink"), muted: v("muted"), team: v("team"), fact: v("fact"), me: v("me"), line: v("line"), fora: v("fora") };
     probe.remove();
@@ -82,6 +84,7 @@ function entradaDe(p: Props, tokens: { claro: Tokens; escuro: Tokens }, tema: "c
     const dias = contaDaEquipe(c, cfg, equipeDoConfig(cfg.equipe, pessoas)).prazo?.diasUteis;
     return { pessoas, provavel: dias ? dias[1] : null, faixa: dias ? ([dias[0], dias[2]] as [number, number]) : null };
   });
+  /** Nome da factory pelo id (o da cena, depois o dos dados); sem nenhum, o próprio id. */
   const nomeDaFactory = (id: string) => cena.find((f) => f.id === id)?.nome ?? dados.factories.find((f) => f.id === id)?.nome ?? id;
   return {
     geradoEm: dados.janela.geradoEm ?? `${dados.janela.ate}T12:00:00Z`,
@@ -130,11 +133,14 @@ export function ApresentacaoBotao(p: Props) {
   const botao = useRef<HTMLButtonElement>(null);
   const factoria = p.e.f ? (p.cena.find((f) => f.id === p.e.f)?.nome ?? p.dados.factories.find((f) => f.id === p.e.f)?.nome ?? p.e.f) : tk("todas as factories");
 
+  /** Abre o diálogo de formato, com "deitado" marcado. */
   const abre = () => {
     setOrientacao("deitado");
     dlg.current?.showModal();
   };
+  /** Fecha o diálogo de formato. */
   const fecha = () => dlg.current?.close();
+  /** Gera o HTML da apresentação com o que a aba mostra, no tema e na orientação escolhidos, baixa o arquivo e fecha o diálogo. */
   const baixa = () => {
     const tema = escuroAgora() ? "escuro" : "claro";
     const entrada = entradaDe(p, lerTokens(), tema);

@@ -7,6 +7,7 @@ export const RECORTE: Record<Periodo, ChaveTk> = { "24h": "nas últimas 24 horas
 
 const HORA = 3_600_000;
 
+/** Frase do estado da factory; parada, diz há quantas horas inteiras contadas de `agora` (ms), ou só "parada" sem a última atividade. */
 function situacao(f: CenaFactory, agora: number): string {
   if (f.estado === "trabalhando") return tk("● trabalhando agora");
   if (f.estado === "esperando-voce") return tk("◐ esperando você");
@@ -22,6 +23,7 @@ function conta(execucoes: number, concluidas: number, recorte: string): string {
   return `${agentes} · ${tarefas} ${recorte}`;
 }
 
+/** Bloco 1: cartão "Todas", um por factory com trabalho no período e a linha "Sem factory"; clicar chama `escolhe` com o id ("" = todas). */
 export function Cena({ factories, sem, periodo, agora, escolhida, escolhe, pendente }: {
   factories: CenaFactory[];
   sem: CenaFactory;

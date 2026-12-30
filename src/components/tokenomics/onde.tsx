@@ -4,6 +4,7 @@ import { numero, tk, traduzTk, type ChaveTk } from "../format";
 import { chaveDaTarefa } from "./filtro";
 import type { Janela } from "./saiu";
 
+/** Cartão de uma sugestão, com até 10 tarefas de origem (e quantas mais há); clicar numa abre a tarefa. */
 function Cartao({ x, abre }: { x: Sugestao; abre: (j: Janela) => void }) {
   return (
     <div className="card sug">
@@ -32,6 +33,7 @@ function Cartao({ x, abre }: { x: Sugestao; abre: (j: Janela) => void }) {
   );
 }
 
+/** Bloco "Onde você entra": três sugestões à vista e as demais em "Ver mais"; sem paradas nem refações, só a frase que diz isso. */
 export function Onde({ c, dados, abre }: { c: Conta; dados: ContasJson; abre: (j: Janela) => void }) {
   const s = sugestoes(c, dados);
   const frase = s.length
