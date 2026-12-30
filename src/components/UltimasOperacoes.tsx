@@ -5,6 +5,7 @@ import { filtra, opcoes, ordena, type Filtro, type Operacao, type Ordem, pagina,
 import { NOME_DO_PAPEL, type Papel } from "@/lib/papel";
 import { type Chave, t } from "@/lib/idioma";
 import { curto } from "@/lib/numero";
+import { rotuloNaTela } from "@/lib/nome-da-execucao";
 import { COBRANCA, csvDasOperacoes } from "@/lib/csv";
 import { BaixarCsv } from "./BaixarCsv";
 import { dataCurta, int, modeloCurto, NO_DATA, usd } from "./format";
@@ -59,6 +60,7 @@ function Linha({ o, modelo, projeto, source }: { o: Operacao; modelo: string; pr
   const outros = modelo ? o.modelos.filter((m) => m !== modelo) : [];
   const modeloTexto = modelo ? (modeloCurto(modelo) ?? modelo) : o.modelos.map((m) => modeloCurto(m) ?? m).join(", ");
   const nome = projeto(o.projeto);
+  const titulo = rotuloNaTela(o.titulo);
   const fonte = source({ agent: o.agente, ...(modelo ? { model: modelo } : {}) });
   // tokens: o número exato é a métrica (data-metric), na coluna e no detalhe de telas estreitas
   const tokens = o.tokens === null ? null : <Num text={int(o.tokens)} src={{ ...fonte, field: "total" }} field="total" />;
@@ -72,8 +74,8 @@ function Linha({ o, modelo, projeto, source }: { o: Operacao; modelo: string; pr
         <time dateTime={o.quando}>{dataCurta(o.quando)}</time>
       </td>
       <th scope="row" className="operacao">
-        <a href={`/?run=${o.id}`} title={o.titulo}>
-          {o.titulo}
+        <a href={`/?run=${o.id}`} title={titulo}>
+          {titulo}
         </a>
         <span className="detalhe" title={o.tokens === null ? undefined : t("{n} tokens", { n: int(o.tokens) })}>
           <time dateTime={o.quando}>{dataCurta(o.quando)}</time>
