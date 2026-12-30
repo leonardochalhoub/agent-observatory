@@ -24,6 +24,7 @@ export function esperaDoOrca(aviso: string, foraDoAr: boolean): number {
 export function watch(db: Db, config: Config, changed: (runIds: number[]) => void, every: { scan: number; orca?: number; aviso?: number } = { scan: 1_000 }, deriveEvery = 20_000) {
   let stopped = false;
   // uma aresta nova não muda a execução: comparar o grafo avisa as duas pontas
+  /** O conjunto das arestas atuais, em texto, para comparar antes e depois. */
   const edges = () =>
     new Set(
       (db.raw.prepare("SELECT from_id, to_id, kind, evidence, inferred, origin_removed FROM edge").all() as any[]).map((e) =>
@@ -32,7 +33,9 @@ export function watch(db: Db, config: Config, changed: (runIds: number[]) => voi
     );
   // quem está acima de uma execução: a página dela mostra a árvore da raiz, que sobe pelas mesmas arestas
   const above = db.raw.prepare("SELECT from_id FROM edge WHERE to_id = ?");
+  /** Diz se há erro do Orca anotado no banco. */
   const foraDoAr = () => db.raw.prepare("SELECT 1 FROM meta WHERE key = 'orca_error_since'").get() !== undefined;
+  /** O aviso atual do Orca; vazio se não se lê. */
   const avisoAgora = (): string => {
     try {
       return avisoDoOrca(config.orca_dados);
@@ -46,6 +49,7 @@ export function watch(db: Db, config: Config, changed: (runIds: number[]) => voi
   const bin = config.orca_bin;
   let lendo = false;
   let outra = false;
+  /** Dispara a leitura das conversas sem esperar; só uma por vez. */
   const conversas = () => {
     if (!bin || stopped) return;
     if (lendo) {
@@ -67,7 +71,9 @@ export function watch(db: Db, config: Config, changed: (runIds: number[]) => voi
       }
     })();
   };
+  /** Repete a ingestão no intervalo pedido e avisa a tela do que mudou. */
   const loop = (cfg: Config, ms: () => number) => {
+    /** Uma volta da ingestão, que agenda a próxima em ms. */
     const run = async () => {
       if (stopped) return;
       try {
@@ -96,6 +102,7 @@ export function watch(db: Db, config: Config, changed: (runIds: number[]) => voi
     // o aviso do Orca: quando muda, relê só as tarefas dos bots que importam; depois de uma leitura, espera quatro intervalos
     const avisoMs = every.aviso ?? 1_000;
     let visto = "";
+    /** Relê de forma leve o Orca quando o aviso dele muda e se reagenda. */
     const olhaAviso = async () => {
       if (stopped) return;
       let espera = avisoMs;

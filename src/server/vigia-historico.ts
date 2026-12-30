@@ -67,18 +67,24 @@ export interface OpcoesHistorico {
 
 const LIMITE = 100;
 const DIA = 86_400_000;
+/** A tarefa como texto, aceitando número ou texto; `null` sem valor. */
 const tarefa = (v: unknown) => (typeof v === "number" ? String(v) : texto(v));
+/** A data em ms para ordenar; sem data ou ilegível, 0. */
 const instante = (v: string | null) => (v && Date.parse(v)) || 0;
+/** A data em ms; `null` se falta ou não se lê. */
 const tempoValido = (v: string | null): number | null => (v !== null && Number.isFinite(Date.parse(v)) ? Date.parse(v) : null);
 /** O mais novo primeiro, até o limite visual. */
 const recentes = <T>(lista: T[], hora: (x: T) => string | null): T[] => lista.sort((a, b) => instante(hora(b)) - instante(hora(a))).slice(0, LIMITE);
+/** Diz se a data cai no intervalo, com o fim de fora; sem data, não. */
 const dentro = (v: string | null, from: Date, to: Date): boolean => {
   const ms = tempoValido(v);
   return ms !== null && ms >= from.getTime() && ms < to.getTime();
 };
+/** Quantas ações caem no intervalo; `null` se o arquivo não foi lido. */
 const contaNoRecorte = (lista: Acao[] | null, from: Date, to: Date): number | null =>
   lista === null ? null : lista.reduce((n, a) => n + (dentro(a.hora, from, to) ? 1 : 0), 0);
 
+/** Total de ações de um intervalo, com o rótulo e a marca de parcial quando ele ainda corre. */
 function recorte(
   lista: Acao[] | null,
   intervalo: { from: Date; to: Date; label: string },
@@ -129,6 +135,7 @@ export function leHistorico(pasta: string = pastaDoVigia(), opcoes?: OpcoesHisto
     };
   }
   const alcance = opcoes ? periodRange(opcoes.periodo, opcoes.agora, opcoes.intervalo) : null;
+  /** Fica com as linhas do período pedido; arquivo não lido continua `null`. */
   const filtra = <T,>(linhas: T[] | null, hora: (linha: T) => string | null): T[] | null =>
     linhas === null ? null : alcance ? linhas.filter((linha) => dentro(hora(linha), alcance.from, alcance.to)) : linhas;
 
