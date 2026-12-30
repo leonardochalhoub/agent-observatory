@@ -263,7 +263,7 @@ test("TH-8 (B-5, R-10): a URL guarda o período e a factory, e uma entrada ruim 
   // (o "Limpar" saiu com a barra antiga, folha 293 B-7: não há o que testar nele)
   const erros: string[] = [];
   page.on("pageerror", (e) => erros.push(e.message));
-  await page.goto(app.url("/tokenomics?periodo=ontem&factory=nao-existe&tarefa=99|x"));
+  await page.goto(app.url("/tokenomics?periodo=anteontem&factory=nao-existe&tarefa=99|x"));
   await expect(feitas(page)).toHaveText("6");
   expect(erros).toEqual([]);
 });
