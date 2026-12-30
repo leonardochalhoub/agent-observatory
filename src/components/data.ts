@@ -405,7 +405,7 @@ export function useJson<T>(url: string | null, version = 0): T | null {
 }
 
 /**
- * Busca de uma rota local: `falhou` vale enquanto a última tentativa falhou; `tentar` pede de novo agora, sem esperar a nova tentativa automática.
+ * Busca de uma rota local: `falhou` vale para erro de rede ou de status; prazo estourado sem dado é espera, e a tela volta a carregar sem falha; `tentar` pede de novo agora, sem esperar a nova tentativa automática.
  * `opcoes.minimo` (ms, 0 = nenhum) é a janela entre duas buscas desta URL, de qualquer causa (aviso, relógio ou volta); com pílula montada, vale o tempo escolhido quando for maior.
  * `nao` é 404: a resposta é final, sem nova tentativa nem nova busca pelo relógio.
  * `opcoes.trocando`: o último dado segue na tela enquanto a URL nova responde (`trocando` diz isso).
@@ -450,7 +450,11 @@ export function useBusca<T>(url: string | null, version = 0, opcoes: { minimo?: 
         return true;
       };
       request = new AbortController();
-      const limit = setTimeout(() => request.abort(), TIMEOUT_MS);
+      let estourou = false;
+      const limit = setTimeout(() => {
+        estourou = true;
+        request.abort();
+      }, TIMEOUT_MS);
       try {
         const r = await fetch(url, { signal: request.signal });
         if (r.status === 404) {
@@ -471,9 +475,15 @@ export function useBusca<T>(url: string | null, version = 0, opcoes: { minimo?: 
         if (records.get(key)!.version !== served && pode(records.get(key)!)) run();
       } catch {
         if (dropped || descarta()) return;
-        const { semResposta, falhas } = records.get(key)!;
-        // `waiting` segue ligado: a nova tentativa está marcada, e um aviso não a adianta
-        patch(key, { failed: true, semResposta: semResposta ?? saiu, falhas: falhas + 1, saiu: null, proxima: pausada ? null : Date.now() + RETRY_MS });
+        const { data, semResposta, falhas } = records.get(key)!;
+        if (estourou && data === null) {
+          // prazo estourado sem dado é espera, não falha: a tela segue carregando e pede de novo
+          patch(key, { failed: false, semResposta: null, falhas: 0, saiu: null, proxima: pausada ? null : Date.now() + RETRY_MS });
+        } else {
+          // erro de rede, erro de status ou estouro com dado na tela: falha, como antes
+          // `waiting` segue ligado: a nova tentativa está marcada, e um aviso não a adianta
+          patch(key, { failed: true, semResposta: semResposta ?? saiu, falhas: falhas + 1, saiu: null, proxima: pausada ? null : Date.now() + RETRY_MS });
+        }
         retry = setTimeout(() => {
           if (!pausada) run();
         }, RETRY_MS);
