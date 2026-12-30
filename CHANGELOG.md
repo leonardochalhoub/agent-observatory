@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.163 — Revisão dos Mestres
+
+- agenda, gaveta do ritual e leitura da Tokenomics mostram a hora no idioma escolhido
+
 ## 0.7.162 — Revisão dos Mestres
 
 - em inglês, datas com hora usam AM/PM; em espanhol, número de 4 dígitos sai sem ponto
