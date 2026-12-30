@@ -105,6 +105,7 @@ Procure antes de criar outra. Todo arquivo de `src/server` e dos adapters está 
 | `metrics.ts` | fonte única dos números: tokens, custo, execuções, FinOps, procedência, reconciliação |
 | `pricing.ts` | preço e custo em nano dólar (US$ 1 = 1e9); sem preço ou contagem, `null` com o motivo, nunca zero |
 | `dashboard.ts` | números do alto da página inicial, com a comparação com o período anterior |
+| `composicao.ts` | composição do tempo e do custo de uma tarefa: agentes (a conta de `tempoDoGrupo`), turnos de bot por quem os abriu, tempo parado, sobreposições e relógio do pedido ao fim; sem prova, `null` com o motivo |
 | `contas-tarefas.ts` | blocos "Quanto leva e quanto custa" do FinOps: medida, tempo de trabalho e papel |
 | `gastos.ts`, `camadas.ts` | Tokenomics: gastos do primeiro nível (chamadas por dia, factory, papel e quem) e o bloco "O que entra e o que sai" (tokens por factory e tarefa) |
 | `camadas-tempo.ts` | gráfico no tempo do bloco "O que entra e o que sai": entrada, saída e chamadas por balde (dia de São Paulo; em Hoje, a hora) |

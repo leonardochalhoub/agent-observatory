@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.94 — Revisão dos Mestres
+
+- o servidor passa a ter uma conta única do tempo e do custo de uma tarefa: agentes, conversas de pessoa com bot, de bot com bot, avisos automáticos e tempo parado, com as sobreposições; sem prova, o campo fica sem valor e diz por quê
+
 ## 0.7.93 — Revisão dos Mestres
 
 - a espera por uma pergunta aberta deixa de contar como tempo de trabalho na arquitetura, na página da tarefa e na comparação; o trabalho de quem corria em paralelo continua contado
