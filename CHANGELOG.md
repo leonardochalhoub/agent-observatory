@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.124 — Revisão dos Mestres
+
+- página da tarefa e quadro "Tempo e custo": o cálculo deixa de reler o banco por execuções sem pedido enquanto a fonte delas não muda. Causa: elas eram reconsultadas a cada cálculo, e a tabela de eventos era lida inteira
+
 ## 0.7.123 — Revisão dos Mestres
 
 - abrir "Tempo e custo" deixa de segurar as outras telas: a conta passa a usar a fila da página da tarefa. Causa: o endereço do quadro caía na fila comum das telas pesadas
