@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Instala o kit da Factory. Rodar de novo não muda nada; o que seria trocado ganha cópia com data antes.
+# Recusa antes de escrever, sem mudar nada: destino que é clone Git ou com Factory mais nova (sai 2); kit sem VERSION x.y.z (sai 1).
 # Uso: bash factory-toolkit/instala.sh
 # Também grava, liga e inicia os serviços de usuário factory-vigia e factory-para-worker (bin/servicos.py).
 # Variáveis: FACTORY_DIR (padrão $HOME/fabrica, o caminho que as skills usam), FABRICA_PY (padrão python3),
 # FACTORY_SEM_TRAVAS=1 (não liga os ganchos do Claude Code), FACTORY_PASTAS (pastas separadas por ":" onde
-# vale a trava de WORKER; vazio: em toda pasta).
+# vale a trava de WORKER; vazio: em toda pasta), FACTORY_SEM_CONFERE=1 (não roda o confere.sh no fim).
 set -euo pipefail
 
 KIT="$(cd "$(dirname "$0")" && pwd -P)"
@@ -25,6 +26,53 @@ fi
 for programa in gh claude orca; do
   command -v "$programa" >/dev/null 2>&1 || echo "aviso: falta o programa $programa; instale-o antes de usar a Factory por inteiro" >&2
 done
+
+# Versão x.y.z de um VERSION, sem espaço nem quebra de linha; vazio se não for arquivo legível.
+le_versao() {
+  if [ -f "$1" ] && [ -r "$1" ]; then tr -d ' \t\r\n' <"$1"; fi
+}
+
+# Só números separados por ponto (x.y.z).
+versao_valida() {
+  local re='^[0-9]+(\.[0-9]+)*$'
+  [[ "$1" =~ $re ]]
+}
+
+# Verdadeiro se $1 é maior que $2, número a número (2.10.0 > 2.9.0). As duas já passaram por versao_valida.
+versao_maior() {
+  local IFS=. a b i x y
+  read -r -a a <<<"$1"
+  read -r -a b <<<"$2"
+  for ((i = 0; i < ${#a[@]} || i < ${#b[@]}; i++)); do
+    x=$((10#${a[i]:-0}))
+    y=$((10#${b[i]:-0}))
+    if ((x > y)); then return 0; fi
+    if ((x < y)); then return 1; fi
+  done
+  return 1
+}
+
+# Recusas antes de qualquer escrita: kit sem VERSION sai 1; destino clone Git ou com Factory mais nova sai 2.
+kit_versao="$(le_versao "$KIT/VERSION")"
+if ! versao_valida "$kit_versao"; then
+  echo "o kit não tem um VERSION x.y.z legível; nada foi alterado." >&2
+  exit 1
+fi
+if [ -e "$DESTINO/.git" ] || [ -L "$DESTINO/.git" ]; then
+  echo "o destino $DESTINO é um clone Git; o instalador não sobrescreve clone. Nada foi alterado." >&2
+  exit 2
+fi
+if [ -e "$DESTINO/VERSION" ] || [ -L "$DESTINO/VERSION" ]; then
+  destino_versao="$(le_versao "$DESTINO/VERSION")"
+  if ! versao_valida "$destino_versao"; then
+    echo "o VERSION do destino não é x.y.z legível; não dá para comparar. Nada foi alterado." >&2
+    exit 2
+  fi
+  if versao_maior "$destino_versao" "$kit_versao"; then
+    echo "o destino tem a Factory $destino_versao, mais nova que o kit ($kit_versao); o instalador não sobrescreve. Nada foi alterado." >&2
+    exit 2
+  fi
+fi
 
 mkdir -p "$DESTINO"
 DESTINO="$(cd "$DESTINO" && pwd -P)"
@@ -155,4 +203,7 @@ echo "no seu shell: export FABRICA_PY=$PY PATH=\"\$HOME/.local/bin:\$PATH\""
 # folha.py e cvg procuram o Converge em .agents/, que vem no kit.
 echo "                export CVG_HOME=$DESTINO/.agents"
 echo "para desligar e remover os dois serviços: $PY $DESTINO/bin/servicos.py desliga"
-FACTORY_DIR="$DESTINO" bash "$DESTINO/confere.sh"
+# Confere com o confere.sh do kit (a pasta deste script), não com a cópia no destino; FACTORY_SEM_CONFERE=1 pula.
+if [ "${FACTORY_SEM_CONFERE:-}" != 1 ]; then
+  FACTORY_DIR="$DESTINO" bash "$KIT/confere.sh"
+fi
