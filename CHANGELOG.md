@@ -2,6 +2,12 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.236 — Revisão dos Mestres
+
+- em espanhol e inglês, o caminho do topo e os níveis da Tokenomics mostram no idioma escolhido os nomes montados pelo painel e o "Sem factory"; título de tarefa sai como veio
+- no celular, o rótulo "Tarefa" dos Agentes não cola no valor e o quadro da Agile mostra o nome da factory inteiro; na Tokenomics, a palavra "Tarefa" não cola na caixa de busca
+- no FinOps em inglês, as últimas operações mostram a data com o mês antes e a hora com AM ou PM
+
 ## 0.7.235 — Revisão dos Mestres
 
 - o “i” do Tempo parado abre `/tarefas/<n>/tempo`; o tempo sem motivo registrado aparece fora de Trabalho e Espera; o teste de 1 s mede só a página, com o cache do navegador.

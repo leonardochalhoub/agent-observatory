@@ -12,7 +12,7 @@ import { useBusca, useLiveCalmo } from "./data";
 import { AoVivo } from "./AoVivo";
 import { Estado } from "./Estado";
 import { enderecoDaFactory } from "./FactoryNoTopo";
-import { contagem, dataCurta, duration, int, modeloCurto, NO_DATA, STATUS, usd } from "./format";
+import { contagem, dataCurta, duration, int, modeloCurto, NO_DATA, nomeNaTela, STATUS, usd } from "./format";
 import { useIdioma } from "./Idioma";
 import { Sigla, useSiglas, type Chaves } from "./Sigla";
 import { PeriodoDaLista, paramsDoPeriodo, periodoDoEndereco, type Escolhido, type Intervalo } from "./Periodo";
@@ -153,18 +153,7 @@ const reserva = (texto: string) => {
 };
 // o projeto não se repete: quando não há tarefa com prova, o motivo é que vai na linha de baixo
 export const projeto = (x: TraceRow) => reserva(!x.tarefa && x.semProva ? x.semProva : x.project);
-// o nome é dado; só o nome de JUIZ que o servidor monta muda de idioma (outro "JUIZ …" poderia casar com "{a} e {b}")
-const NOME_DE_JUIZ = /^JUIZ (de código e SQL|de fidelidade dos números|\(tipo não registrado\)) · /;
-const SEM_TAREFA_NO_NOME = ` · ${RESERVAS[0]}`;
-const PAPEL_AGENTE = `${NOME_DO_PAPEL.agente} · `;
-/** O nome que o servidor montou, no idioma da tela: o do JUIZ inteiro; nos outros, o papel "Agente" do começo e a reserva sem tarefa (título e especialista são dado). */
-export function nomeNaTela(x: { name: string; papel?: Papel }): string {
-  if ((x.papel ?? "juiz") === "juiz" && NOME_DE_JUIZ.test(x.name)) return traduz(x.name);
-  let nome = x.name === RESERVAS[0] ? t("tarefa não identificada") : x.name;
-  if (nome.endsWith(SEM_TAREFA_NO_NOME)) nome = `${nome.slice(0, -SEM_TAREFA_NO_NOME.length)} · ${t("tarefa não identificada")}`;
-  if (nome.startsWith(PAPEL_AGENTE)) nome = `${t("Agente")} · ${nome.slice(PAPEL_AGENTE.length)}`;
-  return nome;
-}
+export { nomeNaTela };
 
 export function PapelSelo({ papel }: { papel: Papel }) {
   return (

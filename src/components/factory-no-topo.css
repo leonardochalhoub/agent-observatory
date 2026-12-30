@@ -89,7 +89,7 @@
 @media (max-width: 600px) {
   .faixa { flex-wrap: wrap; justify-content: center; }
   /* no Quadro a pílula cede largura para o "Ao vivo" ficar na mesma linha */
-  .faixa:has(~ .shell .qe) > .faixa-pilula { flex-basis: 96px; }
+  .faixa:has(~ .shell .qe) > .faixa-pilula { flex: 1 1 0; }
   .faixa[data-tarefa] { flex-wrap: nowrap; justify-content: flex-start; }
   .faixa-pilula { flex: 0 1 auto; max-width: calc(100vw - 32px); }
   .faixa-nome { justify-content: center; max-width: min(260px, calc(100vw - 76px)); }

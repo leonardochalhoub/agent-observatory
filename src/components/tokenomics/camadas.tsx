@@ -3,12 +3,16 @@
 import { useEffect, useRef, useState } from "react";
 import { especialistaRotulo, papelNaTela, type Papel } from "@/lib/papel";
 import type { Camadas, Caminho, Chamada, Execucao, Linha, Soma } from "@/server/camadas";
-import { dateTime, dolar, int, traduzTk, tk } from "../format";
+import { dateTime, dolar, int, nomeNaTela, traduzTk, tk } from "../format";
 import { CamadasGrafico } from "./camadas-grafico";
 
 /** Quantas linhas (de tudo, factory e tarefa) aparecem antes de "Ver todas (n)". As chamadas vêm de 25 em 25 do servidor. */
 const LIMITE = 8;
 const CHAMADAS_POR_PAGINA = 25;
+/** Nome de um nível ou de uma linha no idioma da tela: primeiro o que o servidor montou numa execução, depois o texto de interface. */
+const nomeDe = (nome: string) => traduzTk(nomeNaTela({ name: nome }));
+/** O mesmo para uma linha: a de tarefa (número, no nível da factory) é título, que é dado e sai como veio. */
+const nomeDaLinha = (nivel: string, l: { id: number | string; nome: string }) => (nivel === "factory" && typeof l.id === "number" ? l.nome : nomeDe(l.nome));
 /** Foco na primeira linha do nível que chegou (quando a pessoa desce). */
 const PRIMEIRA = "primeira";
 const TUDO = "tudo";
@@ -191,9 +195,9 @@ function Corpo({ periodo, dados, todas, setTodas, desce, sobe, mudaCamada, abert
             return (
               <li key={`${c.nivel}-${c.id}`}>
                 {ultimo ? (
-                  <span aria-current="page">{traduzTk(c.nome)}</span>
+                  <span aria-current="page">{c.nivel === "tarefa" ? c.nome : nomeDe(c.nome)}</span>
                 ) : (
-                  <button type="button" onClick={() => mudaCamada(enderecoDe(c, caminho))}>{traduzTk(c.nome)}</button>
+                  <button type="button" onClick={() => mudaCamada(enderecoDe(c, caminho))}>{c.nivel === "tarefa" ? c.nome : nomeDe(c.nome)}</button>
                 )}
               </li>
             );
@@ -239,7 +243,7 @@ function Corpo({ periodo, dados, todas, setTodas, desce, sobe, mudaCamada, abert
 /** Linha de factory, de tarefa ou de execução: desce quando tem para onde (`descidaDa`). */
 function LinhaDeNivel({ item, nivel, eixo, desce, posicao, dados }: { item: Linha | Execucao; nivel: string; eixo: number; desce: CorpoProps["desce"]; posicao: number; dados: Camadas }) {
   const endereco = descidaDa(dados, item.id);
-  const nome = traduzTk(item.nome);
+  const nome = nomeDaLinha(dados.nivel, item);
   const corpo = (
     <>
       <span className="camadas-nome">{nome}</span>
@@ -359,7 +363,7 @@ function Faixa({ dados, todas }: { dados: Camadas; todas: boolean }) {
       </p>
       {linhas.map((l) => (
         <div key={`${dados.nivel}-${String(l.id)}`} className="camadas-faixa-linha">
-          <span className="camadas-nome">{traduzTk(l.nome)}</span>
+          <span className="camadas-nome">{nomeDaLinha(dados.nivel, l)}</span>
           <span className="num">{int(l.sai)}</span>
           <span className="camadas-trilha camadas-trilha-fina">
             <span className="camadas-barra camadas-barra-saiu" style={{ width: (l.sai ?? 0) > 0 ? `max(3px, ${pct(l.sai ?? 0, eixoSaiu)})` : "0%" }} />

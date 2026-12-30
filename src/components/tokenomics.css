@@ -467,6 +467,7 @@ main:has(> .tk) { max-width: 992px; margin: auto; padding: 0 16px; }
 .tk .topo-horas li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 0 8px; max-width: none; text-align: left; font-size: 13px; line-height: 18px; }
 .tk .topo-horas li span { font-weight: 400; color: var(--tk-muted); }
 .tk .topo-horas li b { font-size: 15px; white-space: nowrap; }
+.tk .busca-tarefa { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
 .tk .indice { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 4px; }
 .tk .indice a { flex: none; display: flex; align-items: center; min-height: 44px; padding: 0 10px; font-size: 13px; color: var(--tk-ink); }
 .tk h2[id], #b2q { scroll-margin-top: 72px; }

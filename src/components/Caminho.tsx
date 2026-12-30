@@ -9,6 +9,7 @@ import { datas, localAtual, t, traduz, type Chave, type Idioma } from "@/lib/idi
 import { nomeDaExecucao } from "@/lib/nome-da-execucao";
 import { canonico } from "@/lib/endereco";
 import type { Caminho as CaminhoDoServidor,Passo as PassoDoServidor } from "@/server/recorte";
+import { nomeNaTela } from "./format";
 
 /** A resposta de `/api/caminho`. Alvo que o banco não conhece vem com `passos` vazio e `abas` nulo. */
 type Resposta = { passos: PassoDoServidor[]; abas: CaminhoDoServidor["abas"] | null };
@@ -168,8 +169,12 @@ export const PALAVRA: Record<PassoDoServidor["tipo"], Chave | null> = { factory:
 /** Um passo na faixa: a palavra do tipo (se houver), o nome, o link (ou nenhum) e se é onde a pessoa está. */
 type Item = { palavra: Chave | null; nome: string; titulo: string; href: string | null; atual: boolean };
 
-/** O nome de um passo na tela: o da execução e o do passo sem link são texto da interface, no idioma de agora. */
-const noIdioma = (p: PassoDoServidor) => (p.tipo === "execucao" || p.href === null ? traduz(datas(p.nome)) : p.nome);
+/** O nome de um passo na tela: o da execução, o do passo sem link e o "Sem factory" são texto da interface; no trace, só o que o servidor montou. */
+const noIdioma = (p: PassoDoServidor) => {
+  if (p.tipo === "execucao" || p.href === null) return traduz(datas(p.nome));
+  if (p.href === "/factories/sem-factory") return t("Sem factory");
+  return p.tipo === "trace" ? nomeNaTela({ name: p.nome }) : p.nome;
+};
 /** O nome que se lê: o da execução leva o número dela. */
 export const nomeDoPasso = (p: PassoDoServidor) => (p.tipo === "execucao" ? nomeDaExecucao(noIdioma(p), p.href, localAtual().slice(0, 2) as Idioma) : noIdioma(p));
 

@@ -1,6 +1,7 @@
 import type { ListedRun, Metric } from "@/server/metrics";
 import { datas, localAtual, relogio, t, TEXTOS, traduz, type Chave } from "@/lib/idioma";
 import { formatDateTime, formatDuration } from "@/lib/period";
+import { NOME_DO_PAPEL } from "@/lib/papel";
 import tokenomics from "../i18n/tokenomics.json";
 
 // src/lib/idioma.ts não soma tokenomics.json (fora do contrato desta folha): soma aqui, que a barra já importa, para `t` achar.
@@ -281,4 +282,18 @@ export function value(m: Metric, field: string, running = false, naoRodou = fals
     case "duracao": return duration(m.durationMs);
     default: return t(NO_DATA);
   }
+}
+
+// o nome é dado; só o nome de JUIZ que o servidor monta muda de idioma (outro "JUIZ …" poderia casar com "{a} e {b}")
+const NOME_DE_JUIZ = /^JUIZ (de código e SQL|de fidelidade dos números|\(tipo não registrado\)) · /;
+const SEM_TAREFA: Chave = "tarefa não identificada";
+const SEM_TAREFA_NO_NOME = ` · ${SEM_TAREFA}`;
+const PAPEL_AGENTE = `${NOME_DO_PAPEL.agente} · `;
+/** O nome que o servidor montou, no idioma da tela: o do JUIZ inteiro; nos outros, o papel "Agente" do começo e a reserva sem tarefa (título e especialista são dado). */
+export function nomeNaTela(x: { name: string; papel?: keyof typeof NOME_DO_PAPEL }): string {
+  if ((x.papel ?? "juiz") === "juiz" && NOME_DE_JUIZ.test(x.name)) return traduz(x.name);
+  let nome = x.name === SEM_TAREFA ? t("tarefa não identificada") : x.name;
+  if (nome.endsWith(SEM_TAREFA_NO_NOME)) nome = `${nome.slice(0, -SEM_TAREFA_NO_NOME.length)} · ${t("tarefa não identificada")}`;
+  if (nome.startsWith(PAPEL_AGENTE)) nome = `${t("Agente")} · ${nome.slice(PAPEL_AGENTE.length)}`;
+  return nome;
 }

@@ -153,6 +153,10 @@
   font-weight: 600;
 }
 
+.sessao-rotulo {
+  margin-inline-end: 4px;
+}
+
 .sessao-ficha dd {
   margin: 0;
 }
