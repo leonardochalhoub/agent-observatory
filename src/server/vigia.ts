@@ -34,6 +34,7 @@ const JANELA_MS = 60_000;
 const ESTADOS_DO_AGENTE: readonly string[] = ["olhando", "agindo"];
 
 // Parcial: o teste passa só o trecho que importa, e `process.env` continua servindo de padrão.
+/** Pasta do Vigia: a variável `FABRICA_VIGIA_DIR` ou o padrão na pasta pessoal. */
 export function pastaDoVigia(env: Partial<NodeJS.ProcessEnv> = process.env): string {
   return env.FABRICA_VIGIA_DIR || join(homedir(), ".local", "state", "fabrica", "vigia");
 }
@@ -49,8 +50,10 @@ function lêJson(caminho: string): unknown {
 
 /** Texto livre já redigido; outro tipo ou vazio é falta. */
 export const texto = (v: unknown): string | null => (typeof v === "string" && v ? redact(v) : null);
+/** O valor se for número finito; senão `null`. */
 export const conta = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
+/** Diz se o erro é de arquivo inexistente. */
 const ausente = (e: unknown) => (e as NodeJS.ErrnoException).code === "ENOENT";
 
 /** Os objetos de um JSONL; linha quebrada (ou ainda sendo escrita) é pulada. Sem o arquivo, `null`; outra falha de leitura lança. */
@@ -94,6 +97,7 @@ export function lePropostas(pasta: string): { causa: string; texto: string; quan
     });
 }
 
+/** Roda a leitura e devolve `null` se ela lançar. */
 function ouNada<T>(le: () => T | null): T | null {
   try {
     return le();
@@ -108,6 +112,7 @@ function contas(agora: Date, pasta: string) {
   const chamadas = ouNada(() => leLinhas(join(pasta, "chamadas.jsonl")));
   const historico = ouNada(() => leLinhas(join(pasta, "historico.jsonl")));
   const hoje = bucketKey(agora, "day");
+  /** Diz se o instante cai no mesmo dia de `agora`, no calendário de São Paulo. */
   const deHoje = (v: unknown) => typeof v === "string" && !Number.isNaN(Date.parse(v)) && bucketKey(new Date(v), "day") === hoje;
   const analises = chamadas?.filter((c) => deHoje(c.hora));
   const ordens = historico?.filter((o) => deHoje(o.hora_ordem));

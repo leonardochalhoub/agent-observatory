@@ -16,17 +16,21 @@ const NUMEROS: readonly Numero[] = [
 
 type Tres = { pt: string; es: string; en: string };
 
+/** Diz se o valor é texto. */
 const texto = (v: unknown): v is string => typeof v === "string";
+/** Diz se o valor é um número finito. */
 const finito = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 /** Número que não presta vira null (B-4): ausente, texto, negativo ou infinito. */
 const numeroOuNulo = (v: unknown): number | null => (finito(v) && v >= 0 ? v : null);
 
 /** Forma errada: lança, e quem chama devolve `ilegivel`. */
 class Ilegivel extends Error {}
+/** Lança `Ilegivel` se a condição é falsa. */
 function exige(cond: unknown): asserts cond {
   if (!cond) throw new Ilegivel();
 }
 
+/** O texto nos três idiomas; `null` se falta algum. */
 function tres(v: unknown): Tres | null {
   if (!objeto(v) || !texto(v.pt) || !texto(v.es) || !texto(v.en)) return null;
   return { pt: v.pt, es: v.es, en: v.en };
@@ -83,6 +87,7 @@ function medida(v: Record<string, unknown>): Medida {
 /** Por caminho: a versão (tamanho e data de escrita) do que foi lido. Igual, devolve o guardado; muda, relê. */
 const guardados = new Map<string, { versao: string; resposta: RespostaComo }>();
 
+/** Lê e valida o arquivo da medida; devolve o motivo quando é ilegível ou de outra versão. */
 function leMedida(caminho: string): RespostaComo {
   let bruto: unknown;
   try {

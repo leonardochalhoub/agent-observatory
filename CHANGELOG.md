@@ -2,6 +2,42 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.136 — Revisão dos Mestres
+
+- Funções de src/server e src/app/api documentadas, parte 9 de 9: só comentários e a lista do verificador.
+
+## 0.7.135 — Revisão dos Mestres
+
+- Funções de src/server e src/app/api documentadas, parte 8 de 9: só comentários e a lista do verificador.
+
+## 0.7.134 — Revisão dos Mestres
+
+- Funções de src/server e src/app/api documentadas, parte 7 de 9: só comentários e a lista do verificador.
+
+## 0.7.133 — Revisão dos Mestres
+
+- Funções de src/server e src/app/api documentadas, parte 6 de 9: só comentários e a lista do verificador.
+
+## 0.7.132 — Revisão dos Mestres
+
+- Funções de src/server e src/app/api documentadas, parte 5 de 9: só comentários e a lista do verificador.
+
+## 0.7.131 — Revisão dos Mestres
+
+- Funções de src/server e src/app/api documentadas, parte 4 de 9: só comentários e a lista do verificador.
+
+## 0.7.130 — Revisão dos Mestres
+
+- Funções de src/server e src/app/api documentadas, parte 3 de 9: só comentários e a lista do verificador.
+
+## 0.7.129 — Revisão dos Mestres
+
+- Funções de src/server e src/app/api documentadas, parte 2 de 9: só comentários e a lista do verificador.
+
+## 0.7.128 — Revisão dos Mestres
+
+- Funções de src/server e src/app/api documentadas, parte 1 de 9: só comentários e a lista do verificador.
+
 ## 0.7.127 — Revisão dos Mestres
 
 - em espanhol, a moeda vem depois do número e números de quatro dígitos saem sem ponto

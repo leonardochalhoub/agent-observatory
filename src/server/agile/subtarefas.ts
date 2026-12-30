@@ -37,6 +37,7 @@ export function dadosDeSubtarefa(v: Record<string, unknown>): DadosDeSubtarefa |
   return { nome, prazo, pontos: pontos as number | null, escala: escala as Escala | null, situacao: situacao as Situacao, pessoa };
 }
 
+/** Conteúdo do arquivo de subtarefas; vazio se ele não existe, e outro erro lança. */
 function texto(): string {
   try {
     return readFileSync(join(pasta(), NOME), "utf8");
@@ -60,6 +61,7 @@ function daLinha(linha: string): Subtarefa | null {
 }
 
 // a primeira linha de cada número define o lugar no mapa, e os números só sobem: sai por `id`
+/** Subtarefas por id, valendo a última linha de cada uma; linha estragada fica fora. */
 function deTexto(conteudo: string): Map<number, Subtarefa> {
   const todas = new Map<number, Subtarefa>();
   for (const linha of conteudo.split("\n")) {
@@ -69,8 +71,10 @@ function deTexto(conteudo: string): Map<number, Subtarefa> {
   return todas;
 }
 
+/** Todas as subtarefas gravadas. */
 export const leSubtarefas = (): Subtarefa[] => [...deTexto(texto()).values()];
 
+/** Acrescenta a subtarefa em uma linha nova do arquivo e a devolve. */
 function acrescenta(conteudo: string, s: Subtarefa): Subtarefa {
   // meia linha no fim fica onde está: a nova começa na linha seguinte
   const quebra = conteudo === "" || conteudo.endsWith("\n") ? "" : "\n";
@@ -79,6 +83,7 @@ function acrescenta(conteudo: string, s: Subtarefa): Subtarefa {
   return s;
 }
 
+/** Cria uma subtarefa da história com o próximo id. */
 export function criaSubtarefa(historia: number, dados: DadosDeSubtarefa): Subtarefa {
   const conteudo = texto();
   const id = Math.max(0, ...deTexto(conteudo).keys()) + 1;

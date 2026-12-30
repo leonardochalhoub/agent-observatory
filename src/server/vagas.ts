@@ -23,6 +23,7 @@ const ATRASO_MS = 60_000;
 const DIA_MS = 86_400_000;
 const LINHA = /^(\d\d)\/(\d\d) (\d\d):(\d\d):(\d\d) (\d+) em andamento \[[\d, ]*\]: (.+)$/;
 
+/** Limite de vagas lido do texto; o que não for inteiro positivo cai no padrão. */
 function limiteDe(valor: string | undefined): number {
   const n = /^\d+$/.test(valor ?? "") ? Number(valor) : 0;
   return Number.isSafeInteger(n) && n > 0 ? n : PADRAO;
@@ -51,6 +52,7 @@ function fimDoRegistro(): string {
 /** Hora de parede de São Paulo (UTC-3, sem horário de verão desde 2019) em ms UTC. */
 const deSaoPaulo = (ano: number, mes: number, dia: number, h: number, min: number, s: number): number => Date.UTC(ano, mes - 1, dia, h + 3, min, s);
 
+/** Traduz o motivo escrito no registro da fila; `null` se não for conhecido. */
 function motivoDe(texto: string): MotivoDaVaga | null {
   if (texto === "fila vazia") return "fila-vazia";
   if (texto === "memória") return "memoria";

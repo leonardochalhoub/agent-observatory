@@ -165,6 +165,7 @@ function bloco(chaves: string[], porChave: (chave: string) => Parcela, rat: Map<
 
 /** Sem vínculo: "sem-dados" sem nenhuma atividade no recorte; "zero" sem parcela sem vínculo; "parcial" com vínculo também; senão "sem-vinculo". */
 function coberturaDo(agentes: Bloco, vinculadas: Bloco, semVinculo: Bloco): Cobertura {
+  /** Diz se o bloco tem tempo ou execuções. */
   const tem = (p: Bloco) => p.ms > 0 || p.execucoes > 0;
   if (!tem(agentes) && !tem(vinculadas) && !tem(semVinculo)) return "sem-dados";
   if (!tem(semVinculo)) return "zero";
@@ -183,10 +184,12 @@ export interface Origens {
 // `custom` é o intervalo (aaaa-mm-dd, os dois incluídos) quando o período é "intervalo"; ele não tem período anterior para comparar.
 // Uma leitura só para a resposta inteira: "Equivalente em API" (`custo`) e o custo das `origens` somam as mesmas chamadas.
 // Sem `dona`, ela sai de dentro dessa leitura.
+/** Números da página inicial no período, no total e por factory, numa leitura só do banco. */
 export function dashboard(db: Db, periodo: Periodo | "intervalo", agoraEntrada: Date | string, declaracao: Declaracao = lerDeclaracao(), dona?: Map<number, string>, custom?: { from: string; to: string }) {
   return numaLeitura(db, () => monta(db, periodo, agoraEntrada, declaracao, dona ?? donasDe(db).dona, custom));
 }
 
+/** Faz a conta do painel inicial: números, comparação com o trecho anterior e origens. */
 function monta(db: Db, periodo: Periodo | "intervalo", agoraEntrada: Date | string, declaracao: Declaracao, dona: Map<number, string>, custom?: { from: string; to: string }) {
   const agora = new Date(agoraEntrada);
   const atual = periodRange(periodo, agora, custom);
@@ -221,6 +224,7 @@ function monta(db: Db, periodo: Periodo | "intervalo", agoraEntrada: Date | stri
   const custoDas = resumoPorFactory(db, atual, porOrigem, declaracao.declaradas).porFactory;
   const tempoDas = trabalhoDeAgente(db, atual, porOrigem);
   const chaves = [...new Set([...Object.keys(custoDas), ...Object.keys(tempoDas)])].filter((k) => k.includes(SEP));
+  /** Tempo (ms), custo (nano dólar, `null` sem preço) e execuções de uma chave origem e factory. */
   const porChave = (chave: string): Parcela => ({
     ms: tempoDas[chave] ?? 0,
     nanoUsd: custoDas[chave]?.metric.nanoUsd ?? null,
@@ -228,6 +232,7 @@ function monta(db: Db, periodo: Periodo | "intervalo", agoraEntrada: Date | stri
     execucoes: custoDas[chave]?.metric.agents ?? 0,
   });
   const rat = rateie(chaves, porChave);
+  /** Chaves de uma origem. */
   const daOrigem = (o: Origem): string[] => chaves.filter((k) => k.startsWith(`${o}${SEP}`));
   const agentes = bloco(daOrigem("agentes"), porChave, rat);
   const conversasVinculadas = bloco(daOrigem("conversasVinculadas"), porChave, rat);
@@ -239,6 +244,7 @@ function monta(db: Db, periodo: Periodo | "intervalo", agoraEntrada: Date | stri
     total: bloco(chaves, porChave, rat),
   };
   // por factory: agente e conversa vinculada da própria factory, do mesmo rateio; o sem vínculo nunca é atribuído a uma factory (custo `null`: não se aplica)
+  /** Origens de uma factory; o que não tem vínculo não é atribuído a ela. */
   const origensDaFactory = (id: string): Origens => {
     const doAgente = [`agentes${SEP}${id}`];
     const daConversa = [`conversasVinculadas${SEP}${id}`];
@@ -250,6 +256,7 @@ function monta(db: Db, periodo: Periodo | "intervalo", agoraEntrada: Date | stri
     };
   };
   // os números do alto, no mesmo formato para o total e para cada factory; `horas` é o trabalho de agente (ms)
+  /** Números do alto no mesmo formato para o total e para cada factory; `antes` é `null` sem comparação. */
   const numeros = (resumo: ResumoDoPeriodo, anterior: ResumoDoPeriodo | null, dasFolhas: Folha[], horas: number) => ({
     custo: {
       nanoUsd: resumo.metric.nanoUsd,

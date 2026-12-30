@@ -9,6 +9,7 @@ const HORA = new Intl.DateTimeFormat("en-GB", { timeZone: "America/Sao_Paulo", h
 /** Hora de São Paulo no formato HH:MM, como o título dos nós (src/lib/caixa.ts). */
 export const horaSP = (ms: number): string => HORA.format(ms);
 
+/** `n` marcadores `?` separados por vírgula, para a consulta SQL. */
 const marcas = (n: number): string => Array.from({ length: n }, () => "?").join(",");
 
 /** O texto do comando, a partir do corpo JSON do `tool_call`; pode vir cortado, então não se exige JSON válido. */

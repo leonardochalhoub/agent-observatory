@@ -57,6 +57,7 @@ export function lerRegistroDoCodigo(caminho: string): Registro[] | null {
   return saida;
 }
 
+/** A extensão do caminho, com o ponto; vazia se não há. */
 const extensao = (caminho: string): string => caminho.match(/\.[^./]+$/)?.[0] ?? "";
 
 /** Código, teste ou `null` (fora). Pelo caminho do arquivo. */
@@ -98,7 +99,9 @@ export function fimDoDia(dia: string): number {
   return Date.parse(`${dia}T00:00:00-03:00`) + DIA;
 }
 
+/** O dia `aaaa-mm-dd` de São Paulo do instante em ms. */
 const diaDeSP = (ms: number): string => new Date(ms - 3 * HORA).toISOString().slice(0, 10);
+/** O dia depois do dado. */
 const diaSeguinte = (dia: string): string => new Date(Date.parse(`${dia}T00:00:00Z`) + DIA).toISOString().slice(0, 10);
 
 /** Um comando do git sem shell, só de leitura. Erro de qualquer tipo sai como exceção (quem chama decide). */
@@ -168,6 +171,7 @@ export function contaRepositorio(pasta: string, ramo: string, ateMs: number, cac
     arquivos.push({ sha, tipo, ext: extensao(caminho), caminho });
   }
 
+  /** Chave do cache: blob, tipo e extensão. */
   const chave = (a: { sha: string; tipo: Tipo; ext: string }) => `${a.sha}|${a.tipo}|${a.ext}`;
   const faltam = [...new Set(arquivos.filter((a) => !cache.has(chave(a))).map((a) => a.sha))];
   const textos = lerBlobs(pasta, faltam);
@@ -190,6 +194,7 @@ export function contaRepositorio(pasta: string, ramo: string, ateMs: number, cac
   return [codigo, teste];
 }
 
+/** A contagem de linhas guardada no banco; `null` se não há ou não se lê. */
 function lerMeta(db: Db): Dias | null {
   const linha = db.raw.prepare("SELECT value FROM meta WHERE key = ?").get(CHAVE_META) as { value: string } | undefined;
   if (!linha) return null;
@@ -216,6 +221,7 @@ export function atualizaCodigo(db: Db, agora: Date, de: string, caminho: string 
   const datas: string[] = [];
   for (let d = diaAnterior(de); d <= hoje; d = diaSeguinte(d)) datas.push(d);
 
+  /** Diz se o dia precisa ser contado de novo. */
   const precisa = (velha: Entrada | undefined, dia: string): boolean => {
     if (!velha) return true;
     // o de hoje é refeito só depois de mais de uma hora da última conta

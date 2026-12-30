@@ -18,6 +18,7 @@ const RECENTE_ABERTO_MS = 30 * 60_000;
 /** Despachos que o Orca fechou: só esses podem voltar (F48). */
 export const FECHADOS: readonly string[] = ["completed", "failed", "stopped"];
 
+/** Os `?` de uma lista SQL, na quantidade pedida. */
 const marcas = (n: number): string => Array.from({ length: n }, () => "?").join(",");
 
 /** Instante em ms; ausente, não-texto ou inválido, `NaN`. */

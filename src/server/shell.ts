@@ -23,4 +23,5 @@ const CODEX = new RegExp(
     `codex${GAP}(?:exec|e)(?:${GAP}${NOT_JSON}${NOT_RESUME}${ARG})*(?:${GAP}2>&1)?$`,
 );
 
+/** Diz se o comando é só uma invocação de `codex exec`, na forma fechada aceita. */
 export const runsCodexExec = (command: string): boolean => CODEX.test(command.trim());

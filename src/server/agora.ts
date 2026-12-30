@@ -42,10 +42,15 @@ export interface Agora {
   titulo: string;
 }
 
+/** Diz se o valor é texto. */
 const ehTexto = (v: unknown): v is string => typeof v === "string";
+/** Diz se o valor é um número inteiro. */
 const ehInteiro = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v);
+/** Diz se o valor falta (`undefined` ou `null`). */
 const ausente = (v: unknown): boolean => v === undefined || v === null;
+/** Corta o texto em `LIMITE` caracteres. */
 const cortado = (s: string): string => Array.from(s).slice(0, LIMITE).join("");
+/** Código do erro (como "ENOENT"), ou `undefined` se não houver. */
 const codigo = (erro: unknown): string | undefined => (erro instanceof Error && "code" in erro && typeof erro.code === "string" ? erro.code : undefined);
 
 /** Só o nome: o registro pode trazer a instrução junto ("especialista-telas; leia…"). */

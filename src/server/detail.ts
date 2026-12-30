@@ -92,9 +92,11 @@ export interface TokensDoAgente {
 }
 
 // redige antes de cortar: o corte nunca parte um segredo
+/** Redige o texto e só depois o corta no tamanho máximo. */
 const aparado = (s: string) => truncate(redact(s), MAX_BODY_BYTES);
 
 // ordem da aba: pela hora; sem instante (ou ilegível) vai para o fim
+/** O instante em ms para ordenar; sem instante ou ilegível vai para o fim. */
 const hora = (instante: string | null) => {
   const ms = instante === null ? NaN : Date.parse(instante);
   return Number.isNaN(ms) ? Infinity : ms;
@@ -112,13 +114,16 @@ export function decisoesDoAgente(db: Db, root: number, agente: number): { deciso
   const porId = new Map(arvore.nodes.map((n) => [n.id, n] as const));
   // título e fonte (arquivo e linha) de cada execução: o nó da árvore não traz
   const execucao = db.raw.prepare("SELECT title, src_path, src_line FROM run WHERE id = ?");
+  /** Título, arquivo e linha da execução. */
   const linhaDe = (id: number) => execucao.get(id) as { title: string | null; src_path: string; src_line: number };
+  /** A origem da execução como `arquivo:linha`. */
   const fonteDe = (id: number) => {
     const r = linhaDe(id);
     return `${r.src_path}:${r.src_line}`;
   };
 
   const linhas: { ms: number; decisao: Decisao }[] = [];
+  /** Acrescenta uma decisão, com texto e fonte redigidos e cortados. */
   const junta = (tipo: Decisao["tipo"], texto: string, fonte: string, instante: string | null) => {
     const t = aparado(texto);
     const f = aparado(fonte);
@@ -134,6 +139,7 @@ export function decisoesDoAgente(db: Db, root: number, agente: number): { deciso
 
   // veredito: o próprio juiz; pediu julgamento: cada juiz ligado ao agente como faz o grafo (spawn de quem não é juiz, ou a raiz)
   if (node.papel === "juiz") junta("veredito", `deu veredito ${node.judgment?.verdict ?? "sem veredito"}`, fonteDe(agente), node.startedAt);
+  /** A execução que pediu o juiz; sem aresta, a raiz. */
   const quemPediu = (juiz: number) => arvore.edges.find((e) => e.kind === "spawn" && e.to === juiz && porId.get(e.from)?.papel !== "juiz")?.from ?? arvore.root;
   for (const j of arvore.nodes)
     if (j.papel === "juiz" && quemPediu(j.id) === agente)

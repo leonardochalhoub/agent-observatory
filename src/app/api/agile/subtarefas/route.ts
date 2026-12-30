@@ -9,10 +9,14 @@ import { avisaGravacao, runtime } from "@/server/runtime";
 // Só GET e POST: o Next não aceita outra exportação nesta rota.
 export const dynamic = "force-dynamic";
 
+/** Resposta 400 de parâmetro inválido. */
 const invalido = (): Response => Response.json({ erro: "parâmetro inválido" }, { status: 400 });
+/** Resposta 404 para pessoa, subtarefa ou história que não se acha, com o texto dado. */
 const desconhecida = (o: "pessoa" | "subtarefa" | "historia", erro: string): Response =>
   Response.json({ erro, motivo: `${o}-desconhecida` }, { status: 404 });
+/** Diz se o corpo só tem chaves da lista; chave que falta não reprova. */
 const soAs = (corpo: Record<string, unknown>, chaves: string[]): boolean => Object.keys(corpo).every((c) => chaves.includes(c));
+/** Diz se o número é de pessoa cadastrada; `null` (sem ninguém) também vale. Lê o registro das pessoas. */
 const temPessoa = (id: number | null): boolean => id === null || lePessoas().pessoas.some((p) => p.id === id);
 const CAMPOS = ["nome", "prazo", "pontos", "escala", "situacao", "pessoa"];
 
@@ -27,6 +31,7 @@ function falha(e: unknown): Response {
  * como em `rituais/route.ts`; sem ela, ou sem a história nela (acabou de nascer), a árvore sai aqui.
  */
 async function noQuadro(numero: number): Promise<boolean> {
+  /** Procura a história pelo número na árvore; `undefined` se não está nela. */
   const acha = (agile: Agile) => agile.historias.find((h) => h.numero === numero);
   let historia: ReturnType<typeof acha>;
   try {

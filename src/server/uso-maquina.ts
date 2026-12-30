@@ -25,6 +25,7 @@ const KB = 1024;
 /** Uma casa decimal basta para a tela; `Math.round` evita 74.99999 virar número feio. */
 const pct = (v: number): number => Math.round(v * 10) / 10;
 
+/** Tempo ocioso e total somado dos núcleos, ou `null` se não der para ler. */
 function amostraCpu(): Amostra | null {
   try {
     let idle = 0;
@@ -40,6 +41,7 @@ function amostraCpu(): Amostra | null {
   }
 }
 
+/** Uso de CPU (0 a 100) desde a amostra anterior; vazio na primeira ou se a diferença não fizer sentido. */
 function cpuDoDelta(): UsoMaquina {
   const agora = amostraCpu();
   if (agora === null) return {};
@@ -60,6 +62,7 @@ function kBDe(texto: string, chave: string): number | null {
   return Number.isFinite(v) && v > 0 ? v : null;
 }
 
+/** Memória total (GB) e uso (0 a 100) lidos de `/proc/meminfo`; vazio se não der para ler. */
 function ramDoLinux(): UsoMaquina {
   try {
     const texto = readFileSync("/proc/meminfo", "utf8");
@@ -74,6 +77,7 @@ function ramDoLinux(): UsoMaquina {
   }
 }
 
+/** Memória total (GB) e uso (0 a 100) pelo Node, para outros sistemas; vazio se não der para ler. */
 function ramDeOutra(): UsoMaquina {
   try {
     const total = totalmem();
