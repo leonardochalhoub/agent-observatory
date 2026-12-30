@@ -187,6 +187,6 @@ test("LA-9 (B-16): todo R$ das seções b6a e b6b diz por mês, por ano, no per�
   await page.goto(app.url("/tokenomics?periodo=6meses"));
   await expect(page.locator("#b6a")).toContainText("R$");
   const t = `${await page.locator("#b6a").innerText()}\n${await page.locator("#b6b").innerText()}`;
-  const sem = [...t.matchAll(/R\$\s?[\d.]+(,\d+)?( (mil|milhão|milhões))?/g)].filter((m) => !/^\s*(por mês|por ano|no período|por tarefa|até )/.test(t.slice(m.index! + m[0].length))).map((m) => t.slice(m.index!, m.index! + 40));
+  const sem = [...t.matchAll(/R\$\s?[\d.]+(,\d+)?( (mil|milhão|milhões))?/g)].filter((m) => !/^\s*(por mês|por ano|no período|por tarefa|até )/.test(t.slice(m.index! + m[0].length)) && !/custo mensal de\s*$/.test(t.slice(Math.max(0, m.index! - 40), m.index!))).map((m) => t.slice(m.index!, m.index! + 40));
   expect(sem).toEqual([]);
 });
