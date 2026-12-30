@@ -1,10 +1,13 @@
 // Bloco 8: como contamos. A conta, as premissas, a divergência, os limites e as fontes.
-import { mediana, soma, type Conta, type ContasJson, type Fonte } from "@/lib/tokenomics";
+import { soma, type Conta, type ContasJson, type Fonte } from "@/lib/tokenomics";
+import { t } from "@/lib/idioma";
+import { medidas } from "@/lib/medidas";
 import { horasDePessoa, numero, tk } from "../format";
 import { obra, TextoDaFonte, type Janela } from "./saiu";
 
 const finito = (v: number | null | undefined): v is number => typeof v === "number" && Number.isFinite(v);
 
+/** A frase de quanto as duas estimativas divergem, com mediana, cauda e casos; `null` sem tarefa com as duas. */
 function divergencia(c: Conta): string | null {
   const l = c.base.filter((x) => {
     const a = x.pessoa?.a?.[1];
@@ -12,13 +15,19 @@ function divergencia(c: Conta): string | null {
     return finito(a) && finito(b) && a + b > 0;
   });
   if (!l.length) return null;
-  const dif = mediana(l.map((x) => (200 * Math.abs(x.pessoa!.a![1]! - x.pessoa!.b![1]!)) / (x.pessoa!.a![1]! + x.pessoa!.b![1]!)));
-  return tk(
-    l.length === 1
-      ? "Duas estimativas foram feitas em separado. No total provável de {n} tarefa, a primeira deu {a} e a segunda {b}. Na tarefa típica, elas diferem em {d}%."
-      : "Duas estimativas foram feitas em separado. No total provável de {n} tarefas, a primeira deu {a} e a segunda {b}. Na tarefa típica, elas diferem em {d}%.",
-    { n: numero(l.length), a: horasDePessoa(soma(l, (x) => x.pessoa?.a?.[1]).v), b: horasDePessoa(soma(l, (x) => x.pessoa?.b?.[1]).v), d: numero(dif) },
-  );
+  const difs = l.map((x) => (200 * Math.abs(x.pessoa!.a![1]! - x.pessoa!.b![1]!)) / (x.pessoa!.a![1]! + x.pessoa!.b![1]!));
+  const total = { n: numero(l.length), a: horasDePessoa(soma(l, (x) => x.pessoa?.a?.[1]).v), b: horasDePessoa(soma(l, (x) => x.pessoa?.b?.[1]).v) };
+  // uma tarefa só não tem mediana nem cauda: diz a diferença dela
+  if (l.length === 1)
+    return tk("Duas estimativas foram feitas em separado. No total provável de {n} tarefa, a primeira deu {a} e a segunda {b}. Na tarefa típica, elas diferem em {d}%.", { ...total, d: numero(difs[0]!) });
+  const m = medidas(difs)!;
+  /** Número em porcentagem, como a tela escreve. */
+  const pct = (v: number) => `${numero(v)}%`;
+  const resumo =
+    m.p90 !== null && m.p99 !== null
+      ? t("mediana {m} · p90 {p} · p99 {q} · {n} casos", { m: pct(m.mediana), p: pct(m.p90), q: pct(m.p99), n: numero(m.casos) })
+      : t("mediana {m} · maior {x} · poucos dados (n={n})", { m: pct(m.mediana), x: pct(m.maior), n: numero(m.casos) });
+  return t("Duas estimativas foram feitas em separado. No total provável de {n} tarefas, a primeira deu {a} e a segunda {b}. A diferença entre elas, por tarefa: {resumo}.", { ...total, resumo });
 }
 
 export function Como({ c, dados, fontes, horasUteis, abre }: { c: Conta; dados: ContasJson; fontes: readonly Fonte[]; horasUteis: number; abre: (j: Janela) => void }) {

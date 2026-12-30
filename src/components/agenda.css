@@ -103,7 +103,8 @@
 
 /* entre 901 e 1150 px (coluna de ~88 px): fonte de 10.5 px, cartão colado nas bordas, cabeçalho sem recuo; a grade encolhe para a página caber em 662 px */
 @media (min-width: 901px) and (max-width: 1150px) {
-  .agenda { --corpo: clamp(176px, calc(100dvh - 476px), 444px); }
+  .agenda { --corpo: clamp(148px, calc(100dvh - 514px), 444px); row-gap: 6px; }
+  .agenda .horas { line-height: 10px; }
   .agenda-grade .ev { left: 1px; right: 1px; }
   .agenda .ev { font-size: 10.5px; padding-inline: 2px; overflow-wrap: normal; }
   /* "Retrospectiva" inteira no cartão de ~88 px */

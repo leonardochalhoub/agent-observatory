@@ -67,7 +67,7 @@ function Cabecalho({ run }: { run: string }) {
         <span data-testid="cab-tempo">
           {t("Início real")}: <time dateTime={inicio ?? undefined}>{num("inicio", inicio, dateTime(inicio))}</time> · {t("Fim")}: <time dateTime={fim ?? undefined}>{num("fim", fim, dateTime(fim))}</time> · {t("Decorrido")}: {num("duracao", ms, duration(ms))}
         </span>
-        {tempo && <ResumoDoTempo tempo={tempo} />}
+        {tempo && <ResumoDoTempo tempo={tempo} runs={totalRuns} />}
         <span data-testid="cab-contagem">{equipe}</span>
         {/* um nó só: o total já está no nó, não se repete aqui; a nota da estimativa vira dica e texto acessível */}
         {nodes.length > 1 && (
@@ -92,7 +92,7 @@ type Quem = "pausas" | "reinicios";
  * (em passar o mouse e em focar; o clique fixa; Esc fecha e devolve o foco). O cartão fica na árvore sempre: fechado, tem 0 px.
  * Tradeoff: um leitor de tela lê o conteúdo do cartão fechado; o teste E2E o confere depois de fechado.
  */
-export function ResumoDoTempo({ tempo }: { tempo: TempoDoGrupo }) {
+export function ResumoDoTempo({ tempo, runs }: { tempo: TempoDoGrupo; runs?: number[] }) {
   useIdioma();
   const sem = t("sem dado");
   const id = useId();
@@ -153,11 +153,24 @@ export function ResumoDoTempo({ tempo }: { tempo: TempoDoGrupo }) {
   const reinicios = tempo.reinicios;
   const ordenados = reinicios === null ? null : [...reinicios].sort((a, b) => Date.parse(b) - Date.parse(a));
   const ultimo = reinicioMaisRecente(reinicios);
+  /** Um dos tempos do resumo, com o botão da fonte; sem valor ou sem as execuções, só o texto. */
+  const comFonte = (field: string, valor: number | null, chave: "Trabalho: {tempo}" | "Espera: {tempo}" | "Agente-horas: {tempo}") => {
+    if (valor === null || !runs) return t(chave, { tempo: valor === null ? sem : duration(valor) });
+    // o botão é só o valor (data-metric nunca leva o rótulo): a frase traduzida é partida no lugar dele
+    const [antes, depois] = t(chave, { tempo: "\u0000" }).split("\u0000");
+    return (
+      <>
+        {antes}
+        <Num text={duration(valor)} field={field} src={{ field, runs: runs.join(",") }} />
+        {depois}
+      </>
+    );
+  };
   return (
     <div className="cab-tempo-resumo" data-testid="cab-resumo-tempo">
-      <span data-testid="cab-trabalho">{t("Trabalho: {tempo}", { tempo: tempo.trabalhoMs === null ? sem : duration(tempo.trabalhoMs) })}</span>
-      <span data-testid="cab-espera">{t("Espera: {tempo}", { tempo: tempo.esperaMs === null ? sem : duration(tempo.esperaMs) })}</span>
-      <span data-testid="cab-agente-horas">{t("Agente-horas: {tempo}", { tempo: tempo.agenteHorasMs === null ? sem : duration(tempo.agenteHorasMs) })}</span>
+      <span data-testid="cab-trabalho">{comFonte("trabalho-resumo", tempo.trabalhoMs, "Trabalho: {tempo}")}</span>
+      <span data-testid="cab-espera">{comFonte("espera-resumo", tempo.esperaMs, "Espera: {tempo}")}</span>
+      <span data-testid="cab-agente-horas">{comFonte("agente-horas-resumo", tempo.agenteHorasMs, "Agente-horas: {tempo}")}</span>
       <span data-testid="cab-pausas">
         {pausas === null ? t("Pausas: {n}", { n: sem }) : contagem(pausas.length, "{n} pausa", "{n} pausas")}
         <button type="button" className="cab-tempo-ajuda" aria-label={t("Detalhes das pausas")} aria-expanded={quem === "pausas"} aria-controls={`${id}-cartao`} {...gatilho("pausas")}>

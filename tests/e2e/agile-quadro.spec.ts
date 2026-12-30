@@ -496,6 +496,9 @@ test("AQ-9 (A-12, R-18): a 390 px as cinco colunas passam com o dedo, sem cabeç
   const { aviso } = await prepara(page);
   await abre(page, app, aviso, "/agile?visao=quadro", 390, 780);
   await quadroPronto(page);
+  // a faixa do topo não quebra: a pílula da factory e o "Ao vivo" ficam na mesma linha
+  const [pilula, aoVivo] = await Promise.all([page.locator(".faixa-pilula").boundingBox(), page.locator(".faixa > .ao-vivo > button").boundingBox()]);
+  expect(Math.abs(pilula!.y - aoVivo!.y), "a faixa em uma linha").toBeLessThan(1);
   // a 390 a visão que abre é "Por épico", com faixas (tarefa 381); esta prova mede "Quadro geral": uma só faixa, SEM cabeçalho (.qe-faixa-cab) e sem botão de faixa.
   await page.getByRole("button", { name: "Quadro geral", exact: true }).click();
   await expect(page.locator(".qe-faixa-cab")).toHaveCount(0);

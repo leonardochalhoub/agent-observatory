@@ -203,6 +203,9 @@ const RULE: Record<string, string> = {
   fim: "Maior timestamp da execução",
   duracao: "Fim − início (tempo de parede, inclui esperas)",
   instante: "Timestamp do registro",
+  "trabalho-resumo": "União dos trechos de trabalho das execuções da árvore",
+  "espera-resumo": "Tempo decorrido menos trabalho",
+  "agente-horas-resumo": "Soma das vidas dos agentes da árvore, sem unir sobreposições",
   contexto: "Maior contexto de uma chamada: entrada, escrita e leitura de cache",
   ferramenta: "Instante do resultado − instante da chamada",
   modelo: "Instante da chamada − instante do registro anterior da execução (inferida)",
@@ -275,6 +278,8 @@ function explains(raw: string, ctx: Ctx, { refs, rules }: { refs: Line[]; rules:
   expect(rule, `${label}: sem regra declarada para ${kind}`).toBeTruthy();
   expect([...new Set(rules)], `${label}: regra de ${kind}`).toEqual([`Regra: ${kind === "cache_write" && scope.runs.every((x) => x.startsWith("codex")) ? "Tokens de escrita de cache (trinta min, suposição), cada chamada uma vez" : rule}`]);
   for (const r of refs) expect(scope.runs, `${label}: ${basename(r.path)}:${r.line} é de outra execução`).toContain(r.run);
+  // os tempos do resumo saem de trechos calculados: aqui valem a regra e as execuções das linhas
+  if (kind!.endsWith("-resumo")) return;
   const stamps = gold.lines.filter((l) => scope.runs.includes(l.run)).map((l) => l.at).filter((n) => !Number.isNaN(n));
   const start = new Date(Math.min(...stamps)).toISOString();
   const end = new Date(Math.max(...stamps)).toISOString();
@@ -512,6 +517,28 @@ const BY_HAND = {
   "solo-main": [[3, "msg_solo_1"], [4, "msg_solo_1"], [5, "msg_solo_1"], [7, "msg_solo_2"], [8, "msg_solo_3"], [9, "msg_solo_4"]],
   "codex-main": [[6, "resp_1"], [9, "resp_2"], [10, "resp_2"], [12, "resp_3"]],
 };
+
+test("E-PROV-TEMPO: o resumo do grafo explica cada duração", async ({ page, start }) => {
+  const run = "solo-main";
+  const before = Date.now();
+  const app = await start({ prepare: only(run), calls: S[run].calls });
+  const after = Date.now();
+  const gold = truth(app.dir);
+  gold.read = [before, after];
+  gold.missing = [];
+  await openRun(page, app, run);
+  const resumo = page.getByTestId("cab-resumo-tempo");
+  await expect(resumo.getByTestId("cab-espera")).toContainText("0 s");
+  for (const id of ["cab-trabalho", "cab-espera", "cab-agente-horas"]) {
+    const campo = resumo.getByTestId(id);
+    const acionavel = campo.getByRole("button").and(campo.locator("[data-metric]"));
+    await expect(acionavel, id).toHaveCount(1);
+    const { refs } = await openSource(page, acionavel, gold);
+    expect([...new Set(refs.map((r) => r.run))], id).toEqual([run]);
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("provenance")).toBeHidden();
+  }
+});
 
 for (const run of ["solo-main", "codex-main"] as const) {
   test(`E-PROV toda métrica de todas as telas aponta o arquivo e a linha que explicam o valor (${run})`, async ({ page, start }) => {

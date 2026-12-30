@@ -443,6 +443,19 @@ test.describe("página da tarefa ao vivo", () => {
     }
   });
 
+  // no celular a faixa da página da tarefa fica numa linha só, mesmo com o nome de factory mais comprido
+  test("FT-418: a 390 a faixa da tarefa fica numa linha, com até 48,5 px", async ({ page, start }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const dir = mkdtempSync(join(tmpdir(), "obs-fabricas-"));
+    const declaracao = join(dir, "factories.yaml");
+    writeFileSync(declaracao, `- id: loja-aurora-longa\n  nome: "${NOME_LONGO}"\n  repos: [loja-aurora]\n`);
+    await abre(page, start, { caminho: "/tarefas/77?factory=loja-aurora-longa", env: { OBS_FACTORIES: declaracao } });
+    await expect(pilula(page)).toHaveAttribute("data-estado", "vivo");
+    const d = await faixa(page);
+    expect(dentroDe(d.p, d.f), "a pílula dentro da faixa").toBe(true);
+    expect(d.f.height, "a faixa não cresce").toBeLessThanOrEqual(48.5);
+  });
+
   // PA-14 [R-2, R-3]: a 390 não mostra a hora na pílula; o painel aberto diz no topo o estado e a hora, vivo e pausado
   test("PA-14 [R-2, R-3] a 390, o painel aberto diz no topo 'Ao vivo · dados de HH:MM:SS' e, pausado, 'Pausado · dados de HH:MM:SS'", async ({ page, start }) => {
     await page.setViewportSize({ width: 390, height: 844 });
