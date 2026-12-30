@@ -40,6 +40,7 @@ test("S1 S2 a FinOps não busca sem aviso ao vivo; recarregar (período e volta)
   page.on("request", (r) => {
     if (/\/api\/(finops|runs|stream)/.test(r.url())) asked.push(new URL(r.url()).pathname);
   });
+  await fakeLive(page); // o aviso do servidor não chega: este teste não manda aviso
   await openFinops(page, app);
   const before = await api(app, "semana"); // a página abre em Semana (padrão desde 886e40e7)
   await expect(callsOf(page).first()).toHaveText(String(before));
@@ -50,10 +51,13 @@ test("S1 S2 a FinOps não busca sem aviso ao vivo; recarregar (período e volta)
   await expect.poll(() => api(app, "semana")).toBe(before + 1);
   await page.waitForTimeout(4_000); // sem sinal de tela para "não mudou sozinha"
   expect(asked.length).toBe(first);
-  expect(asked).not.toContain("/api/stream");
+  expect(await page.evaluate(() => (window as any).__liveCount), "a tela assina o aviso ao vivo").toBe(1);
   await expect(callsOf(page).first()).toHaveText(String(before));
   await expect(loadedAt(page)).toHaveText(at);
-  await refresh(page);
+  // ida e volta: a página abre em Semana, e é a ela que "before" se refere; o Mês carrega antes da volta
+  await page.getByTestId("periodo-mes").click();
+  await expect(callsOf(page).first()).toHaveText(String(await api(app, "mes")));
+  await page.getByTestId("periodo-semana").click();
   await expect(callsOf(page).first()).toHaveText(String(before + 1));
   await expect(loadedAt(page)).not.toHaveText(at);
 });
@@ -488,6 +492,7 @@ for (const [name, period, later] of [
     writeFileSync(clock, expected.periods.now);
     writeFileSync(preload, `const fs = require("node:fs"); setInterval(() => { process.env.OBS_NOW = fs.readFileSync(${JSON.stringify(clock)}, "utf8") || process.env.OBS_NOW; }, 20).unref();`);
     const app = await start({ env: { NODE_OPTIONS: `--require ${JSON.stringify(preload)}` } });
+    await fakeLive(page); // sem aviso ao vivo a FinOps não busca de novo (S1 S2): o instantâneo é o da carga
     await openFinops(page, app);
     await page.getByTestId(`periodo-${period}`).click(); // Mês não é mais o padrão: a página abre em Semana
     await expect(page.getByTestId(`periodo-${period}`)).toHaveAttribute("aria-pressed", "true");

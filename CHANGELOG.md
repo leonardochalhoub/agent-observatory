@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.176 — Revisão dos Mestres
+
+- testes: a pílula do ao vivo é medida na faixa, e a FinOps sem aviso ao vivo é conferida sem buscar sozinha; só testes
+
 ## 0.7.175 — Revisão dos Mestres
 
 - execuções lidas pelo leitor antigo voltam a mostrar que o WORKER terminou e respondeu: o painel relê aos poucos, com a máquina livre, só o fim da resposta que faltava; custo, tempo e contagens não mudam
