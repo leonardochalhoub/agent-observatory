@@ -308,6 +308,7 @@ export const ROTULOS = {
   indice: "Nesta aula",
   versao: "Versão {versao}",
   data: "Data da aula",
+  ampliar: "Ampliar imagem",
   percurso: "Percurso do pedido à lição",
   corrigir: "Corrigir",
   proximo: "Próximo pedido",
