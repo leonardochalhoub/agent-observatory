@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.233 — Revisão dos Mestres
+
+- o banco ganha o índice `event_registro`, que acha mais rápido as linhas de registro, sem mudar número nenhum; ele é criado uma vez, na primeira subida, e o painel pode demorar mais a abrir nessa vez. Para desfazer, volte à versão anterior e rode no banco: `DROP INDEX event_registro;`
+
 ## 0.7.232 — Revisão dos Mestres
 
 - Factory School: a tabela de métricas descreve os três projetos sem nomeá-los; em espanhol e inglês, os rótulos e os termos de domínio (JUEZ/JUDGE, barrera/guard, gate) seguem o glossário.

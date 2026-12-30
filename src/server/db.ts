@@ -18,6 +18,8 @@ CREATE TABLE IF NOT EXISTS event (
   src_path TEXT NOT NULL, src_line INTEGER NOT NULL, read_at TEXT NOT NULL, key TEXT NOT NULL UNIQUE);
 CREATE INDEX IF NOT EXISTS event_run ON event(run_id);
 CREATE INDEX IF NOT EXISTS event_ref ON event(ref);
+-- índice parcial: só as linhas de registro, em ordem de id; citadasNoRegistro lê por ele, sem varrer event
+CREATE INDEX IF NOT EXISTS event_registro ON event(id) WHERE type = 'registro';
 CREATE TABLE IF NOT EXISTS usage (
   id INTEGER PRIMARY KEY, source TEXT NOT NULL, message_id TEXT NOT NULL, run_id INTEGER NOT NULL, ts TEXT,
   provider TEXT NOT NULL, model TEXT, input INTEGER, output INTEGER, cache_write_short INTEGER,
