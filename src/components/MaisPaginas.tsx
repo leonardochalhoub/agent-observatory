@@ -14,6 +14,7 @@ export const PAGINAS: readonly { nome: Chave; href: string; frase: Chave; tracos
   { nome: "Linhagem", href: "/linhagem", frase: "De onde vem cada tabela e coluna, e como se ligam.", tracos: ["M4 6h6", "M14 6h6", "M4 18h6", "M14 18h6", "M7 6v12", "M17 6v12"] },
   { nome: "Vigia", href: "/vigia", frase: "Atividade, efeitos, custos e propostas do Vigia, com o que fica sem dado.", tracos: ["M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12", "M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0"] },
   { nome: "Teste Simples", href: "/teste-simples", frase: "Executa uma pergunta pela Factory e mostra a resposta com os tempos.", tracos: ["M4 5h16v11H8l-4 3V5", "M8 9h8", "M8 12h5"] },
+  { nome: "Factory School", href: "/factory-school", frase: "Percurso do pedido à lição", tracos: ["M2 9l10-5 10 5-10 5-10-5", "M6 11v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5", "M22 9v6"] },
 ];
 
 /** O botão de três pontos, último filho da barra. Na página de dentro (`atual`), leva o nome dela. */
@@ -23,7 +24,8 @@ export function BotaoMais({ atual }: { atual: Chave | null }) {
   const menu = `${t("Mais páginas: Desempenho, Ingestão, Agentes, Bots, Tipos de Tarefas, Linhagem e Vigia")}, ${t("Teste Simples")}`;
   return (
     <button type="button" className="mais" popoverTarget="mais-paginas" data-pagina={pagina ? "" : undefined} aria-label={pagina ? `${t("{pagina}. Mais páginas: Desempenho, Ingestão, Agentes, Bots, Tipos de Tarefas, Linhagem e Vigia", { pagina: t(pagina.nome) })}, ${t("Teste Simples")}` : menu}>
-      {pagina && <span>{t(pagina.nome)}</span>}
+      {/* na Factory School o nome não cabe na barra a 1272; o h1 e o rótulo falado já o dizem */}
+      {pagina && pagina.href !== "/factory-school" && <span>{t(pagina.nome)}</span>}
       <span className="pontos" aria-hidden="true">
         <i />
         <i />

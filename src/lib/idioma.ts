@@ -36,11 +36,12 @@ import comentario from "../i18n/comentario.json";
 import relatorios from "../i18n/relatorios.json";
 import giro from "../i18n/giro.json";
 import tokenomics from "../i18n/tokenomics.json";
+import factorySchool from "../i18n/factory-school.json";
 
 export type Idioma = "pt" | "es" | "en";
 
 /** Todas as tabelas de `src/i18n` somadas: texto em português → [espanhol, inglês]. */
-export const TEXTOS = { ...casca, ...principal, ...fonte, ...foto, ...desempenho, ...aoVivo, ...agile, ...spec, ...traces, ...listas, ...finops, ...conversa, ...como, ...arquitetura, ...estadoWorker, ...detalhe, ...factoryNaAba, ...agileMuda, ...agileEpico, ...agentes, ...quadroAgile, ...backlog, ...agentesRankings, ...agileTempo, ...tempos, ...agileRelatorios, ...sprintQuadro, ...agentesDesenho, ...periodo, ...fluxo, ...lista, ...comentario, ...relatorios, ...pessoas, ...testeSimples, ...giro, ...tokenomics };
+export const TEXTOS = { ...casca, ...principal, ...fonte, ...foto, ...desempenho, ...aoVivo, ...agile, ...spec, ...traces, ...listas, ...finops, ...conversa, ...como, ...arquitetura, ...estadoWorker, ...detalhe, ...factoryNaAba, ...agileMuda, ...agileEpico, ...agentes, ...quadroAgile, ...backlog, ...agentesRankings, ...agileTempo, ...tempos, ...agileRelatorios, ...sprintQuadro, ...agentesDesenho, ...periodo, ...fluxo, ...lista, ...comentario, ...relatorios, ...pessoas, ...testeSimples, ...giro, ...tokenomics, ...factorySchool };
 /** Chave de tela: só texto que está na tabela compila. */
 export type Chave = keyof typeof TEXTOS;
 

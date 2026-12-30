@@ -2,6 +2,118 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.232 — Revisão dos Mestres
+
+- Factory School: a tabela de métricas descreve os três projetos sem nomeá-los; em espanhol e inglês, os rótulos e os termos de domínio (JUEZ/JUDGE, barrera/guard, gate) seguem o glossário.
+
+## 0.7.231 — Revisão dos Mestres
+
+- Factory School: o teste do percurso confere cada rótulo e estado no seu elemento.
+
+## 0.7.230 — Revisão dos Mestres
+
+- T-20261230-factory-school-percurso: green eval
+
+## 0.7.229 — Revisão dos Mestres
+
+- Factory School: o recorte da Tokenomics aparece em espanhol e em inglês.
+
+## 0.7.228 — Revisão dos Mestres
+
+- Factory School: recorte da Tokenomics em espanhol e em inglês
+
+## 0.7.227 — Revisão dos Mestres
+
+- Factory School: na tela estreita a imagem amplia de verdade, o percurso termina antes e a tabela de métricas aparece inteira.
+
+## 0.7.226 — Revisão dos Mestres
+
+- Factory School: ampliar de verdade, percurso até o fim da tela e tabela inteira a 390
+
+## 0.7.225 — Revisão dos Mestres
+
+- Factory School: dois testes antigos do menu contam a linha nova.
+
+## 0.7.224 — Revisão dos Mestres
+
+- Factory School: testes antigos do menu contam a linha nova
+
+## 0.7.223 — Revisão dos Mestres
+
+- Factory School: entrada no menu de três pontos.
+
+## 0.7.222 — Revisão dos Mestres
+
+- Factory School: entrada no menu de três pontos
+
+## 0.7.221 — Revisão dos Mestres
+
+- Factory School: a página entra na tabela de páginas do `CLAUDE.md` e na lista de arquivos de tela traduzidos.
+
+## 0.7.220 — Revisão dos Mestres
+
+- Factory School: a página entra nas listas do projeto
+
+## 0.7.219 — Revisão dos Mestres
+
+- Factory School: teste de tela do percurso, das imagens e do teclado.
+
+## 0.7.218 — Revisão dos Mestres
+
+- Factory School: prova na tela do percurso, das imagens e do teclado
+
+## 0.7.217 — Revisão dos Mestres
+
+- Factory School: percurso com setas e ícones, cores do Kanban, índice lateral e três imagens reais que ampliam.
+
+## 0.7.216 — Revisão dos Mestres
+
+- Factory School: percurso com setas, cores do Kanban e três imagens ampliáveis
+
+## 0.7.215 — Revisão dos Mestres
+
+- Factory School: rótulo "Ampliar imagem" nos três idiomas.
+
+## 0.7.214 — Revisão dos Mestres
+
+- Factory School: rótulo Ampliar imagem
+
+## 0.7.213 — Revisão dos Mestres
+
+- Factory School: recorte do período na Tokenomics, com dados inventados, para a aula.
+
+## 0.7.212 — Revisão dos Mestres
+
+- Factory School: a aula abre pelo endereço `/factory-school`, ainda sem entrada no menu.
+
+## 0.7.211 — Revisão dos Mestres
+
+- Factory School: a aula abre pelo endereço /factory-school
+
+## 0.7.210 — Revisão dos Mestres
+
+- Factory School: texto da aula em português, inglês e espanhol.
+
+## 0.7.209 — Revisão dos Mestres
+
+- Factory School: componente da aula com as partes em ordem, índice, versão e data; a página ainda não tem endereço.
+
+## 0.7.208 — Revisão dos Mestres
+
+- Factory School: partes da aula em ordem, índice e versão
+
+## 0.7.207 — Revisão dos Mestres
+
+- Factory School: aula em português, inglês e espanhol
+
+## 0.7.206 — Revisão dos Mestres
+
+- Factory School: dados da aula em frases curtas por parte, tirados de `docs/factory-school.md`.
+
+## 0.7.205 — Revisão dos Mestres
+
+- Factory School: dados da aula em frases curtas por parte
+
 ## 0.7.204 — Revisão dos Mestres
 
 - a página de uma tarefa não espera mais a comparação de todas as tarefas quando ainda não há uma guardada: calcula só a dela e responde mais cedo
