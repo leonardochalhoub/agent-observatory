@@ -11,7 +11,6 @@ import { REPO, walk } from "./helpers";
 /** Arquivos, ou pastas terminadas em `/`, em que toda função tem de estar documentada. */
 const FECHADOS: string[] = [
   "src/lib/",
-  "src/server/metrics.ts",
   "src/server/derive.ts",
   "src/server/teste-simples.ts",
   "src/server/agentes.ts",

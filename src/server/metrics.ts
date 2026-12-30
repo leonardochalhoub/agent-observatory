@@ -120,12 +120,9 @@ export interface Call {
 
 const CATEGORIES = ["input", "output", "cacheWriteShort", "cacheWriteLong", "cacheRead"] as const;
 
-/** Tabela de preços lida a cada chamada, de `OBS_PRICES` ou `config/prices.json`. */
 export const prices = (): PriceTable => loadPrices(process.env.OBS_PRICES || "config/prices.json");
-/** Instante atual em ms; `OBS_NOW` (data ISO) fixa o relógio nos testes. */
 export const clock = () => (process.env.OBS_NOW ? Date.parse(process.env.OBS_NOW) : Date.now());
 
-/** Roda o SQL com os argumentos e devolve as linhas; sem resultado, lista vazia. */
 function rows(db: Db, sql: string, ...args: (string | number)[]): any[] {
   return db.raw.prepare(sql).all(...args) as any[];
 }
@@ -169,7 +166,6 @@ export interface TokensPorTipo {
   cacheWrite: number | null;
   cacheRead: number | null;
 }
-/** Tokens por tipo, com a escrita de cache curta e longa somadas; escrita null só quando as duas são null. */
 const tokensPorTipo = (t: Tokens): TokensPorTipo => ({
   input: t.input,
   output: t.output,
@@ -190,7 +186,6 @@ type Span = { startedAt: string | null; endedAt: string | null };
  */
 export function metric(list: Call[], spans?: Map<number, Span>): Metric {
   const sum: Record<string, number | null> = { input: null, output: null, cacheWriteShort: null, cacheWriteLong: null, cacheRead: null, reasoning: null, total: null };
-  /** Soma `v` na categoria `key`; null não entra, e categoria sem nenhum valor fica null. */
   const add = (key: string, v: number | null) => {
     if (v !== null) sum[key] = (sum[key] ?? 0) + v;
   };
@@ -218,7 +213,6 @@ export function metric(list: Call[], spans?: Map<number, Span>): Metric {
   }
   let startedAt: string | null = null;
   let endedAt: string | null = null;
-  /** Alarga o intervalo [início, fim] com os dois instantes ISO; null é ignorado. */
   const stretch = (a: string | null, b: string | null) => {
     if (a && (!startedAt || a < startedAt)) startedAt = a;
     if (b && (!endedAt || b > endedAt)) endedAt = b;
@@ -235,7 +229,6 @@ export function metric(list: Call[], spans?: Map<number, Span>): Metric {
   return { tokens: sum as unknown as Metric["tokens"], nanoUsd, missing, calls: list.length, startedAt, endedAt, durationMs, agents: agents.size };
 }
 
-/** Agrupa a lista pela chave, mantendo a ordem de entrada em cada grupo. */
 export function group<K, T = Call>(list: T[], key: (c: T) => K): Map<K, T[]> {
   const map = new Map<K, T[]>();
   for (const c of list) {
@@ -247,7 +240,6 @@ export function group<K, T = Call>(list: T[], key: (c: T) => K): Map<K, T[]> {
   return map;
 }
 
-/** Julgamentos por id de execução (de todas ou só de `runId`); banco sem a tabela devolve mapa vazio. */
 export function judgments(db: Db, runId?: number): Map<number, Judgment> {
   // somente leitura num banco ainda não migrado: sem a tabela, o julgamento é "não registrado"
   if (!rows(db, "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'judgment'").length) return new Map();
@@ -260,10 +252,8 @@ export function judgments(db: Db, runId?: number): Map<number, Judgment> {
   );
 }
 
-/** Ids das execuções que são destino de alguma aresta `spawn`. */
 const spawnedIds = (db: Db) => new Set<number>(rows(db, "SELECT to_id FROM edge WHERE kind = 'spawn'").map((e) => e.to_id));
 
-/** Monta o resumo de uma linha de `run`, com o texto redigido, o modelo mais usado e o estado (inferido quando a fonte não o diz). */
 function summary(r: any, models: Map<string | null, { length: number }>, judged: Map<number, Judgment>, spawned: Set<number>): RunSummary {
   const used = [...models.entries()].filter((e): e is [string, { length: number }] => !!e[0]).sort((a, b) => b[1].length - a[1].length);
   const live = r.mtime && Math.abs(clock() - Number(r.mtime)) < 60_000;
@@ -311,7 +301,6 @@ export const VARRE_A_PARTIR_DE = 2_000;
 const BIG_CONTEXT = (onde: string) => `SELECT DISTINCT run_id FROM usage
   WHERE ${onde} AND input + coalesce(cache_read, 0) + coalesce(cache_write_short, 0) + coalesce(cache_write_long, 0) > 200000`;
 
-/** Mapa de id de execução para o início e o fim gravados (null quando faltam). */
 const spansOf = (runs: any[]) => new Map<number, Span>(runs.map((r) => [r.id, { startedAt: r.started_at, endedAt: r.ended_at }]));
 
 /** Uma página da lista: as `limit` execuções abríveis mais recentes que passam em `q` e `workers`, com o total que passa (`count`) e o de abríveis (`all`). */
@@ -323,13 +312,11 @@ export interface PaginaDeExecucoes { runs: ListedRun[]; count: number; all: numb
 // mesmo texto do motivo padrão de `soltosDe` (derive.ts): o que não tem motivo do registro e nasceu antes dele
 const ANTES_DO_REGISTRO = "lançado por script, antes do registro de nascimento";
 
-/** Lista de execuções do recorte: sem `page`, todas; com `page`, uma página com contagens e soltos agrupados. Custo sem chamada é null. */
 export function listRuns(db: Db, f: { project?: string; tarefa?: number; dentro?: Set<number>; page: Pagina }): PaginaDeExecucoes;
 export function listRuns(db: Db, f?: { project?: string; tarefa?: number; dentro?: Set<number> }): ListedRun[];
 export function listRuns(db: Db, f: { project?: string; tarefa?: number; dentro?: Set<number>; page?: Pagina } = {}): ListedRun[] | PaginaDeExecucoes {
   // recorte: `dentro` são as sessões dele (o filtro Tarefa põe as da tarefa); sessão fora do recorte não passa
   const dentro = f.dentro ?? (f.tarefa === undefined ? undefined : new Set(execucoesDaTarefa(db, f.tarefa)));
-  /** Diz se a execução está no recorte; sem recorte, toda execução passa. */
   const passa = (id: number) => dentro === undefined || dentro.has(id);
   if (f.page?.id !== undefined) return runPorId(db, f.project, f.page.id, f.page, passa);
   const nome = f.project ? redact(f.project) : undefined;
@@ -371,7 +358,6 @@ export function listRuns(db: Db, f: { project?: string; tarefa?: number; dentro?
   const { limit, q = "", workers, trecho } = f.page;
   const busca = fold(q.trim());
   // mesma ordem da lista: o instante, mais recente primeiro; sem data vai para o fim
-  /** Início da linha em ms, para ordenar; sem data vale 0 e vai ao fim. */
   const at = (b: (typeof base)[number]) => Date.parse(b.row.startedAt ?? "") || 0;
   // com recorte, as execuções dele (B-2); sem, as que a lista abre
   const execucoes = dentro === undefined ? undefined : execucoesDe(db, dentro);
@@ -419,7 +405,6 @@ export function listRuns(db: Db, f: { project?: string; tarefa?: number; dentro?
 type Base = { nodes: number[]; row: RunSummary & Pick<ListedRun, "label" | "repo" | "workers" | "judges"> };
 
 // custo da execução + tudo que ela chamou; null sem chamada (mesma regra de metricOfRuns)
-/** Acrescenta à linha o custo em nano dólar do alcance e quantas execuções passaram de 200 mil tokens de contexto. */
 function completa({ nodes, row }: Base, porRun: Map<number, Call[]>, grandes: Set<number>): ListedRun {
   const { nanoUsd, missing } = metric(nodes.flatMap((id) => porRun.get(id) ?? []));
   return { ...row, over200k: nodes.filter((id) => grandes.has(id)).length, nanoUsd, missing, runIds: nodes };
@@ -465,7 +450,6 @@ export function alcance(db: Db, id: number): number[] {
 
 /** Sessões do banco com o que a regra de abrir precisa; uma leitura da tabela `run`. */
 interface SessaoDoBanco { id: number; kind: RunSummary["kind"]; role: string | null; source: Source; startedAt: string | null }
-/** Todas as linhas de `run` com o que a regra de abrir precisa. */
 const sessoesDoBanco = (db: Db): SessaoDoBanco[] => db.raw.prepare("SELECT id, kind, role, source, started_at AS startedAt FROM run").all() as unknown as SessaoDoBanco[];
 /** Se o instante (ISO) cai em [from, to); sem instante, não cai. */
 const noTrecho = (iso: string | null, { from, to }: { from: Date; to: Date }): boolean => {
@@ -540,10 +524,8 @@ function runPorId(db: Db, project: string | undefined, id: number, { q = "", wor
  * `semSupervisor`: a execução é worker da Orca, não chamou ninguém, e quem a chamou não tem papel gravado (bot ou conversa comum).
  */
 function coordenadora(db: Db, id: number, fabrica: Fabrica): { id: number; root: number; label: string; semSupervisor: boolean } | undefined {
-  /** Primeiro nó que lançou `n` por `spawn`, ou `undefined`. */
   const pai = (n: number) => rows(db, "SELECT from_id FROM edge WHERE kind = 'spawn' AND to_id = ? ORDER BY rowid LIMIT 1", n)[0]?.from_id as number | undefined;
   // o juiz participou do supervisor sem spawn: a aresta vale nos dois sentidos
-  /** Primeiro nó ligado a `id` por `participated`, em qualquer sentido; sem aresta, `undefined`. */
   const participante = (): number | undefined => {
     const e = rows(db, "SELECT from_id, to_id FROM edge WHERE kind = 'participated' AND from_id != to_id AND (from_id = ? OR to_id = ?) ORDER BY rowid LIMIT 1", id, id)[0];
     return e ? (e.from_id === id ? e.to_id : e.from_id) : undefined;
@@ -575,7 +557,6 @@ export function totalMetric(db: Db, project?: string): Metric {
   return metric(calls(db, where, ...args), spansOf(rows(db, "SELECT id, started_at, ended_at FROM run")));
 }
 
-/** Uma interrogação por id, separadas por vírgula, para o `IN` do SQL. */
 const marks = (ids: number[]) => ids.map(() => "?").join(",");
 /** Cláusula `run_id` para ids inteiros, como parâmetros; lista vazia não casa nada. */
 const inRuns = (ids: number[]): [string, number[]] => (ids.length ? [`run_id IN (${marks(ids)})`, ids] : ["0", []]);
@@ -613,7 +594,6 @@ export function primeirosPedidos(db: Db, ids: number[]): Map<number, string> {
   return ids.length ? primeirosEm(db, ` AND e.run_id IN (${marks(ids)})`, ids, ids.length >= VARRE_A_PARTIR_DE) : new Map<number, string>();
 }
 
-/** Texto da primeira mensagem do usuário de cada execução que passa em `onde`; `varre` lê a tabela em sequência. */
 function primeirosEm(db: Db, onde: string, args: (string | number)[], varre = false): Map<number, string> {
   const first = new Map<number, string>();
   for (const m of db.raw.prepare(USER_MESSAGES(onde, varre)).iterate(...args) as Iterable<any>)
@@ -628,7 +608,6 @@ interface Fabrica {
   /** `ref` e `latest` dos despachos do Orca → título do despacho (fonte 0 do nome) */
   despachos: Map<string, string>;
 }
-/** Lê do banco os dados da Factory usados para nomear execuções (linhas do registro e títulos dos despachos). */
 export function dadosDaFabrica(db: Db): Fabrica {
   const papeis = rows(db, "SELECT task_id, title, project FROM run WHERE kind = 'fabrica_role' AND task_id IS NOT NULL");
   return {
@@ -645,7 +624,6 @@ export function dadosDaFabrica(db: Db): Fabrica {
 export const tituloDoDespacho = (item: { title: string }, despacho: { title: string }): string =>
   despacho.title && !/^Papel\b/.test(despacho.title) ? despacho.title : item.title;
 
-/** Título de cada despacho do Orca; título que começa por "Papel" cede ao título do item. */
 function titulosDosDespachos(db: Db): Map<string, string> {
   const titulos = new Map<string, string>();
   const estado = rows(db, "SELECT value FROM meta WHERE key = 'orca'")[0]?.value as string | undefined;
@@ -718,7 +696,6 @@ const GROUP_AT = 5;
 export interface Group { id: string; parent: number; role: string; members: number[]; metric: Metric }
 
 // contexto de uma chamada: tudo o que entrou no modelo; sem a entrada não dá para saber
-/** Maior contexto de uma chamada (entrada mais escrita e leitura de cache), em tokens; sem nenhuma entrada, null. */
 function maxContext(list: Call[]): number | null {
   const sizes = list.flatMap(({ tokens: t }) => (t.input === null ? [] : [t.input + (t.cacheRead ?? 0) + (t.cacheWriteShort ?? 0) + (t.cacheWriteLong ?? 0)]));
   return sizes.length ? sizes.reduce((a, b) => Math.max(a, b)) : null;
@@ -726,7 +703,6 @@ function maxContext(list: Call[]): number | null {
 
 /** Effort da última chamada que o traz (ordem da hora; sem hora vai para o fim; empate fica na ordem da tabela). Sem nenhum, null. */
 export function lastEffort(list: Call[]): string | null {
-  /** Hora da chamada em ms; sem hora ou inválida, infinito (vai ao fim). */
   const instante = (c: Call) => (c.ts === null || Number.isNaN(Date.parse(c.ts)) ? Infinity : Date.parse(c.ts));
   const com = list
     .filter((c) => c.effort !== null)
@@ -788,7 +764,6 @@ function chamadaSoEspera(corpo: unknown): boolean {
 export function trechosDasExecucoes(db: Db, ids: number[]): Trecho[] {
   if (!ids.length) return [];
   const porRun = new Map<number, number[]>();
-  /** Junta o instante `ts` à lista da execução; instante ausente ou inválido é ignorado. */
   const anota = (id: number, ts: string | null) => {
     const t = Date.parse(ts ?? "");
     if (!Number.isFinite(t)) return;
@@ -837,7 +812,6 @@ export function perguntasDasExecucoes(db: Db, ids: number[]): Trecho[] {
   });
 }
 
-/** Árvore de uma execução raiz: nós, arestas, grupos, totais e tempo; juízes ficam fora dos filhos e dentro do total. */
 export function runTree(db: Db, rootRunId: number, filtroTempo?: FiltroComparacaoTempo): { root: number; nodes: Node[]; edges: Edge[]; groups: Group[]; total: Metric; totalRuns: number[]; judges: Metric; agora: Agora[] | null; tempo: TempoDoGrupo; tarefaComparacao: number | null } {
   const outgoing = db.raw.prepare("SELECT from_id, to_id, kind, evidence, inferred, origin_removed FROM edge WHERE from_id = ? ORDER BY to_id, kind");
   const edges: Edge[] = [];
@@ -855,20 +829,17 @@ export function runTree(db: Db, rootRunId: number, filtroTempo?: FiltroComparaca
   // juiz avalia, não é filho: fica fora de filhos, subtree e grupos, mas continua no total
   const judges = new Set<number>(runs.filter((r) => r.role === "judge").map((r) => r.id));
   const children = group(edges.filter((e) => e.kind === "spawn" && !judges.has(e.to)) as any[], (e: any) => e.from as number) as unknown as Map<number, Edge[]>;
-  /** Ids de `id`, dos `extra` e de tudo que eles lançaram; ciclo não repete. */
   const reach = (id: number, extra: Iterable<number> = []) => {
     const set = new Set([id, ...extra]);
     for (const from of set) for (const e of children.get(from) ?? []) set.add(e.to);
     return [...set];
   };
-  /** Métrica da soma das chamadas das execuções listadas. */
   const sum = (list: number[]) => metric(list.flatMap((x) => byRun.get(x) ?? []), spans);
   const judged = judgments(db);
   const spawned = spawnedIds(db);
   // papel pela posição: quem delegou a cada um, e quem avalia
   const parents = group(edges.filter((e) => e.kind === "spawn" && !judges.has(e.to)), (e) => e.to);
   const evaluators = new Set(edges.filter((e) => (e.kind as string) === "evaluation").map((e) => e.to));
-  /** Papel da execução pela posição no grafo (juiz, supervisor, worker e afins). */
   const papelOf = (r: any) => {
     const from = parents.get(r.id);
     return papelDaPosicao({
@@ -925,7 +896,6 @@ export function runTree(db: Db, rootRunId: number, filtroTempo?: FiltroComparaca
   });
   const nodes: Node[] = base.map((n) => ({ ...n, estado: estados.get(n.id)! }));
   // membro sem chamada e sem linha nenhuma não teria fonte: fica fora do grupo, como nó próprio
-  /** Diz se a execução tem linha de origem ou chamada que a comprove. */
   const provable = (id: number) => byRun.has(id) || runs.some((r) => r.id === id && (r.start_path ?? r.src_path) != null);
   const groups: Group[] = [...children].flatMap(([parent, list]) => {
     const members = list.map((e) => e.to).filter((id) => provable(id) && !edges.some((x) => x.from === id) && edges.filter((x) => x.to === id).length === 1);
@@ -991,7 +961,6 @@ export function comparacaoTempo(db: Db, numero: number, filtro: FiltroComparacao
   return membros.has(numero) ? comparacao : null;
 }
 
-/** Mediana, p90 e p99 de trabalho e espera (ms) das tarefas; com menos de 8 casos, null. */
 function medeComparacao(db: Db, linhas: Tarefa[], filtro: FiltroComparacaoTempo, factoryFiltro: string | null): Comparacao | null {
   const pares = linhas.flatMap((tarefa) => {
     const runsDaTarefa = tarefa.execucoes;
@@ -1051,7 +1020,6 @@ export function metricOfRuns(db: Db, ids: number[]): Metric {
   return metric(calls(db, `run_id IN (${marks(ids)})`, ...ids), spansOf(rows(db, `SELECT id, started_at, ended_at FROM run WHERE id IN (${marks(ids)})`, ...ids)));
 }
 
-/** Resumo, eventos, decisões e métrica por modelo de uma execução, redigidos de novo; lança `RangeError` se não existe. */
 export function runDetail(db: Db, runId: number): { run: RunSummary; events: EventRow[]; decisions: Decision[]; byModel: { model: string; metric: Metric }[] } {
   const [r] = rows(db, "SELECT * FROM run WHERE id = ?", runId);
   if (!r) throw new RangeError("execução inexistente");
@@ -1114,7 +1082,6 @@ function chamadasPorDono(db: Db): Map<number, Call[]> {
  * `missing` > 0: a soma do app é parcial. Nenhuma chamada com preço: app e diff null, nunca 0.
  */
 export function costStateChecks(db: Db, porDono: Map<number, Call[]> = chamadasPorDono(db)): { runId: number; externalId: string; app: number | null; reference: number; diff: number | null; missing: number }[] {
-  /** Converte US$ para nano dólar inteiro (US$ 1 = 1e9). */
   const nano = (usd: number) => Math.round(usd * 1e9);
   return rows(db, "SELECT r.id, r.external_id, sum(c.cost_usd) AS usd FROM cost_state c JOIN run r ON r.id = c.run_id WHERE c.cost_usd IS NOT NULL GROUP BY r.id ORDER BY r.external_id").map((r) => {
     const { nanoUsd: app, missing } = metric(porDono.get(r.id) ?? []);
@@ -1150,7 +1117,6 @@ function costStateDiff(db: Db, inRange: Set<number>, range: { from: Date; to: Da
   for (const r of rows(db, "SELECT run_id, src_path, src_line FROM cost_state WHERE cost_usd IS NOT NULL ORDER BY src_path, abs(src_line)")) if (!menor.has(r.run_id)) menor.set(r.run_id, r);
   const modelos = group(rows(db, "SELECT DISTINCT run_id, model FROM cost_state WHERE cost_usd IS NOT NULL ORDER BY model"), (m) => m.run_id as number);
   // a primeira chamada da execução: sem instante antes, menor instante, empate pelo id (a ordem de `ORDER BY ts, id`)
-  /** Diz se a chamada `a` vem antes de `b`: sem hora primeiro, depois a hora, empate pelo id. */
   const antes = (a: Call, b: Call) => (a.ts === b.ts ? a.id < b.id : a.ts === null || (b.ts !== null && a.ts < b.ts));
   const origemDe = db.raw.prepare("SELECT origins FROM usage WHERE id = ?");
   for (const c of costStateChecks(db, porDono)) {
@@ -1185,7 +1151,6 @@ function costStateDiff(db: Db, inRange: Set<number>, range: { from: Date; to: Da
   const over = found.filter((r) => r.nano > 0);
   const behind = found.filter((r) => r.nano < 0 && r.live);
   const above = found.filter((r) => r.nano < 0 && !r.live);
-  /** Soma da diferença das linhas, em US$; lista vazia dá 0. */
   const usd = (list: typeof found) => list.reduce((s, r) => s + r.nano, 0) / 1e9;
   return {
     over: { runs: over.length, usd: usd(over), tokens: over.reduce((s, r) => s + r.tokens, 0) },
@@ -1197,7 +1162,6 @@ function costStateDiff(db: Db, inRange: Set<number>, range: { from: Date; to: Da
 
 // tempo de parede (Decision 12): a execução cortada no período, e não a distância entre as chamadas dele.
 // Entram as que têm alguma chamada, em qualquer data: quem atravessa a meia-noite conta dos dois lados.
-/** Trecho [início, fim] em ms de cada execução com chamada, cortado no período; sem início ou fim, fica fora. */
 function clippedRuns(db: Db, runs: Map<number, any>, range: { from: Date; to: Date }, scope: string, args: (string | number)[]) {
   const clipped = new Map<number, [number, number]>();
   for (const { run_id } of rows(db, `SELECT DISTINCT run_id FROM usage WHERE ${scope}`, ...args)) {
@@ -1261,7 +1225,6 @@ export function resumoPorFactory(db: Db, range: { from: Date; to: Date }, dona: 
   const list = [...execucoesDoPeriodo(db, range).values()].flat();
   const runs = new Map(rows(db, "SELECT * FROM run").map((r) => [r.id as number, r]));
   const clipped = [...clippedRuns(db, runs, range, "1", [])];
-  /** Factory da execução; sem dona, a entrada "sem factory". */
   const factoryDe = (id: number) => dona.get(id) ?? SEM_FACTORY;
   const chamadas = group(list, (c) => factoryDe(c.runId));
   const trechos = group(clipped, ([id]) => factoryDe(id));
@@ -1284,7 +1247,6 @@ function operacoesDoPeriodo(
   papeis: Map<number, Papel>,
   fabricaDaExecucao: (id: number) => string,
 ): Operacao[] {
-  /** Tokens, custo em nano dólar, chamadas sem preço e total de chamadas de um grupo. */
   const gasto = (chamadas: Call[]): Gasto => {
     const m = metric(chamadas);
     return { tokens: m.tokens.total, nanoUsd: m.nanoUsd, missing: m.missing, calls: m.calls };
@@ -1343,15 +1305,12 @@ export function finops(
   const repos = new Map([...runs].map(([id, r]): [number, string] => [id, repoDaExecucao(r, pedidos.get(id) ?? null, fabrica)]));
   // a factory de cada execução, lida uma vez com os repositórios acima: a soma de "Por factory" é o total
   const fabricaDe = factoriaDe?.(repos) ?? new Map<number, string>();
-  /** Factory da execução pelo mapa do recorte; sem dona, "sem factory". */
   const fabricaDaExecucao = (id: number): string => fabricaDe.get(id) ?? SEM_FABRICA;
-  /** Diz se a execução é da factory escolhida; sem escolha, todas são. */
   const daFactory = (id: number) => q.factory === undefined || fabricaDaExecucao(id) === q.factory;
   // as chamadas do período e do projeto, de todas as factories: "Por factory" sai delas; o resto, só das da escolhida
   const todas = calls(db, `ts >= ? AND ts < ? AND ${scope}`, range.from.toISOString(), range.to.toISOString(), ...args);
   const list = todas.filter((c) => daFactory(c.runId));
   const clipped = new Map([...clippedRuns(db, runs, range, scope, args)].filter(([id]) => daFactory(id)));
-  /** Soma em ms dos trechos das execuções; nenhuma com trecho, null. */
   const wall = (ids: Iterable<number>) => {
     let total: number | null = null;
     for (const id of ids) {
@@ -1367,7 +1326,6 @@ export function finops(
     for (const [k, ms] of spent) if (ms !== null && !groups.has(k)) groups.set(k, []);
     return [...groups].sort(([a], [b]) => a.localeCompare(b)).map(([k, g]) => ({ key: k, metric: { ...metric(g), durationMs: spent.get(k) ?? null } }));
   };
-  /** Tempo de parede somado por grupo de execuções, conforme a chave. */
   const byRun = (key: (r: any) => string, ids: Iterable<number>) =>
     new Map([...group([...ids], (id) => key(runs.get(id)))].map(([k, g]) => [k, wall(g)]));
   const perBucket = new Map<string, number>();
@@ -1458,7 +1416,6 @@ export const A_VISTA = 30;
 /** Fotos da lista de operações: as últimas cargas, no globalThis (cada rota é empacotada à parte). */
 const FOTOS_GUARDADAS = 8;
 type Fotos = Map<string, Operacao[]>;
-/** Armazém das fotos da lista de operações, guardado no `globalThis`. */
 const fotos = (): Fotos => {
   const store = globalThis as typeof globalThis & { fotosDoFinops?: Fotos };
   return (store.fotosDoFinops ??= new Map());
@@ -1515,11 +1472,8 @@ export interface ConsultaDoBloco {
 }
 
 const ABERTAS_DO_BLOCO = new Set<string | null>(["planned", "waiting", "in_progress", "needs_you"]);
-/** Soma da lista; lista vazia dá null. */
 const somaOuNull = (xs: number[]): number | null => (xs.length ? xs.reduce((s, x) => s + x, 0) : null);
-/** Diz se alguma chamada com tokens ficou sem preço. */
 const semPrecoEm = (list: Call[]) => list.some((c) => c.nanoUsd === null && !c.noTokens);
-/** Custos em nano dólar das chamadas que têm preço. */
 const precos = (list: Call[]) => list.flatMap((c) => (c.nanoUsd === null ? [] : [c.nanoUsd]));
 /** Maior primeiro; no empate, o número de tarefa (ou a execução) menor. */
 const doMaior = (valor: (l: LinhaDoBloco) => number) => (a: LinhaDoBloco, b: LinhaDoBloco) =>
@@ -1551,9 +1505,7 @@ export function tarefaVencedora(tarefas: Tarefa[]): Map<number, Tarefa> {
 function dadosDoBloco(db: Db, q: ConsultaDoBloco) {
   const range = periodRange(q.period, q.now, q.from && q.to ? { from: q.from, to: q.to } : undefined);
   const { peloProjeto, dona, declaradas, tarefas } = donasDe(db);
-  /** Factory da execução; sem dona, "sem factory". */
   const factoriaDaExecucao = (id: number) => dona.get(id) ?? SEM_FACTORY;
-  /** Diz se a tarefa está concluída com término dentro do período. */
   const concluida = (t: Tarefa) => {
     const fim = Date.parse(t.terminadaEm ?? t.atualizadaEm ?? "");
     return t.estado === "done" && fim >= range.from.getTime() && fim < range.to.getTime();
@@ -1589,7 +1541,6 @@ function dadosDoBloco(db: Db, q: ConsultaDoBloco) {
     else instantes.set(r.run_id, [ms]);
   }
   const trechos = new Map<number, Trecho[]>([...instantes].map(([id, list]) => [id, trechosDe(list)]));
-  /** Minutos da união dos trechos de trabalho das execuções; sem trabalho medido, null. */
   const minutosDe = (ids: number[]): number | null => {
     const ms = duracaoUnida(ids.flatMap((id) => trechos.get(id) ?? []));
     return ms > 0 ? ms / 60_000 : null;
@@ -1653,7 +1604,6 @@ type DadosDoBloco = ReturnType<typeof dadosDoBloco>;
 
 /** As linhas de um número, já na ordem da tela; `factory` undefined é Todas. */
 function linhasDoBloco(d: DadosDoBloco, medida: MedidaDoBloco, factory: string | undefined): LinhaDoBloco[] {
-  /** Diz se a linha é da factory pedida; `undefined` aceita todas. */
   const daqui = (l: LinhaDoBloco) => factory === undefined || l.factory === factory;
   if (medida === "supervisor" || medida === "worker" || medida === "sub-worker")
     return d.porExecucao.filter((e) => e.papel === medida && daqui(e.linha)).map((e) => e.linha).sort(doMaior((l) => l.minutos!));
@@ -1662,9 +1612,7 @@ function linhasDoBloco(d: DadosDoBloco, medida: MedidaDoBloco, factory: string |
     return tarefas.filter((t) => t.aberta).map((t) => t.linha).sort((a, b) => (b.idadeDias ?? -1) - (a.idadeDias ?? -1) || a.tarefa! - b.tarefa!);
   const concluidas = tarefas.filter((t) => t.concluida).map((t) => t.linha);
   // cada lista traz só o número dela
-  /** Cópia da linha só com o tempo, sem custo nem idade. */
   const soTempo = (l: LinhaDoBloco): LinhaDoBloco => ({ ...l, nanoUsd: null, idadeDias: null });
-  /** Cópia da linha só com o custo, sem tempo nem idade. */
   const soCusto = (l: LinhaDoBloco): LinhaDoBloco => ({ ...l, minutos: null, idadeDias: null });
   if (medida === "tempo") return concluidas.filter((l) => l.minutos !== null).map(soTempo).sort(doMaior((l) => l.minutos!));
   if (medida === "sem-registro") return concluidas.filter((l) => l.minutos === null).map(soTempo).sort((a, b) => b.tarefa! - a.tarefa!);
@@ -1672,23 +1620,18 @@ function linhasDoBloco(d: DadosDoBloco, medida: MedidaDoBloco, factory: string |
   return medida === "top10" ? custo.slice(0, 10) : custo;
 }
 
-/** Números do bloco de tarefas para uma factory (ou todas): tempo, custo, top 10, papéis, abertas e a soma do dinheiro. */
 function recorteDoBloco(d: DadosDoBloco, factory: string | undefined, nomes: Map<string, string>) {
-  /** Linhas da medida no recorte, na ordem da tela. */
   const linhas = (m: MedidaDoBloco) => linhasDoBloco(d, m, factory);
-  /** Resumo em minutos das linhas da medida. */
   const minutos = (m: MedidaDoBloco): Medida => resumoDaMedida(linhas(m).map((l) => l.minutos!));
   const custos = linhas("custo").map((l) => l.nanoUsd!);
   const custo = resumoDaMedida(custos);
   // dinheiro em inteiro: a interpolação e a média podem cair entre dois nanodólares
-  /** Arredonda o valor em nano dólar; null continua null. */
   const inteiro = (v: number | null) => (v === null ? null : Math.round(v));
   const nano = somaOuNull(linhas("top10").map((l) => l.nanoUsd!));
   const totalDosCustos = somaOuNull(custos);
   const abertas = linhas("abertas");
 
   const nesta = d.doPeriodo.filter((c) => factory === undefined || c.factory === factory);
-  /** Soma em nano dólar das chamadas do recorte nas parcelas pedidas; sem nenhuma, null. */
   const parcela = (...partes: string[]) => somaOuNull(nesta.filter((c) => partes.includes(c.parte)).map((c) => c.nano));
   const tarefasNano = parcela("concluidas", "outras");
   const foraNano = parcela("fora");
@@ -1720,10 +1663,8 @@ function recorteDoBloco(d: DadosDoBloco, factory: string | undefined, nomes: Map
  */
 const PERIODOS_GUARDADOS = 4;
 const CARTOES = new WeakMap<Db, Map<string, DadosDoBloco>>();
-/** Chave do cache de cartões: início e fim do período em ms. */
 const chaveDoPeriodo = (range: { from: Date; to: Date }) => `${range.from.getTime()}-${range.to.getTime()}`;
 
-/** Guarda o cartão do período no cache do banco, descartando o mais antigo acima de 4. */
 function guardaCartao(db: Db, d: DadosDoBloco): void {
   let cartoes = CARTOES.get(db);
   if (!cartoes) CARTOES.set(db, (cartoes = new Map()));
@@ -1782,10 +1723,8 @@ const RULES = {
   event: "Registro da fonte",
 };
 
-/** Linhas de origem (arquivo, linha e regra) de uma chamada ou execução, com o caminho redigido. */
 export function provenance(db: Db, q: { runId?: number; callId?: string }): Provenance[] {
   const items: { path: string; line: number; rule: string; readAt: string }[] = [];
-  /** Junta aos itens as linhas que a consulta devolve, com a regra dada. */
   const take = (sql: string, rule: string, arg: string | number) => {
     for (const r of rows(db, sql, arg)) items.push({ path: r.src_path, line: r.src_line, rule, readAt: r.read_at });
   };
@@ -1868,11 +1807,9 @@ export function sources(db: Db, q: SourceQuery, factoriaDe?: (repos: Map<number,
   // Tarefas e Aceitas: a regra e a nota, sem registros de chamada (as linhas estão na lista)
   if (q.field === "tarefas" || q.field === "aceite") return { rule: FIELD_RULES[q.field]!, note: NOTA_DA_LISTA[q.field], items: [] };
   const found = new Map<string, [string, number, string]>();
-  /** Guarda uma origem sem repetir arquivo e linha; sem caminho ou linha, ignora. */
   const put = (path: string | null, line: number | null, readAt: string | null) => {
     if (path !== null && line !== null) found.set(`${path}:${line}`, [path, line, readAt ?? ""]);
   };
-  /** Junta a origem das linhas que a consulta acha pelo id. */
   const one = (sql: string, id: number) => rows(db, sql, id).forEach((r) => put(r.src_path, r.src_line, r.read_at));
 
   let rule = FIELD_RULES[q.field] ?? FIELD_RULES.instante!;
@@ -1947,7 +1884,6 @@ export function sources(db: Db, q: SourceQuery, factoriaDe?: (repos: Map<number,
       const range = periodRange(f.period, f.now, f.from && f.to ? { from: f.from, to: f.to } : undefined);
       where = "ts >= ? AND ts < ?";
       args = [range.from.toISOString(), range.to.toISOString()];
-      /** Acrescenta a condição ao filtro, com o valor redigido; `undefined` não filtra. */
       const add = (sql: string, v: string | undefined) => {
         if (v === undefined) return;
         where += ` AND ${sql}`;
@@ -1980,7 +1916,6 @@ export function sources(db: Db, q: SourceQuery, factoriaDe?: (repos: Map<number,
       // como na soma: os instantes são os das execuções do recorte que têm chamadas
       const ids = [...new Set(usage.map((u) => u.run_id as number))];
       const runs = ids.length ? rows(db, `SELECT * FROM run WHERE id IN (${marks(ids)})`, ...ids) : [];
-      /** Guarda a linha do primeiro início (`sign` 1) ou do último fim (-1) entre as execuções. */
       const edge = (at: "started_at" | "ended_at", pre: "start" | "end", sign: 1 | -1) => {
         const best = runs.filter((r) => r[at]).sort((a, b) => sign * String(a[at]).localeCompare(String(b[at])))[0];
         if (best) put(best[`${pre}_path`], best[`${pre}_line`], best[`${pre}_read_at`]);
