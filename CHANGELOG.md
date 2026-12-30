@@ -2,6 +2,42 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.101 — Revisão dos Mestres
+
+- página da tarefa: a tarefa sem despacho também tem o botão "Tempo e custo", na faixa de números
+
+## 0.7.100 — Revisão dos Mestres
+
+- chamada de terminal que só espera (sleep sozinho ou em laço, `--watch` do gh, `check --wait` e `ask` do Orca) deixa de contar como trabalho na execução, na página da tarefa, na arquitetura, na comparação e no quadro "Tempo e custo"; o comando que também trabalha, ou que não se reconhece, continua contando. Causa: cada chamada e seu resultado formavam um trecho de trabalho, de qualquer duração. "Tempo dos agentes", Desempenho, Agile e Tokenomics têm conta própria e não mudam
+
+## 0.7.99 — Revisão dos Mestres
+
+- quadro "Tempo e custo": no Desempenho, o estilo da tabela não vaza mais para o quadro; no celular, o número não se separa da unidade
+
+## 0.7.98 — Revisão dos Mestres
+
+- página da tarefa e Desempenho: o botão "Tempo e custo" abre a composição da tarefa inteira (relógio do pedido ao fim, agentes especialistas, conversas com bots e entre bots, avisos, conversas que citam várias tarefas, tempo parado sem custo e sobreposições), com "não registrado" onde falta prova
+
+## 0.7.97 — Revisão dos Mestres
+
+- composição de tempo e custo: tarefa sem histórico na cópia do Orca tem o tempo parado dividido pelos eventos de situação gravados, que também dão a hora de fim
+
+## 0.7.96 — Revisão dos Mestres
+
+- composição de tempo e custo: o turno de bot que cita mais de uma tarefa aparece na parte `ambiguos` (tempo e custo não repartidos, fora das outras partes), em vez de virar tempo parado; a situação da tarefa passa a ser lida no instante da conta
+
+## 0.7.95 — Revisão dos Mestres
+
+- rota nova `GET /api/tarefas/<n>/composicao`: entrega a conta de tempo e custo da tarefa, calculada na linha à parte e guardada como as outras telas pesadas; a resposta da página da tarefa não muda
+
+## 0.7.94 — Revisão dos Mestres
+
+- o servidor passa a ter uma conta única do tempo e do custo de uma tarefa: agentes, conversas de pessoa com bot, de bot com bot, avisos automáticos e tempo parado, com as sobreposições; sem prova, o campo fica sem valor e diz por quê
+
+## 0.7.93 — Revisão dos Mestres
+
+- a espera por uma pergunta aberta deixa de contar como tempo de trabalho na arquitetura, na página da tarefa e na comparação; o trabalho de quem corria em paralelo continua contado
+
 ## 0.7.92 — Revisão dos Mestres
 
 - Tokenomics: o custo é arredondado uma única vez
