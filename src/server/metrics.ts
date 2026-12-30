@@ -713,6 +713,8 @@ export function lastEffort(list: Call[]): string | null {
 /**
  * Trechos de trabalho das execuções `ids`: os instantes de cada uma (usage e event) pelo `trechosDe`, mais cada
  * chamada–resultado (mesmo `ref` na mesma execução), que conta mesmo quando passa do limite de pausa. Sem registro, `[]`.
+ * O par de `AskUserQuestion` não se forma: ali se espera a pessoa. O desconto é aqui, por execução, para não apagar o
+ * trabalho de quem corria em paralelo; a espera acima do limite de pausa sai como pausa em `tempoDoGrupo`.
  */
 export function trechosDasExecucoes(db: Db, ids: number[]): Trecho[] {
   if (!ids.length) return [];
@@ -727,13 +729,13 @@ export function trechosDasExecucoes(db: Db, ids: number[]): Trecho[] {
   for (const u of rows(db, `SELECT run_id, ts FROM usage WHERE run_id IN (${marks(ids)})`, ...ids)) anota(u.run_id, u.ts);
   const chamadas = new Map<string, number>();
   const pares: Trecho[] = [];
-  for (const e of rows(db, `SELECT run_id, ts, type, ref FROM event WHERE run_id IN (${marks(ids)}) ORDER BY id`, ...ids)) {
+  for (const e of rows(db, `SELECT run_id, ts, type, name, ref FROM event WHERE run_id IN (${marks(ids)}) ORDER BY id`, ...ids)) {
     anota(e.run_id, e.ts);
     const t = Date.parse(e.ts ?? "");
     if (e.ref === null || !Number.isFinite(t)) continue;
     const chave = `${e.run_id}|${e.ref}`;
     if (e.type === "tool_call") {
-      if (!chamadas.has(chave)) chamadas.set(chave, t);
+      if (e.name !== "AskUserQuestion" && !chamadas.has(chave)) chamadas.set(chave, t);
     } else if (e.type === "tool_result") {
       const ini = chamadas.get(chave);
       if (ini !== undefined && t >= ini) {

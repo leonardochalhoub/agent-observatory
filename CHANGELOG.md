@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: nada aqui foi apagado, inclusive a numeração que saiu de uso.
 
+## 0.7.93 — Revisão dos Mestres
+
+- a espera por uma pergunta aberta deixa de contar como tempo de trabalho na arquitetura, na página da tarefa e na comparação; o trabalho de quem corria em paralelo continua contado
+
 ## 0.7.92 — Revisão dos Mestres
 
 - Tokenomics: o custo é arredondado uma única vez
