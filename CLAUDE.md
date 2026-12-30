@@ -21,6 +21,7 @@ Requer Node 22.13 ou mais novo (`node:sqlite`) e `python3` para a conferência.
 | Para | Comando |
 |---|---|
 | instalar | `npm ci` |
+| escolher onde gravar (uma vez, antes de ler as fontes) | `npm run onboarding` |
 | ler as fontes e gravar o banco | `npm run ingest` |
 | conferir o banco com um segundo leitor (depois do `ingest`) | `npm run reconcile` |
 | compilar | `npm run build` |
