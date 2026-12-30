@@ -2,15 +2,26 @@
 // A pílula "ao vivo": de que hora são os dados, a pausa e os tempos de atualizar.
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
-import { t } from "@/lib/idioma";
+import { localAtual, t } from "@/lib/idioma";
 import { assina, escolheTempo, estadoDaPilula, leituraDaPilula, ouveAPausa, pausaAoVivo, registraPilula, tentaAgora, TEMPOS_ATUALIZAR_S, type EstadoDaPilula } from "./data";
 import { useIdioma } from "./Idioma";
 import "./ao-vivo.css";
 
-const hora = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
 const LUGAR = "\u0000";
-// a hora mais larga que a pílula mostra: os dígitos da fonte não medem igual (0 e 1 são mais estreitos), então o medidor reserva esta
-const MAIOR_HORA = "22:22:22";
+
+/** A hora de São Paulo na pílula, no idioma escolhido: AM/PM em inglês, 24 h em português e espanhol. */
+export function horaDaPilula(ms: number): string {
+  const local = localAtual();
+  const relogio = local === "en-US" ? "h12" : "h23";
+  return new Intl.DateTimeFormat(local, { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: relogio }).format(ms);
+}
+
+// os dígitos da fonte não medem igual (0 e 1 são mais estreitos), então o medidor reserva a hora mais larga
+/** A maior hora do idioma, para o medidor da pílula; em inglês conta o AM. */
+export function maiorHora(): string {
+  // 05:22:22 UTC é 02:22:22 em São Paulo: em 12 h não há hora 22
+  return localAtual() === "en-US" ? horaDaPilula(Date.UTC(2027, 0, 2, 5, 22, 22)) : "22:22:22";
+}
 
 type Leitura = ReturnType<typeof leituraDaPilula> & { agora: number; online: boolean; estreito: boolean };
 
@@ -86,6 +97,7 @@ export function useNaFaixa(lugar: Lugar): Element | null {
   return useSyncExternalStore(ouveOsNos, () => nos[lugar], () => null);
 }
 
+/** A pílula "ao vivo": o estado, a hora dos dados, a pausa e os tempos de atualizar. */
 export function AoVivo({ dados }: { dados?: number | null }) {
   useIdioma();
   const id = useId();
@@ -155,7 +167,7 @@ export function AoVivo({ dados }: { dados?: number | null }) {
 
   // atrasado: a hora é a da última volta terminada, não a da chegada da resposta
   const mostrada = estado === "atrasado" ? l!.parada : dadosMs;
-  const quando = mostrada === null ? null : hora.format(mostrada);
+  const quando = mostrada === null ? null : horaDaPilula(mostrada);
   let pref = "";
   let visivel = "";
   // a busca com hora já mostrada mantém a hora: só sem hora diz "atualizando…"
@@ -194,7 +206,7 @@ export function AoVivo({ dados }: { dados?: number | null }) {
           <b className="ao-rotulo">{rotulo}</b>{" "}
           <i className="ao-filete" aria-hidden="true" />
           {/* os medidores são pseudo-elementos (CSS, `attr`): reservam a largura do maior texto que pode aparecer, sem entrar na leitura nem no texto da pílula */}
-          <span className="ao-texto" data-medida-pref={t("dados de {hora}", { hora: MAIOR_HORA })} data-medida-hora={MAIOR_HORA} data-medida-busca={t("atualizando…")}>
+          <span className="ao-texto" data-medida-pref={t("dados de {hora}", { hora: maiorHora() })} data-medida-hora={maiorHora()} data-medida-busca={t("atualizando…")}>
             <span className="ao-vis">
               {visivel &&
                 (pref ? (
