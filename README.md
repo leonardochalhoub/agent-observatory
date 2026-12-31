@@ -554,7 +554,7 @@ The factory follows this flow:
 
 _Based on material by Luan Moreno._
 
-**<!-- horas -->1,474.87<!-- /horas --> hours** of agent work, up to version <!-- versao -->0.7.240<!-- /versao --> (<!-- data -->2026-12-31<!-- /data -->).
+**<!-- horas -->1,476.05<!-- /horas --> hours** of agent work, up to version <!-- versao -->0.7.244<!-- /versao --> (<!-- data -->2026-12-31<!-- /data -->).
 
 How it is counted: the work of each agent of this factory, that is, the stretches with a usage signal, all added up; a wait of more than 10 min with no signal is left out. Agents that ran together each count, so the total is higher than the hours on the clock. The rule that decides whether an agent belongs to this factory is the same as in the Factories tab (the caller's factory comes first; without it, the repository's). These are not people's hours. It updates on its own with each new version (`npm run horas`).
 
@@ -652,5 +652,21 @@ python3 ~/fabrica/bin/servicos.py desliga
 ```
 
 Not proven by this install: turning the two services on in a real systemd, bots, the queue, automations, Teste Simples and an example task run by real agents. The kit ships the Factory's own Converge in `.agents` (the installer prints `CVG_HOME`) and the index of the 444 public agents. In an empty home, `cvg init`, `cvg loop --help` and five engine test suites passed; a real `cvg bind` or `cvg loop` run is not proven.
+
+### Daily update
+
+One command turns this computer's daily routine on and another turns it off (a user systemd timer; without systemd, one crontab line):
+
+```bash
+bash factory-toolkit/atualiza.sh liga
+```
+
+```bash
+bash factory-toolkit/atualiza.sh desliga
+```
+
+Each day it moves this clone to `main` by fast-forward only, runs `npm ci` if `package-lock.json` changed and prepares the destination (`FACTORY_DIR` or `$HOME/fabrica`) for Claude Code and, when Codex is present, for Codex. A destination that is a Git clone only moves by fast-forward and gets the missing skill links, without replacing existing ones. A folder with local changes, on another branch, diverged or a worktree is left alone. The reason goes to `~/.local/state/agent-observatory/atualiza.log`, one line per run.
+
+**Whoever merges into `main` gets to run code on every machine with the routine on.**
 
 Engines and licenses: `factory-toolkit/engines/`. Templates: `factory-toolkit/templates/`. Provenance: `factory-toolkit/ORIGEM.md`.
