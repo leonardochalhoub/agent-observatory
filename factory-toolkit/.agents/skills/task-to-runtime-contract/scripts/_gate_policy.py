@@ -1,8 +1,7 @@
 """Strict repository-root write-fence policy.
 
 The Task-Spec says where one task may write. The repository gate says where no
-unattended task may write and how many changed paths one settlement may carry.
-The latter is standing repository policy, so it is loaded from the Git root and,
+unattended task may write. The latter is standing repository policy, so it is loaded from the Git root and,
 during settlement, from the captured base commit rather than the mutable
 working-tree copy.
 
@@ -12,10 +11,11 @@ The file is intentionally a small, dependency-free YAML subset:
     protected_paths:
       - "auth/**"
       - "**/.env"
-    max_changed_files: 12
 
 Version 1 (`denylist` / `max_files`) remains read-compatible so a policy pinned
-in the settlement base cannot disappear during migration. Version 2 is the only
+in the settlement base cannot disappear during migration. The keys
+`max_changed_files` (v2) and `max_files` (v1) are still accepted but have no
+effect: there is no changed-file cap. Version 2 is the only
 canonical write format. Duplicate keys, aliases, tags, flow collections, tabs,
 malformed quoting, empty rules, traversal, and unknown fields fail closed.
 """
@@ -77,12 +77,6 @@ class GatePolicy:
             if rule:
                 found.append((path, rule))
         return found
-
-    def exceeds_blast_radius(self, count: int) -> bool:
-        return (
-            self.max_changed_files is not None
-            and count > self.max_changed_files
-        )
 
 
 def normalize_repo_path(value: str) -> str:

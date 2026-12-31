@@ -193,14 +193,6 @@ def _fail_gate(gate, root_paths: list[str]) -> int | None:
             print(f"  - {path}  (protected_paths rule: {rule})")
         print("CHECK_PATH_POLICY=FAIL")
         return 1
-    if gate.active and gate.exceeds_blast_radius(len(root_paths)):
-        print(
-            f"Repository gate ({gate.source}): {len(root_paths)} changed paths "
-            f"exceeds max_changed_files={gate.max_changed_files}. Every path may "
-            "be in task scope and the settlement blast radius is still too large."
-        )
-        print("CHECK_PATH_POLICY=FAIL")
-        return 1
     return None
 
 
@@ -288,7 +280,7 @@ def main() -> int:
         forbidden = do_not_touch(body)
 
         # Framework evidence is exempt only from the task's scope. It was
-        # already evaluated by the standing gate and blast-radius cap above.
+        # already evaluated by the standing gate above.
         if diff_mode:
             workspace_paths = [
                 path

@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.248 — Revisão dos Mestres
+
+- o kit público passa da Factory 2.18.5 para a 2.21.1, por cópia gerada: entra a skill `regras-abnt`, sai o teto de 12 arquivos por mudança e chega o teste do passo do Codex
+
 ## 0.7.247 — Revisão dos Mestres
 
 - todas as skills do kit chegam ligadas no computador novo, e a conferência acusa a que faltar; o catálogo não repete nome

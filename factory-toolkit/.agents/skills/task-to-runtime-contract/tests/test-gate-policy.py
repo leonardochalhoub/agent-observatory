@@ -125,6 +125,26 @@ class GateGitIntegrationTests(unittest.TestCase):
             check=False,
         )
 
+    def test_15_files_pass_and_protected_path_is_still_refused(self) -> None:
+        base = self._commit_all()
+        (self.repo / "lib").mkdir()
+        names = [f"lib/m{i}.py" for i in range(15)]
+        for name in names:
+            (self.repo / name).write_text("x\n", encoding="utf-8")
+        diff = ("--repo", str(self.repo), "--gate-only", "--base", base)
+        result = self._run(CHECK_PATH, *diff)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        listed = [arg for name in names for arg in ("--path", name)]
+        result = self._run(CHECK_GATE, "--repo", str(self.repo), *listed)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("max_changed_files: 3 (ignored", result.stdout)
+
+        (self.repo / "auth").mkdir()
+        (self.repo / "auth/x.py").write_text("x\n", encoding="utf-8")
+        result = self._run(CHECK_PATH, *diff)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("auth/x.py", result.stdout)
+
     def test_nested_project_inherits_the_git_root_policy(self) -> None:
         project = self.repo / "project"
         (project / "cvg/tasks").mkdir(parents=True)
