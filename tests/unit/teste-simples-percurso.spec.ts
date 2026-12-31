@@ -327,3 +327,40 @@ test("POST grava início, cada marco e fim no histórico; GET enxerga o marco pr
     rmSync(dir, { recursive: true, force: true });
   }
 }, 30000);
+
+test("CEDO: sem WORKER, lê a conversa em toda volta mesmo com o relógio voltando 2 ms a cada volta", async () => {
+  // Cada volta o relógio de parede volta 2 ms: a trava antiga por relógio pulava a leitura da volta em que o supervisor já terminou.
+  let agora = Date.parse(EM);
+  const relogio = vi.spyOn(Date, "now").mockImplementation(() => agora);
+  const volta = (capture: WorkerShow) => (): Reply => {
+    agora -= 2;
+    return relink(capture, SUPERVISOR);
+  };
+  synthetic.replies.push(
+    receipt(SUPERVISOR),
+    volta(capturedActive),
+    workerRead([]),
+    volta(capturedSuccess),
+    () => markerTranscript(WORKER, nonceFromPrompt()),
+    relink(capturedActive, WORKER),
+    volta(capturedSuccess),
+    relink(capturedSuccess, WORKER),
+    workerRead([
+      { role: "user", blocks: [{ type: "text", text: PERGUNTA }] },
+      { role: "tool", blocks: [{ type: "tool-result", text: "Saída sintética de ferramenta." }] },
+      { role: "assistant", blocks: [{ type: "text", text: RESPOSTA }] },
+    ]),
+  );
+
+  try {
+    const registro = await executaPergunta({ em: EM, pergunta: PERGUNTA });
+
+    expect(registro.estado).toBe("concluido");
+    expect(registro.resposta).toBe(RESPOSTA);
+    expect(registro.worker.dispatch).toBe(WORKER);
+    // Todas as respostas foram usadas: a leitura da volta em que o supervisor terminou aconteceu.
+    expect(synthetic.replies).toHaveLength(0);
+  } finally {
+    relogio.mockRestore();
+  }
+}, 30000);

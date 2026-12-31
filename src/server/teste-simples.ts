@@ -382,7 +382,6 @@ export async function executaPergunta(p: {
     andou();
 
     let workerId: string | null = null;
-    let proximoRead = 0;
     let intervalo = INTERVALO_MS;
     while (Date.now() < prazo) {
       if (p.signal?.aborted) return falha("espera cancelada pelo painel", "cancelado");
@@ -405,8 +404,8 @@ export async function executaPergunta(p: {
         if (estadoFalha) return falha(`supervisor encerrou em estado ${estadoFalha}`);
       }
 
-      if (!workerId && Date.now() >= proximoRead) {
-        proximoRead = Date.now() + Math.max(INTERVALO_MS, intervalo);
+      // Sem WORKER, lê em toda volta: a espera do laço já dá o ritmo. Trava por relógio pulava a leitura quando o temporizador acordava antes.
+      if (!workerId) {
         try {
           const read = envelope(await chama(config.orca_bin, ["orchestration", "worker-read", "--dispatch", supervisorId, "--json"], undefined, PRAZO_CLI_MS, p.signal), "worker-read do supervisor");
           const transcript = textoAssistente(read);
