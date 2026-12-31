@@ -101,5 +101,4 @@ converge-brand-concepts-round-01.zip
 .engines/
 .venv/
 
-# Kit no agent-observatory: o .gitignore da raiz esconde data/
 !apps/cockpit/src/data/

@@ -97,15 +97,12 @@ class Recusas(unittest.TestCase):
             Path(raiz, ".cvg/gate.yaml").write_text(gate)
         return raiz
 
-    def test_quatro_erros_cada_um_com_linha_e_conserto(self):
+    def test_tres_erros_cada_um_com_linha_e_conserto(self):
         casos = {
             "Do-Not-Touch cobre o arquivo da parte": (contrato(dnt=("- `lib/`",)), None,
                                                       ["Do-Not-Touch", "lib/a.py", "Linha:"]),
             "eval fora do primeiro bloco": (contrato(criterios=EVAL_FORA), None, ["eval_2", "ponha"]),
             "grep -c sem || true": (contrato(criterios=EVAL_GREP), None, ["grep -c", "Linha:", "|| true"]),
-            "passa do limite de 12": (contrato(touches=[f"lib/m{i}.py" for i in range(11)],
-                                               creates=("lib/n1.py", "lib/n2.py", "tests/test_a.py")),
-                                      GATE_12, ["13", "12", "gate.yaml"]),
         }
         for nome, (texto, gate, trechos) in casos.items():
             with self.subTest(erro=nome):
@@ -125,18 +122,11 @@ class Recusas(unittest.TestCase):
     def test_limpo_passa(self):
         self.assertEqual(forma().erros(contrato(), self.nova_raiz()), [])
 
-    def test_limite_12_passa_e_tests_nao_contam(self):
-        texto = contrato(touches=[f"lib/m{i}.py" for i in range(10)],
-                         creates=("lib/n1.py", "lib/n2.py", "tests/test_a.py", "tests/test_b.py"))
-        self.assertEqual(forma().erros(texto, self.nova_raiz(GATE_12)), [])
-
-    def test_projeto_sem_gate_nao_tem_limite(self):
-        texto = contrato(touches=[f"lib/m{i}.py" for i in range(12)], creates=("lib/n1.py", "tests/test_a.py"))
-        self.assertEqual(forma().erros(texto, self.nova_raiz()), [])
-
-    def test_arquivo_repetido_conta_uma_vez(self):
-        texto = contrato(touches=[f"lib/m{i}.py" for i in range(12)], creates=("lib/m0.py", "tests/test_a.py"))
-        self.assertEqual(forma().erros(texto, self.nova_raiz(GATE_12)), [])
+    def test_15_arquivos_passam_com_ou_sem_a_chave_antiga(self):
+        texto = contrato(touches=[f"lib/m{i}.py" for i in range(15)], creates=("tests/test_a.py",))
+        for gate in (GATE_12, None):
+            with self.subTest(gate=gate):
+                self.assertEqual(forma().erros(texto, self.nova_raiz(gate)), [])
 
     def test_gate_que_nao_se_le_recusa_com_motivo(self):
         raiz = self.nova_raiz()
@@ -194,10 +184,6 @@ class Bordas(unittest.TestCase):
     def test_legado_sem_secoes_novas_passa(self):
         texto = ("---\nid: T-20260101-antigo\ntouches_paths:\n  - lib/a.py\ncreates_paths: []\n---\n\n# Antigo\n")
         self.assertEqual(forma().erros(texto, Recusas.nova_raiz(self)), [])
-
-    def test_mesmo_arquivo_em_touches_e_creates_conta_uma_vez(self):
-        texto = contrato(touches=[f"lib/m{i}.py" for i in range(11)], creates=("lib/m0.py", "lib/n1.py", "tests/test_a.py"))
-        self.assertEqual(forma().erros(texto, Recusas.nova_raiz(self, GATE_12)), [])
 
 
 class Laco(unittest.TestCase):

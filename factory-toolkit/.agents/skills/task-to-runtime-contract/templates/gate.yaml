@@ -21,5 +21,3 @@ protected_paths:
   - "**/billing/**"
   - ".cvg/gate.yaml"
   - ".github/workflows/**"
-
-max_changed_files: 12

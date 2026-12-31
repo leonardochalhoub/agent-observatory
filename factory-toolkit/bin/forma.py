@@ -71,7 +71,7 @@ def coberto_por(caminho, pasta, declarados):
 
 
 def e_teste(caminho):
-    """Pasta de teste (tests/, e2e/) ou arquivo test_*.py: não conta no Do-Not-Touch nem no limite de arquivos."""
+    """Pasta de teste (tests/, e2e/) ou arquivo test_*.py: não conta no Do-Not-Touch."""
     return caminho.split("/", 1)[0] in ("tests", "e2e") or fnmatch.fnmatch(caminho.rsplit("/", 1)[-1], "test_*.py")
 
 
@@ -129,9 +129,8 @@ def _grep_solto(texto):
     return erros
 
 
-def _limite(raiz, arquivos):
-    """B-5: max_changed_files de .cvg/gate.yaml contra os arquivos fora de teste, sem repetir um arquivo.
-    Gate que existe e não se lê recusa com o motivo; projeto sem o campo não tem limite."""
+def _limite(raiz):
+    """Gate que existe e não se lê recusa com o motivo. Não há limite de arquivos (T-20261231-sem-limite-arquivos)."""
     gate = Path(raiz, ".cvg", "gate.yaml")
     if not gate.exists():
         return []
@@ -142,25 +141,12 @@ def _limite(raiz, arquivos):
     try:
         dados = yaml.safe_load(gate.read_text(encoding="utf-8"))
     except OSError as e:
-        return [f".cvg/gate.yaml não se lê: {e.strerror}. Conserto: corrija o arquivo, ele é o limite do projeto."]
+        return [f".cvg/gate.yaml não se lê: {e.strerror}. Conserto: corrija o arquivo, ele é a cerca do projeto."]
     except (UnicodeDecodeError, yaml.YAMLError) as e:
         return [f".cvg/gate.yaml não é YAML válido: {' '.join(str(e).split())}. Conserto: corrija o arquivo."]
-    if dados is None:
-        return []
-    if not isinstance(dados, dict):
+    if dados is not None and not isinstance(dados, dict):
         return [".cvg/gate.yaml precisa ser um mapa de chaves. Conserto: corrija o arquivo."]
-    if "max_changed_files" not in dados:
-        return []
-    limite = dados["max_changed_files"]
-    if isinstance(limite, bool) or not isinstance(limite, int) or limite < 1:
-        return [f".cvg/gate.yaml: max_changed_files precisa ser inteiro maior que 0, não {limite!r}. "
-                "Conserto: escreva um número inteiro, ex.: max_changed_files: 12."]
-    n = len({c for c, _ in arquivos})
-    if n <= limite:
-        return []
-    return [f"contrato declara {n} arquivos fora de tests/ em touches_paths e creates_paths, e o limite de "
-            f".cvg/gate.yaml (max_changed_files) é {limite}. Conserto: divida a folha em Task-Specs menores "
-            f"até caber em {limite} arquivos."]
+    return []
 
 
 def _git(raiz, *args):
@@ -198,7 +184,7 @@ def _regras(texto, dados, raiz, laco=False):
     todos = declarados(dados)
     arquivos = [(c, p) for c, p in todos if not e_teste(c)]
     erros = _do_not_touch(texto, arquivos) + _evals_fora_do_primeiro(texto) + _grep_solto(texto)
-    erros += _limite(raiz, arquivos)
+    erros += _limite(raiz)
     if laco:
         erros += _laco(raiz, dados, todos)
     return erros

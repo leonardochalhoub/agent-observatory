@@ -86,12 +86,11 @@ def main() -> int:
         )
         for rule in gate.protected_paths:
             print(f"      {rule}")
-        cap = (
-            gate.max_changed_files
-            if gate.max_changed_files is not None
-            else "(no cap)"
-        )
-        print(f"  max_changed_files: {cap}")
+        if gate.max_changed_files is not None:
+            print(
+                f"  max_changed_files: {gate.max_changed_files} "
+                "(ignored: there is no changed-file cap)"
+            )
     else:
         print(
             "No configured repository-root gate; built-in policy still protects "
@@ -101,11 +100,9 @@ def main() -> int:
     if args.path:
         print()
         forbidden = False
-        normalized: list[str] = []
         try:
             for value in args.path:
                 shown, git_path = _candidate_roots(value, project_root, git_root)
-                normalized.append(git_path)
                 rule = gate.forbids(git_path)
                 if rule:
                     print(f"  REFUSED  {shown}  (rule: {rule})")
@@ -116,12 +113,6 @@ def main() -> int:
             print(f"  REFUSED  invalid path ({exc})")
             print("CHECK_GATE=FORBIDDEN")
             return 1
-        if gate.active and gate.exceeds_blast_radius(len(set(normalized))):
-            print(
-                f"  REFUSED  {len(set(normalized))} unique paths exceed "
-                f"max_changed_files={gate.max_changed_files}"
-            )
-            forbidden = True
         if forbidden:
             print("CHECK_GATE=FORBIDDEN")
             return 1

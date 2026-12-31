@@ -7,9 +7,9 @@ O conteúdo próprio foi selecionado e adaptado a partir de uma cópia local de 
 
 As skills próprias foram redigidas para este pacote e apontam para os princípios generalizados no índice público de lições. Removemos bytecode gerado. A atribuição deste repositório está em `../LICENSE`; cada motor mantém seu aviso original no caminho listado acima.
 
-## Kit completo (Factory 2.18.5)
+## Kit completo (Factory 2.21.1)
 
-- `bin/`, `skills/`, `templates/`, `tipos/`, `config/`, `evaluator/` e `ferramentas/` vêm da Factory 2.18.5 (commit `7cc3efdc` da main), copiados por `scripts/factory-kit-copia.sh`, com nomes privados trocados por exemplos inventados (Loja Aurora).
+- `bin/`, `skills/`, `templates/`, `tipos/`, `config/`, `evaluator/` e `ferramentas/` vêm da Factory 2.21.1 (commit `05633e37` da main), copiados por `scripts/factory-kit-copia.sh`, com nomes privados trocados por exemplos inventados (Loja Aurora).
 - As lições em `skills/factory-licoes/licoes/` são as versões públicas limpas; as lições privadas não são copiadas.
 - A skill e o roteador públicos foram mantidos; as versões completas estão em `skills/factory/references/fluxo-completo.md` e `templates/AGENTS-factory.md`.
 - [Converge](https://github.com/leonardochalhoub/converge) (MIT) inteiro em `ferramentas/cvg/`, sem as imagens acima de 200 KB; URL e SHA em `ferramentas/cvg/ORIGEM.md`.
@@ -19,4 +19,4 @@ As skills próprias foram redigidas para este pacote e apontam para os princípi
 - E-mails de autores de terceiros (Converge e Task-Spec) e segredos de mentira dos testes foram trocados por exemplos; os arquivos LICENSE ficam intactos.
 - `instala.sh` grava, liga e inicia os serviços de usuário `factory-vigia` e `factory-para-worker` (`bin/servicos.py`, modelos em `templates/`).
 - `confere.sh` confere a instalação (skills, ganchos, `cvg`, `taskspec`, `taskspec demo` e os dois serviços) e roda no fim do `instala.sh`.
-- `bin/instala_codex.py` vem da Factory 2.19.0, copiado pelo mesmo script; `atualiza.sh` (atualização diária) é próprio deste repositório.
+- `atualiza.sh` (atualização diária) é próprio deste repositório.
