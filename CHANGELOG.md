@@ -2,6 +2,11 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.240 — Revisão dos Mestres
+
+- os três README ganham “Primeiros passos”: cada projeto novo cria a sua Factory, com repositório Git próprio, e valem as regras de SUPERVISOR, WORKER e especialista catalogado
+- as mesmas regras entram como oficiais no `CLAUDE.md` e na skill `/factory` do kit; o texto em espanhol não foi validado por uma pessoa
+
 ## 0.7.239 — Revisão dos Mestres
 
 - os 9 testes que falhavam na versão principal voltam a passar, sem nenhum desligado nem afrouxado: aquecimento na ordem de hoje, páginas Factory School e tempo da tarefa na tabela de endereços, leitura de workers do Orca na lista permitida

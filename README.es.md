@@ -89,6 +89,17 @@ Uno de los libros detrás de esta conversación es *21 Lessons for the 21st Cent
   <a href="#preguntas">❓ Preguntas</a>
 </p>
 
+## Primeros pasos
+
+Todo proyecto nuevo debe crear una Factory nueva. Para cada proyecto nuevo, usa siempre `/factory` (Claude) o `$factory` (Codex); la idea es que cada Factory tenga su propio repositorio Git.
+
+Reglas:
+
+- Todo SUPERVISOR y todo WORKER se convoca con un agente especialista catalogado en el repositorio.
+- No inventes agentes para una tarea. Si no hay un especialista adecuado, habla con la persona responsable del proyecto para crear uno nuevo.
+- Nunca inicies un WORKER solo, sin SUPERVISOR.
+- El SUPERVISOR llama obligatoriamente al menos a un WORKER en un máximo de 90 segundos; puede llamar a más y paralelizar el trabajo si lo considera adecuado.
+
 ## Qué es
 
 **agent-observatory** es una plataforma local de **Agentic Factory Engineering**. No son software factories "normales" o "antiguas": es otro concepto.
@@ -543,7 +554,7 @@ La factory sigue este flujo:
 
 _Basado en el material de Luan Moreno._
 
-**<!-- horas -->1.469,42<!-- /horas --> horas** de trabajo de los agentes, hasta la versión <!-- versao -->0.7.239<!-- /versao --> (<!-- data -->31/12/2026<!-- /data -->).
+**<!-- horas -->1.474,87<!-- /horas --> horas** de trabajo de los agentes, hasta la versión <!-- versao -->0.7.240<!-- /versao --> (<!-- data -->31/12/2026<!-- /data -->).
 
 La cuenta: suma el trabajo de cada agente de esta factory, que es el tiempo de los tramos con señal de uso; una espera de más de 10 min sin señal queda fuera. Los agentes que trabajaron a la vez cuentan cada uno, por eso el total supera las horas del reloj. Quien decide si un agente es de esta factory es la misma regla de la pestaña Factories (primero vale la de quien lo llamó; si no la hay, la del repositorio). No son horas de personas. Se actualiza solo con cada versión nueva (`npm run horas`).
 

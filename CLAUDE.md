@@ -31,6 +31,17 @@ Ordem de leitura antes de agir:
 - Teste antes de dizer que está pronto; falha se relata como falha.
 - Factory: plano, registro de execuções, lições e contratos ficam fora deste repositório público. O painel lê esses registros só das pastas configuradas em `config/observatory.json`.
 
+## Regras oficiais
+
+Todo projeto novo deve criar uma Factory nova. Para cada projeto novo, sempre use `/factory` (Claude) ou `$factory` (Codex); a ideia é cada Factory ter o seu próprio repositório Git.
+
+Regras:
+
+- Todo SUPERVISOR e todo WORKER é chamado com um agente especialista catalogado no repositório.
+- Não invente agentes para uma tarefa. Sem um especialista adequado, fale com a pessoa responsável pelo projeto para criarem um novo.
+- Nunca inicie um WORKER sozinho, sem SUPERVISOR.
+- O SUPERVISOR chama obrigatoriamente ao menos um WORKER em no máximo 90 segundos; pode chamar mais e paralelizar o trabalho, se considerar adequado.
+
 ## Comandos
 
 Requer Node 22.13 ou mais novo (`node:sqlite`) e `python3` para a conferência.

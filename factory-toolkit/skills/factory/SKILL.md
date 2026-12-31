@@ -7,6 +7,17 @@ description: Planeje e conduza tarefas de engenharia com contrato explícito, ex
 
 Use esta skill quando a pessoa pedir uma alteração de software ou uma tarefa de engenharia com resultado verificável. Adapte o processo às regras e ferramentas do projeto; não presuma acesso a serviços, diretórios ou ferramentas locais.
 
+## Regras oficiais
+
+Todo projeto novo deve criar uma Factory nova. Para cada projeto novo, sempre use `/factory` (Claude) ou `$factory` (Codex); a ideia é cada Factory ter o seu próprio repositório Git.
+
+Regras:
+
+- Todo SUPERVISOR e todo WORKER é chamado com um agente especialista catalogado no repositório.
+- Não invente agentes para uma tarefa. Sem um especialista adequado, fale com a pessoa responsável pelo projeto para criarem um novo.
+- Nunca inicie um WORKER sozinho, sem SUPERVISOR.
+- O SUPERVISOR chama obrigatoriamente ao menos um WORKER em no máximo 90 segundos; pode chamar mais e paralelizar o trabalho, se considerar adequado.
+
 ## Fluxo
 
 1. Leia as instruções do repositório e examine a área relevante antes de propor mudanças.
