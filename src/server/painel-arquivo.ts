@@ -63,7 +63,8 @@ export interface DecisaoDoDono {
 }
 export type Mudanca = { tarefa: number; em: string } & (
   | { tipo: "pontos"; valor: number | null; escala: Escala | null; antes: number | null; depois: number | null }
-  | { tipo: "epico-da-tarefa"; valor: string | null; antes: string | null; depois: string | null }
+  /** `quem` só vem na troca que o agente gravou (`"agente"`); a da pessoa e a antiga não têm o campo */
+  | { tipo: "epico-da-tarefa"; valor: string | null; antes: string | null; depois: string | null; quem?: "agente" }
 );
 /** `coluna`: a coluna em que a pessoa agiu; sem ela (pedido antigo), a linha leva `coluna` nulo. */
 export type AcaoOrdem = { topo: number[]; coluna?: ColunaDaOrdem | null } | { automatica: number[]; coluna?: ColunaDaOrdem | null };
@@ -161,7 +162,8 @@ function entra(painel: Painel, linha: string): void {
     if (!numeroDeTarefa(tarefa) || !chaveOuNula(valor) || !chaveOuNula(antes) || !chaveOuNula(depois) || !hora(em)) return;
     if (valor === null) painel.epicoDaTarefa.delete(tarefa);
     else painel.epicoDaTarefa.set(tarefa, { valor, em });
-    painel.mudancas.push({ tipo: "epico-da-tarefa", tarefa, valor, antes, depois, em });
+    // a troca que o agente gravou leva `quem`; a da pessoa e a antiga saem sem o campo, como antes
+    painel.mudancas.push({ tipo: "epico-da-tarefa", tarefa, valor, antes, depois, em, ...(l.quem === "agente" ? { quem: "agente" as const } : {}) });
   } else if (l.tipo === "epico") {
     const { chave, factory, nome, objetivo, cor } = l;
     if (typeof chave !== "string" || !CHAVE.test(chave) || typeof factory !== "string" || factory === "") return;

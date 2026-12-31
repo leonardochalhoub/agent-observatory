@@ -1,4 +1,4 @@
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 // CV: a conversa inteira de cada tarefa do Orca entra no painel, e depois só o que é novo. Fixture sintética: nenhum texto de verdade.
 import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
@@ -6,6 +6,9 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { openDb, type Db } from "../../src/server/db";
 import { ingestAll } from "../../src/server/ingest";
 import { watch } from "../../src/server/watch";
+import { gravaEpicoDaTarefa } from "../../src/server/painel-arquivo";
+import { nomeDoAutor } from "../../src/lib/conversa";
+import { define } from "../../src/lib/idioma";
 import { BASE, bot, comenta, DONO, muda, mundo, ORCA, quando, tarefa, type Evento, type Tarefa } from "./conversas-fixture";
 import { tmp } from "./helpers";
 
@@ -385,5 +388,39 @@ describe("CV mudança do painel (item E)", () => {
     expect(com.conversa.doDono).toBe(antes.conversa.doDono);
     expect(com.conversa.completa).toBe(antes.conversa.completa);
     expect(com.conversa.acontecimentos.filter((a) => a.tipo !== "mudanca")).toEqual(antes.conversa.acontecimentos);
+  });
+
+  test("CV-M9 (B-1) a troca de épico que o agente grava sai com o autor bot, de nome Agente, na hora da linha", async () => {
+    // o mesmo gravador do comando (quem "agente"); a hora é a da linha gravada, que o teste lê de volta
+    pasta([], [REGISTRO_EP7]);
+    gravaEpicoDaTarefa(3, "EP-40", "EP-7", "EP-40", "agente");
+    const em = JSON.parse(readFileSync(join(process.env.OBS_AGILE!, "painel.jsonl"), "utf8").trim()).em;
+    const { db, historia } = await lida();
+    expect(mudancas(historia(db, 3))).toEqual([expect.objectContaining({ campo: "epico", em, autor: { tipo: "bot", nome: "Agente" } })]);
+  });
+
+  test("CV-M10 (B-2) a troca sem quem (linha antiga) e a com quem dono seguem com o autor dono, na ordem da linha", async () => {
+    pasta(
+      [
+        linha({ quem: undefined, tipo: "epico-da-tarefa", tarefa: 3, valor: "EP-40", antes: "EP-7", depois: "EP-40", em: quando(3500) }),
+        linha({ quem: "dono", tipo: "epico-da-tarefa", tarefa: 3, valor: "EP-7", antes: "EP-40", depois: "EP-7", em: quando(3600) }),
+      ],
+      [REGISTRO_EP7],
+    );
+    const { db, historia } = await lida();
+    expect(mudancas(historia(db, 3)).map((a) => a.autor)).toEqual([{ tipo: "dono", nome: null }, { tipo: "dono", nome: null }]);
+  });
+});
+
+describe("CV nome do autor do agente (item 566)", () => {
+  afterEach(() => define("pt"));
+
+  test("CV-M11 (B-2, colisao) o autor Agente sai como Agent em inglês e Agente em português; o bot de nome nulo segue Bot que saiu e não vira Agente", () => {
+    define("en");
+    expect(nomeDoAutor({ tipo: "bot", nome: "Agente" })).toBe("Agent");
+    expect(nomeDoAutor({ tipo: "bot", nome: null })).toBe("Former bot");
+    define("pt");
+    expect(nomeDoAutor({ tipo: "bot", nome: "Agente" })).toBe("Agente");
+    expect(nomeDoAutor({ tipo: "bot", nome: null })).toBe("Bot que saiu");
   });
 });
