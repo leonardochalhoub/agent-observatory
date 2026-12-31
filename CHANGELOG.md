@@ -2,6 +2,11 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.239 — Revisão dos Mestres
+
+- os 9 testes que falhavam na versão principal voltam a passar, sem nenhum desligado nem afrouxado: aquecimento na ordem de hoje, páginas Factory School e tempo da tarefa na tabela de endereços, leitura de workers do Orca na lista permitida
+- a aula da Factory School diz “Esperando decisão humana”; dois textos da tela de tempo ganham espanhol, ainda não validado por uma pessoa
+
 ## 0.7.238 — Revisão dos Mestres
 
 - um clone novo fica pronto com um comando (`npm run preparar`): instala o kit da Factory, confere se não falta peça e mostra o que ler, na ordem

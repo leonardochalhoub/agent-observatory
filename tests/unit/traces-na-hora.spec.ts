@@ -149,16 +149,33 @@ describe("TNH-2 com a tabela pronta, filtro novo não refaz a conta", () => {
     try {
       const { runtime } = await import("../../src/server/runtime");
       const r = runtime();
-      expect(aquecidas.map((a) => a.url).slice(0, 2)).toEqual(["http://painel/api/dashboard?periodo=semana", INTERNO]);
-      // 8 abas, contando a Tokenomics, mais a tabela de Traces e o trabalho da Agile; depois, os três níveis tudo das camadas, na fila da hora
-      expect(aquecidas).toHaveLength(14);
-      expect(aquecidas[1]!.fila, "a mesma fila que a rota usa").toBe(r.naHora);
-      expect(aquecidas.slice(11).map((a) => a.url)).toEqual([
+      // a ordem de hoje, inteira: as da Tokenomics, as factories e a Faixa vêm antes do Dashboard, de propósito
+      expect(aquecidas.map((a) => a.url)).toEqual([
+        "http://painel/api/tokenomics?periodo=semana&recorte=1",
+        "http://painel/api/factories?periodo=semana",
+        "http://painel/api/tokenomics?periodo=dia&recorte=1",
+        "http://painel/api/factories?periodo=dia",
+        "http://painel/api/tokenomics?periodo=mes&recorte=1",
+        "http://painel/api/factories?periodo=mes",
+        "http://painel/api/faixa",
+        "http://painel/api/dashboard?periodo=semana",
+        INTERNO,
+        "http://painel/api/quadro?periodo=semana",
+        "http://painel/api/finops?period=mes",
+        "http://painel/api/runs?limit=50",
+        "http://painel/api/desempenho?periodo=mes",
+        "http://painel/api/agile",
+        "http://painel/api/agile/trabalho",
+        "http://painel/api/tokenomics",
+        "http://painel/api/agile?tarefa=0",
         "http://painel/api/tokenomics/camadas?periodo=dia&camada=tudo",
         "http://painel/api/tokenomics/camadas?periodo=semana&camada=tudo",
         "http://painel/api/tokenomics/camadas?periodo=mes&camada=tudo",
       ]);
-      expect(aquecidas.slice(11).every((a) => a.fila === r.naHora), "fila da hora").toBe(true);
+      // 20 abas; a tabela de Traces (a nona) e as três camadas (as três últimas) estão na fila da hora, a mesma que a rota usa
+      expect(aquecidas).toHaveLength(20);
+      expect(aquecidas[8]!.fila, "a mesma fila que a rota usa").toBe(r.naHora);
+      expect(aquecidas.slice(17).every((a) => a.fila === r.naHora), "fila da hora").toBe(true);
     } finally {
       vi.doUnmock("node:worker_threads");
       vi.doUnmock("../../src/server/prontas");

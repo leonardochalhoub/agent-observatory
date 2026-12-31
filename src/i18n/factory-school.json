@@ -177,7 +177,7 @@
   "Corrigir": ["Corregir", "Fix"],
   "Próximo pedido": ["Siguiente pedido", "Next request"],
   "Avanço": ["Avance", "Progress"],
-  "Aguardando decisão humana": ["Esperando decisión humana", "Waiting for a human decision"],
+  "Esperando decisão humana": ["Esperando decisión humana", "Waiting for a human decision"],
   "Entrega validada": ["Entrega ya validada", "Validated delivery"],
   "Resposta curta": ["Respuesta corta", "Short answer"],
   "Exemplo do filtro": ["Ejemplo del filtro", "Filter example"],

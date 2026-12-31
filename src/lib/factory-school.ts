@@ -313,7 +313,7 @@ export const ROTULOS = {
   corrigir: "Corrigir",
   proximo: "Próximo pedido",
   avanco: "Avanço",
-  decisao: "Aguardando decisão humana",
+  decisao: "Esperando decisão humana",
   validada: "Entrega validada",
   resposta: "Resposta curta",
   exemplo: "Exemplo do filtro",
