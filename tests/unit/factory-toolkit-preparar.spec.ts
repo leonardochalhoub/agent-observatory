@@ -68,7 +68,7 @@ beforeEach(() => {
   );
 
   programa("npm", 'echo "npm $*" >>"$REGISTRO"\nexit "${NPM_CODIGO:-0}"');
-  programa("gh", 'echo "gh $1" >>"$REGISTRO"\n[[ -n "${GH_JSON:-}" ]] || exit 1\nprintf "%s" "$GH_JSON"');
+  programa("gh", 'echo "gh $*" >>"$REGISTRO"\n[[ -n "${GH_JSON:-}" ]] || exit 1\nprintf "%s" "$GH_JSON"');
   programa("orca", 'echo "orca $*" >>"$REGISTRO"');
 });
 
@@ -178,10 +178,33 @@ describe("factory-toolkit/preparar.sh", () => {
     expect(existsSync(join(casa, ".claude"))).toBe(false);
   });
 
-  it("sem clone, lê pelo gh api", () => {
-    const r = roda({ GH_JSON: JSON.stringify({ skills: [{ nome: "privada-remota" }] }) });
-    expect(r.chamadas).toContain("gh api");
+  it("sem clone, com FACTORY_PRIVADA_REPO, lê pelo gh api nesse repositório", () => {
+    const r = roda({ FACTORY_PRIVADA_REPO: "conta-inventada/factory", GH_JSON: JSON.stringify({ skills: [{ nome: "privada-remota" }] }) });
+    expect(r.chamadas).toContain("gh api repos/conta-inventada/factory/contents/catalogo/skills-privadas.json -H Accept: application/vnd.github.raw");
     expect(r.saida).toContain("não estão em ~/.claude/skills: privada-remota");
+  });
+
+  it("sem clone e sem FACTORY_PRIVADA_REPO, não chama o gh e diz como apontar o catálogo", () => {
+    const r = roda({ GH_JSON: JSON.stringify({ skills: [{ nome: "privada-remota" }] }) });
+    expect(r.codigo).toBe(0);
+    expect(r.chamadas.some((c) => c.startsWith("gh"))).toBe(false);
+    expect(r.saida).toContain("o catálogo privado não está disponível");
+    expect(r.saida).toContain("FACTORY_PRIVADA_REPO=<conta>/<repositorio>");
+    expect(r.saida).not.toContain("privada-remota");
+  });
+
+  it("FACTORY_PRIVADA_REPO vazia vale como ausente: não chama o gh", () => {
+    const r = roda({ FACTORY_PRIVADA_REPO: "", GH_JSON: JSON.stringify({ skills: [{ nome: "privada-remota" }] }) });
+    expect(r.chamadas.some((c) => c.startsWith("gh"))).toBe(false);
+    expect(r.saida).toContain("o catálogo privado não está disponível");
+  });
+
+  it("o script não traz conta nem repositório como padrão da variável", () => {
+    const texto = readFileSync(SCRIPT, "utf8");
+    // ${FACTORY_PRIVADA_REPO:-} (padrão vazio) é só a guarda; o que não pode existir é um padrão com texto.
+    expect(texto).not.toMatch(/FACTORY_PRIVADA_REPO:-[^}]/);
+    // o caminho do gh api vem só da variável: nenhuma conta ou repositório escrito depois de "repos/".
+    expect(texto).not.toMatch(/repos\/[A-Za-z0-9]/);
   });
 
   it.each(["0", "3"])("sem acesso ao catálogo, avisa e mantém o código %s do confere", (codigo) => {

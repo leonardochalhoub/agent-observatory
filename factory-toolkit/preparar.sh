@@ -9,8 +9,10 @@
 # comando de criação: este script nunca roda `orca bot`.
 #
 # Prerequisitos: node 22.13+, npm, git, python3 com PyYAML, shellcheck, openssl, flock e timeout (ver instala.sh).
-#   Opcionais: FACTORY_ORIGEM (clone da Factory com catalogo/skills-privadas.json) e FACTORY_PRIVADA_REPO
-#   (repositório desse catálogo no GitHub, lido pelo gh api quando não há clone local).
+#   Opcionais: FACTORY_ORIGEM (clone da Factory com catalogo/skills-privadas.json) e
+#   FACTORY_PRIVADA_REPO=<conta>/<repositorio> (repositório desse catálogo no GitHub, lido pelo gh api quando não há
+#   clone local). Sem clone local e sem FACTORY_PRIVADA_REPO (vazia conta como ausente), o gh não é chamado: o script
+#   não traz conta nem repositório como padrão.
 #
 # Usage:
 #   bash factory-toolkit/preparar.sh                       # ou: npm run preparar
@@ -63,11 +65,11 @@ skills_privadas() {
   done
   if [[ -n "$arq" ]]; then
     json="$(cat "$arq")" || json=""
-  else
-    json="$(gh api "repos/${FACTORY_PRIVADA_REPO:-leonardochalhoub/factory_engineering}/contents/catalogo/skills-privadas.json" -H "Accept: application/vnd.github.raw" 2>/dev/null)" || json=""
+  elif [[ -n "${FACTORY_PRIVADA_REPO:-}" ]]; then
+    json="$(gh api "repos/${FACTORY_PRIVADA_REPO}/contents/catalogo/skills-privadas.json" -H "Accept: application/vnd.github.raw" 2>/dev/null)" || json=""
   fi
   if [[ -z "$json" ]]; then
-    echo "Skills privadas: o catálogo privado não está disponível (sem clone da Factory em FACTORY_ORIGEM nem em ~/fabrica, e sem acesso pelo gh). As skills privadas não vieram."
+    echo "Skills privadas: o catálogo privado não está disponível (sem clone da Factory em FACTORY_ORIGEM nem em ~/fabrica, e sem leitura pelo gh). Para apontá-lo: FACTORY_ORIGEM=<pasta do clone> ou FACTORY_PRIVADA_REPO=<conta>/<repositorio>. As skills privadas não vieram."
     return 0
   fi
   printf '%s' "$json" | "$PY" -I -c '
