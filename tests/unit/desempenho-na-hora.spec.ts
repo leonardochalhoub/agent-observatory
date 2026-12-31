@@ -107,25 +107,46 @@ async function liga() {
 const urls = (l: any) => l.pedidas.map((p: any) => new URL(p.url).pathname + new URL(p.url).search);
 const ABA = "/api/desempenho?periodo=mes";
 
-/** as treze contas que o servidor calcula ao ligar, na ordem de runtime.ts: as dez abas e o nível tudo das camadas */
-const SEIS = ["/api/dashboard?periodo=semana", "/interno/traces", "/api/quadro?periodo=semana", "/api/finops?period=mes", "/api/runs?limit=50", "/api/factories?periodo=mes", ABA, "/api/agile", "/api/agile/trabalho", "/api/tokenomics", "/api/agile?tarefa=0", ...["dia", "semana", "mes"].map((p) => `/api/tokenomics/camadas?periodo=${p}&camada=tudo`)];
-const DASH = SEIS[0];
+const DASH = "/api/dashboard?periodo=semana";
+
+/** as vinte contas que o servidor calcula ao ligar, na ordem de runtime.ts: as seis da Tokenomics e das factories, a Faixa, as abas e o nível tudo das camadas */
+const VINTE = [
+  "/api/tokenomics?periodo=semana&recorte=1",
+  "/api/factories?periodo=semana",
+  "/api/tokenomics?periodo=dia&recorte=1",
+  "/api/factories?periodo=dia",
+  "/api/tokenomics?periodo=mes&recorte=1",
+  "/api/factories?periodo=mes",
+  "/api/faixa",
+  DASH,
+  "/interno/traces",
+  "/api/quadro?periodo=semana",
+  "/api/finops?period=mes",
+  "/api/runs?limit=50",
+  ABA,
+  "/api/agile",
+  "/api/agile/trabalho",
+  "/api/tokenomics",
+  "/api/agile?tarefa=0",
+  ...["dia", "semana", "mes"].map((p) => `/api/tokenomics/camadas?periodo=${p}&camada=tudo`),
+];
 
 describe("ao ligar", () => {
-  it("NH-3: calcula as treze, uma por vez e na ordem, e quem abre a aba já a encontra", async () => {
+  it("NH-3: calcula as vinte, uma por vez e na ordem, e quem abre a aba já a encontra", async () => {
     const { contas, responde, pede } = await liga();
     await passa(4_000);
     expect(contas()).toHaveLength(0);
     await passa(1_000);
-    for (let i = 0; i < SEIS.length; i++) {
-      expect(contas().flatMap(urls).sort()).toEqual(SEIS.slice(0, i + 1).sort());
-      responde(contas().find((l) => urls(l).at(-1) === SEIS[i]), `pronta ${i}`);
+    for (let i = 0; i < VINTE.length; i++) {
+      expect(contas().flatMap(urls).sort()).toEqual(VINTE.slice(0, i + 1).sort());
+      responde(contas().find((l) => urls(l).at(-1) === VINTE[i]), `pronta ${i}`);
       await passa();
     }
     await passa(3 * 60_000);
-    expect(contas().flatMap(urls)).toHaveLength(SEIS.length);
+    expect(contas().flatMap(urls)).toHaveLength(VINTE.length);
+    // a aba Desempenho é a 13ª conta da lista (índice 12)
     const aba = pede(ABA);
-    await vi.waitFor(() => expect(aba.corpo).toBe("pronta 6"));
+    await vi.waitFor(() => expect(aba.corpo).toBe("pronta 12"));
   });
 
   it("NH-4: a conta longa de ligar não segura o Desempenho, e quem abre a aba no meio leva a mesma conta", async () => {
@@ -133,14 +154,14 @@ describe("ao ligar", () => {
     await passa(5_000);
     const aba = pede(ABA);
     await passa();
-    expect(contas().map(urls)).toEqual([[DASH], [ABA]]);
+    expect(contas().map(urls)).toEqual([[VINTE[0]], [ABA]]);
     responde(contas()[1], "desempenho");
     await vi.waitFor(() => expect(aba.corpo).toBe("desempenho"));
-    const inicio = pede(DASH);
+    const inicio = pede(VINTE[0]);
     await passa();
     responde(contas()[0], "primeira");
     await vi.waitFor(() => expect(inicio.corpo).toBe("primeira"));
-    expect(urls(contas()[0]).filter((u: string) => u === DASH)).toHaveLength(1);
+    expect(urls(contas()[0]).filter((u: string) => u === VINTE[0])).toHaveLength(1);
   });
 
   it("NH-5: a conta de ligar falhou: nada cai, e o próximo pedido calcula de novo", async () => {
@@ -151,14 +172,14 @@ describe("ao ligar", () => {
     const inicio = pede(DASH);
     await passa();
     const linha = contas().at(-1);
-    // a volta está nos Traces, que é outra linha: o pedido do Dashboard começa na hora
+    // a volta está numa conta de tokenomics, que é outra linha: o pedido do Dashboard começa na hora
     expect(urls(linha)).toEqual([DASH]);
     responde(linha, "segunda");
     await vi.waitFor(() => expect(inicio.corpo).toBe("segunda"));
-    // respondida a linha dos Traces, a volta continua nas prontas
-    responde(contas().find((l) => urls(l).at(-1) === SEIS[1]), "traces");
+    // respondida a segunda conta da lista, a volta segue na mesma linha com a terceira
+    responde(contas().find((l) => urls(l).at(-1) === VINTE[1]), "fabricas");
     await passa();
-    expect(urls(contas().at(-1))).toEqual([DASH, "/api/quadro?periodo=semana"]);
+    expect(urls(contas().find((l) => urls(l).at(-1) === VINTE[2]))).toEqual([VINTE[1], VINTE[2]]);
   });
 });
 
@@ -169,8 +190,8 @@ describe("a linha das tarefas", () => {
     expect(urls(daTarefa())).toEqual(["/api/tarefas/0"]);
     daTarefa().emit("message", { id: daTarefa().pedidas[0].id, status: 404, corpo: "" });
     await passa(5_000);
-    expect(contas().flatMap(urls)).toEqual([DASH]);
-    // o Dashboard não responde: a tarefa sai assim mesmo
+    expect(contas().flatMap(urls)).toEqual([VINTE[0]]);
+    // a primeira conta do aquecimento não responde: a tarefa sai assim mesmo
     const tarefa = pede("/api/tarefas/7");
     await passa();
     expect(urls(daTarefa()).at(-1)).toBe("/api/tarefas/7");

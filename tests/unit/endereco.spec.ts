@@ -15,6 +15,7 @@ const TABELA: [string, string, string][] = [
   ["/ingestao", "/ingesta", "/ingestion"],
   ["/tarefas", "/tareas", "/tasks"],
   ["/tarefas/10", "/tareas/10", "/tasks/10"],
+  ["/tarefas/10/tempo", "/tareas/10/tempo", "/tasks/10/tempo"],
   ["/tipos-de-tarefas", "/tipos-de-tareas", "/task-types"],
   ["/vigia", "/vigia", "/watcher"],
   ["/teste-simples", "/teste-simples", "/teste-simples"],
@@ -22,6 +23,7 @@ const TABELA: [string, string, string][] = [
   ["/agile/epicos/horta", "/agile/epicas/horta", "/agile/epics/horta"],
   ["/factories", "/factories", "/factories"],
   ["/factories/horta", "/factories/horta", "/factories/horta"],
+  ["/factory-school", "/factory-school", "/factory-school"],
   ["/finops", "/finops", "/finops"],
   ["/tokenomics", "/tokenomics", "/tokenomics"],
   ["/traces", "/traces", "/traces"],
@@ -59,7 +61,8 @@ test("toda pasta de página de src/app tem slug definido na tabela e vai e volta
     .filter((f) => /(^|\/)page\.tsx$/.test(f))
     // [id], [numero] e [chave] viram um valor de exemplo
     .map((f) => `/${f.replace(/\/?page\.tsx$/, "")}`.replace(/\[\w+\]/g, "x1"));
-  const forma = (u: string) => u.replace(/^(\/(?:tarefas|traces|factories|agile\/epicos|lista))\/[^/]+$/, "$1/x1");
+  // o /tempo da página de uma tarefa fica depois do id e não muda o slug
+  const forma = (u: string) => u.replace(/^(\/(?:tarefas|traces|factories|agile\/epicos|lista))\/[^/]+(\/tempo)?$/, "$1/x1$2");
   const definidas = new Set(TABELA.map(([interno]) => forma(interno)));
   expect(paginas.filter((p) => !definidas.has(p))).toEqual([]);
   for (const p of paginas) for (const i of ["es", "en"] as const) expect(canonico(local(p, i)), `${i} ${p}`).toBe(p);
