@@ -2,6 +2,15 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.245 — Revisão dos Mestres
+
+- o teste simples lê a conversa a cada volta: antes, um temporizador que acordasse um milissegundo antes pulava a leitura e o fluxo terminava como falho
+
+- o painel volta a compilar no Node 22, o mínimo declarado: a leitura do idioma do país usava uma função que só existe em versões mais novas
+
+- cada PR para a versão principal passa por uma conferência automática no GitHub: nome do ramo, versão, segredo e dado pessoal, tipos, compilação e testes
+- o comando `npx tsx scripts/confere-pr.ts --base <ref> --ramo <nome>` faz a primeira parte também na máquina de quem programa
+
 ## 0.7.244 — Revisão dos Mestres
 
 - rotina-worktree: a rotina não avança um worktree

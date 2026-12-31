@@ -1,0 +1,58 @@
+# Conferência do PR: status obrigatório dos PRs para main.
+# Só pull_request para main (sem push nem agenda), para poupar minutos do Actions.
+name: conferencia
+
+on:
+  pull_request:
+    branches: [main]
+
+# Um run por PR: um novo push cancela o anterior.
+concurrency:
+  group: conferencia-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+# Só leitura e só o github.token padrão. Nunca pull_request_target.
+permissions:
+  contents: read
+
+jobs:
+  conferencia:
+    name: conferencia
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # proposta-chamada-395.spec.ts:77 e :81 exigem USER, LOGNAME e LANG definidos (src/server/agile/proposta.ts:380 copia só os que existem)
+      USER: runner
+      LOGNAME: runner
+      LANG: C.UTF-8
+    steps:
+      # fetch-depth 0: a conferência compara com origin/main e precisa do histórico inteiro
+      # persist-credentials false: o token não fica no .git/config; o código do PR roda nos testes e nada aqui faz push
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Node 22.13 ou mais novo: o painel usa node:sqlite (CLAUDE.md, seção Comandos)
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+
+      # Instala exatamente o que está no package-lock.json; o tsx da conferência vem daqui
+      - run: npm ci
+
+      # Passo barato, antes dos caros. A base é sempre main (filtro do gatilho); o ramo entra por env, nunca dentro do run
+      - name: Conferência do PR
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: npx tsx scripts/confere-pr.ts --base origin/${{ github.base_ref }} --ramo "$HEAD_REF"
+
+      # Tipos do projeto inteiro
+      - run: npm run typecheck
+
+      # Integração lê .next/BUILD_ID (tests/integration/respostas-atravessam-a-troca.spec.ts:11) e sobe next start (tests/integration/server.ts)
+      - run: npm run build
+
+      # vitest de tests/unit e tests/integration; tests/e2e não entra aqui (vitest.config.ts:12)
+      - run: npm test
