@@ -47,7 +47,7 @@
   "1 cancelada, não conta": ["1 cancelada, no cuenta", "1 canceled, not counted"],
   "{n} canceladas, não contam": ["{n} canceladas, no cuentan", "{n} canceled, not counted"],
   "Ainda sem épico": ["Aún sin épica", "No epic yet"],
-  "Entram num épico quando a spec delas disser qual é.": ["Entran en una épica cuando su spec diga cuál es.", "They join an epic once their spec says which one."],
+  "Entram num épico quando alguém escolher um.": ["Entran en una épica cuando alguien elija una.", "They join an epic once someone picks one."],
   "1 ponto, medido": ["1 punto, medido", "1 point, measured"],
   "{n} pontos, medido": ["{n} puntos, medido", "{n} points, measured"],
   "1 ponto, medido até agora": ["1 punto, medido hasta ahora", "1 point, measured so far"],

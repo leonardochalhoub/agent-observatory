@@ -2,6 +2,12 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.246 — Revisão dos Mestres
+
+- o comando `npx tsx scripts/cartao.ts` valida antes de mover cartão e de criar épico, história ou subtarefa; a regra está em `docs/hierarquia-e-cartoes.md`, sem trava que impeça o Orca direto
+- o painel guarda quando foi um agente que gravou
+- a tela deixa de dizer que o épico vem da spec: a história entra num épico quando alguém escolhe um; o texto em espanhol não foi validado por uma pessoa
+
 ## 0.7.245 — Revisão dos Mestres
 
 - o teste simples lê a conversa a cada volta: antes, um temporizador que acordasse um milissegundo antes pulava a leitura e o fluxo terminava como falho

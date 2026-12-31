@@ -84,9 +84,11 @@ type Conteudo =
   | { tipo: "comentario"; tarefa: number; texto: string }
   | { tipo: "rascunho"; quem: "supervisor"; tarefa: number; texto: string }
   | { tipo: "decisao"; tarefa: number; rascunho: string; decisao: Decisao };
-/** A linha inteira de `painel.jsonl`, como é gravada: quem grava é o dono, salvo o rascunho, que é do supervisor. Campo novo pede texto em `catalogo.ts`. */
+/** Quem grava a linha que não é rascunho: `dono` é a pessoa responsável pelo projeto (padrão); `agente` vale só para o épico e a troca de épico. Simplificação: o tipo deixa `agente` em qualquer linha; se outro tipo ganhar esse autor, separe a união aqui. */
+type QuemGrava = "dono" | "agente";
+/** A linha inteira de `painel.jsonl`, como é gravada: quem grava é `QuemGrava`, salvo o rascunho, que é do supervisor. Campo novo pede texto em `catalogo.ts`. */
 export type LinhaDoPainel = { v: 1; id: string; em: string } & (
-  | ({ quem: "dono" } & Exclude<Conteudo, { quem: "supervisor" }>)
+  | ({ quem: QuemGrava } & Exclude<Conteudo, { quem: "supervisor" }>)
   | ({ quem: "supervisor" } & Extract<Conteudo, { quem: "supervisor" }>)
 );
 
@@ -205,11 +207,11 @@ export const lePainel = (): Painel => le(texto());
  * Acrescenta, numa escrita só, as linhas que `monta` faz a partir do que o arquivo já tem, e devolve a versão nova.
  * Falhou, lança.
  */
-function grava(monta: (antes: Painel) => Conteudo[]): number {
+function grava(monta: (antes: Painel) => Conteudo[], quem: QuemGrava = "dono"): number {
   const conteudo = texto();
   const antes = le(conteudo);
   const em = new Date().toISOString();
-  const linhas = monta(antes).map((l) => `${JSON.stringify({ v: 1, id: randomUUID(), em, quem: "dono", ...l } satisfies LinhaDoPainel)}\n`);
+  const linhas = monta(antes).map((l) => `${JSON.stringify({ v: 1, id: randomUUID(), em, quem, ...l } satisfies LinhaDoPainel)}\n`);
   // meia linha no fim fica onde está: a nova começa na linha seguinte
   const quebra = conteudo === "" || conteudo.endsWith("\n") ? "" : "\n";
   mkdirSync(pasta(), { recursive: true, mode: 0o700 });
@@ -284,13 +286,13 @@ export function gravaDecisao(tarefa: number, rascunho: string, decisao: Decisao)
   return grava(() => [{ tipo: "decisao", tarefa, rascunho, decisao }]);
 }
 
-/** Grava a troca de épico da tarefa (`null` tira), com o antes e o depois, e devolve a versão nova. */
-export function gravaEpicoDaTarefa(tarefa: number, valor: string | null, antes: string | null, depois: string | null): number {
-  return grava(() => [{ tipo: "epico-da-tarefa", tarefa, valor, antes, depois }]);
+/** Grava a troca de épico da tarefa (`null` tira), com o antes e o depois, e devolve a versão nova. `quem` diz quem grava; sem ele, a pessoa responsável pelo projeto. */
+export function gravaEpicoDaTarefa(tarefa: number, valor: string | null, antes: string | null, depois: string | null, quem: QuemGrava = "dono"): number {
+  return grava(() => [{ tipo: "epico-da-tarefa", tarefa, valor, antes, depois }], quem);
 }
 
-/** O épico novo e, se nasce numa tarefa, a mudança dela. A chave é o maior `EP-n` dos dois arquivos mais um. */
-export function gravaEpico(novo: EpicoNovo, naTarefa: { tarefa: number; antes: string | null } | null): number {
+/** O épico novo e, se nasce numa tarefa, a mudança dela. A chave é o maior `EP-n` dos dois arquivos mais um. `quem` diz quem cria; sem ele, a pessoa responsável pelo projeto. */
+export function gravaEpico(novo: EpicoNovo, naTarefa: { tarefa: number; antes: string | null } | null, quem: QuemGrava = "dono"): number {
   return grava(({ epicos }) => {
     const numeros = [...lerRegistro().epicos.keys(), ...epicos.keys()].map((c) => Number(c.slice(3)));
     const chave = `EP-${numeros.reduce((a, b) => Math.max(a, b), 0) + 1}`;
@@ -298,7 +300,7 @@ export function gravaEpico(novo: EpicoNovo, naTarefa: { tarefa: number; antes: s
     if (naTarefa === null) return [linha];
     const { tarefa, antes } = naTarefa;
     return [linha, { tipo: "epico-da-tarefa", tarefa, valor: chave, antes, depois: chave }];
-  });
+  }, quem);
 }
 
 // A fronteira das rotas que gravam.

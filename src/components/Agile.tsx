@@ -276,7 +276,7 @@ function BlocoDoEpico({ grupo, inteiro, aberto, alterna, medida, q }: { grupo: G
                 <span className="agile-estreito">{textoDoPeriodo(inteiro)} · </span> {e.objetivo}
               </>
             ) : (
-              t("Entram num épico quando a spec delas disser qual é.")
+              t("Entram num épico quando alguém escolher um.")
             )}
           </p>
         </div>
