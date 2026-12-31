@@ -178,6 +178,14 @@ def _sessao_retornada(dispatch_id, record, run_id, cli, creator=None):
     return _resolver_cadeia(_cadeia(dispatch_id, record, run_id, cli, creator=creator))
 
 
+def mesmo_modelo(lancado, admitido):
+    """O apelido do lançamento casa com o id completo admitido da mesma família; outra família ou versão, nunca."""
+    if lancado == admitido:
+        return True
+    return (lancado in ("haiku", "sonnet", "opus") and isinstance(admitido, str)
+            and re.fullmatch(rf"claude-{lancado}-\d+-\d+(?:-\d{{8}})?", admitido) is not None)
+
+
 def _effective(worker):
     options = worker.get("startOptions")
     if not isinstance(options, dict):
@@ -218,7 +226,7 @@ def _task_spec(run_id, task_id, cli, commit):
         raise EvidenciaInvalida("spec original do WORKER ausente no registro oficial")
     # O despacho pode repetir; a autoria vem da primeira linha da task exata, nunca de texto posterior.
     linha = spec.splitlines()[0] if spec.splitlines() else ""
-    papel = re.fullmatch(r"Papel:\s*worker\s+([^|\r\n]+?)\s*\|\s*(agentspec:[A-Za-z0-9_.-]+:[A-Za-z0-9_.-]+)\.?\s*", linha)
+    papel = re.fullmatch(r"Papel:\s*worker\s+([^|\r\n]+?)\s*\|\s*(agentspec:[A-Za-z0-9_.-]+:[A-Za-z0-9_.-]+|[A-Za-z0-9_][A-Za-z0-9_.-]*?)\.?\s*", linha)
     if not papel:
         raise EvidenciaInvalida("primeira linha do spec original não declara WORKER especialista")
     committed = any(re.search(rf"(?<![0-9a-f]){re.escape(commit)}(?![0-9a-f])", text, re.I)
@@ -262,15 +270,15 @@ def evidencia(dispatch_id, supervisor_session, cli=None, worker_commit=None):
     if not isinstance(effort, str) or not effort.strip():
         raise EvidenciaInvalida("esforço admitido do WORKER ausente no registro oficial")
     if worker_chain is None:
-        if effective.get("model") != model or effective.get("effort") != effort:
+        if not mesmo_modelo(effective.get("model"), model) or effective.get("effort") != effort:
             raise EvidenciaInvalida("modelo ou esforço admitido diverge do lançamento oficial")
     else:
         origin_effective = _effective(worker_chain[0][3])[1]
-        if origin_effective.get("model") != model or origin_effective.get("effort") != effort:
+        if not mesmo_modelo(origin_effective.get("model"), model) or origin_effective.get("effort") != effort:
             raise EvidenciaInvalida("modelo ou esforço admitido diverge do lançamento oficial da origem")
         for _, _, _, resumed_worker in worker_chain[1:]:
             resumed_effective = _effective(resumed_worker)[1]
-            if ((resumed_effective.get("model") is not None and resumed_effective.get("model") != model)
+            if ((resumed_effective.get("model") is not None and not mesmo_modelo(resumed_effective.get("model"), model))
                     or (resumed_effective.get("effort") is not None and resumed_effective.get("effort") != effort)):
                 raise EvidenciaInvalida("modelo ou esforço admitido diverge do lançamento oficial")
 

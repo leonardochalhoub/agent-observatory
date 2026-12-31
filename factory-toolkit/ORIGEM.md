@@ -7,9 +7,9 @@ O conteúdo próprio foi selecionado e adaptado a partir de uma cópia local de 
 
 As skills próprias foram redigidas para este pacote e apontam para os princípios generalizados no índice público de lições. Removemos bytecode gerado. A atribuição deste repositório está em `../LICENSE`; cada motor mantém seu aviso original no caminho listado acima.
 
-## Kit completo (Factory 2.13.0)
+## Kit completo (Factory 2.18.5)
 
-- `bin/`, `skills/`, `templates/`, `tipos/`, `config/`, `evaluator/` e `ferramentas/` vêm da Factory 2.13.0, copiados por `scripts/factory-kit-copia.sh`, com nomes privados trocados por exemplos inventados (Loja Aurora).
+- `bin/`, `skills/`, `templates/`, `tipos/`, `config/`, `evaluator/` e `ferramentas/` vêm da Factory 2.18.5 (commit `7cc3efdc` da main), copiados por `scripts/factory-kit-copia.sh`, com nomes privados trocados por exemplos inventados (Loja Aurora).
 - As lições em `skills/factory-licoes/licoes/` são as versões públicas limpas; as lições privadas não são copiadas.
 - A skill e o roteador públicos foram mantidos; as versões completas estão em `skills/factory/references/fluxo-completo.md` e `templates/AGENTS-factory.md`.
 - [Converge](https://github.com/leonardochalhoub/converge) (MIT) inteiro em `ferramentas/cvg/`, sem as imagens acima de 200 KB; URL e SHA em `ferramentas/cvg/ORIGEM.md`.

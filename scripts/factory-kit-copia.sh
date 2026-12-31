@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Copia o kit da Factory para factory-toolkit/ e põe o Converge público inteiro em ferramentas/cvg.
 # Uso: scripts/factory-kit-copia.sh <factory> <converge> <trocas.sed> <padroes.txt> [destino]
-#   <factory>      git archive do origin/main da Factory (só leitura)
+#   <factory>      git archive do origin/main da Factory (só leitura), com o arquivo VERSION
 #   <converge>     clone do https://github.com/leonardochalhoub/converge
 #   <trocas.sed>   trocas de nomes privados por inventados; FORA do repositório
 #   <padroes.txt>  textos que não podem sobrar, um por linha; FORA do repositório
@@ -10,11 +10,12 @@
 set -euo pipefail
 [ $# -ge 4 ] || { sed -n '2,9p' "$0" >&2; exit 1; }
 F=$1 C=$2 TROCAS=$3 PADROES=$4 D=${5:-factory-toolkit}
-[ -d "$F/bin" ] && [ -f "$C/LICENSE" ] && [ -s "$TROCAS" ] && [ -s "$PADROES" ] || { echo "entrada incompleta" >&2; exit 1; }
+[ -d "$F/bin" ] && [ -s "$F/VERSION" ] && [ -f "$C/LICENSE" ] && [ -s "$TROCAS" ] && [ -s "$PADROES" ] || { echo "entrada incompleta" >&2; exit 1; }
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 
 for p in .agents bin skills templates tipos config evaluator ferramentas; do mkdir -p "$TMP/$p"; cp -R "$F/$p/." "$TMP/$p/"; done
+cp "$F/VERSION" "$TMP/VERSION"                              # de que versão da Factory o kit veio
 find "$TMP" -type d -name licoes -prune -exec rm -rf {} +   # só na cópia temporária
 mv "$TMP/skills/factory/SKILL.md" "$TMP/skills/factory/references/fluxo-completo.md"
 mv "$TMP/templates/AGENTS.md" "$TMP/templates/AGENTS-factory.md"
@@ -66,7 +67,8 @@ grep -qE '^import .*\bos\b' "$TMP/bin/sem_worker_daemon.py" || sed -i '0,/^impor
 sed -i 's#\("_fonte": "https://[^,]*, conferido em [0-9-]*\)[^"]*"#\1"#' "$TMP/bin/precos.json"
 
 # E-mail e pasta pessoal de autor de terceiro, e segredo de mentira dos testes, viram exemplo (a varredura do repo público acusa). LICENSE fica intacta.
-grep -rIlZE --exclude=LICENSE 'owshq\.com|you@org\.com|SEGREDO123|sk-abcdefghij|github_pat_abcdefgh|/Users/[A-Za-z0-9._-]+' "$TMP" | xargs -0r sed -i -E \
+# grep sai 1 quando não acha nada (caso normal); só erro de verdade, código 2 ou mais, interrompe
+{ grep -rIlZE --exclude=LICENSE 'owshq\.com|you@org\.com|SEGREDO123|sk-abcdefghij|github_pat_abcdefgh|/Users/[A-Za-z0-9._-]+' "$TMP" || [ $? -eq 1 ]; } | xargs -0r sed -i -E \
   -e 's/[A-Za-z0-9._-]+@(owshq|org)\.com/pessoa@example.com/g' -e 's/SEGREDO123/exemploSEGREDO123/g' \
   -e 's/sk-abcdefghij/sk-exemploabcdefghij/g' -e 's/github_pat_abcdefgh/github_pat_exemplo_abcdefgh/g' -e 's#/Users/[A-Za-z0-9._-]+#/Users/exemplo#g'
 if grep -rIiF -f "$PADROES" "$TMP" --exclude=ORIGEM.md --exclude=LICENSE; then echo "padrão privado no kit: nada foi copiado" >&2; exit 1; fi

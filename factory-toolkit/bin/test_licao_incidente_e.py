@@ -12,6 +12,7 @@ RAIZ = Path(os.environ.get("LICAO_PATCH_ROOT", Path(__file__).resolve().parents[
 FOLHA = RAIZ / "bin" / "folha.py"
 sys.path.insert(0, str(RAIZ / "bin"))
 import licao_do_especialista as licao
+os.environ["FABRICA_FACTORY_ROOTS"] = ""  # sem busca de factories na pasta pessoal (desempenho.py)
 
 
 class LicaoIncidenteE(unittest.TestCase):

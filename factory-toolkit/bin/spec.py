@@ -272,6 +272,18 @@ def confere(caminho):
     return 0
 
 
+def passagem_do_registro(tarefa):
+    """SPEC 442: com a spec registrada, pedido e spec estão completos e a tarefa entra em aprova. passagens.py é
+    carregado pelo caminho (como o escrita.py), para spec.py seguir só com a biblioteca padrão. Falha só avisa."""
+    try:
+        modulo = importlib.util.spec_from_file_location("passagens", Path(__file__).with_name("passagens.py"))
+        lib = importlib.util.module_from_spec(modulo)
+        modulo.loader.exec_module(lib)
+        lib.entra("aprova", tarefa=tarefa, supervisor=lib.sessao_do_ambiente())
+    except Exception as e:
+        print(f"AVISO passagens: {type(e).__name__}: {e}; o comando segue", file=sys.stderr)
+
+
 def registra(tarefa, caminho, antiga):
     tarefa_valida(tarefa)
     try:
@@ -294,8 +306,9 @@ def registra(tarefa, caminho, antiga):
     ultima = versao_mais_nova(pasta)
     if ultima and (pasta / f"v{ultima}.md").read_bytes() == dados:
         print(f"IGUAL: tarefa {tarefa}, a versão {ultima} já tem este texto")
-        return 0
-    print(f"REGISTRADA: {grava_versao(pasta, dados, ultima)}")
+    else:
+        print(f"REGISTRADA: {grava_versao(pasta, dados, ultima)}")
+    passagem_do_registro(tarefa)
     return 0
 
 

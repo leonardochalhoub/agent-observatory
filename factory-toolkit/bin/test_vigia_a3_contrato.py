@@ -179,7 +179,7 @@ atexit.register(append_extra)
 class ParadaConcreta(tv.Caso):
     SESSAO = "supervisor-a3-stalled-fixture"
 
-    def test_sinal_de_parado_continua_gerando_ordem_com_a_parada(self):
+    def test_sinal_de_parado_sem_alvo_e_medido_e_calado_com_a_parada(self):
         tarefa = 843
         self.estimativa(tarefa, tv.ha(minutes=10), sessao=self.SESSAO)
         self.item(tarefa)
@@ -187,7 +187,8 @@ class ParadaConcreta(tv.Caso):
         self.assertEqual(self.sinais(), {tarefa: ["parado"]})
 
         self.ciclos(2)
-        ordem = (self.vigia / "ordens" / f"{self.SESSAO}.md").read_text()
+        self.assertFalse((self.vigia / "ordens" / f"{self.SESSAO}.md").exists(), "sem alvo com nome não há ordem")
+        ordem = self.ordem()
         self.assertIn("Agora: ninguém está trabalhando nela desde", ordem)
         self.assertIn("motivo: 2 min ou mais sem nada novo", ordem)
 

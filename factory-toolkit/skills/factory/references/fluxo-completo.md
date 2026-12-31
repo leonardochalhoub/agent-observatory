@@ -44,10 +44,10 @@ workers. Use junto a skill `factory-licoes`.
 
 | Quando | Comando | Falha se |
 |---|---|---|
-| antes do bind/loop | `python $F preflight <spec>` | sessão sem estimativa ou tarefa no teto (`desempenho.py estima`), falta borda ou citação do pedido, `tests:` ausente ou fora de touches_paths/creates_paths, folha > S, árvore suja, sem `node_modules`, ciclo vencido, `~/fabrica` ou `~/fabrica-uso` sujo ou fora do origin/main (diz o comando; não conserta), skill da Factory copiada para o projeto, `engines:` ou `subagent_defaults:` no `factory/catalog.yaml`, projeto sem `.claude/rules/limites.md` com a base comum; liga o relógio |
+| antes do bind/loop | `python $F preflight <spec>` | sessão sem estimativa; falta borda ou citação do pedido, `tests:` ausente ou fora de touches_paths/creates_paths, folha > S, árvore suja, sem `node_modules`, ciclo vencido, `~/fabrica` ou `~/fabrica-uso` sujo ou fora do origin/main (diz o comando; não conserta), skill da Factory copiada para o projeto, `engines:` ou `subagent_defaults:` no `factory/catalog.yaml`, projeto sem `.claude/rules/limites.md` com a base comum; liga o relógio |
 | antes do `gate --stamp` | `python $F testes <spec>` | campo `tests:` ausente, malformado ou fora de touches_paths/creates_paths; ou teste declarado que já falha na base (roda os que existem; o defeito que a folha conserta vai citado em `## Vermelho na base`; o que não dá para rodar sai como `AVISO:`); sem relógio |
 | julgamento (Codex: com parcimônia, ver "Juiz") | `python $F juiz <spec> --juiz codex` | não `UPHELD`, juiz > 3 min, o mesmo achado voltou; sem `--juiz codex` (ou `FABRICA_JUIZ=codex`) não roda: `JUIZ=DESLIGADO` |
-| comando longo | `python $F fundo <nome> -- <cmd>` | sai 75 enquanto roda (repita o MESMO comando); mata no limite duro; roda com teto de memória (`AVISO: faltou memória` = repita com `--de-novo`, sem mexer no código); só começa com vaga (8 rodadas pesadas na máquina e 8 por projeto; `FABRICA_VAGAS` e `FABRICA_VAGAS_PROJETO` mudam): `ESPERANDO VAGA` = repita o mesmo comando; no teto da tarefa não abre rodada nova (saída 2); `--leve` não ocupa; `--trava <arq>` espera trava de fora sem segurar vaga; 69 `SEM_VAGA` = não rodou. `tsc`, build e suítes vão sempre por aqui |
+| comando longo | `python $F fundo <nome> -- <cmd>` | sai 75 enquanto roda (repita o MESMO comando); mata no limite duro; comando de tela (`playwright` ou `e2e` no comando) morre aos 180 s sem `--tela-longa "<motivo>"` (motivo vazio é recusado; `FABRICA_TELA_TETO_S` muda o limite); roda com teto de memória (`AVISO: faltou memória` = repita com `--de-novo`, sem mexer no código); só começa com vaga (8 rodadas pesadas na máquina e 8 por projeto; `FABRICA_VAGAS` e `FABRICA_VAGAS_PROJETO` mudam): `ESPERANDO VAGA` = repita o mesmo comando; `--leve` não ocupa; `--trava <arq>` espera trava de fora sem segurar vaga; 69 `SEM_VAGA` = não rodou. `tsc`, build e suítes vão sempre por aqui |
 | Factory atualizada no meio da tarefa | qualquer `python $F …` imprime `FACTORY ATUALIZADA` uma vez por versão | é aviso: releia os arquivos listados |
 | aceite | `python $F aceite <spec> --base <assinado>` | handoff, checkout limpo no commit da folha, deps do projeto (`npm ci`), `accept --handoff` (roda o eval do spec); eval falhando = `ACEITE=FALHOU`; juiz só com `--juiz codex`; 75 = repita |
 | no tempo estimado e nas esperas | `python $F progresso <spec>` | 2x a estimativa, 10 min sem commit nem veredito, achado repetido, tarefa no teto (no previsto, só avisa) |
@@ -56,6 +56,23 @@ workers. Use junto a skill `factory-licoes`.
 | conferência da folha | `python ~/fabrica/bin/conferencia.py <spec> [--sempre <e2e>]` | lista os e2e tocados pelo spec mais os que citam os rótulos de `## Rótulos`; rode só esses por folha; a suíte inteira, só nos casos do item 8 de "Quanto vale e quanto testar" |
 | tela | `python $F previa --unit <u> --url <url> --contem <dado real>` | unidade systemd parada, Windows sem abrir, ou o **DOM renderizado** (Chromium do Python da Factory (FABRICA_PY), não o HTML do servidor) sem o dado |
 | fim da folha | `python $F fim <spec> [--aceita]` | `--aceita` sem o `aceite` ter dado `ACCEPTED=1`; `--conferencia <min>` grava `conferencia_s`; grava `size`, `estimate_min`, `duration_s` (folha inteira: soma os ciclos `-cN`) e `ciclo_s` no `factory/runs.jsonl`; sem `--aceita` a folha fica parada e não reabre |
+
+A espera pela assinatura do supervisor conta no relógio da folha: rode o preflight só depois da assinatura.
+
+**Sem trava de custo (dono, 2026-12-30: "tira essa trava de custo, isso tá horrível"):** o gasto do SUPERVISOR é medido e mostrado no fim e no fecha; não recusa, não para e não pede causa.
+
+**Comando de tela sem limite (dono, 2026-12-30: "Esses testes precisam ser rápidos e baratos por regra padrão."):** o `fundo` mata comando de tela aos 180 s. Para deixar rodar, `--tela-longa "<motivo>"`, com uma frase do porquê; sem motivo, o `fundo` recusa (saída 2).
+
+**Espera do SUPERVISOR (dono, 2026-12-30: "O supervisor para de perguntar e só acorda quando houver resultado."):** `bin/espera.sh` acorda com mensagem real do Orca, mesmo sem assunto, com uma ordem do Vigia (pelo bloco da Factory) ou com o fim de um WORKER. Correio vazio não acorda.
+
+**Folha abandonada ou registro recusado:** `python $F fecha-orfa <spec ou slug> --motivo "<frase>"` fecha a folha cujos
+processos donos (o do agente, gravado por preflight, inicio, fundo, aceite e juiz) morreram, com as mesmas travas do `fim` sem
+`--aceita`, inclusive `--causa` e `--regra`; processo registrado vivo, ou sem dono gravado com a pasta presente, recusa
+(folha antiga sem dono fecha quando a pasta sumiu). Folha com ACCEPTED=1 fechada sem `--aceita`
+(o registro foi recusado): `python $F fim <spec> --aceita` de novo, na árvore do aceite, repete pelo recibo uma vez só e
+acrescenta a linha com `corrige`; a antiga fica.
+
+Contrato sobre estado que já existe (fila, folha, registro) lista os estados reais antes de assinar e diz o que fecha cada um: borda esquecida reabre a folha aceita e estoura o previsto.
 
 **Falha fecha com lição (F29):** `fim` sem `--aceita` numa folha que teve executor exige `--causa <código>` e `--regra "<uma frase que sirva para a próxima tarefa do mesmo tipo>"` com `--onde <skill>`. A revisão Git deve provar a incorporação da regra na skill ou num documento que ela indexa. Para `--voltou <id>`, a regra em vigor precisa de evidência válida. Se faltar um requisito, ou a regra não valer (uma linha, até 240 caracteres, sem credencial, e-mail nem caminho de usuário, e sem contar o conserto de um caso: código de teste, ordinal ou "corrigido"), sai com `FALHA:` e nada é gravado: a folha segue aberta. Os códigos são as chaves de `CAUSAS` em `bin/desempenho.py`. Com `codigo`, a lição vai ao último especialista executor; com qualquer outro código, vai ao especialista do SUPERVISOR no `## Papéis` da folha, se o `fim` roda na sessão que a abriu (senão, vale para todo SUPERVISOR). A lição fica no tipo da folha em que nasceu (`--grupo` troca): a de código entra no pedido do WORKER das próximas folhas desse tipo, e a do SUPERVISOR sai no `preflight` delas, em linhas `LIÇÃO:`; ao rodar `folha.py supervisor`, ele vê primeiro as deste projeto. Use as opções de lição somente ao fechar uma falha. Os scripts locais do painel (`c2.sh`, `folha-d.sh`) não fazem parte desta skill.
 
@@ -84,6 +101,9 @@ a 1ª folha XS nascer acima do limite duro de 20 min, antes do bind).
   se faltar ou mudar. Só o dono muda o texto.
 - **Folha da própria Factory também entra no medidor:** rode `folha.py fim` no repo da Factory e commite
   `factory/runs.jsonl` no mesmo PR (sem aceite a linha sai `accepted: false`; diga o veredito em `--notas`).
+- **Folha aceita gravada como não aceita:** `python ~/fabrica/bin/corrige_aceite.py <lista.json>` mostra (ensaio);
+  `--grava --copia <pasta vazia>` acrescenta a linha com `corrige` e a prova; `--desfaz` volta atrás, também por
+  linha nova. Os campos da lista estão no `--help`. Nunca edite o medidor à mão.
 
 - **Falha fechada.** Estado diferente de `SETTLED`, `LOCAL_SETTLED` ou `NO_OP`,
   aceite sem `ACCEPTED=1` (eval em checkout limpo) ou, com juiz pedido, verify diferente
@@ -348,12 +368,16 @@ Consulte [Provas de interface, contrato e retomada](../factory-licoes/licoes/REA
    logo antes do bind, `python ~/fabrica/bin/ciclo_preflight.py --bind <spec> .` (recusa spec fora do HEAD e
    cvg/tasks ou cvg/execution sujos); `cvg bind --task <spec>`; `cvg loop --issue <spec> --estimate`;
    só então commite o que o bind gravou (cvg/execution).
+   Spec da Factory vai em tasks/ (a prova da entrega só lê lá). Trava de folha órfã segura o preflight sem prazo.
 5b. **Conferência por folha:** `python ~/fabrica/bin/conferencia.py <spec>` e rode só esses e2e (mais typecheck,
    unidade e evals). Não repita o completo no fim da tarefa: ele é o do PR ("Teste de tela"). Teste só o que mede a mudança,
     sem repetir rodada larga, e o WORKER não roda suíte de tela inteira ([lição 101](../factory-licoes/licoes/README.md)).
-6. **Loop (Implementa e Verifica):** `CVG_CLAUDE_AGENT=<especialista do ## Papéis> python $F fundo loop -- cvg loop --issue <spec> --agent claude
+6. **Loop (Implementa e Verifica):** `CVG_CLAUDE_AGENT=<especialista do ## Papéis> python $F fundo <slug> -- cvg loop --issue <spec> --agent claude
    --model haiku --effort max` (sem `--verify`/`--judge`; sem `CVG_CLAUDE_AGENT` o `fundo` sai 2 e nada começa). **Nada com
    defeito passa** (dono): todo defeito achado é corrigido com teste antes do merge.
+   `<slug>` é um nome por folha: o job do `fundo` fica preso ao nome e ao worktree, e `fundo loop` numa segunda folha reimprime o log da primeira sem rodar nada. Código 75 é só "rode de novo".
+   Com o worker ainda escrevendo, o alarme de 10 min sem commit não para a folha: espere a tentativa acabar (teto de 900 s); estacione só se o engine morrer ou o worktree ficar parado.
+   Medido: a tentativa só commita depois do eval; leitura 634 s e conta 993 s, ambas verdes na primeira tentativa, com o alarme aos 10 min nas duas.
 7. **Aceite (Evidência):** `python $F aceite <spec> --base <assinado>` (se sair 75, repita o mesmo
    comando). Sem juiz: checkout limpo no commit da folha, deps do projeto, eval do spec;
    eval vermelho = não aceito. Nunca `taskspec accept` à mão: sem `--handoff` sai `TIER_TOO_LOW`, e em
@@ -440,6 +464,7 @@ os testes que vão rodar:
    Tarefa de até 3 pontos tem até 3 min de tela; passar disso exige o motivo escrito no contrato. A suíte inteira continua, uma
    vez, antes da `main`. O rodapé aparece em todas as telas e pediu 104 casos: ficou em 32, e faltava um que ele quebrava
    (lição 092).
+12. Peças de tela no mesmo arquivo vão numa folha com conferência única; antes de mandar WORKERS correrem juntos, cruze os touches_paths das partes: arquivo em comum vai numa folha só, mesmo que o pedido mande correr junto, e o SUPERVISOR avisa quem pediu; cadeia em série no mesmo arquivo multiplica contrato, assinatura e laço (lição 134).
 
 ## Teste de tela
 

@@ -57,7 +57,7 @@ class Uma(tc.Chama):
 
     def setUp(self):
         super().setUp()
-        self.md = self.vigia / "ordens" / f"{self.SESSAO}.md"
+        self.md = tv.Cobrado(self, self.SESSAO)
         self.lida = self.vigia / "ordens" / f"{self.SESSAO}.lida"
 
     def comando_vivo(self, sessao=None):  # tc.Chama põe um `sleep` aqui; este caso põe o seu
@@ -93,6 +93,7 @@ class Uma(tc.Chama):
         self.commit(tv.ha(minutes=minutos))
 
     def respondida(self, minutos=3):
+        self.lida.parent.mkdir(parents=True, exist_ok=True)
         self.lida.write_text(tv.iso(tv.ha(minutes=minutos)) + "\nfiz o que deu\n")
 
     def marca(self):
@@ -248,7 +249,7 @@ class Segredo(Uma):  # R-16, A-16
         self.assertTrue(self.md.exists(), "a ordem saiu")
         self.assertIn("npx vitest run tests/unit/a.spec.ts", self.md.read_text())
         self.assertTrue(self.stdin.exists(), "o claude falso recebeu o pedido")
-        for arq in (self.md, self.stdin, self.argv, self.vigia / "memoria.json", self.vigia / "chamadas.jsonl"):
+        for arq in (*(a for a in self.md.arqs if a.exists()), self.stdin, self.argv, self.vigia / "memoria.json", self.vigia / "chamadas.jsonl"):
             self.assertTrue(arq.exists(), arq.name)
             self.assertNotIn(SEGREDO, arq.read_text(errors="replace"), arq.name)
 

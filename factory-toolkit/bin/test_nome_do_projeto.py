@@ -7,9 +7,11 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ / "bin"))
+import desempenho  # noqa: E402
 import folha  # noqa: E402
 
 LISTA = """- id: principal
@@ -37,7 +39,7 @@ class Nome(unittest.TestCase):
         self.lista.write_text(LISTA)
         self.amb = {**os.environ, "ORCA_CLI_COMMAND": "/nao/existe", "HOME": str(self.raiz), "FABRICA_DESEMPENHO_DIR": str(self.dados),
                     "CLAUDE_CODE_SESSION_ID": "s-1", "PYTHONDONTWRITEBYTECODE": "1",
-                    "FACTORY_SPECS_DIR": str(self.raiz / "specs")}
+                    "FACTORY_SPECS_DIR": str(self.raiz / "specs"), "FABRICA_FACTORY_ROOTS": ""}
         self.amb.pop("ORCA_AGENT_SESSION_ID", None)
 
     def roda(self, *args, codigo=0):
@@ -92,7 +94,7 @@ class Nome(unittest.TestCase):
             for erro in (self.estima(nome, codigo=1).stderr, self.roda("semelhantes", nome, "--pedido", PEDIDO, codigo=1).stderr):
                 with self.subTest(nome):
                     for trecho in ("FALHA: ", "principal (oficina, factory-exemplo)", "padaria (padaria-app)", "mercado",
-                                   "sem-factory", "factories.yaml"):
+                                   "sem-factory", "factory/factory.yaml"):
                         self.assertIn(trecho, erro)
         self.assertEqual(self.lidos() + self.lidos("tarefas.jsonl"), [])
 
@@ -164,6 +166,177 @@ class Relogio(unittest.TestCase):
             with self.subTest(adiante), self.assertRaises(SystemExit) as e:
                 self.confere(adiante)
             self.assertIn("histórico reescrito", str(e.exception))
+
+
+class Descoberta(unittest.TestCase):
+    """Factory achada nas pastas de FABRICA_FACTORY_ROOTS, fora da lista central. Nomes inventados, git local."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.t = Path(tmp.name).resolve()
+        self.busca = self.t / "pastas"
+        self.busca.mkdir()
+        self.lista = self.t / "fabrica" / "factories.yaml"
+        self.lista.parent.mkdir()
+        self.lista.write_text(LISTA)
+        for ajuste in (mock.patch.object(desempenho, "LISTA", self.lista),
+                       mock.patch.dict(os.environ, {"FABRICA_FACTORY_ROOTS": str(self.busca)})):
+            ajuste.start()
+            self.addCleanup(ajuste.stop)
+
+    def git(self, pasta, *args):
+        amb = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t",
+               "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
+        return subprocess.run(["git", "-c", "commit.gpgsign=false", "-C", str(pasta), *args], env=amb,
+                              check=True, capture_output=True, text=True).stdout
+
+    def pasta(self, caminho, yaml=None, runs=True, git=True, commit=True):
+        p = self.busca / caminho
+        p.mkdir(parents=True)
+        if runs or yaml is not None:
+            (p / "factory").mkdir()
+        if runs:
+            (p / "factory" / "runs.jsonl").write_text("")
+        if yaml is not None:
+            (p / "factory" / "factory.yaml").write_text(yaml, encoding="utf-8")
+        if git:  # cada repositório tem a sua história: sem isso, dois deles teriam o mesmo commit raiz (cópias)
+            (p / "LEIAME.md").write_text(f"{caminho}\n", encoding="utf-8")
+            self.git(p, "init", "-q")
+            if commit:
+                self.git(p, "add", "-A")
+                self.git(p, "commit", "-q", "-m", "inicio")
+        return p
+
+    def copia(self, origem, nome):
+        subprocess.run(["git", "clone", "-q", str(self.busca / origem), str(self.busca / nome)], check=True,
+                       capture_output=True)
+
+    def monta(self):
+        self.pasta("loja-aurora")
+        self.pasta("Casa Azul")
+        self.pasta("bistro-nova", yaml="id: bistro-sol\nnome: Bistro Sol\nresumo: Teste.\n")
+        self.pasta("sem-git", yaml="nome: Sem Git\n", runs=False, git=False)
+        self.pasta("ponto-verde", yaml="id: sem-factory\n", runs=False, git=False)
+        self.pasta("padaria-nova", yaml="id: padaria\n")
+        self.pasta("oficina")
+        self.pasta("a1/pizza", yaml="id: pizza-um\n", runs=False, git=False)
+        self.pasta("a2/pizza", yaml="id: pizza-dois\n", runs=False, git=False)
+        self.copia("loja-aurora", "loja-aurora-copia")
+        self.copia("oficina", "oficina-copia")
+        self.git(self.busca / "loja-aurora", "worktree", "add", "-q", "-b", "wt", str(self.busca / "loja-aurora-wt"))
+
+    def test_factory_achada_aceita_por_id_e_por_nome_de_pasta(self):
+        self.monta()
+        esperado = {"loja-aurora": "loja-aurora", "Casa Azul": "casa-azul", "casa-azul": "casa-azul",
+                    "bistro-sol": "bistro-sol", "bistro-nova": "bistro-sol",
+                    "sem-git": "sem-git", "ponto-verde": "ponto-verde"}
+        for nome, ident in esperado.items():
+            with self.subTest(nome):
+                self.assertEqual(desempenho.id_do_projeto(nome), ident)
+
+    def test_lista_central_vence(self):
+        self.monta()
+        self.assertEqual(desempenho.id_do_projeto("padaria-nova"), "padaria")  # o factory.yaml traz um id da lista
+        self.assertEqual(desempenho.id_do_projeto("oficina"), "principal")  # nome de repositório da lista
+        self.assertEqual(desempenho.id_do_projeto("oficina-copia"), "principal")  # cópia de repositório da lista
+
+    def test_factory_yaml_proprio_nao_e_engolido_pela_historia(self):
+        self.monta()
+        self.copia("oficina", "oficina-fork")  # história da lista central, mas factory.yaml com id próprio
+        fork = self.busca / "oficina-fork"
+        (fork / "factory" / "factory.yaml").write_text("id: fork-oficina\n", encoding="utf-8")
+        self.copia("bistro-nova", "bistro-filial")  # história de bistro-sol, outro id próprio
+        (self.busca / "bistro-filial" / "factory" / "factory.yaml").write_text("id: bistro-filial\n", encoding="utf-8")
+        self.copia("bistro-nova", "bistro-nova-copia")  # mesmo id (bistro-sol): mesma factory
+        esperado = {"oficina": "principal", "oficina-copia": "principal", "oficina-fork": "fork-oficina",
+                    "fork-oficina": "fork-oficina", "bistro-nova": "bistro-sol", "bistro-sol": "bistro-sol",
+                    "bistro-nova-copia": "bistro-sol", "bistro-filial": "bistro-filial"}
+        for nome, ident in esperado.items():
+            with self.subTest(nome):
+                self.assertEqual(desempenho.id_do_projeto(nome), ident)
+
+    def test_worktree_e_copia_nao_criam_id_novo(self):
+        self.monta()
+        achadas = desempenho.factories_achadas(desempenho.factories())
+        novos = {i for i in achadas if i not in desempenho.factories()}
+        self.assertEqual(novos, {"bistro-sol", "casa-azul", "loja-aurora", "pizza-dois", "pizza-um", "ponto-verde", "sem-git"})
+        self.assertEqual(desempenho.id_do_projeto("loja-aurora-copia"), "loja-aurora")
+        with self.assertRaises(desempenho.Falha):
+            desempenho.id_do_projeto("loja-aurora-wt")  # a worktree não é factory: vale pelo repositório principal
+
+    def test_raizes_vazias_recusam_como_hoje(self):
+        self.monta()
+        with mock.patch.dict(os.environ, {"FABRICA_FACTORY_ROOTS": ""}):
+            with self.assertRaises(desempenho.Falha) as falha:
+                desempenho.id_do_projeto("loja-aurora")
+        texto = str(falha.exception)
+        self.assertIn("principal (oficina, factory-exemplo)", texto)
+        self.assertIn("factory/factory.yaml", texto)
+        self.assertNotIn("loja-aurora", texto.split("Existem:")[1])
+
+    def test_sem_a_variavel_a_busca_e_a_pasta_pessoal(self):
+        self.monta()
+        with mock.patch.dict(os.environ, {"HOME": str(self.busca)}):
+            del os.environ["FABRICA_FACTORY_ROOTS"]
+            self.assertEqual(desempenho.id_do_projeto("casa-azul"), "casa-azul")
+
+    def test_varias_raizes_separadas_por_dois_pontos(self):
+        self.monta()
+        outra = self.t / "outra"
+        (outra / "gelateria" / "factory").mkdir(parents=True)
+        (outra / "gelateria" / "factory" / "factory.yaml").write_text("id: gelateria\n", encoding="utf-8")
+        with mock.patch.dict(os.environ, {"FABRICA_FACTORY_ROOTS": f"{self.busca}:{outra}"}):
+            self.assertEqual(desempenho.id_do_projeto("gelateria"), "gelateria")
+            self.assertEqual(desempenho.id_do_projeto("loja-aurora"), "loja-aurora")
+
+    def test_ate_tres_niveis_e_sem_entrar_em_factory_achada_nem_em_pasta_escondida(self):
+        self.pasta("um/dois/tres", yaml="id: tres\n", runs=False, git=False)
+        self.pasta("pai", yaml="id: pai-id\n", runs=False, git=False)
+        self.pasta("pai/filho", yaml="id: filho\n", runs=False, git=False)  # dentro de factory achada: não entra
+        self.pasta("x/y/z/fundo", yaml="id: fundo\n", runs=False, git=False)  # quarto nível: não entra
+        self.pasta(".escondida/loja-escondida", yaml="id: escondida\n", runs=False, git=False)
+        self.pasta("node_modules/fantasma", yaml="id: fantasma\n", runs=False, git=False)
+        self.assertEqual(desempenho.id_do_projeto("tres"), "tres")
+        self.assertEqual(desempenho.id_do_projeto("pai"), "pai-id")
+        for nome in ("filho", "fundo", "escondida", "loja-escondida", "fantasma"):
+            with self.subTest(nome), self.assertRaises(desempenho.Falha):
+                desempenho.id_do_projeto(nome)
+
+    def test_pasta_sem_git_ou_sem_commit_so_conta_com_factory_yaml(self):
+        self.pasta("so-runs", git=False)  # sem git, runs.jsonl não basta
+        self.pasta("git-sem-commit", commit=False)  # git sem commit: idem
+        self.pasta("sem-commit-yaml", yaml="id: com-yaml\n", commit=False)  # com factory.yaml, conta
+        self.assertEqual(desempenho.id_do_projeto("com-yaml"), "com-yaml")
+        for nome in ("so-runs", "git-sem-commit"):
+            with self.subTest(nome), self.assertRaises(desempenho.Falha):
+                desempenho.id_do_projeto(nome)
+
+    def test_nome_de_duas_factories_e_recusado(self):
+        self.monta()
+        self.assertEqual(desempenho.id_do_projeto("pizza-um"), "pizza-um")
+        with self.assertRaises(desempenho.Falha) as falha:
+            desempenho.id_do_projeto("pizza")
+        self.assertIn("use o id", str(falha.exception))
+
+    def test_sem_a_lista_central_nada_e_achado(self):
+        self.monta()
+        self.lista.unlink()
+        with self.assertRaises(desempenho.Falha) as falha:
+            desempenho.id_do_projeto("loja-aurora")
+        self.assertIn("nada é gravado sem ela", str(falha.exception))
+
+    def test_projeto_de_sem_remoto_usa_a_pasta_da_principal(self):
+        # sem origin o nome é o da pasta do repositório principal (a worktree vale por ele); sem git, como antes
+        self.pasta("padaria-sem-remoto", yaml="id: padaria-local\n")
+        self.git(self.busca / "padaria-sem-remoto", "worktree", "add", "-q", "-b", "wt-local",
+                 str(self.busca / "padaria-sem-remoto-wt"))
+        solta = self.busca / "solta"
+        (solta / "factory").mkdir(parents=True)
+        (solta / "factory" / "factory.yaml").write_text("id: solta-id\n", encoding="utf-8")
+        self.assertEqual(folha.projeto_de(self.busca / "padaria-sem-remoto", avisa=False), "padaria-local")
+        self.assertEqual(folha.projeto_de(self.busca / "padaria-sem-remoto-wt", avisa=False), "padaria-local")
+        self.assertEqual(folha.projeto_de(solta, avisa=False), "sem-factory")
 
 
 if __name__ == "__main__":

@@ -12,6 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from ambiente_de_teste import com_supervisor  # noqa: E402
 from folha import caminho_limites_projeto  # noqa: E402
+os.environ["FABRICA_FACTORY_ROOTS"] = ""  # sem busca de factories na pasta pessoal (desempenho.py)
 
 RAIZ = Path(__file__).resolve().parent.parent
 KERNEL = RAIZ / ".agents/skills/task-loop/scripts/loop-kernel.sh"

@@ -11,6 +11,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 VIGIA, ORDENS = HERE / "vigia.py", HERE / "ordens.py"
+sys.path.insert(0, str(HERE))
+import vigia  # noqa: E402  (só os textos dos motivos)
 SINAIS = {"tempo", "teste-repetido", "mesma-falha", "parado"}
 ORCA_FALSO = ('#!/bin/sh\n'
               'if [ "$1" = orchestration ]; then echo "$*" >> "$FAKE_ORCA_LOG"; exit 0; fi\n'
@@ -48,6 +50,28 @@ def ms(dt):
 
 def nascimento(pid):
     return int(Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[19])
+
+
+class Cobrado:
+    """O que o Vigia cobrou (a ordem e o que foi calado), com a cara de um arquivo, para os testes de quando se cobra."""
+
+    def __init__(self, caso, sessao):
+        self.caso, self.sessao = caso, sessao
+        self.arqs = (caso.vigia / "ordens" / f"{sessao}.md", caso.vigia / "silencios.jsonl")
+
+    def exists(self):
+        return self.caso.ordem(self.sessao) is not None
+
+    def read_text(self):
+        return self.caso.ordem(self.sessao) or ""
+
+    def stat(self):
+        mtimes = [a.stat().st_mtime_ns for a in self.arqs if a.exists()]
+        return type("Stat", (), {"st_mtime_ns": sum(mtimes)})()
+
+    def unlink(self):
+        for a in self.arqs:
+            a.unlink(missing_ok=True)
 
 
 class Caso(unittest.TestCase):
@@ -198,10 +222,19 @@ class Caso(unittest.TestCase):
         """{tarefa: [sinais]} das tarefas que têm algum sinal."""
         return {d["tarefa"]: sorted(d["sinais"]) for d in self.mede(env) if d["sinais"]}
 
+    def calados(self, sessao=None):
+        """As cobranças que não viraram ordem (silencios.jsonl), cada uma como `motivo:` e o texto não dito."""
+        arq = self.vigia / "silencios.jsonl"
+        linhas = [json.loads(l) for l in arq.read_text().splitlines()] if arq.exists() else []
+        return [f"motivo: {vigia.MOTIVO[l['sinal']]}\ntarefa: {l['tarefa']}\n\n{l['texto']}" for l in linhas
+                if l["sessao"] == (sessao or self.SESSAO)]
+
     def ordem(self, sessao=None):
-        sessao = sessao or self.SESSAO
-        arq = self.vigia / "ordens" / f"{sessao}.md"
-        return arq.read_text() if arq.exists() else None
+        """O que o Vigia cobrou desta sessão: a ordem e o que foi calado; None sem cobrança nenhuma. Quem confere se a
+        ordem saiu de fato lê o arquivo (test_vigia_concreto.py)."""
+        arq = self.vigia / "ordens" / f"{sessao or self.SESSAO}.md"
+        partes = ([arq.read_text()] if arq.exists() else []) + self.calados(sessao)
+        return "\n\n".join(partes) if partes else None
 
     def liga(self, ligado=True):
         self.vigia.mkdir(parents=True, exist_ok=True)
@@ -231,12 +264,22 @@ class Caso(unittest.TestCase):
             time.sleep(0.05)
         return False
 
+    def suite_rodando(self):
+        """Alvo com nome para a etapa `testando`: a sessão roda a suíte inteira do playwright."""
+        (self.repo / "tests/e2e").mkdir(parents=True, exist_ok=True)
+        (self.repo / "tests/e2e/loja.spec.ts").write_text("test('a', f)\n")
+        (self.repo / "playwright.config.ts").write_text("export default { testDir: 'tests/e2e' }\n")
+        p = subprocess.Popen(["bash", "-c", 'exec -a "$0" sleep 600', "npx playwright test"], cwd=self.repo,
+                             env={"PATH": os.environ["PATH"], "CLAUDE_CODE_SESSION_ID": self.SESSAO})
+        self.procs.append(p)
+
     def sinais_padrao_para_tempo(self, n=7):
         """Tarefa com uma etapa de 90 min numa folha prevista em 60, com atividade recente: só o sinal `tempo`."""
         self.estimativa(n, ha(minutes=90))
         self.item(n)
         self.folha(inicio=ha(minutes=30))  # início recente: a folha não passa do previsto (ciclo é outro sinal)
-        self.etapa_vencida()
+        self.etapa_vencida(etapa="testando")
+        self.suite_rodando()
         self.conversa(ha(seconds=10))
         self.commit(ha(seconds=30))
 

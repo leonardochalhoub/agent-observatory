@@ -153,7 +153,10 @@ No fim, o terminal volta ao normal e existe a pasta `agent-observatory`.
 ```bash
 cd agent-observatory
 npm ci
+npm run preparar
 ```
+
+Depois do `npm ci`, rode `npm run preparar`: ele confere o ambiente e diz o que falta.
 
 **✅ O que deve aparecer**
 
@@ -540,7 +543,7 @@ A factory segue este fluxo:
 
 _Baseado no material de Luan Moreno._
 
-**<!-- horas -->1.456,98<!-- /horas --> horas** de trabalho dos agentes, até a versão <!-- versao -->0.7.237<!-- /versao --> (<!-- data -->30/12/2026<!-- /data -->).
+**<!-- horas -->1.460,94<!-- /horas --> horas** de trabalho dos agentes, até a versão <!-- versao -->0.7.238<!-- /versao --> (<!-- data -->30/12/2026<!-- /data -->).
 
 A conta: soma o trabalho de cada agente desta factory, que é o tempo dos trechos com sinal de uso; uma espera de mais de 10 min sem sinal fica de fora. Agentes que rodaram juntos contam cada um, por isso o total passa das horas do relógio. Quem decide se o agente é desta factory é a mesma regra da aba Factories (a de quem chamou vale primeiro; sem ela, a do repositório). Não são horas de pessoas. Atualiza sozinho a cada versão nova (`npm run horas`).
 

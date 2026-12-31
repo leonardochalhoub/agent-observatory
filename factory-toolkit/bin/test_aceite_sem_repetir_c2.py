@@ -10,6 +10,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from ambiente_de_teste import com_supervisor  # noqa: E402
 from folha import caminho_limites_projeto  # noqa: E402
+os.environ["FABRICA_FACTORY_ROOTS"] = ""  # sem busca de factories na pasta pessoal (desempenho.py)
 
 RAIZ = Path(__file__).resolve().parent.parent
 FOLHA = RAIZ / "bin/folha.py"
@@ -175,7 +176,8 @@ class Base(unittest.TestCase):
                 "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t",
                 "FABRICA_DESEMPENHO_DIR": str(fab / "desempenho"), "FABRICA_VAGAS_DIR": str(fab / "vagas"),
                 "FABRICA_AGORA_DIR": str(fab / "agora"), "FABRICA_VIGIA_DIR": str(fab / "vigia"),
-                "FABRICA_USO": str(Path(cls.tmp.name, "fabrica-uso-inexistente"))}
+                "FABRICA_USO": str(Path(cls.tmp.name, "fabrica-uso-inexistente")),
+                "FABRICA_FACTORY_ROOTS": ""}  # o filtro acima tira FABRICA_*: sem isto, a busca lê a pasta pessoal
         cls.env = com_supervisor(env, Path(cls.tmp.name, "nascimentos.jsonl"))
         desempenho = Path(cls.env["FABRICA_DESEMPENHO_DIR"])
         desempenho.mkdir(parents=True, exist_ok=True)

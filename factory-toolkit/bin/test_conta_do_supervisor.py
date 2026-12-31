@@ -1,10 +1,11 @@
-"""Conta do SUPERVISOR numa parte (spec F89, conta-do-supervisor): custo, agentes soltos, teto e aviso.
+"""Conta do SUPERVISOR numa parte (spec F89, conta-do-supervisor): custo, agentes soltos e aviso.
 
 Conversas INVENTADAS, escritas no teste. HOME, TMPDIR, pasta de desempenho, vagas e registro de nascimento são
 de teste: nada lê a conta real nem o GitHub. Rode na raiz do projeto: python3 bin/test_conta_do_supervisor.py
 """
 import datetime, json, os, shutil, subprocess, sys, tempfile, unittest
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # também com `python3 -m unittest bin/...`
 from folha import caminho_limites_projeto
 
 BIN = Path(__file__).resolve().parent
@@ -335,22 +336,6 @@ class Parte(unittest.TestCase):
         r = self.folha("fim", "spec.md")
         self.assertEqual(r.returncode, 0, msg(r))
         self.assertEqual(round(self.ledger()[-1]["supervisor_custo"]["usd"], 6), 0.002)
-
-    def test_preflight_recusa_parte_seguinte_acima_do_teto(self):
-        arq = self.repo / "factory/runs.jsonl"
-        arq.parent.mkdir(parents=True, exist_ok=True)
-        arq.write_text(json.dumps({"task": "anterior", "supervisor_sessao": {"claude": SID},
-                                   "ended_at": iso(AGORA - datetime.timedelta(hours=1)),
-                                   "supervisor_custo": {"usd": 2.40, "tokens": {}, "respostas": 9, "sem_preco": 0, "agentes_usd": 0.0}}) + "\n")
-        self.git("add", "factory/runs.jsonl"), self.git("commit", "-q", "-m", "medidor")
-        r = self.folha("preflight", "spec.md")
-        self.assertEqual(r.returncode, 1, msg(r))
-        self.assertIn("--revisao", msg(r))
-        with (self.desem / "desempenho.jsonl").open("a") as f:
-            f.write(json.dumps({"fato": "revisao", "projeto": "teste", "tarefa": 1, "hora": iso(AGORA), "causa": "escopo",
-                                "motivo": "x", "previsto_min": 10**7, "teto_min": 2 * 10**7}) + "\n")
-        r = self.folha("preflight", "spec.md")
-        self.assertEqual(r.returncode, 0, msg(r))
 
 
 def custo(usd):

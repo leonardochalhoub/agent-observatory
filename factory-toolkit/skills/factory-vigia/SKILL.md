@@ -50,6 +50,17 @@ A cobertura parte do Orca, não da lista de fatos: conferir só os fatos deixou 
 - **Listagem que falha** (equipes, itens ou página): aviso no stderr (o diagnóstico do serviço), com o motivo e o
   arquivo dos fatos usados. A cobertura não é completa, e as cobranças seguem pelos fatos.
 
+## Só manda ordem com algo concreto (30/12/2026)
+
+O dono, em 30/12/2026: "Corrigir e religar: só manda ordem com algo concreto".
+
+- **Ordem leva as duas coisas:** um alvo com nome (comando, teste, arquivo ou WORKER, parado ou a cortar) e o que fazer
+  com ele. Sem uma delas, não sai.
+- **O silêncio fica registrado** em `silencios.jsonl`, na pasta do Vigia, com o motivo, uma vez por fato.
+- **Nenhuma cobrança se desliga e a medição continua:** etapa, caso e placar seguem. Vale para todos os sinais, e a
+  ordem sai quando houver alvo e ação.
+- A regra e o porquê estão na lição 139.
+
 ## As regras
 
 - **R-1, sinal medido agora.** Ordem só sai com um dos quatro sinais: `tempo` (uma **etapa** passou 25% do previsto),

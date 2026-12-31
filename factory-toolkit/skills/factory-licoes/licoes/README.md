@@ -126,3 +126,4 @@
 - [Lição didática 129](licao-129.md)
 - [Lição didática 130](licao-130.md)
 - [Lição didática 131](licao-131.md)
+- [Lição didática 142](licao-142.md)

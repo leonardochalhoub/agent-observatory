@@ -7,6 +7,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import folha
 import orca_worker
 from test_folha import Base, BOM  # noqa: E402
+os.environ["FABRICA_FACTORY_ROOTS"] = ""  # sem busca de factories na pasta pessoal (desempenho.py)
 
 DISPATCH = "ctx_worker"
 TASK = "task_worker"

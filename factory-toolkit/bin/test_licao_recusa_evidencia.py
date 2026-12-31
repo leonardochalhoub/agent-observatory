@@ -9,12 +9,12 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import licao_do_especialista as licao
+os.environ["FABRICA_FACTORY_ROOTS"] = ""  # sem busca de factories na pasta pessoal (desempenho.py)
 
 RAIZ = Path(__file__).resolve().parents[1]
 FOLHA = RAIZ / "bin" / "folha.py"
 REGRAS_CANONICAS = [
     "Feche o contrato antes do preflight: titulo, effort XS ou S, Bordas, Pedido do dono, B-N com pedido e papéis; o preflight diz o que falta",
-    "Gasto do SUPERVISOR passou do teto nesta conversa: grave a causa e comece a parte seguinte em conversa nova",
     "Antes de retomar, grave onde o tempo foi gasto.",
 ]
 
@@ -85,7 +85,7 @@ class RecusaComEvidencia(unittest.TestCase):
     def test_b4_indisponibilidade_da_evidencia_preserva_recusa_sem_licao(self):
         spec = self.spec("---\nid: T-20261227-evidencia-indisponivel\nsigned_off: false\naccepted: false\n---\n")
         regras, revision = self.preparar_evidencia_contrato(spec)
-        self.assertIn(REGRAS_CANONICAS[2], regras)
+        self.assertIn(REGRAS_CANONICAS[1], regras)
         self.assertEqual(len(revision), 40)
 
         intercept = self.root / "intercept_evidencia.py"
@@ -142,7 +142,7 @@ class RecusaComEvidencia(unittest.TestCase):
         self.assertIn("41", lesson.get("regra", ""))
         self.assertIn("40", lesson.get("regra", ""))
         self.assertEqual(lesson.get("skill"), "factory-licoes")
-        self.assertEqual(lesson.get("regra_skill"), REGRAS_CANONICAS[2])
+        self.assertEqual(lesson.get("regra_skill"), REGRAS_CANONICAS[1])
         self.assertIn(lesson.get("regra_skill"), regras)
         skill = self.repo / "skills" / "factory-licoes" / "SKILL.md"
         self.assertIn(lesson["regra_skill"], skill.read_text(encoding="utf-8"))

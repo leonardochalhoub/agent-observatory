@@ -8,7 +8,10 @@ ATE=$(( $(date +%s) + ${SEGUNDOS:-$(( ${MINUTOS:-9}*60 ))} )); a=("$@"); n=(); O
 # ORDEM do Vigia (T-20261224-vigia-ordem, R-2/A-2): a ordem pendente desta sessão faz voltar, já existente ou nascida durante a espera; responder é folha.py ordem
 D=$(cd "$(dirname "$0")" && pwd); ORDENS="${FABRICA_VIGIA_DIR:-$HOME/.local/state/fabrica/vigia}/ordens"
 ordem_pendente() { [[ "${CLAUDE_CODE_SESSION_ID:-}" =~ ^[A-Za-z0-9_-]+$ ]] && [ -f "$ORDENS/$CLAUDE_CODE_SESSION_ID.md" ] && [ ! -e "$ORDENS/$CLAUDE_CODE_SESSION_ID.lida" ]; }
-volta_ordem() { echo "ORDEM $(date +%H:%M:%S) do Vigia:"; cat "$ORDENS/$CLAUDE_CODE_SESSION_ID.md"; echo "Responda com: python3 $D/folha.py ordem --efeito ajudou|nada|atrapalhou [--causa <código>] \"<o que você fez>\""; exit 0; }
+volta_ordem() {  # o bloco do ordens.py, o mesmo que o folha.py imprime (30/12, B-3); se o python falha, a ordem crua (eval_3 d)
+  ordem_txt=$(PYTHONPATH="$D" python3 -c 'import sys, ordens; t = ordens.bloco(sys.argv[1], sys.argv[2]); t and print(t)' "$CLAUDE_CODE_SESSION_ID" "$D/folha.py" 2>/dev/null)
+  if [ -n "$ordem_txt" ]; then echo "$ordem_txt"; else echo "ORDEM $(date +%H:%M:%S) do Vigia:"; cat "$ORDENS/$CLAUDE_CODE_SESSION_ID.md"; echo "Responda com: python3 $D/folha.py ordem --efeito ajudou|nada|atrapalhou [--causa <código>] \"<o que você fez>\""; fi
+  exit 0; }
 ordem_pendente && volta_ordem
 ERRO=': line [0-9]+: |^JUNTAR=(CONFLITO|FALHOU|RECUSADO)|^ÁRVORE SUJA|^(BUILD|TIPOS|TELAS|UNIDADE) VERMELH|^VERMELHO DEPOIS|^(ACEITE|FIM) NÃO PASSOU|^NÃO ENTROU|^PAROU'  # fechamento que parou na junção (24/12: a 264 ficou 5 min sem saber) e erro do próprio bash (script que nem começou): volta sempre, mesmo fora do padrão pedido. Em 24/12 a 265 esperou 6 min por um roteiro que saiu em "PASTA: defina PASTA"; às 9h19 a 232 esperou 4 min por um fechamento que já tinha dito "UNIDADE VERMELHA também sozinha: não entrega"
 conta() { c=$(grep -cE -- "$2|$ERRO" "$1" 2>/dev/null); echo "${c:-0}"; }
@@ -16,7 +19,7 @@ conta() { c=$(grep -cE -- "$2|$ERRO" "$1" 2>/dev/null); echo "${c:-0}"; }
 # depois de o WORKER já ter acabado, 106 min somados; medida em espera-perdida.py). SEM_WORKER=1 desliga.
 S=$(ls -d ~/.claude/projects/*/"${CLAUDE_CODE_SESSION_ID:-nenhuma}"/subagents 2>/dev/null | head -1); INI=$(( $(date +%s) - 15 ))
 acabou() { [ -n "$S" ] && [ -z "$SEM_WORKER" ] || return 1; f=$(find "$S" -name '*.meta.json' -newermt "@$INI" -exec grep -l '"finished":true' {} + 2>/dev/null | head -1); [ -n "$f" ]; }
-correio() { [ -z "$SEM_CORREIO" ] || return 1; "$O" orchestration check --peek --json 2>/dev/null | grep -qE '"subject"'; }
+correio() { [ -z "$SEM_CORREIO" ] || return 1; "$O" orchestration check --peek --json 2>/dev/null | python3 -c 'import json, sys; sys.exit(0 if (json.load(sys.stdin).get("result") or {}).get("messages") else 1)' 2>/dev/null; }  # 30/12: qualquer mensagem real acorda, com ou sem assunto (o Orca deixa subject opcional, F4); messages: [] não
 # Programa que já acabou não escreve mais: esperar por ele de novo só gasta os 9 min (24/12, 15h38: a 257 esperou assim por um aceite que tinha falhado às 15h37).
 # Vale quando o fim do arquivo já traz a linha final e ninguém o tem aberto; olha duas vezes, com 2 s no meio, para não pegar um roteiro que está nascendo.
 FIM="$ERRO|^ACCEPTED=0|^(ACEITE|ENTREGA|FIM)=|\\] pronto|^TASK_LOOP="

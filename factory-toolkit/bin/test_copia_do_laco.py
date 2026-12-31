@@ -16,6 +16,19 @@ CVG = '''echo "$CVG_HOME" > ../home; : > ../comecou
 while [ -e ../espere ]; do sleep 0.05; done
 i=0; for a in %s; do i=$((i+1)); cp "$CVG_HOME/../$a" "../lido-$i" || exit 9; done
 ''' % " ".join(LIDOS)
+# o laço que, ao receber o SIGTERM da parada, ainda sonda a cópia meio segundo depois (como o kernel chama folha.py)
+CVG_QUE_LE_NA_PARADA = '''echo "$CVG_HOME" > ../home; : > ../comecou
+trap 'sleep 0.5; test -f "$CVG_HOME/../bin/folha.py"; echo $? > ../fim-rc; exit 143' TERM
+while [ -e ../espere ]; do sleep 0.05; done
+'''
+
+
+def vivo_no_proc(pid):
+    """Vivo no /proc: zumbi conta como morto (o init pode não colher)."""
+    try:
+        return Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0] != "Z"
+    except OSError:
+        return False
 
 
 class CopiaDoLaco(Base):
@@ -92,6 +105,37 @@ class CopiaDoLaco(Base):
         r = self.laco()
         self.assertIn("FUNDO=PARADO", r.stdout, r.stderr)
         self.assertFalse(self.home().parent.exists(), "a cópia ficou depois da parada")
+
+    def test_o_laco_inteiro_morre_antes_de_a_copia_sair(self):
+        # 30/12: o killpg do fundo não alcançava o timeout (grupo próprio); a cópia saía com o laço vivo, que não achava folha.py
+        self.falso("cvg", CVG_QUE_LE_NA_PARADA)
+        self.commit("spec.md", BOM)
+        self.assertEqual(self.run_folha("inicio", "spec.md").returncode, 0)
+        self.comeca()
+        arvore = self.arvore_do_fundo()
+        self.assertGreaterEqual(len(arvore), 3, arvore)  # sh do fundo, timeout e o cvg de mentira
+        estado = Path(self.d, ".git/folha/x.json")
+        e = json.loads(estado.read_text())
+        e["inicio"] = (datetime.datetime.now().astimezone() - datetime.timedelta(minutes=500)).isoformat()
+        estado.write_text(json.dumps(e))
+        r = self.laco()
+        self.assertIn("FUNDO=PARADO", r.stdout, r.stderr)
+        self.assertEqual([p for p in arvore if vivo_no_proc(p)], [], "processo do laço vivo depois da parada")
+        sonda = Path(self.t.name, "fim-rc")
+        self.assertEqual(sonda.read_text().strip() if sonda.exists() else "sem sinal", "0", "o laço leu a cópia depois que ela saiu")
+        self.assertFalse(self.home().parent.exists(), "a cópia ficou depois da parada")
+
+    def arvore_do_fundo(self):
+        """O sh do fundo e tudo que nasceu dele, como o /proc mostra agora."""
+        fila, arvore = [int(next(Path(self.d, ".git/folha").glob("l-*/pid")).read_text())], []
+        while fila:
+            pid = fila.pop()
+            arvore.append(pid)
+            try:
+                fila += [int(x) for x in Path(f"/proc/{pid}/task/{pid}/children").read_text().split()]
+            except OSError:
+                pass
+        return arvore
 
     def test_laco_morto_sem_resultado_recomeca_com_copia_inteira(self):
         self.comeca()

@@ -33,4 +33,4 @@ Só deste projeto:
 - MUST NOT pôr conversa, dado real, segredo ou caminho pessoal em commit, teste, pull request ou log: o repositório é público.
 - MUST NOT levar mudança para a `main` antes do julgamento final do painel.
 - MUST esperar o ok do dono, na spec e no pull request, quando há risco: banco, login, dinheiro, credencial ou apagar dado.
-- Já tem o ok do dono, sem risco: merge em `painel-v1` depois da conferência limpa.
+- Sem risco, a junção na `main` pelo PR do fim, depois da conferência limpa; nenhum PR nem push para `painel-v1`.

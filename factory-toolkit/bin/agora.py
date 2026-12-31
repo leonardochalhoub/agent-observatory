@@ -168,6 +168,15 @@ def cabecalho_do_ambiente():
     return dados
 
 
+def passagem(passo, dados):
+    """SPEC 442: o passo que começou vira a passagem da etapa (passagens.py). Falha só avisa; o laço segue."""
+    try:
+        import passagens  # tardio: passagens.py importa este módulo para a pasta do registro
+        passagens.do_passo(passo, dados.get("supervisor"), dados.get("folha"))
+    except Exception as e:
+        aviso(f"passagem não gravada ({type(e).__name__}: {e})")
+
+
 class Passo:
     """O registro de um processo que segura um passo: um <pid>.json, escrito pelo próprio processo e apagado ao sair."""
 
@@ -184,6 +193,7 @@ class Passo:
         if na_frente is not None:
             self.dados["na_frente"] = na_frente
         grava(self.arq, self.dados)
+        passagem(etapa, self.cab)
 
     def fila(self, na_frente):
         """Na fila: o desde é o da chegada; regrava só quando o número de gente à frente muda."""
@@ -263,9 +273,12 @@ def troca_etapa(nome):
     if not isinstance(dados, dict):
         aviso(f"o registro {arq} não é um mapa JSON")
         return 0
-    if arq.parent == pasta():  # B-4: registro solto (teste) não escreve no histórico real; a troca em si vale
+    no_historico = arq.parent == pasta()  # B-4: registro solto (teste) não escreve no histórico real; a troca em si vale
+    if no_historico:
         acaba_etapa(dados)  # a etapa que acabou entra no histórico antes da troca (B-5)
     grava(arq, {**dados, "etapa": nome, "desde": agora_iso()})
+    if no_historico:
+        passagem(nome, dados)  # SPEC 442: a passagem da etapa, do mesmo registro
     return 0
 
 

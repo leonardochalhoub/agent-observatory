@@ -34,7 +34,7 @@ class A5ReActSemCorte(tc.Chama):
         self.assertIn("teste-repetido", pedido)
         (linha,) = self.linhas()
         self.assertEqual((linha["necessario"], linha["ordem"], linha["motivo"]), (True, False, motivo))
-        self.assertFalse(self.md.exists(), "sem evidência suficiente, nenhuma ordem de corte sai")
+        self.assertFalse(self.md.arqs[0].exists(), "sem evidência suficiente, nenhuma ordem de corte sai")
 
 
 if __name__ == "__main__":

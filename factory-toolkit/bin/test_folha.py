@@ -1,5 +1,6 @@
 import datetime, json, os, subprocess, sys, tempfile, unittest
 from pathlib import Path
+os.environ["FABRICA_FACTORY_ROOTS"] = ""  # sem busca de factories na pasta pessoal (desempenho.py)
 
 FOLHA = str(Path(__file__).with_name("folha.py"))
 BOM = """---
@@ -57,7 +58,7 @@ class Base(unittest.TestCase):
         self.env.pop("ORCA_AGENT_SESSION_ID", None)
         self.estimada("sessao-de-teste")
         self.git("init", "-q")
-        self.commit(".claude/rules/limites.md", LIMITES)
+        self.commit(".claude/rules/limites.md", LIMITES)  # claude-only: fixture do limites.md em .claude/rules, onde o Claude Code o lê
 
     def estimada(self, sessao, orca=""):
         """Sem estimativa o preflight recusa a folha; a destes testes nunca chega ao previsto."""

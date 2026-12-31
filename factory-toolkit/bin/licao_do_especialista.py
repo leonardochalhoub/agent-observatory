@@ -5,7 +5,7 @@
           CVG_CLAUDE_AGENT já aprendeu e os exemplos de skills/especialistas/_ferramentas.md; vazio se não há nenhum
           --spec <spec>: primeiro as regras do grupo da spec (grupo.py) e grava o fato `entrou` com os ids
 
-Quem usa: folha.py (fim grava e recusa, preflight grava `barrou` e a recusa de contrato ou teto, fundo grava a recusa do teto da folha, supervisor imprime) e o loop-kernel.sh (brief).
+Quem usa: folha.py (fim grava e recusa, preflight grava `barrou` e a recusa de contrato, fundo grava a recusa do teto da folha, supervisor imprime) e o loop-kernel.sh (brief).
 Lição ajuda, não trava: registro ilegível ou linha quebrada dão AVISO no erro padrão e o laço segue.
 """
 import argparse
@@ -35,8 +35,8 @@ CAUSA_DE_CODIGO = "codigo"  # a única causa que é do executor; as outras vão 
 # recusa real do preflight (causa, regra): texto fixo, sem nada da entrada (segredo, e-mail e caminho não entram)
 RECUSA_CONTRATO = ("preparo", "Feche o contrato antes do preflight: titulo, effort XS ou S, Bordas, Pedido do dono, "
                               "B-N com pedido e papéis; o preflight diz o que falta")
-RECUSA_TETO = ("partes", "Gasto do SUPERVISOR passou do teto nesta conversa: grave a causa e comece a parte seguinte "
-                         "em conversa nova")
+# o teto de US$ saiu (30/12): lição de custo gravada antes fica no registro e não sai em vigor (B-3); o arquivo não muda
+CUSTO_APOSENTADO = ("gasto do supervisor passou do teto", "saldo do teto da tarefa")  # trechos, comparados em casefold
 # recusa de incidente (F29): a linha de recusa tem `evento`, `tipo_recusa` e `incidente`; sem `evento` a linha é fim
 EVENTO_RECUSA = "recusa"
 EVENTO_FIM = "fim"
@@ -46,7 +46,6 @@ TIPO_TETO = "teto_fundo"  # a recusa do fundo no teto duro da própria folha
 SKILL_RECUSA = "skills/factory-licoes/SKILL.md"
 REGRAS_RECUSA = {
     "assinatura_preflight": RECUSA_CONTRATO[1],
-    "teto_preflight": RECUSA_TETO[1],
     TIPO_TETO: "Antes de retomar, grave onde o tempo foi gasto.",
 }
 REGISTRO = "licoes.jsonl"  # fora do desempenho.jsonl: o desempenho.py lê só fatos de tarefa inteira
@@ -287,7 +286,7 @@ def fora_de_uso(lidas, fatos):
 def em_vigor():
     lidas = licoes()
     fora = fora_de_uso(lidas, fatos_do_registro())
-    return [l for l in lidas if l["id"] not in fora]
+    return [l for l in lidas if l["id"] not in fora and not any(t in l["regra"].casefold() for t in CUSTO_APOSENTADO)]
 
 
 def idade(hora):

@@ -6,6 +6,8 @@ from pathlib import Path
 BIN = Path(__file__).resolve().parent
 sys.path.insert(0, str(BIN))
 import test_folha  # noqa: E402 (o módulo, não as classes: os testes dele não rodam aqui)
+import os
+os.environ["FABRICA_FACTORY_ROOTS"] = ""  # sem busca de factories na pasta pessoal (desempenho.py)
 
 GRUPO = BIN / "grupo.py"
 FORMA = re.compile(r"^(?:(?:banco|tela|dado|ferramenta|texto)-(?:XS|S|M)|sem-grupo)$")

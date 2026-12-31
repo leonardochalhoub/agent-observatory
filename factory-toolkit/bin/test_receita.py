@@ -7,6 +7,7 @@ from unittest import mock
 BIN = Path(__file__).resolve().parent
 sys.path.insert(0, str(BIN))
 import test_folha  # noqa: E402 (o módulo, não as classes: os testes dele não rodam aqui)
+os.environ["FABRICA_FACTORY_ROOTS"] = ""  # sem busca de factories na pasta pessoal (desempenho.py)
 
 ESCADA = (("haiku-5.5", "high"), ("haiku-5.5", "xhigh"), ("haiku-5.5", "max"), ("sonnet-5.6", "low"), ("sonnet-5.6", "medium"),
           ("sonnet-5.6", "high"))

@@ -16,7 +16,6 @@ from pathlib import Path
 
 PRECOS = Path(__file__).resolve().with_name("precos.json")
 AVISO_USD = 1.15  # F89 (R-9): acima disto numa parte, o fim avisa (não medido; spec, não a conta)
-TETO_USD = 2.30  # F89 (R-9): acima disto, a parte seguinte espera uma causa gravada depois do fim
 UTC = datetime.timezone.utc
 SESSAO = re.compile(r"[A-Za-z0-9_-]{1,100}")
 CLI_SOLTO = (  # claude -p/--print e codex exec: o agente sai sem especialista se não vier com --agent

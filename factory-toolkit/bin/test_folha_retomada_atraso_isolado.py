@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 from test_folha import Base, BOM
 import licao_do_especialista as licao
+os.environ["FABRICA_FACTORY_ROOTS"] = ""  # sem busca de factories na pasta pessoal (desempenho.py)
 
 
 class LicaoDeAtrasoIsolada(Base):

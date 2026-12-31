@@ -21,6 +21,7 @@ Sem modelo e sem rede. Os dados ficam em arquivos de só acréscimo, fora do git
 import argparse
 import fcntl
 import hashlib
+import importlib.util
 import json
 import math
 import os
@@ -54,6 +55,10 @@ CAUSAS = {
 ESCALA = (1, 2, 3, 5, 8, 13, 21)
 LISTA = Path(__file__).resolve().parent.parent / "factories.yaml"
 SEM_FACTORY = "sem-factory"  # projeto fora de qualquer factory: não lê a lista
+RAIZES = "FABRICA_FACTORY_ROOTS"  # pastas onde achar factory fora da lista; ":" separa; vazia não procura
+PROFUNDIDADE = 3  # a pasta de uma factory fica até tantos níveis abaixo da raiz
+MARCAS = ("factory/factory.yaml", "factory/runs.jsonl")
+ID_VALIDO = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 SECAO = "## Quanto vale e quanto testar"
 
 VAZIAS = set(
@@ -134,8 +139,135 @@ def apelidos(lista):
     return {**dos_repos, **{i: i for i in lista}}
 
 
+def id_valido(ident):
+    return isinstance(ident, str) and ident != SEM_FACTORY and ID_VALIDO.fullmatch(ident) is not None
+
+
+def slug(nome):
+    """Id tirado do nome da pasta: sem acento, minúsculas, o resto vira '-'. None se não serve."""
+    ascii_ = unicodedata.normalize("NFKD", nome).encode("ascii", "ignore").decode()
+    ident = re.sub(r"[^a-z0-9]+", "-", ascii_.lower()).strip("-")
+    return ident if id_valido(ident) else None
+
+
+def raizes_de_busca():
+    """Pastas onde procurar factories fora da lista: FABRICA_FACTORY_ROOTS (vazia não procura);
+    sem a variável, a pasta pessoal."""
+    if RAIZES not in os.environ:
+        return [Path.home().resolve()]
+    return [Path(r).expanduser().resolve() for r in os.environ[RAIZES].split(":") if r]
+
+
+def tem_marca(pasta):
+    return any(os.path.isfile(pasta / marca) for marca in MARCAS)
+
+
+def pastas_com_marca(pasta, nivel=1):
+    """Pastas com uma das MARCAS até PROFUNDIDADE níveis abaixo de `pasta`. Não entra numa pasta achada,
+    nem em pasta que começa com ponto ou é node_modules, nem segue link."""
+    if nivel > PROFUNDIDADE:
+        return []
+    try:
+        with os.scandir(pasta) as it:
+            entradas = sorted(it, key=lambda e: e.name)
+    except OSError:  # sumiu ou sem permissão: não há o que achar ali
+        return []
+    achadas = []
+    for e in entradas:
+        filho = Path(e.path)
+        if e.name.startswith(".") or e.name == "node_modules" or os.path.islink(filho):
+            continue
+        if not os.path.isdir(filho):
+            continue
+        if tem_marca(filho):
+            achadas.append(filho)
+        else:
+            achadas += pastas_com_marca(filho, nivel + 1)
+    return achadas
+
+
+def id_do_factory_yaml(pasta):
+    """O id de factory/factory.yaml se for válido; None se não há o arquivo, não lê ou o id não serve."""
+    import yaml  # a mesma dependência da lista central
+
+    try:
+        dados = yaml.safe_load((pasta / "factory/factory.yaml").read_text(encoding="utf-8"))
+    except (OSError, ValueError, yaml.YAMLError):
+        return None
+    ident = dados.get("id") if isinstance(dados, dict) else None
+    return ident if id_valido(ident) else None
+
+
+def projeto_achado(pasta):
+    """O que se sabe de uma pasta com marca, ou None se não conta. A worktree vale pelo repositório
+    principal; sem git, ou com git sem commit, a pasta só conta com factory/factory.yaml."""
+    principal, historico = pasta, None
+    if os.path.exists(pasta / ".git"):
+        comum = git(pasta, "rev-parse", "--path-format=absolute", "--git-common-dir")
+        if comum and Path(comum.strip()).name == ".git":
+            principal = Path(comum.strip()).parent
+        commits = git(pasta, "rev-list", "--max-parents=0", "HEAD")
+        historico = tuple(sorted(commits.split())) if commits else None
+    if historico is None and not os.path.isfile(pasta / "factory/factory.yaml"):
+        return None
+    return {
+        "principal": principal.resolve(),
+        "historico": historico,
+        "yaml": id_do_factory_yaml(pasta),
+        "nome": principal.name,
+        "pasta": slug(principal.name),
+    }
+
+
+def identidade_propria(achada, centrais):
+    """O id que a pasta declara por si: a lista central (pelo nome da pasta ou pelo id do factory.yaml),
+    ou o do factory.yaml. None se não declara: a cópia sem factory.yaml leva o id da história."""
+    for nome in (achada["nome"], achada["yaml"]):
+        if nome in centrais:
+            return centrais[nome]
+    return achada["yaml"]
+
+
+def id_da_historia(membros, centrais):
+    """Id de quem não declara o próprio, entre os de uma mesma história (commit raiz): o da lista central,
+    senão o factory.yaml do primeiro que o tem, senão o nome da pasta do mais raso."""
+    declarados = [i for i in (identidade_propria(a, centrais) for a in membros) if i]
+    for ident in declarados:
+        if ident in centrais.values():
+            return ident
+    if declarados:
+        return declarados[0]
+    return next((a["pasta"] for a in membros if a["pasta"]), None)
+
+
+def factories_achadas(lista):
+    """{id: [nomes]} das factories achadas nas raízes de busca. Factory.yaml com id próprio é factory
+    própria, mesmo com a história de outra; só a cópia sem factory.yaml se junta pelo commit raiz. O id pode
+    ser o de uma factory da lista central, e nesse caso ela não é nova."""
+    centrais = apelidos(lista)
+    achados = {}
+    for raiz in raizes_de_busca():
+        for pasta in pastas_com_marca(raiz):
+            achada = projeto_achado(pasta)
+            if achada:
+                achados.setdefault(achada["principal"], achada)
+    ordem = sorted(achados.values(), key=lambda a: (len(a["principal"].parts), str(a["principal"])))
+    historias = {}
+    for achada in ordem:
+        historias.setdefault(achada["historico"] or achada["principal"], []).append(achada)
+    achadas = {}
+    for membros in historias.values():
+        da_historia = id_da_historia(membros, centrais)
+        for achada in membros:
+            ident = identidade_propria(achada, centrais) or da_historia
+            if ident:
+                achadas.setdefault(ident, {ident}).add(achada["nome"])
+    return {ident: sorted(nomes) for ident, nomes in achadas.items()}
+
+
 def id_do_projeto(nome):
-    """O `id` que se grava para `nome`; recusa o que não está na lista."""
+    """O `id` que se grava para `nome`: a lista central primeiro, depois as factories achadas nas raízes.
+    Recusa o que não acha e o nome que é de mais de uma factory."""
     if nome == SEM_FACTORY:
         return nome
     lista = factories()
@@ -147,13 +279,29 @@ def id_do_projeto(nome):
     ids = apelidos(lista)
     if nome in ids:
         return ids[nome]
+    achadas = factories_achadas(lista)
+    por_nome = {}
+    for ident, nomes in achadas.items():
+        for n in nomes:
+            por_nome.setdefault(n, set()).add(ident)
+    por_nome.update({ident: {ident} for ident in achadas})  # o id vale mais que o nome de outra pasta
+    if nome in por_nome:
+        if len(por_nome[nome]) > 1:
+            raise Falha(
+                f"'{nome}' é nome de mais de uma factory ({', '.join(sorted(por_nome[nome]))}): use o id"
+            )
+        return next(iter(por_nome[nome]))
     existem = []
     for ident, repos in lista.items():
         outros = ", ".join(repos) if set(repos) - {ident} else ""
         existem.append(f"{ident} ({outros})" if outros else ident)
+    for ident, nomes in achadas.items():
+        if ident not in lista:
+            outros = ", ".join(n for n in nomes if n != ident)
+            existem.append(f"{ident} ({outros})" if outros else ident)
     raise Falha(
         f"o projeto '{nome}' não existe. Existem: "
-        f"{', '.join([*existem, SEM_FACTORY])}. Projeto novo entra em factories.yaml"
+        f"{', '.join([*existem, SEM_FACTORY])}. Projeto novo entra com factory/factory.yaml na pasta dele"
     )
 
 
@@ -1065,6 +1213,19 @@ def relogio_da_tarefa(medidor, abertas, t):
     return None
 
 
+# --- o US$ do SUPERVISOR de cada parte (o corrige_aceite soma) ---------
+
+def custo_usd_da_parte(linha):
+    """O US$ do SUPERVISOR da parte mais o dos subagentes dele (usd + agentes_usd). Registro antigo, sem agentes_usd, conta só o usd.
+    None quando não há medida (usd ou agentes_usd que não é número finito): nunca zero (B-2, borda entrada)."""
+    custo = linha.get("supervisor_custo")
+    custo = custo if isinstance(custo, dict) else {}
+    usd, agentes = custo.get("usd"), custo.get("agentes_usd", 0.0)
+    if not all(type(v) in (int, float) and math.isfinite(v) for v in (usd, agentes)):
+        return None
+    return usd + agentes
+
+
 # --- ao terminar: compara e fecha ----------------------------------------------
 
 ID_DE_SESSAO = re.compile(r"[A-Za-z0-9_-]{1,100}")
@@ -1122,7 +1283,7 @@ def janelas_de_entrega(todos, das_janelas):
 def registro_da_sessao(sessao):
     """(instantes, comandos) do registro da sessão. Só horas: nenhum texto sai daqui."""
     instantes, abertos, fechados = [], {}, {}
-    for arquivo in (Path.home() / ".claude/projects").glob(f"*/{sessao}.jsonl"):
+    for arquivo in (Path.home() / ".claude/projects").glob(f"*/{sessao}.jsonl"):  # claude-only: registro de sessão do Claude Code, só horas
         with arquivo.open(encoding="utf-8", errors="replace") as entrada:
             for linha in entrada:
                 try:
@@ -1160,6 +1321,16 @@ def sem_registro(atividade, de, ate):
     return vaos
 
 
+def sem_corrigidas(linhas):
+    """A folha corrigida (`corrige` = o `started_at` dela) conta uma vez: vale a última linha com `corrige`;
+    a original e as correções anteriores saem das somas."""
+    ultima = {(x.get("task"), x.get("corrige")): i
+              for i, x in enumerate(linhas) if isinstance(x, dict) and x.get("corrige")}
+    return [x for i, x in enumerate(linhas) if not isinstance(x, dict)
+            or (ultima[x.get("task"), x["corrige"]] == i if x.get("corrige")
+                else (x.get("task"), x.get("started_at")) not in ultima)]
+
+
 def ler_medidores(caminhos, das_janelas):
     """[(sessão, linha)] dos medidores, só das sessões da tarefa."""
     achadas = []
@@ -1169,13 +1340,18 @@ def ler_medidores(caminhos, das_janelas):
             if caminhos:
                 print(f"AVISO: não achei o medidor {caminho}", file=sys.stderr)
             continue
+        lidas = []
         for texto in arquivo.read_bytes().decode("utf-8", "replace").split("\n"):
             try:
-                linha = json.loads(texto)
+                lidas.append(json.loads(texto))
+            except (ValueError, RecursionError):
+                continue
+        for linha in sem_corrigidas(lidas):
+            try:
                 sessao = linha["supervisor_sessao"]["claude"]
                 if sessao in das_janelas:
                     achadas.append((sessao, linha))
-            except (ValueError, RecursionError, LookupError, TypeError):
+            except (LookupError, TypeError):
                 continue
     return achadas
 
@@ -1513,7 +1689,7 @@ def onde_esta(valor):
     caminhos = (
         [valor]
         if valor.endswith("SKILL.md")
-        else [f"skills/{valor}/SKILL.md", f".claude/skills/{valor}/SKILL.md"]
+        else [f"skills/{valor}/SKILL.md", f".claude/skills/{valor}/SKILL.md"]  # claude-only: skill também em .claude/skills, onde o Claude Code a procura
     )
     for raiz in (Path.cwd().resolve(), LISTA.parent.resolve()):
         for caminho in caminhos:
@@ -1793,7 +1969,7 @@ def evidencia_valida(f):
         return False
     alvo = de_comparacao(regra)
     for repo in repos_do_trabalho():
-        for pasta in (f"skills/{nome}", f".claude/skills/{nome}"):
+        for pasta in (f"skills/{nome}", f".claude/skills/{nome}"):  # claude-only: skill também em .claude/skills, onde o Claude Code a procura
             agora = conteudo_da_skill(repo, revisao, pasta)
             if agora is None:
                 continue
@@ -2226,6 +2402,31 @@ def falta_no_git():
     return falta
 
 
+def licao_do_release(args):
+    """SPEC 442: o release diz se a tarefa aprendeu: o id da lição, "nenhuma" (--sem-licao) ou None (sem dado)."""
+    if args.sem_licao is not None:
+        return "nenhuma"
+    if args.licao:
+        import licao_do_especialista  # tardio: licao_do_especialista importa este módulo (CAUSAS, acrescenta)
+        return licao_do_especialista.id_da_licao(args.causa or "", args.licao)
+    return None
+
+
+def passagem_do_fecha(n, args):
+    """SPEC 442: o release sai no fecha. passagens.py fica ao lado e é carregado pelo caminho (como o escrita.py do
+    spec); desempenho.py copiado sozinho não tem passagens e segue sem registrar. Falha só avisa."""
+    caminho = Path(__file__).with_name("passagens.py")
+    if not caminho.exists():
+        return
+    try:
+        modulo = importlib.util.spec_from_file_location("passagens", caminho)
+        lib = importlib.util.module_from_spec(modulo)
+        modulo.loader.exec_module(lib)
+        lib.sai("release", tarefa=n, licao=licao_do_release(args))
+    except Exception as e:
+        print(f"AVISO passagens: {type(e).__name__}: {e}; o comando segue", file=sys.stderr)
+
+
 def fecha(args):
     confere_anotacoes(args)
     a = analisa(args)
@@ -2250,6 +2451,7 @@ def fecha(args):
         sem_licao=args.sem_licao,
     )
 
+    passagem_do_fecha(a["n"], args)
     saida = [f"FECHADA: tarefa {a['n']}", cabecalho(a, como)]
     if a["supervisor"]:
         saida.append(a["supervisor"])

@@ -1,10 +1,11 @@
 {
   "name": "agent-observatory",
-  "version": "0.7.237",
+  "version": "0.7.238",
   "private": true,
   "type": "module",
   "scripts": {
     "onboarding": "tsx scripts/onboarding.ts",
+    "preparar": "bash factory-toolkit/preparar.sh",
     "predev": "tsx scripts/onboarding.ts --confere",
     "dev": "NEXT_TELEMETRY_DISABLED=1 next dev -H 127.0.0.1 -p ${PORT:-4317}",
     "prestart": "tsx scripts/onboarding.ts --confere",
