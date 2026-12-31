@@ -2,6 +2,14 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.238 — Revisão dos Mestres
+
+- um clone novo fica pronto com um comando (`npm run preparar`): instala o kit da Factory, confere se não falta peça e mostra o que ler, na ordem
+- o `confere` reprova skill, gancho, serviço, arquivo de leitura ou kit atrasado; sem Orca ou systemd, avisa o que não vai funcionar; o instalador não sobrescreve um clone Git nem uma Factory mais nova
+- catálogo de skills por papel: as do kit chegam e as outras são nomeadas com a forma de instalar; sugestão de bots, sem criar nenhum
+- página de hierarquia e cartões, com o que o sistema faz hoje
+- kit na Factory 2.18.5; traduções em espanhol e inglês não validadas por uma pessoa
+
 ## 0.7.237 — Revisão dos Mestres
 
 - em espanhol e inglês, o caminho do topo e os níveis da Tokenomics mostram no idioma escolhido os nomes montados pelo painel e o "Sem factory"; título de tarefa sai como veio
