@@ -110,8 +110,9 @@ type Cena = ReturnType<typeof cena>;
 /** Clone da Factory inventado; com `versao`, origin/main aponta para um commit com essa VERSION (sem rede). */
 function cloneComOrigem(pasta: string, versao: string | null, home: string): string {
   mkdirSync(pasta, { recursive: true });
+  // O tipo do Next exige NODE_ENV; o git recebe este env sem ele, de propósito. Se o tipo deixar de exigir, tire o cast.
   const git = (...args: string[]) =>
-    execFileSync("git", args, { cwd: pasta, encoding: "utf8", stdio: "pipe", env: { PATH: process.env.PATH ?? "", HOME: home } });
+    execFileSync("git", args, { cwd: pasta, encoding: "utf8", stdio: "pipe", env: { PATH: process.env.PATH ?? "", HOME: home } as unknown as NodeJS.ProcessEnv });
   git("init", "-q");
   if (versao !== null) {
     escreve(join(pasta, "VERSION"), `${versao}\n`);

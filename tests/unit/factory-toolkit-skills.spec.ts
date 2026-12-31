@@ -49,10 +49,11 @@ function confereCom(catalogo: string | null, kit: string[] = [], destinoGit = fa
   for (const programa of ["bash", "env", "sha256sum", "sort", "head", "tail", "mktemp", "mkdir", "rm", "dirname"]) {
     symlinkSync(achar(programa), join(bin, programa));
   }
+  // O tipo do Next exige NODE_ENV; o confere.sh recebe este env sem ele, de propósito. Se o tipo deixar de exigir, tire o cast.
   const r = spawnSync(join(bin, "bash"), [join(clone, "factory-toolkit", "confere.sh")], {
     cwd: base,
     encoding: "utf8",
-    env: { HOME: casa, PATH: bin, FACTORY_DIR: fabrica, FABRICA_PY: pythonReal },
+    env: { HOME: casa, PATH: bin, FACTORY_DIR: fabrica, FABRICA_PY: pythonReal } as unknown as NodeJS.ProcessEnv,
   });
   return { codigo: r.status, tudo: `${r.stdout}${r.stderr}` };
 }

@@ -40,7 +40,8 @@ function ambiente(casa: string, extra: Record<string, string> = {}): Record<stri
 }
 
 function instala(pasta: string, env: Record<string, string>) {
-  const r = spawnSync("bash", [join(pasta, "instala.sh")], { encoding: "utf8", env, timeout: 60_000 });
+  // O tipo do Next exige NODE_ENV; o instala.sh recebe este env sem ele, de propósito. Se o tipo deixar de exigir, tire o cast.
+  const r = spawnSync("bash", [join(pasta, "instala.sh")], { encoding: "utf8", env: env as unknown as NodeJS.ProcessEnv, timeout: 60_000 });
   return { codigo: r.status, saida: r.stdout, erro: r.stderr, tudo: `${r.stdout}${r.stderr}` };
 }
 
