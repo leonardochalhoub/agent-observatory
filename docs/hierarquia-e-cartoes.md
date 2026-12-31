@@ -3,7 +3,7 @@
 Esta página diz como o quadro organiza o trabalho e quando um cartão muda de coluna. Leia antes de mexer no quadro, na aba Agile ou em `src/server/agile/`.
 
 - `arquivo:linha` é relativo a este repositório.
-- `factory_engineering:arquivo:linha` é a Factory, repositório privado, conferida em `origin/main` `e37b54ea`.
+- `factory:arquivo:linha` é a Factory, repositório privado, conferida em `origin/main` `e37b54ea`.
 - O Orca é uma CLI externa (`orca`). Os status dos cartões vêm dela; este repositório só a chama.
 
 ## 1. Hierarquia
@@ -53,12 +53,12 @@ Dentro de Em andamento, o texto pode ser "Entre uma etapa e outra" (`src/server/
 
 ## 4. O que um agente não deve fazer
 
-- **Não mudar o status de um item no Orca.** Nenhum código do clone ou da Factory faz isso: os comandos de item são `list`, `show` e `comment`. Escritas no Orca: aviso de handoff (`src/server/comentarios.ts:92`) e WORKER do teste simples (`src/server/teste-simples.ts:372`); na Factory, comentário (`factory_engineering:bin/desempenho.py:2336`), handoff (`factory_engineering:bin/ordens.py:559`; `factory_engineering:bin/sem_worker_daemon.py:252, 258`) e parada de WORKER (`factory_engineering:bin/para_worker_irregular.py:232`).
+- **Não mudar o status de um item no Orca.** Nenhum código do clone ou da Factory faz isso: os comandos de item são `list`, `show` e `comment`. Escritas no Orca: aviso de handoff (`src/server/comentarios.ts:92`) e WORKER do teste simples (`src/server/teste-simples.ts:372`); na Factory, comentário (`factory:bin/desempenho.py:2336`), handoff (`factory:bin/ordens.py:559`; `factory:bin/sem_worker_daemon.py:252, 258`) e parada de WORKER (`factory:bin/para_worker_irregular.py:232`).
 - **Não rodar o teste simples em teste automatizado**: ele inicia um WORKER de verdade (`src/server/teste-simples.ts:372`).
 - **Não editar à mão `painel.jsonl`, `sprints.jsonl` ou `subtarefas.jsonl`.** Eles só crescem (`src/server/painel-arquivo.ts:1-2, 208-218`; `src/server/agile/sprints.ts:1-2`; `src/server/agile/subtarefas.ts:1-2`).
 - **Não escrever no `factory.jsonl`.** É só leitura (`src/server/agile/registro.ts:1`).
 - **Não criar `EP-n` à mão.** O servidor usa o maior número mais um (`src/server/painel-arquivo.ts:292-296`).
-- **Não ligar história a épico pela spec.** A ficha não tem campo de épico (`src/lib/spec.ts:5-15`; `factory_engineering:bin/spec.py:24`). A spec só define a factory (`src/server/factories.ts:541-543`).
+- **Não ligar história a épico pela spec.** A ficha não tem campo de épico (`src/lib/spec.ts:5-15`; `factory:bin/spec.py:24`). A spec só define a factory (`src/server/factories.ts:541-543`).
 - **Não tratar plano aceito como aplicado.** Aceitar grava um arquivo do plano; não mexe no registro nem no painel (`src/server/agile/planos.ts:1-2`).
 - **Não acrescentar status do Orca sem atualizar a lista e as colunas.** Um status desconhecido cai em Planejada, ou em Em andamento se há despacho ativo, com o motivo "O Orca não informou a situação" (`src/server/quadro.ts:118-119, 166-169, 177`).
 
@@ -66,13 +66,13 @@ Dentro de Em andamento, o texto pode ser "Entre uma etapa e outra" (`src/server/
 
 Regra da pessoa responsável pelo projeto: o que o sistema faz hoje, nesta máquina, é a regra boa. Cada resposta diz o fato de hoje, com `arquivo:linha`.
 
-1. **Quem escreve o `factory.jsonl`?** Nenhum código deste repositório escreve nele. O painel só lê o registro (`src/server/agile/registro.ts:1`); a função que lê não escreve nada (`src/server/agile/registro.ts:211`). Nas pastas `bin`, `ferramentas`, `skills` e `agentes` da Factory só há leitura (`factory_engineering:bin/junta.py:121`); só um teste escreve (`factory_engineering:bin/test_junta.py:184`). Nesta máquina o arquivo existe e recebe linhas; o programa que escreve não está em nenhum dos dois códigos.
+1. **Quem escreve o `factory.jsonl`?** Nenhum código deste repositório escreve nele. O painel só lê o registro (`src/server/agile/registro.ts:1`); a função que lê não escreve nada (`src/server/agile/registro.ts:211`). Nas pastas `bin`, `ferramentas`, `skills` e `agentes` da Factory só há leitura (`factory:bin/junta.py:121`); só um teste escreve (`factory:bin/test_junta.py:184`). Nesta máquina o arquivo existe e recebe linhas; o programa que escreve não está em nenhum dos dois códigos.
 
 2. **De onde vem o épico da história?** Primeiro, o épico que a pessoa escolheu no painel, desde que seja da mesma factory da história (`src/server/agile/arvore.ts:379-380`, `src/server/agile/arvore.ts:392`). Essa escolha é gravada no `painel.jsonl` (`src/server/painel-arquivo.ts:288`, `src/server/painel-arquivo.ts:216`). Se não houver, vale o épico do registro, desde que ele exista (`src/server/agile/arvore.ts:374-376`). A tela diz que o épico vem da spec (`src/components/Agile.tsx:279`), mas a ficha da spec não tem campo de épico (`src/lib/spec.ts:5-15`). A árvore não lê épico da spec: a regra é a do código, e a frase da tela é um defeito a corrigir.
 
 3. **Aceitar um plano deve também aplicá-lo ao quadro, ou só guardar o arquivo?** Hoje só guarda. Aceitar confere a proposta de novo e grava o plano inteiro num arquivo, na pasta `planos` dentro de `OBS_AGILE` (`src/server/agile/planos.ts:143-158`, `src/server/agile/planos.ts:123-140`). Não mexe no registro da Factory nem no `painel.jsonl` (`src/server/agile/planos.ts:1-2`). Por isso o quadro e os épicos ficam como estavam.
 
-4. **"Bloqueado" existe na Factory, mas não no quadro. Deve ser coluna, motivo, ou nada?** O quadro conhece seis situações do Orca (`src/server/quadro.ts:118`), e "bloqueado" não está entre elas. Uma situação fora da lista cai em Planejada, com o motivo "O Orca não informou a situação" (`src/server/quadro.ts:166`, `src/server/quadro.ts:177`; o texto está em `src/server/quadro.ts:119`). Se alguém está trabalhando nela, ela fica em Em andamento com o mesmo motivo (`src/server/quadro.ts:169`). Na Factory, o estado aparece em `factory_engineering:bin/ciclo_preflight.py:26` e `factory_engineering:bin/vigia.py:2352`.
+4. **"Bloqueado" existe na Factory, mas não no quadro. Deve ser coluna, motivo, ou nada?** O quadro conhece seis situações do Orca (`src/server/quadro.ts:118`), e "bloqueado" não está entre elas. Uma situação fora da lista cai em Planejada, com o motivo "O Orca não informou a situação" (`src/server/quadro.ts:166`, `src/server/quadro.ts:177`; o texto está em `src/server/quadro.ts:119`). Se alguém está trabalhando nela, ela fica em Em andamento com o mesmo motivo (`src/server/quadro.ts:169`). Na Factory, o estado aparece em `factory:bin/ciclo_preflight.py:26` e `factory:bin/vigia.py:2352`.
 
 5. **A Revisão continua fora das colunas, ou vira coluna?** Continua fora. A pessoa põe a tarefa na Revisão pelo painel (`src/app/api/quadro/revisao/route.ts:4-11`), e a marca vai para o `painel.jsonl` (`src/server/painel-arquivo.ts:263-265`). O quadro não põe essa tarefa em coluna (`src/server/quadro.ts:246`). Ele só conta quantas são, por factory (`src/server/quadro.ts:437-443`).
 

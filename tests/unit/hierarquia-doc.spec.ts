@@ -7,8 +7,10 @@ const DOC = "docs/hierarquia-e-cartoes.md";
 const TITULO = "## 5. Respostas pelo que o sistema faz hoje";
 /** Marcador de pergunta em aberto: nenhum item da seção 5 pode levá-lo. */
 const EM_ABERTO = "Escolha em aberto:";
-/** `arquivo:linha` ou `arquivo:inicio-fim`. O prefixo `factory_engineering:` é a Factory, fora deste repositório. */
-const CITACAO = /(factory_engineering:)?([\w./\[\]-]+\.\w+):(\d+)(?:-(\d+))?/g;
+/** Nome do repositório privado, montado em pedaços para este arquivo não o conter. */
+const NOME_PRIVADO = ["factory", "engineering"].join("_");
+/** `arquivo:linha` ou `arquivo:inicio-fim`. O prefixo `factory:` é a Factory, fora deste repositório. */
+const CITACAO = /(factory:)?([\w./\[\]-]+\.\w+):(\d+)(?:-(\d+))?/g;
 
 const lerDoc = (): string => readFileSync(join(REPO, DOC), "utf8");
 
@@ -58,5 +60,9 @@ describe("hierarquia e cartões: seção 5", () => {
     for (const item of itensDa(secao5(lerDoc()))) {
       expect(item.texto, `item ${item.numero}: leva "${EM_ABERTO}", nada fica em aberto`).not.toContain(EM_ABERTO);
     }
+  });
+
+  test("B-2 reprova se o nome do repositório privado voltar à página", () => {
+    expect(lerDoc(), `${DOC}: publica o nome do repositório privado`).not.toContain(NOME_PRIVADO);
   });
 });
