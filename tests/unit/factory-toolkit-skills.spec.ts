@@ -105,6 +105,18 @@ describe("factory-toolkit/config/skills-por-papel.json (repositório real)", () 
     for (const [nome, lista] of origens) expect(new Set(lista).size, nome).toBe(lista.length);
   });
 
+  test("B-1 nenhum nome aparece duas vezes em skills", () => {
+    const nomes = real.skills.map((s) => s.nome);
+    expect(nomes.filter((nome, i) => nomes.indexOf(nome) !== i)).toEqual([]);
+  });
+
+  test("B-2 skill-creator tem uma entrada só, de origem anthropic, e o como diz as duas formas", () => {
+    const entradas = real.skills.filter((s) => s.nome === "skill-creator");
+    expect(entradas.map((s) => s.origem)).toEqual(["anthropic"]);
+    expect(entradas[0].como).toContain("claude-plugins-official");
+    expect(entradas[0].como).toContain("Codex CLI");
+  });
+
   test("real: o confere aceita este catálogo com o kit no clone e um clone Git como destino", () => {
     const r = confereCom(readFileSync(CATALOGO, "utf8"), kit.map((s) => s.como), true);
     expect(r.tudo).toContain("ok: catálogo de skills por papel");

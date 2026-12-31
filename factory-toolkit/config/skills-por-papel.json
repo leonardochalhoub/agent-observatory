@@ -72,7 +72,6 @@
 {"nome": "match-settings-to-the-task", "descricao": "Ajusta as configurações do próprio Codex ao tipo de tarefa: profundidade, velocidade, custo.", "origem": "terceiro", "como": "vem com o Codex CLI (pasta .system da skill)"},
 {"nome": "openai-docs", "descricao": "Responde sobre o comportamento do Codex e do ChatGPT, a partir da documentação oficial.", "origem": "terceiro", "como": "vem com o Codex CLI (pasta .system da skill)"},
 {"nome": "review-agent", "descricao": "Revisão somente leitura, primeiro por defeitos, de uma mudança de código.", "origem": "terceiro", "como": "vem com o Codex CLI (pasta .system da skill)"},
-{"nome": "skill-creator", "descricao": "Cria ou atualiza uma skill do Codex com instruções e recursos de apoio.", "origem": "terceiro", "como": "vem com o Codex CLI (pasta .system da skill)"},
 {"nome": "skill-installer", "descricao": "Instala skills do Codex a partir de lista curada ou de repositório GitHub.", "origem": "terceiro", "como": "vem com o Codex CLI (pasta .system da skill); usa o repositório openai/skills"},
 {"nome": "generate-audio", "descricao": "Gera clipes de áudio: efeitos sonoros, trilhas, ambiência e fala.", "origem": "terceiro", "como": "instalar pelo diretório de plugins do Codex (skill plugin-management); sem comando de shell"},
 {"nome": "visualize", "descricao": "Cria visualizações e ferramentas interativas direto na conversa.", "origem": "terceiro", "como": "instalar pelo diretório de plugins do Codex (skill plugin-management); sem comando de shell"},
@@ -114,7 +113,7 @@
 {"nome": "threat-model", "descricao": "Cria ou atualiza o modelo de ameaças do repositório e confere achados contra a implantação.", "origem": "anthropic", "como": "/plugin install claude-security@claude-plugins-official"},
 {"nome": "hosted", "descricao": "Lista e trata os achados do Claude Security hospedado para o repositório.", "origem": "anthropic", "como": "/plugin install claude-security@claude-plugins-official"},
 {"nome": "install-cli", "descricao": "Instala o comando claude-security para rodar varreduras pelo shell.", "origem": "anthropic", "como": "/plugin install claude-security@claude-plugins-official"},
-{"nome": "skill-creator", "descricao": "Cria, melhora e mede skills, e roda avaliações para testar uma skill.", "origem": "anthropic", "como": "/plugin install skill-creator@claude-plugins-official"},
+{"nome": "skill-creator", "descricao": "Cria, melhora e mede skills, e roda avaliações para testar uma skill.", "origem": "anthropic", "como": "/plugin install skill-creator@claude-plugins-official (plugin da Anthropic); ou vem com o Codex CLI (pasta .system da skill)"},
 {"nome": "orca-cli", "descricao": "Opera worktrees, terminais, repositórios e automações do Orca pela CLI.", "origem": "orca", "como": "orca skills install --skill orca-cli"},
 {"nome": "orchestration", "descricao": "Roda trabalho em workers do Orca separados e recebe os resultados de volta.", "origem": "orca", "como": "orca skills install --skill orchestration"}
 ],

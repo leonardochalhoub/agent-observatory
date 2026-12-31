@@ -417,3 +417,79 @@ describe("factory-toolkit/confere.sh: catálogo de skills por papel (B-4 a B-6)"
     expect(r.codigo).toBe(0);
   });
 });
+
+describe("factory-toolkit/confere.sh: skills de especialista e de .agents/skills (SK-CONF)", () => {
+  const casaSkills = (c: Cena) => join(c.casa, ".claude", "skills");
+  /** Skill inventada numa pasta da Factory de destino: `pasta` é "skills/especialistas" ou ".agents/skills". */
+  const naFactory = (c: Cena, pasta: string, nome: string) => escreve(join(c.factory, pasta, nome, "SKILL.md"), `${nome} inventado\n`);
+  const linhas = (r: ReturnType<Cena["roda"]>) => r.tudo.split("\n");
+
+  test("SK-CONF B-1 especialista sem link em ~/.claude/skills reprova e diz o nome", () => {
+    const c = cena();
+    naFactory(c, "skills/especialistas", "dev-x");
+    const r = c.roda();
+    reprova(r);
+    expect(linhas(r)).toContain(`falta: skill dev-x em ${casaSkills(c)}`);
+  });
+
+  test("SK-CONF B-1 skill de .agents/skills sem link reprova e diz o nome", () => {
+    const c = cena();
+    naFactory(c, ".agents/skills", "dev-y");
+    const r = c.roda();
+    reprova(r);
+    expect(linhas(r)).toContain(`falta: skill dev-y em ${casaSkills(c)}`);
+  });
+
+  test("SK-CONF legado: instalação antiga, sem especialista ligado, diz cada skill que falta", () => {
+    const c = cena();
+    naFactory(c, "skills/especialistas", "dev-x");
+    naFactory(c, "skills/especialistas", "dev-z");
+    naFactory(c, ".agents/skills", "dev-y");
+    const r = c.roda();
+    reprova(r);
+    expect(linhas(r)).toEqual(
+      expect.arrayContaining([`falta: skill dev-x em ${casaSkills(c)}`, `falta: skill dev-y em ${casaSkills(c)}`, `falta: skill dev-z em ${casaSkills(c)}`]),
+    );
+  });
+
+  test("SK-CONF B-1 pasta sem SKILL.md em skills/especialistas não é skill e não reprova", () => {
+    const c = cena();
+    escreve(join(c.factory, "skills", "especialistas", "notas", "notas.md"), "sem SKILL.md\n");
+    const r = c.roda();
+    expect(r.tudo).not.toMatch(/^falta: /m);
+    expect(r.codigo).toBe(0);
+  });
+
+  test("SK-CONF real: com as skills do kit ligadas no destino, a conferência diz PRONTO", () => {
+    const c = cena();
+    naFactory(c, "skills/especialistas", "dev-x");
+    naFactory(c, ".agents/skills", "dev-y");
+    symlinkSync(join(c.factory, "skills", "especialistas", "dev-x"), join(casaSkills(c), "dev-x"));
+    symlinkSync(join(c.factory, ".agents", "skills", "dev-y"), join(casaSkills(c), "dev-y"));
+    const r = c.roda();
+    expect(r.tudo).not.toMatch(/^falta: /m);
+    expect(r.saida).toContain("ok: skills ligadas");
+    expect(r.saida.trimEnd().endsWith("\nPRONTO")).toBe(true);
+    expect(r.codigo).toBe(0);
+  });
+
+  test.each<[string, (c: Cena) => void]>([
+    ["pasta própria com SKILL.md", (c) => escreve(join(casaSkills(c), "dev-x", "SKILL.md"), "dev-x, a minha\n")],
+    [
+      "link para outra skill com SKILL.md",
+      (c) => {
+        escreve(join(c.base, "minhas", "dev-x", "SKILL.md"), "dev-x, a minha\n");
+        symlinkSync(join(c.base, "minhas", "dev-x"), join(casaSkills(c), "dev-x"));
+      },
+    ],
+  ])("SK-CONF B-2 colisão com %s só avisa e sai 0", (_nome, faz) => {
+    const c = cena();
+    naFactory(c, "skills/especialistas", "dev-x");
+    faz(c);
+    const r = c.roda();
+    expect(r.tudo).not.toMatch(/^falta: /m);
+    expect(linhas(r).some((l) => l.startsWith(`aviso: skill dev-x em ${casaSkills(c)} é outra`))).toBe(true);
+    expect(r.saida).toContain("ok: skills ligadas");
+    expect(r.codigo).toBe(0);
+  });
+});

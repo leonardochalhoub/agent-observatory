@@ -199,6 +199,20 @@ for skill in "$DESTINO"/skills/*/; do
   [ "$HOME/.claude/skills/${nome#atalho-}/SKILL.md" -ef "$skill/SKILL.md" ] || falta "skill ${nome#atalho-} em $HOME/.claude/skills"
 done
 [ "$vistas" -gt 0 ] || falta "skills em $DESTINO/skills"
+# Skills de especialista (skills/especialistas/) e de .agents/skills/: o instala.sh liga cada uma sem trocar o que já está em ~/.claude/skills.
+# Falta se não há SKILL.md com esse nome lá; se a pessoa tem a própria, de mesmo nome, só avisa (não reprova).
+for skill in "$DESTINO"/skills/especialistas/*/ "$DESTINO"/.agents/skills/*/; do
+  skill="${skill%/}"
+  [ ! -L "$skill" ] && [ -f "$skill/SKILL.md" ] || continue
+  nome="${skill##*/}"
+  if [ "$HOME/.claude/skills/$nome/SKILL.md" -ef "$skill/SKILL.md" ]; then
+    continue
+  elif [ -f "$HOME/.claude/skills/$nome/SKILL.md" ]; then
+    aviso "skill $nome em $HOME/.claude/skills é outra, não a deste kit; ficou como estava (para ligar a deste kit, tire a outra e rode o instala.sh)"
+  else
+    falta "skill $nome em $HOME/.claude/skills"
+  fi
+done
 feito "skills ligadas"
 
 # Catálogo de skills por papel (config/ ao lado deste script): toda skill tem papel e todo papel cita skill do catálogo;

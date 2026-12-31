@@ -2,6 +2,12 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.247 — Revisão dos Mestres
+
+- todas as skills do kit chegam ligadas no computador novo, e a conferência acusa a que faltar; o catálogo não repete nome
+- o preparar acha o catálogo privado de skills pela conta logada no `gh`, sem variável à mão, sem mostrar o nome do repositório
+- um teste instala o clone com a pasta pessoal vazia e outro reprova regra que cite ramo encerrado
+
 ## 0.7.246 — Revisão dos Mestres
 
 - o comando `npx tsx scripts/cartao.ts` valida antes de mover cartão e de criar épico, história ou subtarefa; a regra está em `docs/hierarquia-e-cartoes.md`, sem trava que impeça o Orca direto
