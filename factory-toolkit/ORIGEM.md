@@ -19,3 +19,4 @@ As skills próprias foram redigidas para este pacote e apontam para os princípi
 - E-mails de autores de terceiros (Converge e Task-Spec) e segredos de mentira dos testes foram trocados por exemplos; os arquivos LICENSE ficam intactos.
 - `instala.sh` grava, liga e inicia os serviços de usuário `factory-vigia` e `factory-para-worker` (`bin/servicos.py`, modelos em `templates/`).
 - `confere.sh` confere a instalação (skills, ganchos, `cvg`, `taskspec`, `taskspec demo` e os dois serviços) e roda no fim do `instala.sh`.
+- `bin/instala_codex.py` vem da Factory 2.19.0, copiado pelo mesmo script; `atualiza.sh` (atualização diária) é próprio deste repositório.

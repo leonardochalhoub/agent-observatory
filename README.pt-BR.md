@@ -554,7 +554,7 @@ A factory segue este fluxo:
 
 _Baseado no material de Luan Moreno._
 
-**<!-- horas -->1.476,05<!-- /horas --> horas** de trabalho dos agentes, até a versão <!-- versao -->0.7.243<!-- /versao --> (<!-- data -->31/12/2026<!-- /data -->).
+**<!-- horas -->1.476,05<!-- /horas --> horas** de trabalho dos agentes, até a versão <!-- versao -->0.7.245<!-- /versao --> (<!-- data -->31/12/2026<!-- /data -->).
 
 A conta: soma o trabalho de cada agente desta factory, que é o tempo dos trechos com sinal de uso; uma espera de mais de 10 min sem sinal fica de fora. Agentes que rodaram juntos contam cada um, por isso o total passa das horas do relógio. Quem decide se o agente é desta factory é a mesma regra da aba Factories (a de quem chamou vale primeiro; sem ela, a do repositório). Não são horas de pessoas. Atualiza sozinho a cada versão nova (`npm run horas`).
 
@@ -652,5 +652,21 @@ python3 ~/fabrica/bin/servicos.py desliga
 ```
 
 O que esta instalação não prova: a ativação dos dois serviços num systemd de verdade, bots, fila, automações, Teste Simples e uma tarefa de exemplo com agentes reais. O kit leva em `.agents` o Converge que a Factory usa (o instalador mostra o `CVG_HOME`) e o índice dos 444 agentes públicos. Numa pasta pessoal vazia, `cvg init`, `cvg loop --help` e cinco suítes de teste do motor passaram; um `cvg bind` ou `cvg loop` de verdade não foi provado.
+
+### Atualização diária
+
+Um comando liga e outro desliga a rotina diária deste computador (timer do systemd do usuário; sem systemd, uma linha no crontab):
+
+```bash
+bash factory-toolkit/atualiza.sh liga
+```
+
+```bash
+bash factory-toolkit/atualiza.sh desliga
+```
+
+A cada dia ela avança este clone até a `main` só por fast-forward, roda `npm ci` se o `package-lock.json` mudou e prepara o destino (`FACTORY_DIR` ou `$HOME/fabrica`) para o Claude Code e, quando há Codex, para o Codex. Destino que é clone Git só avança por fast-forward e ganha os links de skill que faltam, sem trocar os que já existem. Pasta com mudança local, em outro ramo, divergente ou worktree não é tocada. O motivo fica em `~/.local/state/agent-observatory/atualiza.log`, uma linha por execução.
+
+**Quem junta na `main` passa a rodar código nas máquinas com a rotina ligada.**
 
 Motores e licenças: `factory-toolkit/engines/`. Templates: `factory-toolkit/templates/`. Proveniência: `factory-toolkit/ORIGEM.md`.

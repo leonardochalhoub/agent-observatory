@@ -554,7 +554,7 @@ La factory sigue este flujo:
 
 _Basado en el material de Luan Moreno._
 
-**<!-- horas -->1.476,05<!-- /horas --> horas** de trabajo de los agentes, hasta la versión <!-- versao -->0.7.243<!-- /versao --> (<!-- data -->31/12/2026<!-- /data -->).
+**<!-- horas -->1.476,05<!-- /horas --> horas** de trabajo de los agentes, hasta la versión <!-- versao -->0.7.245<!-- /versao --> (<!-- data -->31/12/2026<!-- /data -->).
 
 La cuenta: suma el trabajo de cada agente de esta factory, que es el tiempo de los tramos con señal de uso; una espera de más de 10 min sin señal queda fuera. Los agentes que trabajaron a la vez cuentan cada uno, por eso el total supera las horas del reloj. Quien decide si un agente es de esta factory es la misma regla de la pestaña Factories (primero vale la de quien lo llamó; si no la hay, la del repositorio). No son horas de personas. Se actualiza solo con cada versión nueva (`npm run horas`).
 
@@ -652,5 +652,21 @@ python3 ~/fabrica/bin/servicos.py desliga
 ```
 
 Lo que esta instalación no demuestra: la activación de los dos servicios en un systemd real, bots, cola, automatizaciones, Teste Simples y una tarea de ejemplo con agentes reales. El kit lleva en `.agents` el Converge que usa la Factory (el instalador muestra `CVG_HOME`) y el índice de los 444 agentes públicos. En una carpeta personal vacía pasaron `cvg init`, `cvg loop --help` y cinco suites de pruebas del motor; un `cvg bind` o `cvg loop` real no está demostrado.
+
+### Actualización diaria
+
+Un comando enciende y otro apaga la rutina diaria de este equipo (temporizador de systemd del usuario; sin systemd, una línea en el crontab):
+
+```bash
+bash factory-toolkit/atualiza.sh liga
+```
+
+```bash
+bash factory-toolkit/atualiza.sh desliga
+```
+
+Cada día avanza este clon hasta `main` solo por fast-forward, ejecuta `npm ci` si cambió `package-lock.json` y prepara el destino (`FACTORY_DIR` o `$HOME/fabrica`) para Claude Code y, si hay Codex, para Codex. Un destino que es un clon Git solo avanza por fast-forward y recibe los enlaces de skill que faltan, sin reemplazar los existentes. Una carpeta con cambios locales, en otra rama, divergente o worktree no se toca. El motivo queda en `~/.local/state/agent-observatory/atualiza.log`, una línea por ejecución.
+
+**Quien integra en `main` pasa a ejecutar código en los equipos con la rutina encendida.**
 
 Motores y licencias: `factory-toolkit/engines/`. Plantillas: `factory-toolkit/templates/`. Procedencia: `factory-toolkit/ORIGEM.md`.
