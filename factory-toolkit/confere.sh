@@ -354,7 +354,8 @@ PYTHON
 feito "ganchos"
 
 item
-"$HOME/.local/bin/cvg" --version >/dev/null 2>&1 || falta "o cvg em $HOME/.local/bin"
+# o cvg precisa da casa dele, e o systemd da rotina não traz CVG_HOME
+CVG_HOME="${CVG_HOME:-$DESTINO/.agents}" "$HOME/.local/bin/cvg" --version >/dev/null 2>&1 || falta "o cvg em $HOME/.local/bin"
 feito "cvg"
 
 item

@@ -138,6 +138,20 @@ function reprova(r: ReturnType<Cena["roda"]>) {
 }
 
 describe("factory-toolkit/confere.sh", () => {
+  test("o cvg recebe CVG_HOME do destino quando o ambiente não traz um; o definido é respeitado", () => {
+    const c = cena();
+    const registro = join(c.base, "cvg-home");
+    falso(join(c.casa, ".local", "bin", "cvg"), `[ -n "$CVG_HOME" ] || exit 1\necho "$CVG_HOME" >'${registro}'`);
+    for (const env of [{}, { CVG_HOME: "" }] as Record<string, string>[]) {
+      expect(c.roda([], env).codigo).toBe(0);
+      expect(readFileSync(registro, "utf8").trim()).toBe(join(c.factory, ".agents"));
+    }
+    expect(c.roda([], { CVG_HOME: "/srv/outro" }).codigo).toBe(0);
+    expect(readFileSync(registro, "utf8").trim()).toBe("/srv/outro");
+    falso(join(c.casa, ".local", "bin", "cvg"), "exit 1");
+    reprova(c.roda());
+  });
+
   test("B-1 tudo no lugar: linhas ok, PRONTO e saída 0", () => {
     const r = cena().roda();
     expect(r.tudo).not.toMatch(/falta:/);
