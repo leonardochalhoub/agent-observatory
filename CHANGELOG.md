@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.242 — Revisão dos Mestres
+
+- o painel volta a compilar no Node 22, o mínimo declarado: a leitura do idioma do país usava uma função que só existe em versões mais novas
+
 ## 0.7.241 — Revisão dos Mestres
 
 - cada PR para a versão principal passa por uma conferência automática no GitHub: nome do ramo, versão, segredo e dado pessoal, tipos, compilação e testes
