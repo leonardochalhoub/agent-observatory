@@ -148,6 +148,7 @@ avanca() {
 
 atualiza_repo() {
   local antes
+  if [[ -L "$RAIZ/.git" || -f "$RAIZ/.git" ]]; then motivo repo-worktree; return 1; fi
   antes="$(git -C "$RAIZ" rev-parse HEAD)" || { motivo repo-sujo; return 1; }
   avanca "$RAIZ" repo || return 1
   if [[ ! -f "$RAIZ/node_modules/.package-lock.json" ]] || ! git -C "$RAIZ" diff --quiet "$antes" HEAD -- package-lock.json; then

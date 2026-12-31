@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.244 — Revisão dos Mestres
+
+- rotina-worktree: a rotina não avança um worktree
+
 ## 0.7.243 — Revisão dos Mestres
 
 - rotina diária opcional: `bash factory-toolkit/atualiza.sh liga` (e `desliga`) avança o clone até a `main` só por fast-forward e roda o preparo que o repositório já tem; pasta suja, em outro ramo, divergente ou worktree não é tocada

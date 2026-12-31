@@ -251,6 +251,19 @@ describe("factory-toolkit/atualiza.sh roda", () => {
     expect(linhas()[0]).toContain(`motivos=${motivo}`);
   });
 
+  it("rodando de um worktree do repositório em main: não avança e registra repo-worktree", () => {
+    git(clone, "switch", "-qc", "outro");
+    const worktree = join(base, "worktree");
+    git(clone, "worktree", "add", "-q", worktree, "main");
+    commit(origem, "novo.txt", "1");
+    const antes = cabeca(worktree);
+    const r = spawnSync("bash", [join(worktree, "factory-toolkit/atualiza.sh"), "roda"], { cwd: base, env: ambiente() });
+    expect(r.status).toBe(1);
+    expect(cabeca(worktree)).toBe(antes);
+    expect(chamadas()).toEqual([]);
+    expect(linhas()[0]).toContain("motivos=repo-worktree");
+  });
+
   it("destino worktree fica de fora", () => {
     grava(join(destino, ".git"), "gitdir: /nenhum\n");
     expect(atualiza("roda").codigo).toBe(1);
