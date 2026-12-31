@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.241 — Revisão dos Mestres
+
+- codex-no-kit: passo do Codex no kit, com teste
+
 ## 0.7.240 — Revisão dos Mestres
 
 - os três README ganham “Primeiros passos”: cada projeto novo cria a sua Factory, com repositório Git próprio, e valem as regras de SUPERVISOR, WORKER e especialista catalogado
