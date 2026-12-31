@@ -50,6 +50,7 @@ Requer Node 22.13 ou mais novo (`node:sqlite`) e `python3` para a conferência.
 |---|---|
 | instalar | `npm ci` |
 | preparar um clone novo (instala e confere) | `npm run preparar` (ou `bash factory-toolkit/preparar.sh`) |
+| ligar e desligar a atualização diária deste computador (quem junta na `main` passa a rodar código nele) | `bash factory-toolkit/atualiza.sh liga` e `desliga` |
 | conferir a leitura e o ambiente | `bash factory-toolkit/confere.sh` (com `--grava-leitura` regrava o manifesto) |
 | escolher onde gravar (uma vez, antes de ler as fontes) | `npm run onboarding` |
 | ler as fontes e gravar o banco | `npm run ingest` |

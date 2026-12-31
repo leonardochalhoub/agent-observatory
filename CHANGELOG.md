@@ -2,6 +2,12 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.243 — Revisão dos Mestres
+
+- rotina diária opcional: `bash factory-toolkit/atualiza.sh liga` (e `desliga`) avança o clone até a `main` só por fast-forward e roda o preparo que o repositório já tem; pasta suja, em outro ramo, divergente ou worktree não é tocada
+- o kit passa a levar o passo que liga as skills e o bloco de regras da Factory no Codex
+- quem junta na `main` roda código nas máquinas com a rotina ligada; o texto em espanhol não foi validado por uma pessoa
+
 ## 0.7.242 — Revisão dos Mestres
 
 - rotina-diaria: atualiza.sh liga, desliga e roda, com testes
