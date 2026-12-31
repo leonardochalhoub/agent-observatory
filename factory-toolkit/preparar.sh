@@ -11,8 +11,10 @@
 # Prerequisitos: node 22.13+, npm, git, python3 com PyYAML, shellcheck, openssl, flock e timeout (ver instala.sh).
 #   Opcionais: FACTORY_ORIGEM (clone da Factory com catalogo/skills-privadas.json) e
 #   FACTORY_PRIVADA_REPO=<conta>/<repositorio> (repositório desse catálogo no GitHub, lido pelo gh api quando não há
-#   clone local). Sem clone local e sem FACTORY_PRIVADA_REPO (vazia conta como ausente), o gh não é chamado: o script
-#   não traz conta nem repositório como padrão.
+#   clone local). Sem clone local e sem FACTORY_PRIVADA_REPO (vazia conta como ausente), o gh lista os repositórios
+#   privados da conta logada (gh repo list) e pede o catálogo a cada um, os de nome com factory ou fabrica primeiro;
+#   para no primeiro que tem catálogo, com no máximo 30 pedidos. Sem gh, sem login ou sem achado, diz que o catálogo
+#   não está disponível. Nunca imprime o nome do repositório achado, nem traz conta ou repositório como padrão.
 #
 # Usage:
 #   bash factory-toolkit/preparar.sh                       # ou: npm run preparar
@@ -54,6 +56,31 @@ for bot in cat.get("bots", []):
 PYTHON
 }
 
+# Um catálogo é JSON com a lista "skills", a forma que skills_privadas lê. Outro conteúdo não conta como achado.
+catalogo_valido() {
+  printf '%s' "$1" | "$PY" -I -c 'import json, sys; sys.exit(0 if isinstance(json.load(sys.stdin).get("skills"), list) else 1)' 2>/dev/null
+}
+
+# Sem clone e sem FACTORY_PRIVADA_REPO: lista os repositórios privados da conta logada e pede o catálogo a cada um,
+# os de nome com factory ou fabrica primeiro. Para no primeiro que responde com um catálogo; no máximo 30 pedidos.
+# Sem gh, sem login ou sem achado, não imprime nada. Nunca imprime o nome do repositório achado.
+catalogo_do_github() {
+  local repos r pedidos=0 json prio outros
+  repos="$(gh repo list --visibility private --limit 200 --json nameWithOwner --jq '.[].nameWithOwner' 2>/dev/null)" || return 0
+  prio="$(printf '%s\n' "$repos" | grep -iE '/[^/]*(factory|fabrica)' || true)"
+  outros="$(printf '%s\n' "$repos" | grep -viE '/[^/]*(factory|fabrica)' || true)"
+  while IFS= read -r r; do
+    [[ -n "$r" ]] || continue
+    pedidos=$((pedidos + 1))
+    [[ "$pedidos" -le 30 ]] || return 0
+    json="$(gh api "repos/${r}/contents/catalogo/skills-privadas.json" -H "Accept: application/vnd.github.raw" 2>/dev/null)" || continue
+    if catalogo_valido "$json"; then
+      printf '%s' "$json"
+      return 0
+    fi
+  done <<< "$(printf '%s\n%s\n' "$prio" "$outros")"
+}
+
 # Catálogo privado de skills: diz quais faltam em ~/.claude/skills. Só informa; não muda o código de saída.
 skills_privadas() {
   local origem arq="" json=""
@@ -67,6 +94,8 @@ skills_privadas() {
     json="$(cat "$arq")" || json=""
   elif [[ -n "${FACTORY_PRIVADA_REPO:-}" ]]; then
     json="$(gh api "repos/${FACTORY_PRIVADA_REPO}/contents/catalogo/skills-privadas.json" -H "Accept: application/vnd.github.raw" 2>/dev/null)" || json=""
+  else
+    json="$(catalogo_do_github)" || json=""
   fi
   if [[ -z "$json" ]]; then
     echo "Skills privadas: o catálogo privado não está disponível (sem clone da Factory em FACTORY_ORIGEM nem em ~/fabrica, e sem leitura pelo gh). Para apontá-lo: FACTORY_ORIGEM=<pasta do clone> ou FACTORY_PRIVADA_REPO=<conta>/<repositorio>. As skills privadas não vieram."

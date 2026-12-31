@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { afterEach, describe, expect, test, vi } from "vitest";
@@ -32,6 +32,13 @@ function kit(raiz: string, versao: string | null, marca: string): string {
   writeFileSync(join(pasta, "bin", "servicos.py"), "# falso: não toca no systemd\n");
   writeFileSync(join(pasta, "skills", "skill-inventada", "SKILL.md"), "---\nname: skill-inventada\n---\n");
   return pasta;
+}
+
+/** Skill inventada numa pasta do kit, em `nivel` (ex.: ["skills", "especialistas"]): pasta com SKILL.md. */
+function skillNova(pasta: string, nivel: string[], nome: string): void {
+  const dir = join(pasta, ...nivel, nome);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, "SKILL.md"), `---\nname: ${nome}\n---\n`);
 }
 
 /** Ambiente montado do zero: só PATH, o HOME temporário e o que o teste pede. */
@@ -242,6 +249,88 @@ describe("factory-toolkit/instala.sh", () => {
     const pula = instala(pasta, ambiente(casa, { FACTORY_DIR: destino, FACTORY_SEM_CONFERE: "1" }));
     expect(pula.codigo, pula.tudo).toBe(0);
     expect(existsSync(marca)).toBe(false);
+  });
+
+  test("SK-LIGA B-1 skills de skills/especialistas e de .agents/skills ficam ligadas em ~/.claude/skills; pasta sem SKILL.md não vira link", () => {
+    const raiz = temporario();
+    const pasta = kit(raiz, "2.10.0", join(raiz, "marca"));
+    skillNova(pasta, ["skills", "especialistas"], "vigia");
+    skillNova(pasta, [".agents", "skills"], "idea-to-brd");
+    mkdirSync(join(pasta, "skills", "especialistas", "sem-skill-md"), { recursive: true });
+    writeFileSync(join(pasta, "skills", "especialistas", "sem-skill-md", "notas.md"), "sem SKILL.md\n");
+    const casa = join(raiz, "home");
+    const destino = join(raiz, "destino");
+    mkdirSync(casa);
+    const r = instala(pasta, ambiente(casa, { FACTORY_DIR: destino }));
+    expect(r.codigo, r.tudo).toBe(0);
+    const real = realpathSync(destino);
+    const skills = join(casa, ".claude", "skills");
+    expect(readlinkSync(join(skills, "vigia"))).toBe(join(real, "skills", "especialistas", "vigia"));
+    expect(readlinkSync(join(skills, "idea-to-brd"))).toBe(join(real, ".agents", "skills", "idea-to-brd"));
+    expect(existsSync(join(skills, "vigia", "SKILL.md"))).toBe(true);
+    expect(existsSync(join(skills, "sem-skill-md"))).toBe(false);
+  });
+
+  test("SK-LIGA B-2 pasta própria e link de fora do kit, com nome de skill nova, não são trocados; o aviso diz o nome", () => {
+    const raiz = temporario();
+    const pasta = kit(raiz, "2.10.0", join(raiz, "marca"));
+    skillNova(pasta, ["skills", "especialistas"], "vigia");
+    skillNova(pasta, [".agents", "skills"], "idea-to-brd");
+    const casa = join(raiz, "home");
+    const skills = join(casa, ".claude", "skills");
+    const destino = join(raiz, "destino");
+    mkdirSync(join(skills, "vigia"), { recursive: true });
+    writeFileSync(join(skills, "vigia", "SKILL.md"), "---\nname: vigia-minha\n---\n");
+    const outra = join(raiz, "minhas", "idea-to-brd");
+    mkdirSync(outra, { recursive: true });
+    symlinkSync(outra, join(skills, "idea-to-brd"));
+    const r = instala(pasta, ambiente(casa, { FACTORY_DIR: destino }));
+    expect(r.codigo, r.tudo).toBe(0);
+    expect(lstatSync(join(skills, "vigia")).isDirectory(), "pasta própria").toBe(true);
+    expect(readFileSync(join(skills, "vigia", "SKILL.md"), "utf8")).toBe("---\nname: vigia-minha\n---\n");
+    expect(readlinkSync(join(skills, "idea-to-brd")), "link de fora").toBe(outra);
+    expect(r.erro).toMatch(/aviso[^\n]*\bvigia\b/);
+    expect(r.erro).toMatch(/aviso[^\n]*\bidea-to-brd\b/);
+  });
+
+  test("SK-LIGA B-3 rodar de novo com as skills novas já ligadas não muda nada", () => {
+    const raiz = temporario();
+    const pasta = kit(raiz, "2.10.0", join(raiz, "marca"));
+    skillNova(pasta, ["skills", "especialistas"], "vigia");
+    skillNova(pasta, [".agents", "skills"], "idea-to-brd");
+    const casa = join(raiz, "home");
+    const destino = join(raiz, "destino");
+    mkdirSync(casa);
+    const env = ambiente(casa, { FACTORY_DIR: destino });
+    const primeira = instala(pasta, env);
+    expect(primeira.codigo, primeira.tudo).toBe(0);
+    const antes = retrato(raiz);
+    const segunda = instala(pasta, env);
+    expect(segunda.codigo, segunda.tudo).toBe(0);
+    expect(retrato(raiz)).toEqual(antes);
+  });
+
+  test("SK-LIGA legado: instalação antiga, com .agents como link e as de primeiro nível já ligadas, ganha os links das skills novas", () => {
+    const raiz = temporario();
+    const pasta = kit(raiz, "2.10.0", join(raiz, "marca"));
+    skillNova(pasta, ["skills", "especialistas"], "vigia");
+    skillNova(pasta, [".agents", "skills"], "idea-to-brd");
+    const casa = join(raiz, "home");
+    const skills = join(casa, ".claude", "skills");
+    const destino = join(raiz, "destino");
+    mkdirSync(casa);
+    mkdirSync(join(destino, "skills", "skill-inventada"), { recursive: true });
+    writeFileSync(join(destino, "skills", "skill-inventada", "SKILL.md"), "---\nname: skill-inventada\n---\n");
+    writeFileSync(join(destino, "VERSION"), "2.9.0\n");
+    symlinkSync(join(destino, "ferramentas", "cvg"), join(destino, ".agents"));
+    mkdirSync(skills, { recursive: true });
+    symlinkSync(join(destino, "skills", "skill-inventada"), join(skills, "skill-inventada"));
+    const r = instala(pasta, ambiente(casa, { FACTORY_DIR: destino }));
+    expect(r.codigo, r.tudo).toBe(0);
+    const real = realpathSync(destino);
+    expect(readlinkSync(join(skills, "vigia"))).toBe(join(real, "skills", "especialistas", "vigia"));
+    expect(readlinkSync(join(skills, "idea-to-brd"))).toBe(join(real, ".agents", "skills", "idea-to-brd"));
+    expect(existsSync(join(skills, "skill-inventada", "SKILL.md"))).toBe(true);
   });
 
   test("B-6 ORIGEM.md diz a mesma versão que VERSION", () => {

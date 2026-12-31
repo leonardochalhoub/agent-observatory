@@ -51,9 +51,22 @@ Dentro de Em andamento, o texto pode ser "Entre uma etapa e outra" (`src/server/
 - Subtarefa: `POST /api/agile/subtarefas` (`src/app/api/agile/subtarefas/route.ts:68`).
 - Teste simples: a tela chama `POST /api/teste-simples` (`src/components/TesteSimples.tsx:101`), que inicia um WORKER no Orca (`src/app/api/teste-simples/route.ts:127, 158`; `src/server/teste-simples.ts:372`).
 
+### Pelo comando que valida
+
+Para mover cartão e criar épico, história ou subtarefa, use `npx tsx scripts/cartao.ts <comando> ...`. Ele valida antes de gravar ou mudar. Saída 0: feito, e o comando imprime o que criou ou mudou. Saída 2: recusado, nada gravado e nada mudado no Orca. Saída 1: falhou, e pode ter gravado parte (o Orca ou o painel), então confira antes de repetir (`scripts/cartao.ts:2`).
+
+- `epico --factory <id> --nome <nome> --objetivo <texto> --cor <cor> [--historia <número>]`: cria o épico no painel (`scripts/cartao.ts:145-171`). Com `--historia`, liga a história a ele.
+- `historia --titulo <texto> --pronto-quando <texto> --epico <EP-n> [--descricao <texto>]`: cria a história no Orca, como `planned`, e a liga ao épico (`scripts/cartao.ts:173-194`).
+- `tarefa --historia <número> --nome <texto> [--prazo <aaaa-mm-dd>] [--pontos <n> --escala <escala>]`: cria uma subtarefa da história, não uma história nova (`scripts/cartao.ts:196-223`). Não cabe em história concluída ou cancelada.
+- `mover <número> <planned|in-progress|waiting|needs-you|done|canceled> [--note <texto>] [--reason <texto>] [--comment <texto>] [--ask <texto>] [--option <texto>]... [--recommended <texto>]`: muda a situação da história no Orca (`scripts/cartao.ts:225-245`). `waiting` e `done` pedem `--note`; `canceled` pede `--reason`.
+
+Regra: fora da tela, só este comando move cartão e cria épico, história ou subtarefa. Se ele não cobre um caso, o caso espera o comando ser corrigido; não se faz à mão no Orca nem nos arquivos do painel.
+
+Ainda não conferido no Orca real, segundo o próprio comando: a opção da descrição (`--description`), a resposta de história inexistente (`ok: false` do `show`) e o `--recommended` como texto (`scripts/cartao.ts:4-7`).
+
 ## 4. O que um agente não deve fazer
 
-- **Não mudar o status de um item no Orca.** Nenhum código do clone ou da Factory faz isso: os comandos de item são `list`, `show` e `comment`. Escritas no Orca: aviso de handoff (`src/server/comentarios.ts:92`) e WORKER do teste simples (`src/server/teste-simples.ts:372`); na Factory, comentário (`factory:bin/desempenho.py:2336`), handoff (`factory:bin/ordens.py:559`; `factory:bin/sem_worker_daemon.py:252, 258`) e parada de WORKER (`factory:bin/para_worker_irregular.py:232`).
+- **Não mudar o status de um item no Orca por fora de `scripts/cartao.ts mover`.** No clone, só o comando de cartão cria ou muda item (`scripts/cartao.ts:140-142, 182`); os outros usos são `list` e `show` (`src/server/adapters/orca.ts:250, 284, 307`), e nenhum código da Factory muda status. Escritas no Orca: o comando de cartão, aviso de handoff (`src/server/comentarios.ts:92`) e WORKER do teste simples (`src/server/teste-simples.ts:372`); na Factory, comentário (`factory:bin/desempenho.py:2336`), handoff (`factory:bin/ordens.py:559`; `factory:bin/sem_worker_daemon.py:252, 258`) e parada de WORKER (`factory:bin/para_worker_irregular.py:232`).
 - **Não rodar o teste simples em teste automatizado**: ele inicia um WORKER de verdade (`src/server/teste-simples.ts:372`).
 - **Não editar à mão `painel.jsonl`, `sprints.jsonl` ou `subtarefas.jsonl`.** Eles só crescem (`src/server/painel-arquivo.ts:1-2, 208-218`; `src/server/agile/sprints.ts:1-2`; `src/server/agile/subtarefas.ts:1-2`).
 - **Não escrever no `factory.jsonl`.** É só leitura (`src/server/agile/registro.ts:1`).
@@ -68,7 +81,7 @@ Regra da pessoa responsável pelo projeto: o que o sistema faz hoje, nesta máqu
 
 1. **Quem escreve o `factory.jsonl`?** Nenhum código deste repositório escreve nele. O painel só lê o registro (`src/server/agile/registro.ts:1`); a função que lê não escreve nada (`src/server/agile/registro.ts:211`). Nas pastas `bin`, `ferramentas`, `skills` e `agentes` da Factory só há leitura (`factory:bin/junta.py:121`); só um teste escreve (`factory:bin/test_junta.py:184`). Nesta máquina o arquivo existe e recebe linhas; o programa que escreve não está em nenhum dos dois códigos.
 
-2. **De onde vem o épico da história?** Primeiro, o épico que a pessoa escolheu no painel, desde que seja da mesma factory da história (`src/server/agile/arvore.ts:379-380`, `src/server/agile/arvore.ts:392`). Essa escolha é gravada no `painel.jsonl` (`src/server/painel-arquivo.ts:288`, `src/server/painel-arquivo.ts:216`). Se não houver, vale o épico do registro, desde que ele exista (`src/server/agile/arvore.ts:374-376`). A tela diz que o épico vem da spec (`src/components/Agile.tsx:279`), mas a ficha da spec não tem campo de épico (`src/lib/spec.ts:5-15`). A árvore não lê épico da spec: a regra é a do código, e a frase da tela é um defeito a corrigir.
+2. **De onde vem o épico da história?** Primeiro, o épico que a pessoa escolheu no painel, desde que seja da mesma factory da história (`src/server/agile/arvore.ts:379-380`, `src/server/agile/arvore.ts:392`). Essa escolha é gravada no `painel.jsonl` (`src/server/painel-arquivo.ts:288`, `src/server/painel-arquivo.ts:216`). Se não houver, vale o épico do registro, desde que ele exista (`src/server/agile/arvore.ts:374-376`). Sem épico, a tela diz que as histórias entram num épico quando alguém escolher um (`src/components/Agile.tsx:279`). A ficha da spec não tem campo de épico (`src/lib/spec.ts:5-15`), e a árvore não lê épico da spec: a regra é a do código.
 
 3. **Aceitar um plano deve também aplicá-lo ao quadro, ou só guardar o arquivo?** Hoje só guarda. Aceitar confere a proposta de novo e grava o plano inteiro num arquivo, na pasta `planos` dentro de `OBS_AGILE` (`src/server/agile/planos.ts:143-158`, `src/server/agile/planos.ts:123-140`). Não mexe no registro da Factory nem no `painel.jsonl` (`src/server/agile/planos.ts:1-2`). Por isso o quadro e os épicos ficam como estavam.
 

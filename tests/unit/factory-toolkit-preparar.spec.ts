@@ -6,6 +6,9 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 // Clone inventado com peças falsas: nada aqui roda o instalador, o confere ou o npm de verdade.
 const SCRIPT = resolve(__dirname, "../../factory-toolkit/preparar.sh");
+// Repositórios e conta inventados. O gh falso responde pelo argumento: lista com GH_REPOS e devolve o catálogo
+// que estiver em gh/<conta>/<repo>.json; sem arquivo, o pedido falha como um 404.
+const LISTA = "gh repo list --visibility private --limit 200 --json nameWithOwner --jq .[].nameWithOwner";
 
 let base: string;
 let clone: string;
@@ -26,6 +29,10 @@ function programa(nome: string, corpo: string) {
 
 function catalogoPrivado(pasta: string, ...nomes: string[]) {
   grava(join(pasta, "catalogo/skills-privadas.json"), JSON.stringify({ skills: nomes.map((nome) => ({ nome })) }));
+}
+
+function catalogoNoGithub(repo: string, ...nomes: string[]) {
+  grava(join(base, "gh", `${repo}.json`), JSON.stringify({ skills: nomes.map((nome) => ({ nome })) }));
 }
 
 beforeEach(() => {
@@ -68,7 +75,19 @@ beforeEach(() => {
   );
 
   programa("npm", 'echo "npm $*" >>"$REGISTRO"\nexit "${NPM_CODIGO:-0}"');
-  programa("gh", 'echo "gh $*" >>"$REGISTRO"\n[[ -n "${GH_JSON:-}" ]] || exit 1\nprintf "%s" "$GH_JSON"');
+  programa(
+    "gh",
+    [
+      'echo "gh $*" >>"$REGISTRO"',
+      '[[ -z "${GH_SEM_LOGIN:-}" ]] || { echo "gh: sem login" >&2; exit 1; }',
+      '[[ "$1 $2" == "repo list" ]] && { printf "%s" "${GH_REPOS:-}"; exit 0; }',
+      '[[ "$1" == api ]] || exit 1',
+      'repo="${2#repos/}"; repo="${repo%%/contents/*}"',
+      `arq="${join(base, "gh")}/$repo.json"`,
+      '[[ -f "$arq" ]] || exit 1',
+      'cat "$arq"',
+    ].join("\n"),
+  );
   programa("orca", 'echo "orca $*" >>"$REGISTRO"');
 });
 
@@ -88,6 +107,9 @@ function roda(env: Record<string, string> = {}) {
 }
 
 const semGh = (chamadas: string[]) => chamadas.filter((c) => !c.startsWith("gh "));
+// Um pedido de catálogo por repositório tentado.
+const pedidosGh = (chamadas: string[]) => chamadas.filter((c) => c.startsWith("gh api "));
+const pedido = (repo: string) => `gh api repos/${repo}/contents/catalogo/skills-privadas.json -H Accept: application/vnd.github.raw`;
 
 describe("factory-toolkit/preparar.sh", () => {
   it("chama instala, confere e leitura na raiz do clone, sem passar FACTORY_DIR ao confere", () => {
@@ -179,24 +201,86 @@ describe("factory-toolkit/preparar.sh", () => {
   });
 
   it("sem clone, com FACTORY_PRIVADA_REPO, lê pelo gh api nesse repositório", () => {
-    const r = roda({ FACTORY_PRIVADA_REPO: "conta-inventada/factory", GH_JSON: JSON.stringify({ skills: [{ nome: "privada-remota" }] }) });
-    expect(r.chamadas).toContain("gh api repos/conta-inventada/factory/contents/catalogo/skills-privadas.json -H Accept: application/vnd.github.raw");
+    catalogoNoGithub("conta-inventada/factory", "privada-remota");
+    const r = roda({ FACTORY_PRIVADA_REPO: "conta-inventada/factory" });
+    expect(r.chamadas).toContain(pedido("conta-inventada/factory"));
     expect(r.saida).toContain("não estão em ~/.claude/skills: privada-remota");
   });
 
-  it("sem clone e sem FACTORY_PRIVADA_REPO, não chama o gh e diz como apontar o catálogo", () => {
-    const r = roda({ GH_JSON: JSON.stringify({ skills: [{ nome: "privada-remota" }] }) });
+  it("PRIV-AUTO sem variável e sem clone, lista os privados e pede primeiro os de nome factory ou fabrica", () => {
+    catalogoNoGithub("conta-inventada/projeto-aurora", "privada-do-projeto");
+    const r = roda({ GH_REPOS: "conta-inventada/projeto-aurora\nconta-inventada/factory-aurora" });
     expect(r.codigo).toBe(0);
-    expect(r.chamadas.some((c) => c.startsWith("gh"))).toBe(false);
-    expect(r.saida).toContain("o catálogo privado não está disponível");
-    expect(r.saida).toContain("FACTORY_PRIVADA_REPO=<conta>/<repositorio>");
-    expect(r.saida).not.toContain("privada-remota");
+    expect(r.chamadas).toContain(LISTA);
+    expect(pedidosGh(r.chamadas)).toEqual([pedido("conta-inventada/factory-aurora"), pedido("conta-inventada/projeto-aurora")]);
+    expect(r.saida).toContain("não estão em ~/.claude/skills: privada-do-projeto");
+    expect(r.saida).not.toMatch(/conta-inventada|projeto-aurora|factory-aurora/);
   });
 
-  it("FACTORY_PRIVADA_REPO vazia vale como ausente: não chama o gh", () => {
-    const r = roda({ FACTORY_PRIVADA_REPO: "", GH_JSON: JSON.stringify({ skills: [{ nome: "privada-remota" }] }) });
-    expect(r.chamadas.some((c) => c.startsWith("gh"))).toBe(false);
+  it("PRIV-AUTO o primeiro com catálogo vence: não pede aos que vêm depois", () => {
+    catalogoNoGithub("conta-inventada/factory-a", "privada-a");
+    catalogoNoGithub("conta-inventada/fabrica-b", "privada-b");
+    const r = roda({ GH_REPOS: "conta-inventada/factory-a\nconta-inventada/fabrica-b" });
+    expect(pedidosGh(r.chamadas)).toEqual([pedido("conta-inventada/factory-a")]);
+    expect(r.saida).toContain("privada-a");
+    expect(r.saida).not.toContain("privada-b");
+  });
+
+  it("PRIV-AUTO um arquivo que não é catálogo não conta: segue para o repositório seguinte", () => {
+    grava(join(base, "gh", "conta-inventada/factory-torto.json"), '{"outra": []}');
+    catalogoNoGithub("conta-inventada/projeto-bom", "privada-boa");
+    const r = roda({ GH_REPOS: "conta-inventada/factory-torto\nconta-inventada/projeto-bom" });
+    expect(pedidosGh(r.chamadas)).toEqual([pedido("conta-inventada/factory-torto"), pedido("conta-inventada/projeto-bom")]);
+    expect(r.saida).toContain("privada-boa");
+  });
+
+  it.each(["0", "3"])("PRIV-AUTO sem catálogo em nenhum repositório, avisa, aponta a variável e mantém o código %s do confere", (codigo) => {
+    const r = roda({ CONFERE_CODIGO: codigo, GH_REPOS: "conta-inventada/projeto-aurora\nconta-inventada/factory-aurora" });
+    expect(r.codigo).toBe(Number(codigo));
+    expect(pedidosGh(r.chamadas)).toHaveLength(2);
     expect(r.saida).toContain("o catálogo privado não está disponível");
+    expect(r.saida).toContain("FACTORY_PRIVADA_REPO=<conta>/<repositorio>");
+    expect(r.saida).not.toMatch(/conta-inventada|projeto-aurora|factory-aurora/);
+  });
+
+  it("PRIV-AUTO no máximo 30 pedidos ao gh api, mesmo com mais repositórios", () => {
+    const repos = Array.from({ length: 35 }, (_, i) => `conta-inventada/projeto-${String(i).padStart(2, "0")}`);
+    const r = roda({ GH_REPOS: repos.join("\n") });
+    expect(pedidosGh(r.chamadas)).toHaveLength(30);
+    expect(r.saida).toContain("o catálogo privado não está disponível");
+  });
+
+  it("PRIV-AUTO gh sem login: avisa que o catálogo não está disponível e não muda o código do confere", () => {
+    const r = roda({ GH_SEM_LOGIN: "1", GH_REPOS: "conta-inventada/factory-aurora", CONFERE_CODIGO: "3" });
+    expect(r.codigo).toBe(3);
+    expect(r.chamadas).toContain(LISTA);
+    expect(pedidosGh(r.chamadas)).toEqual([]);
+    expect(r.saida).toContain("o catálogo privado não está disponível");
+  });
+
+  it("PRIV-AUTO com FACTORY_PRIVADA_REPO, não lista os repositórios da conta", () => {
+    catalogoNoGithub("conta-inventada/factory", "privada-fixa");
+    catalogoNoGithub("conta-inventada/factory-outro", "privada-outra");
+    const r = roda({ FACTORY_PRIVADA_REPO: "conta-inventada/factory", GH_REPOS: "conta-inventada/factory-outro" });
+    expect(r.chamadas.some((c) => c.startsWith("gh repo"))).toBe(false);
+    expect(pedidosGh(r.chamadas)).toEqual([pedido("conta-inventada/factory")]);
+    expect(r.saida).toContain("privada-fixa");
+    expect(r.saida).not.toContain("privada-outra");
+  });
+
+  it("PRIV-AUTO com clone local em ~/fabrica, não chama o gh", () => {
+    catalogoPrivado(join(casa, "fabrica"), "privada-local");
+    catalogoNoGithub("conta-inventada/factory-aurora", "privada-remota");
+    const r = roda({ GH_REPOS: "conta-inventada/factory-aurora" });
+    expect(r.saida).toContain("privada-local");
+    expect(r.chamadas.some((c) => c.startsWith("gh"))).toBe(false);
+  });
+
+  it("PRIV-AUTO variável vazia vale como ausente: lista os repositórios da conta", () => {
+    catalogoNoGithub("conta-inventada/factory-x", "privada-vazia");
+    const r = roda({ FACTORY_PRIVADA_REPO: "", GH_REPOS: "conta-inventada/factory-x" });
+    expect(r.chamadas).toContain(LISTA);
+    expect(r.saida).toContain("privada-vazia");
   });
 
   it("o script não traz conta nem repositório como padrão da variável", () => {

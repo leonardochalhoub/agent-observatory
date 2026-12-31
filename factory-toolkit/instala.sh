@@ -113,12 +113,30 @@ liga() {
   ln -s "$1" "$2"
 }
 
+# Liga $2 -> $1 só se $2 está livre ou já é esse link: o que já existe com esse nome e não é do kit fica como está, e o aviso diz o nome.
+liga_sem_trocar() {
+  [ -L "$2" ] && [ "$(readlink "$2")" = "$1" ] && return 0
+  if [ -e "$2" ] || [ -L "$2" ]; then
+    echo "aviso: skill ${2##*/} já existe em ~/.claude/skills e não é do kit; ficou como estava (para ligar a do kit, tire a sua e rode de novo)" >&2
+    return 0
+  fi
+  mkdir -p "$(dirname "$2")"
+  ln -s "$1" "$2"
+}
+
 for skill in "$DESTINO"/skills/*/; do
   skill="${skill%/}"
   # fabrica e fabrica-licoes são nomes antigos: a skill com esses nomes é o atalho-*.
   if [ -L "$skill" ] || [ ! -f "$skill/SKILL.md" ]; then continue; fi
   nome="${skill##*/}"
   liga "$skill" "$HOME/.claude/skills/${nome#atalho-}"
+done
+
+# Skills de especialista (skills/especialistas/) e de .agents/skills: as pastas com SKILL.md, sem trocar o que já está em ~/.claude/skills.
+for skill in "$DESTINO"/skills/especialistas/*/ "$DESTINO"/.agents/skills/*/; do
+  skill="${skill%/}"
+  if [ -L "$skill" ] || [ ! -f "$skill/SKILL.md" ]; then continue; fi
+  liga_sem_trocar "$skill" "$HOME/.claude/skills/${skill##*/}"
 done
 
 # O motor chama `taskspec` pelo PATH.
