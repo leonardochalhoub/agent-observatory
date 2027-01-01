@@ -2,6 +2,10 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.251 — Revisão dos Mestres
+
+- o seletor de idiomas mostra um balão de nome por vez: com o foco do teclado numa bandeira e o mouse em outra, vale o mouse
+
 ## 0.7.250 — Revisão dos Mestres
 
 - o comando vincular do cartão liga história a épico, com o agente como autor
