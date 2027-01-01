@@ -2,7 +2,7 @@
 import { acontecimentosDoItem, ordemDoEvento, prDoOrca, type EventoDoOrca, type OrcaItem, type OrcaState, type PrDoOrca } from "../adapters/orca";
 import { obj, text } from "../adapters/types";
 import type { Db } from "../db";
-import { lePainel, type Painel } from "../painel-arquivo";
+import { lePainel, type Mudanca, type Painel } from "../painel-arquivo";
 import { redactJson } from "../redact";
 import { marcosDeUmItem, type Marcos } from "../tarefas";
 import { lerRegistro } from "./registro";
@@ -37,7 +37,7 @@ export type Acontecimento =
   | (Base & { tipo: "situacao"; de: string | null; para: string | null; nota: string | null })
   | (Base & { tipo: "edicao"; campo: "titulo" | "descricao" | "pronto_quando"; de: string | null; para: string | null })
   | (Base & { tipo: "ligacao"; alvo: "execucao" | "pr"; ref: string; titulo: string | null })
-  /** o dono mudou pontos ou épico no painel; `de` e `para` são o que se lê (épico que sumiu: a chave) */
+  /** o dono mudou pontos ou épico no painel (a troca de épico que o agente gravou sai como bot); `de` e `para` são o que se lê (épico que sumiu: a chave) */
   | (Base & { tipo: "mudanca"; campo: "pontos" | "epico"; de: string | null; para: string | null; daFactory: boolean });
 export interface Historia {
   numero: number;
@@ -225,6 +225,9 @@ function rascunhosDoPainel(numero: number, painel: Painel): { falas: Na[]; rascu
   return { falas, rascunhos };
 }
 
+/** O autor de uma mudança do painel: o agente, na troca de épico que ele gravou (`quem` "agente"); nos outros casos, a pessoa responsável pelo projeto. */
+const autorDaMudanca = (m: Mudanca): Autor => (m.tipo === "epico-da-tarefa" && m.quem === "agente" ? { tipo: "bot", nome: "Agente" } : { tipo: "dono", nome: null });
+
 /**
  * Cada mudança, cada comentário do dono e cada rascunho publicado no painel entra depois do último acontecimento do Orca com hora menor ou igual;
  * a ordem dos do Orca não muda. Devolve também quantos comentários do painel a tarefa tem (`doDono` são só os do dono) e os rascunhos que não viraram fala.
@@ -245,7 +248,7 @@ function comPainel(doOrca: Acontecimento[], numero: number, painel: Painel): { a
   const comoAcontecimento: Na[] = [
     ...minhas.map(({ m, id }): Na => ({
       em: m.em,
-      a: { id, em: m.em, autor: { tipo: "dono", nome: null }, tipo: "mudanca", campo: m.tipo === "pontos" ? "pontos" : "epico", de: lido(m.antes), para: lido(m.depois), daFactory: m.valor === null },
+      a: { id, em: m.em, autor: autorDaMudanca(m), tipo: "mudanca", campo: m.tipo === "pontos" ? "pontos" : "epico", de: lido(m.antes), para: lido(m.depois), daFactory: m.valor === null },
     })),
     ...minhasComentarios.map(({ c, i }): Na => ({
       em: c.em,

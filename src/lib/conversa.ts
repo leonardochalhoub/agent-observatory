@@ -13,10 +13,11 @@ export type Trecho = { tipo: "texto"; texto: string } | { tipo: "link"; texto: s
 const LINHAS = 20;
 const JANELA_MS = 300_000;
 
-/** Nome exibido do autor; bot sem nome aparece como "Bot que saiu". */
+/** Nome exibido do autor; bot sem nome aparece como "Bot que saiu". Só o nome "Agente" (a troca que o agente grava) passa pela tabela: traduzir todo nome de bot mudaria o de outro autor que coincida com um texto da tela. */
 export function nomeDoAutor(a: Ac["autor"]): string {
   if (a.tipo === "dono") return t("Você");
   if (a.tipo === "orca") return "Orca";
+  if (a.nome === "Agente") return t("Agente");
   return a.nome ?? t("Bot que saiu");
 }
 

@@ -2,6 +2,11 @@
 
 Registro das versões do painel, da mais nova para a mais antiga. Os commits são a fonte: uma entrada antiga pode ser reescrita para conferir melhor, e o texto anterior continua no histórico do Git; a numeração que saiu de uso segue registrada.
 
+## 0.7.250 — Revisão dos Mestres
+
+- o comando vincular do cartão liga história a épico, com o agente como autor
+- a troca de épico que o agente grava aparece na conversa da tarefa como Agente, no idioma da tela
+
 ## 0.7.249 — Revisão dos Mestres
 
 - o `confere.sh` acha o `cvg` mesmo sem `CVG_HOME` no ambiente, como no serviço da atualização diária

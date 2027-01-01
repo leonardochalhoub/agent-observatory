@@ -66,3 +66,23 @@ describe("hierarquia e cartões: seção 5", () => {
     expect(lerDoc(), `${DOC}: publica o nome do repositório privado`).not.toContain(NOME_PRIVADO);
   });
 });
+
+const SECAO3 = "## 3. Manual ou automático";
+
+describe("hierarquia e cartões: seção 3", () => {
+  test("B-4 a seção 3 lista cartao.ts vincular com a sintaxe, as checagens em ordem e as saídas 0, 2 e 1; a regra só este comando move cartão segue", () => {
+    const texto = lerDoc();
+    const inicio = texto.indexOf(SECAO3);
+    expect(inicio, `${DOC}: falta o título "${SECAO3}"`).toBeGreaterThanOrEqual(0);
+    const resto = texto.slice(inicio + SECAO3.length);
+    const fim = resto.search(/^## /m);
+    const secao = fim < 0 ? resto : resto.slice(0, fim);
+    expect(secao).toContain("cartao.ts vincular");
+    expect(secao).toContain("vincular --historia <número> --epico <EP-n> --factory <id> --bot <nome> --autor <especialista>");
+    expect(secao).toContain("nesta ordem");
+    expect(secao).toContain("Saída 0");
+    expect(secao).toContain("Saída 2");
+    expect(secao).toContain("Saída 1");
+    expect(secao).toContain("só este comando move cartão");
+  });
+});
