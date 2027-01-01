@@ -97,6 +97,10 @@ header.top .idioma { display: flex; align-items: center; flex: none; margin-left
   .idioma-opcao .idioma-nome { position: absolute; top: 0; right: 0; z-index: 10; padding: 4px 8px; border-radius: 6px; background: var(--pino); color: var(--no-pino); font-size: 12px; line-height: 16px; font-weight: 500; white-space: nowrap; visibility: hidden; transition: visibility 0s .4s; }
   .idioma-opcao:hover .idioma-nome { top: calc(100% + 8px); visibility: visible; }
   .idioma-opcao input:focus-visible ~ .idioma-nome { top: calc(100% + 8px); visibility: visible; transition-delay: 0s; }
+  /* o mouse ganha do foco: com uma bandeira sob o mouse, o balão da bandeira focada some; sobre a própria bandeira focada, o balão é um só */
+  .idioma-trilho:has(.idioma-opcao:hover) .idioma-opcao:not(:hover) input:focus-visible ~ .idioma-nome { visibility: hidden; }
+  /* com o teclado no grupo, os balões trocam na hora (sem os 400 ms do mouse): a saída de um e a entrada do outro caem no mesmo quadro */
+  .idioma-trilho:has(input:focus-visible) .idioma-opcao .idioma-nome { transition-delay: 0s; }
   /* com a sigla aberta, nenhum balão de nome fica à vista (nem o da bandeira sob o mouse) */
   .idioma-trilho:has(.idioma-sigla.aberta) .idioma-opcao .idioma-nome { visibility: hidden; transition-delay: 0s; }
   .idioma-opcao .bandeira { width: 18px; height: 18px; }

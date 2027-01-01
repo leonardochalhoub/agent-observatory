@@ -16,6 +16,7 @@ const IDIOMAS = ["pt", "es", "en"] as const;
 const abas = (page: Page) => page.locator("header.top nav a");
 const radio = (page: Page, i: Idioma) => page.getByRole("radio", { name: NOMES[i], exact: true });
 const botao = (page: Page) => page.locator("header.top .idioma-botao");
+const nome = (page: Page, i: Idioma) => page.locator(`.idioma-trilho .idioma-opcao:has(input[value="${i}"]) .idioma-nome`);
 
 /** A barra inteira no idioma: marca do html, abas, nome do tema, e nada em português sobrando. */
 const barraEm = async (page: Page, i: Idioma, r: string) => {
@@ -273,4 +274,61 @@ test("IS-10: trocar o idioma não recomeça a página: o que está nela continua
     expect(await marca(), `${rota}: elementos criados de novo pela troca`).toBe(0);
     await page.context().close();
   }
+});
+
+/** Conta, a cada quadro, os balões de nome à vista e guarda o maior número: pega o meio das transições, que o fim não mostra. */
+const vigiaBaloes = (page: Page) =>
+  page.evaluate(() => {
+    const w = window as unknown as { pico: number; quadro: number };
+    w.pico = 0;
+    const olha = () => {
+      const vistos = [...document.querySelectorAll<HTMLElement>(".idioma-trilho .idioma-nome")].filter((e) => getComputedStyle(e).visibility === "visible").length;
+      w.pico = Math.max(w.pico, vistos);
+      w.quadro = requestAnimationFrame(olha);
+    };
+    olha();
+  });
+const picoDeBaloes = (page: Page) =>
+  page.evaluate(() => {
+    const w = window as unknown as { pico: number; quadro: number };
+    cancelAnimationFrame(w.quadro);
+    return w.pico;
+  });
+
+test("IS-11: com o teclado em um idioma e o mouse em outro, um balão só de nome; o mouse ganha do foco", async ({ browser, start }) => {
+  const app = await start();
+  const page = await (await browser.newContext({ viewport: { width: 1272, height: 649 } })).newPage();
+  await page.goto(app.url("/ingestao"));
+  await vigiaBaloes(page);
+  // um Tab entra no grupo: o foco de teclado em Português mostra o balão dele, sem o mouse por perto
+  await page.locator("header.top nav .mais").focus();
+  await page.keyboard.press("Tab");
+  await expect(radio(page, "pt")).toBeFocused();
+  await expect(nome(page, "pt"), "foco de teclado, mouse fora do seletor").toBeVisible();
+  // o mouse em Espanhol: o balão é o dele, e o de Português, que tem o foco, sai
+  await radio(page, "es").hover();
+  await expect(nome(page, "es"), "mouse em Espanhol").toBeVisible();
+  await expect(nome(page, "pt"), "o mouse ganha do foco").toBeHidden();
+  // o mouse sobre a própria bandeira focada: um balão só, o dela
+  await radio(page, "pt").hover();
+  await expect(nome(page, "pt"), "mouse na bandeira focada").toBeVisible();
+  await expect(nome(page, "es"), "mouse na bandeira focada").toBeHidden();
+  // o mouse no trilho, fora das bandeiras: nenhuma está sob ele, e o foco segue mostrando o seu balão
+  const trilho = (await page.locator(".idioma-trilho").boundingBox())!;
+  const [px, py] = [trilho.x + 1, trilho.y + trilho.height / 2];
+  await page.mouse.move(px, py);
+  expect(await page.evaluate(([x, y]) => !!document.elementFromPoint(x!, y!)?.closest(".idioma-opcao"), [px, py]), "o ponto do trilho cai fora das bandeiras").toBe(false);
+  await expect(nome(page, "pt"), "mouse no trilho, fora das bandeiras").toBeVisible();
+  await expect(nome(page, "es"), "mouse no trilho, fora das bandeiras").toBeHidden();
+  // o mouse fora do seletor: o foco de teclado continua mostrando o balão
+  await page.mouse.move(0, 0);
+  await expect(nome(page, "pt"), "mouse fora do seletor").toBeVisible();
+  // ida e volta com o foco em Português: a troca de balão nunca deixa dois à vista
+  await radio(page, "es").hover();
+  await expect(nome(page, "es"), "ida para Espanhol").toBeVisible();
+  await page.mouse.move(0, 0);
+  await expect(nome(page, "pt"), "volta do mouse para fora").toBeVisible();
+  await expect(nome(page, "es"), "volta do mouse para fora").toBeHidden();
+  expect(await picoDeBaloes(page), "balões de nome à vista num mesmo quadro (o maior número visto)").toBe(1);
+  await page.context().close();
 });
